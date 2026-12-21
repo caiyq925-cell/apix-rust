@@ -2,9 +2,9 @@
 
 - 交接日期：2026-12-21
 - 项目根目录：`D:\Users\AI\apix-rust`
-- 当前分支：`main`
-- 当前 HEAD：`799f6812540e7d00f35499fdc8c7b9286b2024a2`
-- HEAD 内容：`feat: establish accepted M0-002 workspace and execution baseline`（M0-002/M0-002-R1 验收基线，102 个文件）
+- 当前分支：`main`（最新提交以 `git log -1` 为准；M0-002 基线后仅追加过交接文档记录提交）
+- 验收基线提交：`799f6812540e7d00f35499fdc8c7b9286b2024a2`
+- 基线内容：`feat: establish accepted M0-002 workspace and execution baseline`（M0-002/M0-002-R1，102 个文件）
 - 上一基线：`f660c88f6395f14d2843c358fa85731efc1625e6`（`feat: establish accepted M0-001 desktop foundation`）
 - 当前真实阶段：**M0-002 与 M0-002-R1 已通过总监复核、标记 accepted 并提交基线；M0-003 已解锁但待设计下发**
 - 文档目的：让另一位 AI 不依赖聊天记录，也能以相同角色和标准继续跟进

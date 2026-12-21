@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-health-check"
+description = "Allows the main window to check the local application health."
+commands.allow = ["health_check"]

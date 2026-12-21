@@ -1,0 +1,295 @@
+//! IPC contract. Rust owns the wire shape; TypeScript is generated from these types.
+//! String IDs and RFC 3339 UTC timestamps do not carry platform-specific encodings.
+
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use ts_rs::{Config, TS};
+
+pub const IPC_CONTRACT_VERSION: &str = "1";
+pub const WORKSPACE_FORMAT_VERSION: u32 = 1;
+pub const HEALTH_CHECK_COMMAND: &str = "health_check";
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceSummary {
+    pub id: String,
+    pub name: String,
+    pub request_count: u32,
+    pub revision: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct KeyValueDto {
+    pub key: String,
+    pub value: String,
+    pub enabled: bool,
+}
+
+/// An unsaved draft has no required ID; a revision must be supplied when saving an edit.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RequestDraft {
+    pub id: Option<String>,
+    pub method: String,
+    pub url: String,
+    pub query: Vec<KeyValueDto>,
+    pub headers: Vec<KeyValueDto>,
+    pub body: Option<String>,
+    pub base_revision: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RequestDefinition {
+    pub format_version: u32,
+    pub id: String,
+    pub revision: String,
+    pub method: String,
+    pub url: String,
+    pub query: Vec<KeyValueDto>,
+    pub headers: Vec<KeyValueDto>,
+    pub body: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct ExecutionId(pub String);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum ExecutionEventType {
+    Started,
+    ResponseMetadata,
+    Progress,
+    Preview,
+    Completed,
+    Failed,
+    Cancelled,
+}
+
+/// Only bounded previews go over IPC; decimal strings avoid JS u64 precision loss.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    content = "data",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ExecutionPayload {
+    None,
+    ResponseMetadata {
+        status_code: u16,
+    },
+    Progress {
+        received_bytes: String,
+    },
+    Preview {
+        text: String,
+        truncated: bool,
+    },
+    Completed {
+        duration_ms: u32,
+        body_size_bytes: String,
+    },
+    Failure {
+        error: ApiError,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ExecutionEvent {
+    pub execution_id: ExecutionId,
+    pub sequence: u32,
+    pub timestamp: String,
+    #[serde(rename = "type")]
+    pub event_type: ExecutionEventType,
+    pub payload: ExecutionPayload,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct FieldError {
+    pub field: String,
+    pub message: String,
+}
+
+/// Details are non-secret, structured diagnostics; no raw request or credential fields.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ApiError {
+    pub code: String,
+    pub message: String,
+    pub retryable: bool,
+    pub field_errors: Vec<FieldError>,
+    pub details: Option<BTreeMap<String, String>>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum HealthStatus {
+    Ready,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct HealthResponse {
+    pub status: HealthStatus,
+    pub contract_version: String,
+    pub timestamp: String,
+}
+
+impl From<crate::application::Health> for HealthResponse {
+    fn from(health: crate::application::Health) -> Self {
+        Self {
+            status: HealthStatus::Ready,
+            contract_version: IPC_CONTRACT_VERSION.into(),
+            timestamp: health.timestamp,
+        }
+    }
+}
+
+/// A deterministic, single-file generator. The checked-in output is never authored by hand.
+pub fn typescript_bindings() -> String {
+    let config = Config::default();
+    let declarations = [
+        WorkspaceSummary::decl(&config),
+        KeyValueDto::decl(&config),
+        RequestDraft::decl(&config),
+        RequestDefinition::decl(&config),
+        ExecutionId::decl(&config),
+        ExecutionEventType::decl(&config),
+        ExecutionPayload::decl(&config),
+        ExecutionEvent::decl(&config),
+        FieldError::decl(&config),
+        ApiError::decl(&config),
+        HealthStatus::decl(&config),
+        HealthResponse::decl(&config),
+    ];
+    let mut output = String::from(
+        "// Generated by cargo run -p apix-core --bin generate-contract. DO NOT EDIT.\n",
+    );
+    for declaration in declarations {
+        output.push_str("export ");
+        output.push_str(&declaration);
+        output.push('\n');
+    }
+    output.push_str("\nexport const HEALTH_CHECK_COMMAND = '");
+    output.push_str(HEALTH_CHECK_COMMAND);
+    output.push_str("' as const;\nexport const IPC_CONTRACT_VERSION = '");
+    output.push_str(IPC_CONTRACT_VERSION);
+    output.push_str("' as const;\n");
+    output
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::{json, to_value};
+
+    #[test]
+    fn workspace_and_file_versions_are_independent() {
+        assert_eq!(WORKSPACE_FORMAT_VERSION, 1);
+        assert_eq!(IPC_CONTRACT_VERSION, "1");
+        let workspace = WorkspaceSummary {
+            id: "ws-1".into(),
+            name: "Local".into(),
+            request_count: 0,
+            revision: "r1".into(),
+        };
+        assert_eq!(to_value(&workspace).unwrap()["requestCount"], 0);
+    }
+
+    #[test]
+    fn draft_preserves_order_duplicate_keys_and_empty_values() {
+        let draft = RequestDraft {
+            id: None,
+            method: "GET".into(),
+            url: "https://example.test".into(),
+            query: vec![
+                KeyValueDto {
+                    key: "a".into(),
+                    value: String::new(),
+                    enabled: true,
+                },
+                KeyValueDto {
+                    key: "a".into(),
+                    value: "2".into(),
+                    enabled: false,
+                },
+            ],
+            headers: vec![],
+            body: None,
+            base_revision: None,
+        };
+        let wire = to_value(&draft).unwrap();
+        assert_eq!(wire["query"][0]["value"], "");
+        assert_eq!(wire["query"][1]["enabled"], false);
+        assert!(wire.get("baseRevision").is_some());
+        assert_eq!(serde_json::from_value::<RequestDraft>(wire).unwrap(), draft);
+    }
+
+    #[test]
+    fn execution_event_has_required_envelope_and_string_id() {
+        let event = ExecutionEvent {
+            execution_id: ExecutionId("ex-1".into()),
+            sequence: 2,
+            timestamp: "2026-12-21T00:00:00Z".into(),
+            event_type: ExecutionEventType::Progress,
+            payload: ExecutionPayload::Progress {
+                received_bytes: "9007199254740993".into(),
+            },
+        };
+        let wire = to_value(&event).unwrap();
+        assert_eq!(wire["executionId"], "ex-1");
+        assert_eq!(wire["type"], "progress");
+        assert_eq!(
+            wire["payload"],
+            json!({"kind":"progress","data":{"receivedBytes":"9007199254740993"}})
+        );
+        assert_eq!(
+            serde_json::from_value::<ExecutionEvent>(wire).unwrap(),
+            event
+        );
+    }
+
+    #[test]
+    fn errors_have_the_five_required_non_secret_fields() {
+        let error = ApiError {
+            code: "INVALID_INPUT".into(),
+            message: "Invalid input".into(),
+            retryable: false,
+            field_errors: vec![FieldError {
+                field: "url".into(),
+                message: "Required".into(),
+            }],
+            details: None,
+        };
+        let wire = to_value(error).unwrap();
+        assert!(wire.get("code").is_some());
+        assert!(wire.get("message").is_some());
+        assert!(wire.get("retryable").is_some());
+        assert_eq!(wire["fieldErrors"][0]["field"], "url");
+        assert!(wire.get("details").is_some());
+    }
+
+    #[test]
+    fn generated_contract_includes_all_required_dtos_and_command_name() {
+        let generated = typescript_bindings();
+        for name in [
+            "WorkspaceSummary",
+            "RequestDraft",
+            "RequestDefinition",
+            "ExecutionId",
+            "ExecutionEvent",
+            "ApiError",
+            "HealthResponse",
+        ] {
+            assert!(
+                generated.contains(&format!("export type {name}")),
+                "missing {name}"
+            );
+        }
+        assert!(generated.contains("HEALTH_CHECK_COMMAND = 'health_check'"));
+    }
+}

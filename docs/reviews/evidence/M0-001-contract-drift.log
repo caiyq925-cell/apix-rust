@@ -1,0 +1,5 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.21s
+     Running `target\debug\generate-contract.exe --check D:\Users\AI\apix-rust\.box-agent-scratch\476753079f3e469db5c3afb882eada01/M0-001-contract-field-drift.ts`
+Error: Custom { kind: Other, error: "Rust/TS contract drift: regenerate D:\\Users\\AI\\apix-rust\\.box-agent-scratch\\476753079f3e469db5c3afb882eada01/M0-001-contract-field-drift.ts" }
+error: process didn't exit successfully: `target\debug\generate-contract.exe --check D:\Users\AI\apix-rust\.box-agent-scratch\476753079f3e469db5c3afb882eada01/M0-001-contract-field-drift.ts` (exit code: 1)
+negative-check exit=1 (expected nonzero)

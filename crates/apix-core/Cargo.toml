@@ -1,0 +1,15 @@
+[package]
+name = "apix-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+ts-rs.workspace = true
+time = { version = "=0.3.45", features = ["formatting"] }
+
+[[bin]]
+name = "generate-contract"
+path = "src/bin/generate_contract.rs"

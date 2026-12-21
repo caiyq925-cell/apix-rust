@@ -1,0 +1,10 @@
+TARGET {"id":"67D350589294B49FD445B8EC1F2679FF","title":"APIX · Foundation","url":"http://127.0.0.1:1420/"}
+SCREENSHOT docs\reviews\evidence\M0-001-desktop-dark.png
+INITIAL {"title":"APIX · Foundation","isTauri":true,"health":"内核连接:\n已连接\n↻","body":"A\nAPIX\nENGINEERING FOUNDATION\n工作区\n尚未打开工作区\n本地模式\n主题\n深色\n浅色\n跟随系统\n语言\n中文\nEnglish\n集合\n0\n▤\n暂无集合\n创建与保存功能暂未提供\n工作区读写将在后续任务接入\n未保存草稿\n请求工作台\n\n工程骨架预览 · 暂不连接执行管线\n\nM0-001\n方法\nGET\n请求 URL\n发送 · 未开放\n参数\n请求头\n请求正文\n01\n02\n03\nREQUEST · DRAFT\n\n请求编辑能力尚未接入；此区域为布局占位。\n\n保存 · 未开放\n响应\n未执行请求\n响应正文\n响应头\n{ }\n尚无响应\n发送能力未接入；这里不会展示模拟结果。\n内核连接:\n已连接\n↻\n代理未配置\n契约版本 1\n桌面宿主","size":{"width":1080,"height":740},"buttons":[{"label":"发送 · 未开放","disabled":true},{"label":"保存 · 未开放","disabled":true},{"label":"↻","disabled":false}],"overflow":{"x":false,"y":false}}
+REAL_IPC {"status":"ready","contractVersion":"1","timestamp":"2026-12-21T08:01:35.6677506Z"}
+SCREENSHOT docs\reviews\evidence\M0-001-desktop-light.png
+LIGHT_THEME {"value":"light","bg":"rgb(245, 247, 249)","health":"内核连接:\n已连接\n↻"}
+ENGLISH {"title":"Request workbench","health":"Kernel connection:\nConnected\n↻","overflow":false}
+FAILED_REQUESTS []
+CONSOLE_ERRORS []
+SMOKE_RESULT PASS

@@ -1,0 +1,1294 @@
+{
+  "task": "M0-001-R1",
+  "target": {
+    "id": "CC2DE7FBEE587B0C9D5AC8FF76401607",
+    "title": "APIX · Foundation",
+    "url": "http://127.0.0.1:1420/",
+    "debuggerPort": 9333,
+    "nativeTauriWebView": true
+  },
+  "start": "2026-12-21T09:16:55.678Z",
+  "checks": [
+    {
+      "name": "zh.viewport",
+      "pass": true,
+      "actual": [800, 600],
+      "expected": [800, 600]
+    },
+    {
+      "name": "zh.nativeInternals",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.theme",
+      "pass": true,
+      "actual": "dark",
+      "expected": "dark"
+    },
+    {
+      "name": "zh.overflow",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.topbar.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.brand.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.workspace.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.preferences.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.language.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.sidebar.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.sidebarHeading.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.sidebarEmpty.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.sidebarFootnote.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.content.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.tabstrip.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.request.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.requestHeading.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.requestBar.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.requestMethod.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.requestUrl.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.send.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.requestTabs.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.editor.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.save.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.response.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.responseHeading.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.responseTabs.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.responseEmpty.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.statusbar.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.statusHealth.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.retry.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.statusRight.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.topbarSideStatusSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.requestResponseSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.requestControlsSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.preferencesReachable",
+      "pass": true,
+      "actual": 2,
+      "expected": 2
+    },
+    {
+      "name": "zh.disabledActions",
+      "pass": true,
+      "actual": [true, true],
+      "expected": [true, true]
+    },
+    {
+      "name": "zh.urlAndMethodDisabled",
+      "pass": true,
+      "actual": [true, true],
+      "expected": [true, true]
+    },
+    {
+      "name": "zh.connected",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "zh.unavailableClearlyLabeled",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "ipc.status",
+      "pass": true,
+      "actual": "ready",
+      "expected": "ready"
+    },
+    {
+      "name": "ipc.contractVersion",
+      "pass": true,
+      "actual": "1",
+      "expected": "1"
+    },
+    {
+      "name": "ipc.timestampRFC3339",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.viewport",
+      "pass": true,
+      "actual": [800, 600],
+      "expected": [800, 600]
+    },
+    {
+      "name": "en.nativeInternals",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.theme",
+      "pass": true,
+      "actual": "dark",
+      "expected": "dark"
+    },
+    {
+      "name": "en.overflow",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.topbar.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.brand.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.workspace.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.preferences.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.language.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.sidebar.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.sidebarHeading.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.sidebarEmpty.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.sidebarFootnote.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.content.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.tabstrip.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.request.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.requestHeading.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.requestBar.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.requestMethod.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.requestUrl.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.send.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.requestTabs.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.editor.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.save.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.response.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.responseHeading.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.responseTabs.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.responseEmpty.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.statusbar.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.statusHealth.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.retry.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.statusRight.presentVisibleWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.topbarSideStatusSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.requestResponseSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.requestControlsSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.preferencesReachable",
+      "pass": true,
+      "actual": 2,
+      "expected": 2
+    },
+    {
+      "name": "en.disabledActions",
+      "pass": true,
+      "actual": [true, true],
+      "expected": [true, true]
+    },
+    {
+      "name": "en.urlAndMethodDisabled",
+      "pass": true,
+      "actual": [true, true],
+      "expected": [true, true]
+    },
+    {
+      "name": "en.title",
+      "pass": true,
+      "actual": "Request workbench",
+      "expected": "Request workbench"
+    },
+    {
+      "name": "en.connected",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "en.unavailableClearlyLabeled",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "failedRequests",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    },
+    {
+      "name": "consoleErrors",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    }
+  ],
+  "zh": {
+    "viewport": [800, 600],
+    "dpr": 1.25,
+    "visualViewport": [800, 600],
+    "isTauri": true,
+    "theme": "dark",
+    "background": "rgb(21, 29, 39)",
+    "title": "请求工作台",
+    "body": "A\nAPIX\n尚未打开工作区\n主题\n深色\n浅色\n跟随系统\n语言\n中文\nEnglish\n集合\n0\n▤\n暂无集合\n创建与保存功能暂未提供\n工作区读写将在后续任务接入\n未保存草稿\n请求工作台\n\n工程骨架预览 · 暂不连接执行管线\n\nM0-001\n方法\nGET\n请求 URL\n发送 · 未开放\n参数\n请求头\n请求正文\n01\n02\n03\nREQUEST · DRAFT\n\n请求编辑能力尚未接入；此区域为布局占位。\n\n保存 · 未开放\n响应\n未执行请求\n响应正文\n响应头\n{ }\n尚无响应\n发送能力未接入；这里不会展示模拟结果。\n内核连接:\n已连接\n↻\n契约版本 1\n桌面宿主",
+    "health": "内核连接:\n已连接\n↻",
+    "buttons": [
+      {
+        "label": "发送 · 未开放",
+        "disabled": true,
+        "ariaLabel": null
+      },
+      {
+        "label": "保存 · 未开放",
+        "disabled": true,
+        "ariaLabel": null
+      },
+      {
+        "label": "↻",
+        "disabled": false,
+        "ariaLabel": "重试健康检查"
+      }
+    ],
+    "controls": [
+      {
+        "label": "主题",
+        "disabled": false,
+        "value": "dark",
+        "placeholder": null
+      },
+      {
+        "label": "语言",
+        "disabled": false,
+        "value": "zh",
+        "placeholder": null
+      },
+      {
+        "label": "方法",
+        "disabled": true,
+        "value": "GET",
+        "placeholder": null
+      },
+      {
+        "label": "请求 URL",
+        "disabled": true,
+        "value": "",
+        "placeholder": "请求执行将在后续任务接入"
+      }
+    ],
+    "overflow": {
+      "htmlX": false,
+      "htmlY": false,
+      "bodyX": false,
+      "bodyY": false,
+      "appX": false,
+      "appY": false,
+      "contentX": false,
+      "requestX": false,
+      "responseX": false
+    },
+    "regions": {
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 42,
+        "right": 800,
+        "bottom": 42,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "brand": {
+        "x": 12,
+        "y": 9.6,
+        "width": 68.35,
+        "height": 22,
+        "right": 80.35,
+        "bottom": 31.6,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "workspace": {
+        "x": 92.35,
+        "y": 0,
+        "width": 101.8,
+        "height": 41.2,
+        "right": 194.15,
+        "bottom": 41.2,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "preferences": {
+        "x": 568,
+        "y": 7.2,
+        "width": 216,
+        "height": 26.8,
+        "right": 784,
+        "bottom": 34,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "theme": null,
+      "language": {
+        "x": 595,
+        "y": 7.2,
+        "width": 83.6,
+        "height": 26.8,
+        "right": 678.6,
+        "bottom": 34,
+        "within": true,
+        "display": "block",
+        "visibility": "visible"
+      },
+      "sidebar": {
+        "x": 0,
+        "y": 42,
+        "width": 195,
+        "height": 530,
+        "right": 195,
+        "bottom": 572,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "sidebarHeading": {
+        "x": 0,
+        "y": 42,
+        "width": 194.2,
+        "height": 38,
+        "right": 194.2,
+        "bottom": 80,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "sidebarEmpty": {
+        "x": 0,
+        "y": 80,
+        "width": 194.2,
+        "height": 166.4,
+        "right": 194.2,
+        "bottom": 246.4,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "sidebarFootnote": {
+        "x": 0,
+        "y": 538.4,
+        "width": 194.2,
+        "height": 33.6,
+        "right": 194.2,
+        "bottom": 572,
+        "within": true,
+        "display": "block",
+        "visibility": "visible"
+      },
+      "content": {
+        "x": 195,
+        "y": 42,
+        "width": 605,
+        "height": 530,
+        "right": 800,
+        "bottom": 572,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "tabstrip": {
+        "x": 195,
+        "y": 42,
+        "width": 605,
+        "height": 34,
+        "right": 800,
+        "bottom": 76,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "request": {
+        "x": 195,
+        "y": 76,
+        "width": 605,
+        "height": 282.66,
+        "right": 800,
+        "bottom": 358.66,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "requestHeading": {
+        "x": 195,
+        "y": 76,
+        "width": 605,
+        "height": 64,
+        "right": 800,
+        "bottom": 140,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "requestBar": {
+        "x": 195,
+        "y": 140,
+        "width": 605,
+        "height": 43,
+        "right": 800,
+        "bottom": 183,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "requestMethod": {
+        "x": 209,
+        "y": 140,
+        "width": 92,
+        "height": 37,
+        "right": 301,
+        "bottom": 177,
+        "within": true,
+        "display": "inline-block",
+        "visibility": "visible"
+      },
+      "requestUrl": {
+        "x": 307,
+        "y": 140,
+        "width": 363,
+        "height": 37,
+        "right": 670,
+        "bottom": 177,
+        "within": true,
+        "display": "inline-block",
+        "visibility": "visible"
+      },
+      "send": {
+        "x": 676,
+        "y": 140,
+        "width": 110,
+        "height": 37,
+        "right": 786,
+        "bottom": 177,
+        "within": true,
+        "display": "block",
+        "visibility": "visible"
+      },
+      "requestTabs": {
+        "x": 195,
+        "y": 183,
+        "width": 605,
+        "height": 34,
+        "right": 800,
+        "bottom": 217,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "editor": {
+        "x": 195,
+        "y": 217,
+        "width": 605,
+        "height": 141.66,
+        "right": 800,
+        "bottom": 358.66,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "save": {
+        "x": 260,
+        "y": 292.2,
+        "width": 88.79,
+        "height": 29.6,
+        "right": 348.79,
+        "bottom": 321.8,
+        "within": true,
+        "display": "block",
+        "visibility": "visible"
+      },
+      "response": {
+        "x": 195,
+        "y": 358.66,
+        "width": 605,
+        "height": 213.34,
+        "right": 800,
+        "bottom": 572,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "responseHeading": {
+        "x": 195,
+        "y": 360.26,
+        "width": 605,
+        "height": 37,
+        "right": 800,
+        "bottom": 397.26,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "responseTabs": {
+        "x": 195,
+        "y": 397.26,
+        "width": 605,
+        "height": 34,
+        "right": 800,
+        "bottom": 431.26,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "responseEmpty": {
+        "x": 195,
+        "y": 431.26,
+        "width": 605,
+        "height": 140.74,
+        "right": 800,
+        "bottom": 572,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "statusbar": {
+        "x": 0,
+        "y": 572,
+        "width": 800,
+        "height": 28,
+        "right": 800,
+        "bottom": 600,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "statusHealth": {
+        "x": 10,
+        "y": 576.4,
+        "width": 119.18,
+        "height": 20,
+        "right": 129.18,
+        "bottom": 596.4,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "retry": {
+        "x": 109.18,
+        "y": 576.4,
+        "width": 20,
+        "height": 20,
+        "right": 129.18,
+        "bottom": 596.4,
+        "within": true,
+        "display": "block",
+        "visibility": "visible"
+      },
+      "statusRight": {
+        "x": 679.25,
+        "y": 580,
+        "width": 110.75,
+        "height": 12.8,
+        "right": 790,
+        "bottom": 592.8,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      }
+    }
+  },
+  "ipc": {
+    "status": "ready",
+    "contractVersion": "1",
+    "timestamp": "2026-12-21T09:16:56.258244Z"
+  },
+  "screenshots": {
+    "zh": "docs\\reviews\\evidence\\M0-001-R1-800x600-dark-zh.png",
+    "en": "docs\\reviews\\evidence\\M0-001-R1-800x600-dark-en.png"
+  },
+  "en": {
+    "viewport": [800, 600],
+    "dpr": 1.25,
+    "visualViewport": [800, 600],
+    "isTauri": true,
+    "theme": "dark",
+    "background": "rgb(21, 29, 39)",
+    "title": "Request workbench",
+    "body": "A\nAPIX\nNo workspace open\nTheme\nDark\nLight\nSystem\nLanguage\n中文\nEnglish\nCollections\n0\n▤\nNo collections yet\nCreate and save are not available yet\nWorkspace IO will be added in a later task\nUnsaved draft\nRequest workbench\n\nEngineering shell · no execution pipeline yet\n\nM0-001\nMethod\nGET\nRequest URL\nSend · unavailable\nParams\nHeaders\nBody\n01\n02\n03\nREQUEST · DRAFT\n\nRequest editing is not connected. This area is a layout placeholder.\n\nSave · unavailable\nResponse\nNo request running\nBody\nHeaders\n{ }\nNo response yet\nSending is unavailable; no simulated response is shown.\nKernel connection:\nConnected\n↻\nContract 1\nDesktop host",
+    "health": "Kernel connection:\nConnected\n↻",
+    "buttons": [
+      {
+        "label": "Send · unavailable",
+        "disabled": true,
+        "ariaLabel": null
+      },
+      {
+        "label": "Save · unavailable",
+        "disabled": true,
+        "ariaLabel": null
+      },
+      {
+        "label": "↻",
+        "disabled": false,
+        "ariaLabel": "Retry health check"
+      }
+    ],
+    "controls": [
+      {
+        "label": "Theme",
+        "disabled": false,
+        "value": "dark",
+        "placeholder": null
+      },
+      {
+        "label": "Language",
+        "disabled": false,
+        "value": "en",
+        "placeholder": null
+      },
+      {
+        "label": "Method",
+        "disabled": true,
+        "value": "GET",
+        "placeholder": null
+      },
+      {
+        "label": "Request URL",
+        "disabled": true,
+        "value": "",
+        "placeholder": "Request execution will be added later"
+      }
+    ],
+    "overflow": {
+      "htmlX": false,
+      "htmlY": false,
+      "bodyX": false,
+      "bodyY": false,
+      "appX": false,
+      "appY": false,
+      "contentX": false,
+      "requestX": false,
+      "responseX": false
+    },
+    "regions": {
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 42,
+        "right": 800,
+        "bottom": 42,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "brand": {
+        "x": 12,
+        "y": 9.6,
+        "width": 68.35,
+        "height": 22,
+        "right": 80.35,
+        "bottom": 31.6,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "workspace": {
+        "x": 92.35,
+        "y": 0,
+        "width": 128.05,
+        "height": 41.2,
+        "right": 220.4,
+        "bottom": 41.2,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "preferences": {
+        "x": 542.69,
+        "y": 7.2,
+        "width": 241.31,
+        "height": 26.8,
+        "right": 784,
+        "bottom": 34,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "theme": null,
+      "language": {
+        "x": 580.66,
+        "y": 7.2,
+        "width": 72.4,
+        "height": 26.8,
+        "right": 653.06,
+        "bottom": 34,
+        "within": true,
+        "display": "block",
+        "visibility": "visible"
+      },
+      "sidebar": {
+        "x": 0,
+        "y": 42,
+        "width": 195,
+        "height": 530,
+        "right": 195,
+        "bottom": 572,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "sidebarHeading": {
+        "x": 0,
+        "y": 42,
+        "width": 194.2,
+        "height": 38,
+        "right": 194.2,
+        "bottom": 80,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "sidebarEmpty": {
+        "x": 0,
+        "y": 80,
+        "width": 194.2,
+        "height": 180.8,
+        "right": 194.2,
+        "bottom": 260.8,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "sidebarFootnote": {
+        "x": 0,
+        "y": 525.6,
+        "width": 194.2,
+        "height": 46.4,
+        "right": 194.2,
+        "bottom": 572,
+        "within": true,
+        "display": "block",
+        "visibility": "visible"
+      },
+      "content": {
+        "x": 195,
+        "y": 42,
+        "width": 605,
+        "height": 530,
+        "right": 800,
+        "bottom": 572,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "tabstrip": {
+        "x": 195,
+        "y": 42,
+        "width": 605,
+        "height": 34,
+        "right": 800,
+        "bottom": 76,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "request": {
+        "x": 195,
+        "y": 76,
+        "width": 605,
+        "height": 282.66,
+        "right": 800,
+        "bottom": 358.66,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "requestHeading": {
+        "x": 195,
+        "y": 76,
+        "width": 605,
+        "height": 64,
+        "right": 800,
+        "bottom": 140,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "requestBar": {
+        "x": 195,
+        "y": 140,
+        "width": 605,
+        "height": 43,
+        "right": 800,
+        "bottom": 183,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "requestMethod": {
+        "x": 209,
+        "y": 140,
+        "width": 92,
+        "height": 37,
+        "right": 301,
+        "bottom": 177,
+        "within": true,
+        "display": "inline-block",
+        "visibility": "visible"
+      },
+      "requestUrl": {
+        "x": 307,
+        "y": 140,
+        "width": 356.06,
+        "height": 37,
+        "right": 663.06,
+        "bottom": 177,
+        "within": true,
+        "display": "inline-block",
+        "visibility": "visible"
+      },
+      "send": {
+        "x": 669.06,
+        "y": 140,
+        "width": 116.94,
+        "height": 37,
+        "right": 786,
+        "bottom": 177,
+        "within": true,
+        "display": "block",
+        "visibility": "visible"
+      },
+      "requestTabs": {
+        "x": 195,
+        "y": 183,
+        "width": 605,
+        "height": 34,
+        "right": 800,
+        "bottom": 217,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "editor": {
+        "x": 195,
+        "y": 217,
+        "width": 605,
+        "height": 141.66,
+        "right": 800,
+        "bottom": 358.66,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "save": {
+        "x": 260,
+        "y": 292.2,
+        "width": 112.97,
+        "height": 29.6,
+        "right": 372.97,
+        "bottom": 321.8,
+        "within": true,
+        "display": "block",
+        "visibility": "visible"
+      },
+      "response": {
+        "x": 195,
+        "y": 358.66,
+        "width": 605,
+        "height": 213.34,
+        "right": 800,
+        "bottom": 572,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "responseHeading": {
+        "x": 195,
+        "y": 360.26,
+        "width": 605,
+        "height": 37,
+        "right": 800,
+        "bottom": 397.26,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "responseTabs": {
+        "x": 195,
+        "y": 397.26,
+        "width": 605,
+        "height": 34,
+        "right": 800,
+        "bottom": 431.26,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "responseEmpty": {
+        "x": 195,
+        "y": 431.26,
+        "width": 605,
+        "height": 140.74,
+        "right": 800,
+        "bottom": 572,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "statusbar": {
+        "x": 0,
+        "y": 572,
+        "width": 800,
+        "height": 28,
+        "right": 800,
+        "bottom": 600,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "statusHealth": {
+        "x": 10,
+        "y": 576.4,
+        "width": 177.34,
+        "height": 20,
+        "right": 187.34,
+        "bottom": 596.4,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "retry": {
+        "x": 167.34,
+        "y": 576.4,
+        "width": 20,
+        "height": 20,
+        "right": 187.34,
+        "bottom": 596.4,
+        "within": true,
+        "display": "block",
+        "visibility": "visible"
+      },
+      "statusRight": {
+        "x": 663.1,
+        "y": 580,
+        "width": 126.9,
+        "height": 12.8,
+        "right": 790,
+        "bottom": 592.8,
+        "within": true,
+        "display": "flex",
+        "visibility": "visible"
+      }
+    }
+  },
+  "status": "PASS",
+  "end": "2026-12-21T09:16:57.014Z",
+  "failedRequests": [],
+  "consoleErrors": []
+}

@@ -1,0 +1,26 @@
+
+> apix@0.1.0 tauri D:\Users\AI\apix-rust
+> tauri "dev"
+
+     Running BeforeDevCommand (`pnpm dev`)
+
+> apix@0.1.0 dev D:\Users\AI\apix-rust
+> vite --host 127.0.0.1 --port 1420 --strictPort
+
+
+  [32m[1mVITE[22m v7.3.1[39m  [2mready in [0m[1m1107[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://127.0.0.1:[1m1420[22m/[39m
+     Running DevCommand (`cargo  run --no-default-features --color always --`)
+        Info Watching D:\Users\AI\apix-rust\src-tauri for changes...
+        Info Watching D:\Users\AI\apix-rust\crates\apix-core for changes...
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 1.21s
+[1m[92m     Running[0m `D:\Users\AI\apix-rust\target\debug\apix-desktop.exe`
+[2m17:16:15[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mdesign-demos/apix-style-exploration.html[22m
+[2m17:16:48[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mdesign-demos/apix-style-exploration.html[22m
+[2m17:17:11[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mdesign-demos/apix-style-exploration.html[22m
+[2m17:17:35[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mdesign-demos/apix-style-exploration.html[22m
+[2m17:17:56[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mdesign-demos/apix-style-exploration.html[22m
+[2m17:18:50[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mdesign-demos/apix-style-exploration.html[22m
+[2m17:19:09[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mdesign-demos/apix-style-exploration.html[22m
+[2m17:20:05[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2mdesign-demos/apix-style-exploration.html[22m

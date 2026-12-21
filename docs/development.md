@@ -100,7 +100,7 @@ Windows 默认 Rust 为 GNU 时，把 Rust 命令放在加载了 `vcvars64.bat` 
 
 ### 视觉样式基线（2026-12-21 冻结）
 
-所有新页面、组件与样式改动必须先读并严格遵守 `docs/governance/05-visual-style-baseline.md`（方案 01「石墨工作台」v1.0；规范 Token 提取 `docs/governance/assets/apix-style-v1.0-tokens.css`，源文档归档 `docs/governance/assets/APIX-UI-Style-Guide-Scheme01-v1.0.docx`）。当前 `src/styles.css` 仍使用旧 `.app` Token（Split Workbench 时代）与旧视觉，全量迁移由 M0-004（draft）承接；迁移前的 UI 改动不得新增裸色值、裸字号、裸圆角、裸阴影，并须在总结中列明待迁移项。旧 `docs/design-system/`（Split Workbench 1.0）、`design-demos/` 与 `src/design-*` 非基线原型不得作为实现依据；`05-visual-style-baseline.md` §11 列出了全部冲突位置与同步要求；三项落地决策（引入 48px 活动栏、方法选择保留原生 `<select>`、分屏可保留但视觉按 05）见该文件 §11.4；统一右下角 Toast 通知方案见 `docs/governance/06-notification-toast-design.md`（D-013，归 M0-004 实现，M0-003 不实现）。
+所有新页面、组件与样式改动必须先读并严格遵守 `docs/governance/05-visual-style-baseline.md`（方案 01「石墨工作台」v1.0；规范 Token 提取 `docs/governance/assets/apix-style-v1.0-tokens.css`，源文档归档 `docs/governance/assets/APIX-UI-Style-Guide-Scheme01-v1.0.docx`）。当前 `src/styles.css` 仍使用旧 `.app` Token（Split Workbench 时代）与旧视觉，全量迁移由 M0-004（ready，提示词 `docs/prompts/M0-004-visual-migration-and-toast.md`）承接；迁移前的 UI 改动不得新增裸色值、裸字号、裸圆角、裸阴影，并须在总结中列明待迁移项。旧 `docs/design-system/`（Split Workbench 1.0）、`design-demos/` 与 `src/design-*` 非基线原型不得作为实现依据；`05-visual-style-baseline.md` §11 列出了全部冲突位置与同步要求；三项落地决策（引入 48px 活动栏、方法选择保留原生 `<select>`、分屏可保留但视觉按 05）见该文件 §11.4；统一右下角 Toast 通知方案见 `docs/governance/06-notification-toast-design.md`（D-013，归 M0-004 实现，已写入提示词）。
 
 ### 检查范围（biome.json）
 

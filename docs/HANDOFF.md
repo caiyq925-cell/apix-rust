@@ -2,11 +2,11 @@
 
 - 交接日期：2026-12-21
 - 项目根目录：`D:\Users\AI\apix-rust`
-- 当前分支：`main`（最新提交以 `git log -1` 为准；M0-002 基线后仅追加过交接文档记录提交）
-- 验收基线提交：`799f6812540e7d00f35499fdc8c7b9286b2024a2`
-- 基线内容：`feat: establish accepted M0-002 workspace and execution baseline`（M0-002/M0-002-R1，102 个文件）
-- 上一基线：`f660c88f6395f14d2843c358fa85731efc1625e6`（`feat: establish accepted M0-001 desktop foundation`）
-- 当前真实阶段：**M0-001、M0-002/M0-002-R1、M0-003 均已 accepted（M0-003 复核见 `docs/reviews/M0-003-review.md`）；M0-003 基线尚未提交（待用户明确要求）；M0-004 已解锁但保持 draft，提示词待设计下发（含 05 视觉全量迁移、D-012 三项决策、D-013 统一 Toast/06、R-015 等非阻塞项）**
+- 当前分支：`main`（最新提交以 `git log -1` 为准；M0-003 基线后仅追加文档记录提交）
+- 验收基线提交：`b12909e0f28565f85f0fb36c620c36ef885bae27`
+- 基线内容：`feat: establish accepted M0-003 hardening baseline`（M0-003，76 个文件；同批含 05/06 治理文档、02/04/HANDOFF/README/prompts 更新与 9 张历史 PNG 脱敏）
+- 上一基线：`799f6812540e7d00f35499fdc8c7b9286b2024a2`（`feat: establish accepted M0-002 workspace and execution baseline`）；再上 `f660c88f6395f14d2843c358fa85731efc1625e6`（M0-001）
+- 当前真实阶段：**M0-001、M0-002/M0-002-R1、M0-003 均已 accepted 并提交基线；M0-004 已解锁并为 ready，提示词 `docs/prompts/M0-004-visual-migration-and-toast.md` 待用户转交开发 AI（05 视觉全量迁移 + D-012 三项决策 + D-013 统一 Toast/06 + R-015 等非阻塞项）；复核通过前不得进入 v0.1**
 - 文档目的：让另一位 AI 不依赖聊天记录，也能以相同角色和标准继续跟进
 
 > 本文件是当前状态快照。后续实际状态以最新评审、`docs/governance/04-roadmap-and-status.md` 和 Git 状态为准；不得把历史快照当成新完成证据。
@@ -82,7 +82,7 @@ APIX 是一个本地优先、跨平台的 API 调试与设计工具，目标是�
 | D-008 | Tauri 只是桌面宿主，Command 薄化；CLI/MCP/Agent 复用 Application |
 | D-009 | 大正文不进入 SQLite、React 全量状态或无界 IPC |
 | D-010 | Agent 默认生成草稿，执行需权限检查与审批 |
-| D-011 | **视觉样式唯一基线为方案 01「石墨工作台 / Graphite Professional」v1.0**（`docs/governance/05-visual-style-baseline.md`，源文档归档与规范 Token CSS 在 `docs/governance/assets/`）。仅约束视觉样式，不改功能/交互/数据/接口/流程；与旧 `docs/design-system/`（Split Workbench 1.0）、`design-demos/` 原型、现有 `src/styles.css` 冲突时以 05 为准；后续新增/改动界面必须消费 `--apix-*` Token，禁止裸色/裸字号/裸圆角/裸阴影；全量迁移见 M0-004（draft） |
+| D-011 | **视觉样式唯一基线为方案 01「石墨工作台 / Graphite Professional」v1.0**（`docs/governance/05-visual-style-baseline.md`，源文档归档与规范 Token CSS 在 `docs/governance/assets/`）。仅约束视觉样式，不改功能/交互/数据/接口/流程；与旧 `docs/design-system/`（Split Workbench 1.0）、`design-demos/` 原型、现有 `src/styles.css` 冲突时以 05 为准；后续新增/改动界面必须消费 `--apix-*` Token，禁止裸色/裸字号/裸圆角/裸阴影；全量迁移见 M0-004（ready，提示词 `docs/prompts/M0-004-visual-migration-and-toast.md`） |
 | D-012 | **视觉基线三项落地决策**（2026-12-21，详见 05 §11.4）：① 引入真实 48px 活动栏，仅承载“请求/历史”已有模块，归 M0-004；② 方法选择保留原生 `<select>`，仅触发器 Token 化，原生弹出层为受控偏差；③ 请求/响应分屏结构可保留（受控扩展），视觉按 05 Token，不强制 45/55 双栏。Inspector/控制台等其它旧结构仍未确认、不引入 |
 | D-013 | **统一 Toast 通知机制**（2026-12-21，永哥；设计见 `docs/governance/06-notification-toast-design.md`）：所有点击操作产生的成功提示、异常信息及原本的内联提示条/错误横幅/确认条/弹框提示统一改为右下角 Toast；成功绿色文字（`status-success`）、异常/错误红色文字（`status-danger`）；移除页面内提示内容与展示逻辑，同一消息只出现一次；保存冲突两步确认改为常驻交互 Toast（保留 `role="alertdialog"`、安全默认焦点、Escape、焦点归还，不自动丢草稿）；错误常驻、成功/信息自动消失；`未保存/已保存` 徽标、状态胶囊、空态属持续状态保留不迁入；不改 IPC/数据/状态机。**归 M0-004 实现，M0-003 不实现** |
 
@@ -235,13 +235,13 @@ feat: establish accepted M0-002 workspace and execution baseline
 - React 最小工作台和真实桌面保存/重载/执行/取消/历史流程。
 - 可控本地 HTTP 测试服务。
 
-### M0-003：accepted（2026-12-21 复核通过，基线未提交）
+### M0-003：accepted（2026-12-21 复核通过，基线 `b12909e` 已提交）
 
 - 提示词：`docs/prompts/M0-003-hardening-and-acceptance.md`（含视觉基线补充）；总结：`docs/reviews/M0-003-summary.md`；复核：`docs/reviews/M0-003-review.md`。
 - 主要成果：跨进程 OS 文件锁（2s 超时/崩溃自动释放）、`.apix/pending-tx.json` 多文件事务与恢复、严格 `.tmp` 清理；Blob/历史故障注入不变量、实例锁门控启动清理与孤儿 Blob 回收；本地 loopback TLS 实测、`TLS_ERROR` 错误分类与仅测试 CA seam；UI 断连语义；M0-002 全部 6 项遗留 P2 关闭；M0 总验收对照与三份文档更新。
 - 独立复跑：前端 37/37（+5）、Rust 89 passed + 1 ignored（+34，ignored 为锁竞争子进程辅助入口）；`build:m0` 与证据日志一致；真实桌面 `tls` 24、`conflict` 45、`compact` 196 项检查 PASS（隔离标识符 `dev.apix.desktop.m003smoke`，800×600 原生客户区）。
 - 未验证/已知项：macOS/Linux、安装包、事件重放/状态查询、历史保留清理、浅色主题真实桌面截图（M0-004 补）；R-015 冲突/加载后侧栏列表摘要仍显示旧 URL（M0-004 修）；TLS 横幅/冲突框仍复用旧内联 CSS，按 D-013 在 M0-004 改 Toast + 05 Token 并重拍证据。
-- 9 张历史 `M0-002*.png` 已像素级脱敏（合成敏感字面量 → `[REDACTED]`）；`M0-003-*` 证据 21 个文件（`*.log` 需 `git add -f`）。
+- 9 张历史 `M0-002*.png` 已像素级脱敏（合成敏感字面量 → `[REDACTED]`）；`M0-003-*` 证据 21 个文件（`*.log` 已以 `git add -f` 纳入基线 `b12909e`）。
 
 ---
 
@@ -303,16 +303,16 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 
 - `f660c88`：M0-001/R1 基线（59 个文件，`feat: establish accepted M0-001 desktop foundation`）。
 - `799f681`：M0-002/M0-002-R1 验收基线（102 个文件，`feat: establish accepted M0-002 workspace and execution baseline`；仅选择 M0 所属文件，证据日志以 `git add -f` 纳入）。
+- `b12909e`：M0-003 验收基线（76 个文件，`feat: establish accepted M0-003 hardening baseline`；同批含 M0-003 代码/证据、总监治理文档 `02/04/05/06/README/HANDOFF/prompts` 与 9 张历史 `M0-002*.png` 脱敏修订；证据日志以 `git add -f` 纳入）。
 
 没有远端推送记录。
 
 ### 未提交（工作区事实，归属未定）
 
-- `vite.config.ts` 中由其他会话加入的 design-demos 构建入口（文件保持修改状态，未纳入 M0-002 基线）。
+- `vite.config.ts` 中由其他会话加入的 design-demos 构建入口（文件保持修改状态，未纳入任何 M0 基线）。
 - `design-demos/`、`output/`、`src/design-concepts/`、`src/design-main.tsx`。
-- `docs/design-system/`：旧 **Split Workbench 1.0** 设计系统（`README.md`、`tokens.css`、两份 prompts）。已被 `docs/governance/05-visual-style-baseline.md` 方案 01 取代，**不得作为新 UI 依据**；未经用户确认不删除/不覆盖，由 M0-004 重写或退役。
+- `docs/design-system/`：旧 **Split Workbench 1.0** 设计系统（`README.md`、`tokens.css`、两份 prompts）。已被 `docs/governance/05-visual-style-baseline.md` 方案 01 取代，**不得作为新 UI 依据**；保持未跟踪原状，不修改/不删除，退役仅作治理声明。
 - `.workbuddy/`（总监记忆目录，不纳入产品提交）。
-- M0-003 开发中的 Rust/测试变更与视觉基线相关治理文档（总监本日新增 `05-visual-style-baseline.md`、`assets/`、提示词补充等）。
 
 ### 不属于当前开发任务，禁止误删/误改/混入提交
 
@@ -332,16 +332,17 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 - 提交前 `git status --short --branch`，逐项核对暂存清单。
 - 不 push、不 amend、不 rebase、不 reset/clean、不改 Git 配置。
 - 不覆盖用户未提交工作。
-- 未 accepted 的任务不得提交为验收基线；M0-003 未经复核通过前不得提交。
+- 未 accepted 的任务不得提交为验收基线；M0-004 未经复核通过前不得提交。
 
 ---
 
-## 9. M0-003 已验收与 M0-004 规划（视觉基线 + 统一 Toast）
+## 9. M0-003 已验收并提交与 M0-004 任务（视觉基线 + 统一 Toast，ready）
 
-- **M0-003（accepted，待提交基线）**：`docs/reviews/M0-003-summary.md` + `docs/reviews/M0-003-review.md`。已完成工作区多进程 OS 锁与恢复、Blob/历史故障注入与启动清理、TLS 本地实测与 `TLS_ERROR`、UI 断连语义、M0-002 全部 6 项遗留 P2 与 M0 总验收。复核通过后未提交任何内容；提交需等用户明确要求，按文件清单选择性提交并 `git add -f` 证据日志。
+- **M0-003（accepted，基线 `b12909e` 已提交）**：`docs/reviews/M0-003-summary.md` + `docs/reviews/M0-003-review.md`。已完成工作区多进程 OS 锁与恢复、Blob/历史故障注入与启动清理、TLS 本地实测与 `TLS_ERROR`、UI 断连语义、M0-002 全部 6 项遗留 P2 与 M0 总验收。复核通过后按用户要求选择性提交（同批含 05/06 治理文档与 9 张历史 PNG 脱敏，证据日志 `git add -f`）。
+- **M0-004 提示词（ready，待用户转交开发 AI）**：`docs/prompts/M0-004-visual-migration-and-toast.md`。范围=05 §11 全量视觉迁移（Token/主题含 `system` 映射、48px 活动栏仅请求/历史真实模块、232/min 200 侧栏、36 标签、26 状态栏、32 控件/行、按钮/输入/方法色/状态胶囊 3xx/4xx/5xx/取消/超时、未保存圆点、代码区 Token、裸值静态守护测试）+ D-012 三项决策（活动栏落地/原生 `<select>` 受控偏差/分屏仅 Token 化不强制 45/55）+ D-013 统一右下角 Toast（`06-notification-toast-design.md`：成功绿字、错误红字，错误常驻、成功/信息自动消失、同 key 去重、最多 4 条、确认 Toast 保留 `role="alertdialog"`/安全默认焦点/Tab 循环/Escape/焦点归还/不丢草稿、切换语言已显示 Toast 随译、删除内联提示与死样式）+ R-015（`request_load`/冲突重载后侧栏摘要刷新并补回归测试）+ 浅色主题真实桌面证据 + 明暗×双尺寸×中英截图与对比度实测 + 文档更新。**未通过复核前不得进入 v0.1，不得修改未跟踪的 `docs/design-system/`、`design-demos/`、`src/design-*` 等文件。**
 - **视觉唯一基线（D-011）**：`docs/governance/05-visual-style-baseline.md`（方案 01 石墨工作台 v1.0）——Token、组件状态、明暗主题、落地检查与 §11 冲突同步清单；源文档归档 `docs/governance/assets/APIX-UI-Style-Guide-Scheme01-v1.0.docx`；规范 Token CSS `docs/governance/assets/apix-style-v1.0-tokens.css`。后续任何新页面/组件/样式调整下发任务时必须写明“先读 05 并严格遵守”。
 - **通知与反馈设计（D-013）**：`docs/governance/06-notification-toast-design.md`——所有点击操作成功/异常提示与确认统一改为右下角 Toast（成功绿色文字 `status-success`、错误红色文字 `status-danger`，错误常驻、成功/信息自动消失），移除页面内提示条/错误横幅/内联确认条及展示逻辑；保存冲突两步确认改为常驻交互 Toast（保留 `role="alertdialog"`、安全默认焦点、Escape、焦点归还、不丢草稿）；`未保存/已保存` 徽标、状态胶囊、空态属持续状态保留不迁入 Toast；不改 IPC/数据/状态机。
-- **M0-004（draft，待下发）**：按 05 §11 完成全量视觉迁移——`src/styles.css`（旧变量/过小字号/旧圆角/顶栏侧栏等尺寸/状态胶囊/按钮输入菜单状态/代码区 Token）、`src/App.tsx`（根 `.apix-app` 挂载、3xx/4xx/5xx 视觉映射、未保存圆点、方法色）、退役/重写 `docs/design-system/` 与 `design-demos/` 非基线资料、重拍双主题双尺寸截图并按新 Token 重算对比度与 smoke 断言；**已决策（D-012 / 05 §11.4）**：实现真实 48px 活动栏（仅“请求/历史”入口）、方法选择保留原生 `<select>`（仅触发器 Token，弹出层受控偏差）、请求/响应分屏可保留但视觉按 05 Token（不强制 45/55 双栏）；Inspector/控制台等其它旧结构仍未确认、不引入。**同时实现 D-013 统一 Toast 通知（`docs/governance/06-notification-toast-design.md`）**：右下角 Toast 承载所有成功/异常/确认提示，成功绿色文字、错误红色文字；删除页面内 `.notice` 横幅/错误条/内联确认条及展示逻辑（含冲突确认条改为常驻交互 Toast，保留键盘/焦点/不丢草稿保护）；冲突/TLS/紧凑等旧 `M0-003-*` 截图与断言保留为历史，由 M0-004 以 `M0-004-*` 重拍并改写呈现断言（行为测试不得删弱）。**一并承接 `M0-003-review.md` §6 非阻塞项**：修复 R-015（`request_load`/冲突重载后侧栏列表摘要仍显示旧 URL 并补回归测试）、补齐浅色主题真实桌面截图与对比度实测、旧内联提示样式与证据重拍替换。
+- **旧设计资料**：`docs/design-system/`（Split Workbench 1.0）、`design-demos/`、`src/design-*`、`output/` 为未跟踪/非任务文件，保持原状不触碰；治理层已声明其非基线，生产代码不得引用；退役声明由总监复核后更新。
 
 历史规划方向（已并入 M0-003 或后续 v0.1）：
 
@@ -381,11 +382,11 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 
 ## 11. 新 AI 接手后的第一步
 
-1. 阅读本文件和 `docs/governance/` 六份基线（尤其 `05-visual-style-baseline.md` 视觉唯一基线）。
-2. 阅读 `docs/reviews/M0-002-R1-review.md`、`docs/prompts/M0-002-R1-review-fixes.md` 与当前 `M0-003` 提示词；检查是否已存在 `docs/reviews/M0-003-summary.md`。
-3. 运行 `git status --short --branch`，确认 M0-003 新改动、视觉基线文档与他人未提交工作。
-4. 若 M0-003 总结存在，按提示词/验收标准逐项审核（含视觉基线补充）；若不存在，等待开发 AI，不要亲自开发。
-5. 不直接开始 v0.1 或 M0-004，不直接提交未验收任务。
+1. 阅读本文件和 `docs/governance/` 七份基线（`00`–`06`，尤其 `05-visual-style-baseline.md` 与 `06-notification-toast-design.md`）。
+2. 阅读 `docs/reviews/M0-003-review.md`、`docs/prompts/M0-003-hardening-and-acceptance.md` 与当前 `M0-004` 提示词 `docs/prompts/M0-004-visual-migration-and-toast.md`；检查是否已存在 `docs/reviews/M0-004-summary.md`。
+3. 运行 `git status --short --branch`，确认 M0-004 开发改动、视觉/Toast 实现与他人的未提交工作。
+4. 若 M0-004 总结存在，按提示词 + 05/06 逐项审核（含 05 §11.3 迁移对照、06 §2 消息映射、裸值/对比度实测、明暗双主题桌面证据、R-015、清理）；若不存在，等待开发 AI，不要亲自开发。
+5. 不直接开始 v0.1，不直接提交未验收任务。
 6. 更新状态与风险必须基于本轮新证据，不照抄本快照。
 
 ---
@@ -400,7 +401,7 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 | 交付治理 | `docs/governance/03-delivery-governance.md` |
 | 实时路线图/风险 | `docs/governance/04-roadmap-and-status.md` |
 | 视觉唯一基线（方案 01 v1.0） | `docs/governance/05-visual-style-baseline.md`（§11 冲突同步清单） |
-| 通知与反馈设计（统一 Toast，待 M0-004） | `docs/governance/06-notification-toast-design.md`（D-013） |
+| 通知与反馈设计（统一 Toast，M0-004 实现中/待实现） | `docs/governance/06-notification-toast-design.md`（D-013） |
 | 视觉规范源文档归档 / Token CSS | `docs/governance/assets/APIX-UI-Style-Guide-Scheme01-v1.0.docx`、`docs/governance/assets/apix-style-v1.0-tokens.css` |
 | 开发与运行指南 | `docs/development.md` |
 | 工作区格式 | `docs/workspace-format.md` |
@@ -412,10 +413,11 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 | M0-003 开发总结 | `docs/reviews/M0-003-summary.md` |
 | M0-003 总监复核 | `docs/reviews/M0-003-review.md` |
 | M0-003 提示词（含视觉/通知补充，已执行） | `docs/prompts/M0-003-hardening-and-acceptance.md` |
+| **M0-004 提示词（ready，待转交开发 AI）** | `docs/prompts/M0-004-visual-migration-and-toast.md` |
 | 全部证据目录 | `docs/reviews/evidence/` |
 
 ---
 
 ## 13. 当前一句话交接
 
-**M0-001 已验收并提交；M0-002/M0-002-R1 与 M0-003 均已 accepted（M0-003 复核见 `docs/reviews/M0-003-review.md`，基线尚未提交、待用户明确要求后选择性提交）；视觉唯一基线为方案 01 石墨工作台 v1.0（05），统一右下角 Toast 通知方案已定（06，D-013），两者与 R-015 等非阻塞项合并归 M0-004（draft，提示词待总监设计下发）实现，后续开发必须先遵循 05/06，不得跳级自行开发。**
+**M0-001、M0-002/M0-002-R1 与 M0-003 均已 accepted 并提交基线（依次 `f660c88`、`799f681`、`b12909e`）；M0-004 已解锁并为 ready，提示词 `docs/prompts/M0-004-visual-migration-and-toast.md` 待用户转交开发 AI——把方案 01 石墨工作台 v1.0（05）全量迁移与 D-012 三项决策（48px 活动栏、原生 select 受控偏差、分屏 Token 化）、D-013 统一右下角 Toast（06，成功绿字/错误红字、移除内联提示与确认条改交互 Toast）、R-015 摘要刷新修复、浅色主题桌面证据与裸值守护合并为一轮；复核通过前不得进入 v0.1，未跟踪的 `docs/design-system/`、`design-demos/`、`src/design-*` 等保持原状不触碰。**

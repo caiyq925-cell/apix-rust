@@ -1,0 +1,39 @@
+C:\Users\baozi\AppData\Roaming/dev.apix.desktop/workspace/collections/col-default/collection.yaml
+formatVersion: 1
+id: col-default
+name: Default
+requestIds:
+- req-c473c9db07754f11ac4df042570f9e19
+- req-a1646aeca3814821ba1cb8c6da11e000
+C:\Users\baozi\AppData\Roaming/dev.apix.desktop/workspace/collections/col-default/requests/req-a1646aeca3814821ba1cb8c6da11e000.yaml
+formatVersion: 1
+id: req-a1646aeca3814821ba1cb8c6da11e000
+revision: rev-cf88b7a664784b919e8922b5113a9b51
+method: POST
+url: http://127.0.0.1:8787/echo?token=[REDACTED]
+query: []
+headers:
+- key: Authorization
+  value: Bearer [REDACTED]
+  enabled: true
+bodyKind: json
+body: '{"smoke":"save"}'
+preRequestScript: null
+postResponseScript: null
+timeoutMs: 30000
+C:\Users\baozi\AppData\Roaming/dev.apix.desktop/workspace/collections/col-default/requests/req-c473c9db07754f11ac4df042570f9e19.yaml
+formatVersion: 1
+id: req-c473c9db07754f11ac4df042570f9e19
+revision: rev-278fdf930ab94d519ba8874e5154068a
+method: GET
+url: http://127.0.0.1:8787/ok
+query: []
+headers:
+- key: Accept
+  value: application/json
+  enabled: true
+bodyKind: none
+body: ''
+preRequestScript: null
+postResponseScript: null
+timeoutMs: 30000

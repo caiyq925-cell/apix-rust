@@ -1,0 +1,547 @@
+### pnpm format:check #1
+
+> apix@0.1.0 format:check D:\Users\AI\apix-rust
+> biome format .
+
+Checked 22 files in 97ms. No fixes applied.
+EXIT:0
+### pnpm format:check #2
+
+> apix@0.1.0 format:check D:\Users\AI\apix-rust
+> biome format .
+
+Checked 22 files in 123ms. No fixes applied.
+EXIT:0
+### pnpm lint #1
+
+> apix@0.1.0 lint D:\Users\AI\apix-rust
+> biome lint .
+
+Checked 23 files in 105ms. No fixes applied.
+EXIT:0
+### pnpm lint #2
+
+> apix@0.1.0 lint D:\Users\AI\apix-rust
+> biome lint .
+
+Checked 23 files in 124ms. No fixes applied.
+EXIT:0
+### biome lint --verbose .
+Cargo.lock files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension lock
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+Cargo.toml files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension toml
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+crates\apix-adapters\Cargo.toml files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension toml
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+crates\apix-adapters\src\blob.rs files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension rs
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+crates\apix-adapters\src\http.rs files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension rs
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+crates\apix-adapters\tests\integration.rs files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension rs
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+crates\apix-core\Cargo.toml files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension toml
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+crates\apix-core\src\adapters.rs files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension rs
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+crates\apix-core\src\application.rs files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension rs
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+crates\apix-core\src\bin\generate_contract.rs files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension rs
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+crates\apix-test-server\Cargo.toml files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension toml
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+crates\apix-test-server\src\lib.rs files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension rs
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+crates\apix-test-server\src\main.rs files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension rs
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+docs\development.md files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension md
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+docs\governance\00-project-charter.md files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension md
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+docs\governance\01-architecture-baseline.md files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension md
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+docs\ipc-events.md files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension md
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+docs\prompts\M0-001-foundation.md files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension md
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+pnpm-workspace.yaml files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension yaml
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+src-tauri\build.rs files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension rs
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+ VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  i Files processed:
+  
+  - biome.json
+  - package.json
+  - tsconfig.json
+  - docs\reviews\evidence\M0-001-R1-800x600-smoke.json
+  - docs\reviews\evidence\M0-002-smoke-compact.json
+  - docs\reviews\evidence\M0-002-smoke-headers.json
+  - docs\reviews\evidence\M0-002-smoke-save.json
+  - docs\reviews\evidence\M0-002-smoke-sqlite-deleted.json
+  - docs\reviews\evidence\M0-002-smoke-verify.json
+  - index.html
+  - src\App.test.tsx
+  - src\App.tsx
+  - src\contract\client.test.ts
+  - src\contract\client.ts
+  - src\i18n.ts
+  - src\main.tsx
+  - src\styles.css
+  - src\test-setup.ts
+  - src\workbench.test.ts
+  - src\workbench.ts
+  - src-tauri\capabilities\main.json
+  - src-tauri\tauri.conf.json
+  - vite.config.ts
+  
+
+ VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  i Files fixed:
+  
+  ! The list is empty.
+  
+
+The number of diagnostics exceeds the limit allowed. Use --max-diagnostics to increase it.
+Diagnostics not shown: 67.
+Scanned project folder in 17ms.
+Checked 23 files in 336ms. No fixes applied.
+Found 87 warnings.
+EXIT:0
+### biome format --verbose .
+Cargo.lock files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension lock
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+Cargo.toml files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension toml
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+crates\apix-adapters\Cargo.toml files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension toml
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+crates\apix-adapters\src\blob.rs files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension rs
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+crates\apix-adapters\src\http.rs files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension rs
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+crates\apix-adapters\src\ids.rs files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension rs
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+crates\apix-adapters\tests\integration.rs files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension rs
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+crates\apix-core\Cargo.toml files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension toml
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+crates\apix-core\src\adapters.rs files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension rs
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+crates\apix-core\src\application.rs files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension rs
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+crates\apix-test-server\Cargo.toml files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension toml
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+crates\apix-test-server\src\lib.rs files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension rs
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+crates\apix-test-server\src\main.rs files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension rs
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+docs\development.md files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension md
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+docs\governance\00-project-charter.md files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension md
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+docs\governance\01-architecture-baseline.md files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension md
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+docs\governance\02-product-ui-baseline.md files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension md
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+docs\ipc-events.md files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension md
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+docs\prompts\M0-001-foundation.md files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension md
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+pnpm-workspace.yaml files/missingHandler  VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Biome could not determine the language for the file extension yaml
+  
+  Verbose advice
+  
+    i If you want to turn off this diagnostic, consider using --files-ignore-unknown from the CLI, or files.ignoreUnknown from the configuration file.
+    
+
+ VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  i Files processed:
+  
+  - biome.json
+  - package.json
+  - tsconfig.json
+  - docs\reviews\evidence\M0-001-R1-800x600-smoke.json
+  - docs\reviews\evidence\M0-002-smoke-compact.json
+  - docs\reviews\evidence\M0-002-smoke-headers.json
+  - docs\reviews\evidence\M0-002-smoke-save.json
+  - docs\reviews\evidence\M0-002-smoke-sqlite-deleted.json
+  - docs\reviews\evidence\M0-002-smoke-verify.json
+  - src\App.test.tsx
+  - src\App.tsx
+  - src\contract\client.test.ts
+  - src\contract\client.ts
+  - src\i18n.ts
+  - src\main.tsx
+  - src\styles.css
+  - src\test-setup.ts
+  - src\workbench.test.ts
+  - src\workbench.ts
+  - src-tauri\capabilities\main.json
+  - src-tauri\tauri.conf.json
+  - vite.config.ts
+  
+
+ VERBOSE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  i Files fixed:
+  
+  ! The list is empty.
+  
+
+The number of diagnostics exceeds the limit allowed. Use --max-diagnostics to increase it.
+Diagnostics not shown: 67.
+Scanned project folder in 7ms.
+Checked 22 files in 87ms. No fixes applied.
+Found 87 warnings.
+EXIT:0
+### pnpm typecheck
+
+> apix@0.1.0 typecheck D:\Users\AI\apix-rust
+> cargo run -p apix-core --bin generate-contract -- --check && tsc --noEmit
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.01s
+     Running `target\debug\generate-contract.exe --check`
+Contract current: D:\Users\AI\apix-rust\crates\apix-core\../../src/contract/generated.ts
+EXIT:0
+### pnpm test
+
+> apix@0.1.0 test D:\Users\AI\apix-rust
+> vitest run
+
+
+[1m[46m RUN [49m[22m [36mv4.0.18 [39m[90mD:/Users/AI/apix-rust[39m
+
+ [32m✓[39m src/contract/client.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 62[2mms[22m[39m
+ [32m✓[39m src/workbench.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m src/App.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[33m 9100[2mms[22m[39m
+     [33m[2m✓[22m[39m loads workspace and saved request, then marks edits dirty and saves with baseRevision [33m 1386[2mms[22m[39m
+     [33m[2m✓[22m[39m creates a new request draft and saves it with null id and baseRevision [33m 1535[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps the draft dirty and shows a conflict with reload on stale baseRevision [33m 674[2mms[22m[39m
+     [33m[2m✓[22m[39m shows validation field errors returned by the execute command [33m 717[2mms[22m[39m
+     [33m[2m✓[22m[39m streams response events, shows metadata/headers/preview flags and cancel state [33m 1400[2mms[22m[39m
+     [33m[2m✓[22m[39m cancels a running execution and reflects the cancelled terminal state [33m 1490[2mms[22m[39m
+     [33m[2m✓[22m[39m shows transport failure and non-2xx completion states distinctly [33m 733[2mms[22m[39m
+     [33m[2m✓[22m[39m loads history items and reads a bounded body slice for the selected history entry [33m 620[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+[2m      Tests [22m [1m[32m21 passed[39m[22m[90m (21)[39m
+[2m   Start at [22m 18:58:19
+[2m   Duration [22m 15.37s[2m (transform 1.44s, setup 3.54s, import 1.74s, tests 9.19s, environment 9.40s)[22m
+
+EXIT:0
+### pnpm build
+
+> apix@0.1.0 build D:\Users\AI\apix-rust
+> pnpm typecheck && vite build
+
+
+> apix@0.1.0 typecheck D:\Users\AI\apix-rust
+> cargo run -p apix-core --bin generate-contract -- --check && tsc --noEmit
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.65s
+     Running `target\debug\generate-contract.exe --check`
+Contract current: D:\Users\AI\apix-rust\crates\apix-core\../../src/contract/generated.ts
+[36mvite v7.3.1 [32mbuilding client environment for production...[36m[39m
+transforming...
+[32m✓[39m 48 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mdesign-demos/index.html     [39m[1m[2m  0.84 kB[22m[1m[22m[2m │ gzip:  0.54 kB[22m
+[2mdist/[22m[32mindex.html                  [39m[1m[2m  0.84 kB[22m[1m[22m[2m │ gzip:  0.51 kB[22m
+[2mdist/[22m[35massets/main-C8y6-XEY.css    [39m[1m[2m 13.73 kB[22m[1m[22m[2m │ gzip:  3.11 kB[22m
+[2mdist/[22m[35massets/design-DeF78muZ.css  [39m[1m[2m 47.46 kB[22m[1m[22m[2m │ gzip: 10.01 kB[22m
+[2mdist/[22m[36massets/main-CI1qN6aX.js     [39m[1m[2m 30.38 kB[22m[1m[22m[2m │ gzip:  9.09 kB[22m
+[2mdist/[22m[36massets/design-hdT8UkAC.js   [39m[1m[2m 33.18 kB[22m[1m[22m[2m │ gzip:  8.81 kB[22m
+[2mdist/[22m[36massets/client-BnsUgxtu.js   [39m[1m[2m193.08 kB[22m[1m[22m[2m │ gzip: 60.57 kB[22m
+[32m✓ built in 1.69s[39m
+EXIT:0
+### tsc --listFiles (project source subset)
+EXIT:0
+D:/Users/AI/apix-rust/src/contract/generated.ts
+D:/Users/AI/apix-rust/src/contract/client.ts
+D:/Users/AI/apix-rust/src/i18n.ts
+D:/Users/AI/apix-rust/src/workbench.ts
+D:/Users/AI/apix-rust/src/App.tsx
+D:/Users/AI/apix-rust/src/App.test.tsx
+D:/Users/AI/apix-rust/src/main.tsx
+D:/Users/AI/apix-rust/src/test-setup.ts
+D:/Users/AI/apix-rust/src/workbench.test.ts
+D:/Users/AI/apix-rust/src/contract/client.test.ts
+D:/Users/AI/apix-rust/vite.config.ts

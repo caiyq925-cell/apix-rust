@@ -1,0 +1,6 @@
+M0-002-R1 desktop smoke shutdown check
+at: 2026-12-21T12:27:53Z
+stopped: 47768 apix-test-server.exe; 50736/33204/42164/29056 node.exe (vite 1422 / tauri dev); 45648 apix-desktop.exe
+PORTS_8788_1422_9334_FREE; NO_TASK_PROCESSES
+note: Tauri dev logs end with exit 0xffffffff / vite ends by Stop-Process (forced shutdown after smoke); expected, not an app runtime error.
+note: isolated test app-data dirs %APPDATA%\dev.apix.desktop.r1smoke, %APPDATA%\dev.apix.desktop.r1smoke2 and corresponding %LOCALAPPDATA% EBWebView dirs were left in place for reviewer inspection; existing %APPDATA%\dev.apix.desktop was never read or modified.

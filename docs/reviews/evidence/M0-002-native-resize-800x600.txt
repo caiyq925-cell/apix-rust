@@ -1,0 +1,1 @@
+NATIVE_WINDOW_RESIZE {"hwnd": 1512310, "pid": 19976, "exe": "D:\\Users\\AI\\apix-rust\\target\\debug\\apix-desktop.exe", "dpi": 120, "dpr": 1.25, "beforeClientPhysical": [1350, 925], "beforeOuterPhysical": [1368, 972], "requestedClientPhysical": [1000, 750], "afterClientPhysical": [1000, 750], "afterOuterPhysical": [1018, 797], "targetCss": [800, 600]}

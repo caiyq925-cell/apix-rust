@@ -1,0 +1,6 @@
+### drift negative check (scratch copy with PREVIEW_LIMIT_BYTES=123)
+Error: Custom { kind: Other, error: "Rust/TS contract drift: regenerate .box-agent-scratch/generated-drift.ts" }
+EXIT:1
+### canonical check
+Contract current: D:\Users\AI\apix-rust\crates\apix-core\../../src/contract/generated.ts
+EXIT:0

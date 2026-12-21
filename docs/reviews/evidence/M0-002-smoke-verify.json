@@ -1,0 +1,481 @@
+{
+  "task": "M0-002",
+  "mode": "verify",
+  "target": {
+    "id": "CECFED008CC9754C26E0C43F4C00432A",
+    "title": "APIX · Foundation",
+    "url": "http://127.0.0.1:1421/",
+    "debuggerPort": 9333,
+    "nativeTauriWebView": true
+  },
+  "appUrl": "http://127.0.0.1:1421/",
+  "base": "http://127.0.0.1:8787",
+  "start": "2026-12-21T10:50:12.310Z",
+  "checks": [
+    {
+      "name": "reload.requestPresent",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "reload.clickRequest",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "reload.method",
+      "pass": true,
+      "actual": "POST",
+      "expected": "POST"
+    },
+    {
+      "name": "reload.headers",
+      "pass": true,
+      "actual": [
+        {
+          "enabled": true,
+          "key": "Authorization",
+          "value": "Bearer [REDACTED]"
+        }
+      ],
+      "expected": [
+        {
+          "enabled": true,
+          "key": "Authorization",
+          "value": "Bearer [REDACTED]"
+        }
+      ]
+    },
+    {
+      "name": "reload.bodyKind",
+      "pass": true,
+      "actual": "json",
+      "expected": "json"
+    },
+    {
+      "name": "reload.body",
+      "pass": true,
+      "actual": "{\"smoke\":\"save\"}",
+      "expected": "{\"smoke\":\"save\"}"
+    },
+    {
+      "name": "success.statusCode",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "success.method",
+      "pass": true,
+      "actual": "POST",
+      "expected": "POST"
+    },
+    {
+      "name": "success.body",
+      "pass": true,
+      "actual": "{\"smoke\":\"save\"}",
+      "expected": "{\"smoke\":\"save\"}"
+    },
+    {
+      "name": "success.authorizationHeader",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "httpError.summary",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "large.previewBounded",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "large.previewExactLimit",
+      "pass": true,
+      "actual": 65536,
+      "expected": 65536
+    },
+    {
+      "name": "large.truncationNotice",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "largeHistory.bodyBounded",
+      "pass": true,
+      "actual": 65536,
+      "expected": 65536
+    },
+    {
+      "name": "largeHistory.pageNotice",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "cancel.partialPreviewKept",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "timeout.errorText",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.isTauri",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.theme",
+      "pass": true,
+      "actual": "dark",
+      "expected": "dark"
+    },
+    {
+      "name": "verify.final.overflow",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.topbar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.sidebar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.content.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.tabstrip.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.request.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.paneHeading.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.paneActions.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.requestBar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.method.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.url.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.send.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.editorTabs.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.editorArea.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.response.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.responseHeading.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.responseTabs.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.responseContent.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.statusbar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.statusHealth.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.collections.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.history.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.sidebarFootnote.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.newButton.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.saveButton.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.timeoutInput.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.languageSelect.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.themeSelect.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.topbarSidebarStatusSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.sidebarContentSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.requestResponseSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.requestControlsSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "verify.final.headingActionsWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "failedRequests",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    },
+    {
+      "name": "consoleErrors",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    }
+  ],
+  "steps": [
+    {
+      "name": "after-restart-request-list",
+      "detail": [
+        "GET\nhttp://127.0.0.1:8787/ok",
+        "POST\nhttp://127.0.0.1:8787/echo?token=[REDACTED]"
+      ],
+      "at": "2026-12-21T10:50:12.698Z"
+    },
+    {
+      "name": "reloaded-request",
+      "detail": {
+        "method": "POST",
+        "headers": [
+          {
+            "enabled": true,
+            "key": "Authorization",
+            "value": "Bearer [REDACTED]"
+          }
+        ],
+        "bodyKind": "json",
+        "body": "{\"smoke\":\"save\"}"
+      },
+      "at": "2026-12-21T10:50:12.967Z"
+    },
+    {
+      "name": "success",
+      "detail": {
+        "summary": "已完成\n状态码 200\n耗时 19ms\n大小 233 字节",
+        "echoedMethod": "POST",
+        "echoedBody": "{\"smoke\":\"save\"}",
+        "headers": [
+          ["authorization", "Bearer [REDACTED]"],
+          ["content-type", "application/json"],
+          ["accept", "*/*"],
+          ["host", "127.0.0.1:8787"],
+          ["content-length", "16"]
+        ],
+        "history": [
+          "成功\nHTTP 200 · 19ms · 233 字节\nPOST http://127.0.0.1:8787/echo?token=%5BREDACTED%5D",
+          "成功\nHTTP 200 · 14ms · 233 字节\nPOST http://127.0.0.1:8787/echo?token=%5BREDACTED%5D"
+        ]
+      },
+      "at": "2026-12-21T10:50:13.239Z"
+    },
+    {
+      "name": "http-404",
+      "detail": {
+        "summary": "已完成\n状态码 404\n耗时 5ms\n大小 10 字节",
+        "preview": "status 404",
+        "historyCount": 3
+      },
+      "at": "2026-12-21T10:50:13.513Z"
+    },
+    {
+      "name": "transport-failure",
+      "detail": {
+        "summary": "失败\n耗时 2026ms\n大小 0 字节",
+        "error": "网络传输失败 (CONNECT_FAILED)"
+      },
+      "at": "2026-12-21T10:50:15.616Z"
+    },
+    {
+      "name": "large-response",
+      "detail": {
+        "summary": "已完成\n状态码 200\n耗时 85ms\n大小 2097152 字节",
+        "previewLength": 65536,
+        "previewStart": "abcdefghijklmnopqrstuvwxyz",
+        "notices": ["预览已截断；正文已保存到 Blob，可按区间读取。"]
+      },
+      "at": "2026-12-21T10:50:15.801Z"
+    },
+    {
+      "name": "large-history",
+      "detail": {
+        "summary": "成功\n状态码 200\n耗时 85ms\n大小 2097152 字节",
+        "bodyLength": 65536,
+        "bodyStart": "abcdefghijklmnopqrstuvwxyz",
+        "notices": [
+          "正文分页：已显示 65536/2097152 字节",
+          "预览已截断；正文已保存到 Blob，可按区间读取。"
+        ]
+      },
+      "at": "2026-12-21T10:50:15.951Z"
+    },
+    {
+      "name": "cancelled-download",
+      "detail": {
+        "summary": "已取消\n状态码 200\n耗时 44ms\n大小 14 字节",
+        "preview": "partial-chunk\n",
+        "notices": ["执行已取消，保留已接收的部分。"]
+      },
+      "at": "2026-12-21T10:50:16.356Z"
+    },
+    {
+      "name": "timeout",
+      "detail": {
+        "summary": "失败\n耗时 165ms\n大小 0 字节",
+        "error": "请求超时 (TIMEOUT)",
+        "history": [
+          "传输失败\n165ms · 0 字节\nPOST http://127.0.0.1:8787/slow?ms=2000",
+          "已取消\nHTTP 200 · 44ms · 14 字节\nPOST http://127.0.0.1:8787/stall-body",
+          "成功\nHTTP 200 · 85ms · 2097152 字节\nPOST http://127.0.0.1:8787/large?bytes=2097152",
+          "传输失败\n2026ms · 0 字节\nPOST http://127.0.0.1:1/closed",
+          "HTTP 错误\nHTTP 404 · 5ms · 10 字节\nPOST http://127.0.0.1:8787/status/404",
+          "成功\nHTTP 200 · 19ms · 233 字节\nPOST http://127.0.0.1:8787/echo?token=%5BREDACTED%5D",
+          "成功\nHTTP 200 · 14ms · 233 字节\nPOST http://127.0.0.1:8787/echo?token=%5BREDACTED%5D"
+        ]
+      },
+      "at": "2026-12-21T10:50:16.771Z"
+    }
+  ],
+  "screenshots": {
+    "reloaded": "M0-002-verify-reloaded-1080x740-zh.png",
+    "success": "M0-002-verify-success-1080x740-zh.png",
+    "largeHistory": "M0-002-verify-large-history-1080x740-zh.png",
+    "cancelled": "M0-002-verify-cancelled-1080x740-zh.png",
+    "final": "M0-002-verify-history-1080x740-zh.png"
+  },
+  "status": "PASS",
+  "end": "2026-12-21T10:50:16.899Z",
+  "failedRequests": [],
+  "consoleErrors": []
+}

@@ -1,0 +1,12 @@
+[[permission]]
+identifier = "allow-apix-commands"
+description = "Allows the main window to use the local APIX workspace, request, execution and history commands."
+commands.allow = [
+    "workspace_open",
+    "request_load",
+    "request_save",
+    "request_execute",
+    "request_cancel",
+    "history_list",
+    "execution_read_body",
+]

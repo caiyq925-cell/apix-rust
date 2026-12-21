@@ -1,0 +1,22 @@
+[package]
+name = "apix-adapters"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+apix-core = { path = "../apix-core" }
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml_ng.workspace = true
+rusqlite.workspace = true
+reqwest.workspace = true
+async-trait.workspace = true
+base64.workspace = true
+futures-util.workspace = true
+tokio = { workspace = true, features = ["fs", "io-util"] }
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+apix-test-server = { path = "../apix-test-server" }

@@ -1,4 +1,5 @@
-//! Tauri-independent kernel boundary for the M0 engineering foundation.
+//! Tauri-independent kernel boundary: pure domain, explicit IPC contract,
+//! application use cases, execution pipeline and ports.
 
 pub mod adapters;
 pub mod application;

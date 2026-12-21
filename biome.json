@@ -5,6 +5,7 @@
     "includes": [
       "**",
       "!dist",
+      "!dist-m0",
       "!node_modules",
       "!target",
       "!src-tauri/gen",
@@ -13,7 +14,9 @@
       "!.box-agent",
       "!.box-agent-scratch",
       "!design-demos",
-      "!output"
+      "!output",
+      "!src/design-concepts",
+      "!src/design-main.tsx"
     ]
   },
   "formatter": {

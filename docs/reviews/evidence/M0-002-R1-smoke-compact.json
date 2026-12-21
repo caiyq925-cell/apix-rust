@@ -1,0 +1,494 @@
+{
+  "task": "M0-002-R1",
+  "mode": "compact",
+  "target": {
+    "id": "5405CEE14BEDFD84C1BC9EE3B12B2900",
+    "title": "APIX · Foundation",
+    "url": "http://127.0.0.1:1422/",
+    "debuggerPort": 9334,
+    "nativeTauriWebView": true
+  },
+  "appUrl": "http://127.0.0.1:1422/",
+  "base": "http://127.0.0.1:8788",
+  "isolation": {
+    "identifier": "dev.apix.desktop.r1smoke",
+    "devUrl": "http://127.0.0.1:1422/",
+    "testServer": "http://127.0.0.1:8788",
+    "cdpPort": 9334,
+    "workspaceDir": "C:\\Users\\baozi\\AppData\\Roaming\\dev.apix.desktop.r1smoke\\workspace",
+    "existingUserAppDataUntouched": true,
+    "workspaceRequestFile": "C:\\Users\\baozi\\AppData\\Roaming\\dev.apix.desktop.r1smoke\\workspace\\collections\\col-default\\requests\\req-587cf0221e6c4cd4aee63610b988885b.yaml"
+  },
+  "start": "2026-12-21T12:22:07.498Z",
+  "checks": [
+    {
+      "name": "compact.zh.failedChip.textNonEmpty",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.failedChip.textEqualsLabel",
+      "pass": true,
+      "actual": "失败",
+      "expected": "失败"
+    },
+    {
+      "name": "compact.zh.failedChip.colorDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.failedChip.noBackgroundImage",
+      "pass": true,
+      "actual": "none",
+      "expected": "none"
+    },
+    {
+      "name": "compact.zh.failedChip.contrastRatioAtLeast4_5",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.failedChip.withinViewport",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.failedChip.widthPositive",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.failedChip.historyChipTextNonEmpty",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.failedChip.historyChipColorDiffers",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.title",
+      "pass": true,
+      "actual": "请求工作台",
+      "expected": "请求工作台"
+    },
+    {
+      "name": "compact.zh.isTauri",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.viewport",
+      "pass": true,
+      "actual": [800, 600],
+      "expected": [800, 600]
+    },
+    {
+      "name": "compact.zh.theme",
+      "pass": true,
+      "actual": "dark",
+      "expected": "dark"
+    },
+    {
+      "name": "compact.zh.overflow",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.topbar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.sidebar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.content.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.request.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.response.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.statusbar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.summary.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.method.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.url.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.send.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.topbarSidebarStatusSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.sidebarContentSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.requestResponseSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.requestControlsSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.failedChip.textNonEmpty",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.failedChip.textEqualsLabel",
+      "pass": true,
+      "actual": "Failed",
+      "expected": "Failed"
+    },
+    {
+      "name": "compact.en.failedChip.colorDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.failedChip.noBackgroundImage",
+      "pass": true,
+      "actual": "none",
+      "expected": "none"
+    },
+    {
+      "name": "compact.en.failedChip.contrastRatioAtLeast4_5",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.failedChip.withinViewport",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.failedChip.widthPositive",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.failedChip.historyChipTextNonEmpty",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.failedChip.historyChipColorDiffers",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.title",
+      "pass": true,
+      "actual": "Request workbench",
+      "expected": "Request workbench"
+    },
+    {
+      "name": "compact.en.isTauri",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.viewport",
+      "pass": true,
+      "actual": [800, 600],
+      "expected": [800, 600]
+    },
+    {
+      "name": "compact.en.theme",
+      "pass": true,
+      "actual": "dark",
+      "expected": "dark"
+    },
+    {
+      "name": "compact.en.overflow",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.topbar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.sidebar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.content.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.request.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.response.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.statusbar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.summary.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.method.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.url.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.send.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.topbarSidebarStatusSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.sidebarContentSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.requestResponseSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.requestControlsSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.chipsBothReadable",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "failedRequests",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    },
+    {
+      "name": "consoleErrors",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    }
+  ],
+  "steps": [
+    {
+      "name": "compact-zh-failed",
+      "detail": {
+        "chip": "失败",
+        "color": "rgb(226, 133, 127)",
+        "colorHex": "#e2857f",
+        "backgroundColor": "rgb(17, 25, 35)",
+        "backgroundColorHex": "#111923",
+        "contrastRatio": 6.65,
+        "historyChip": {
+          "text": "传输失败",
+          "color": "rgb(226, 133, 127)",
+          "backgroundColor": "rgb(17, 25, 35)"
+        },
+        "viewport": [800, 600]
+      },
+      "at": "2026-12-21T12:22:09.729Z"
+    },
+    {
+      "name": "compact-en-failed",
+      "detail": {
+        "chip": "Failed",
+        "color": "rgb(226, 133, 127)",
+        "colorHex": "#e2857f",
+        "backgroundColor": "rgb(17, 25, 35)",
+        "backgroundColorHex": "#111923",
+        "contrastRatio": 6.65,
+        "historyChip": {
+          "text": "Transport failed",
+          "color": "rgb(226, 133, 127)",
+          "backgroundColor": "rgb(17, 25, 35)"
+        },
+        "viewport": [800, 600]
+      },
+      "at": "2026-12-21T12:22:11.908Z"
+    }
+  ],
+  "screenshots": {
+    "zhFailed": "M0-002-R1-compact-800x600-dark-zh-failed.png",
+    "enFailed": "M0-002-R1-compact-800x600-dark-en-failed.png"
+  },
+  "chips": {
+    "zh": {
+      "text": "失败",
+      "trimmedText": "失败",
+      "color": "rgb(226, 133, 127)",
+      "backgroundColor": "rgb(17, 25, 35)",
+      "borderColor": "rgb(226, 133, 127)",
+      "backgroundImage": "none",
+      "fontWeight": "400",
+      "fontSize": "9px",
+      "opacity": "1",
+      "rect": {
+        "x": 243,
+        "y": 342.75,
+        "width": 27.600000381469727,
+        "height": 15.600000381469727,
+        "right": 270.6000003814697,
+        "bottom": 358.3500003814697
+      },
+      "withinViewport": true,
+      "healthLedFailedPresent": 0,
+      "historyChip": {
+        "text": "传输失败",
+        "color": "rgb(226, 133, 127)",
+        "backgroundColor": "rgb(17, 25, 35)"
+      },
+      "colorHex": "#e2857f",
+      "backgroundColorHex": "#111923",
+      "contrastRatio": 6.65
+    },
+    "en": {
+      "text": "Failed",
+      "trimmedText": "Failed",
+      "color": "rgb(226, 133, 127)",
+      "backgroundColor": "rgb(17, 25, 35)",
+      "borderColor": "rgb(226, 133, 127)",
+      "backgroundImage": "none",
+      "fontWeight": "400",
+      "fontSize": "9px",
+      "opacity": "1",
+      "rect": {
+        "x": 272.125,
+        "y": 342.75,
+        "width": 32.63750076293945,
+        "height": 15.600000381469727,
+        "right": 304.76250076293945,
+        "bottom": 358.3500003814697
+      },
+      "withinViewport": true,
+      "healthLedFailedPresent": 0,
+      "historyChip": {
+        "text": "Transport failed",
+        "color": "rgb(226, 133, 127)",
+        "backgroundColor": "rgb(17, 25, 35)"
+      },
+      "colorHex": "#e2857f",
+      "backgroundColorHex": "#111923",
+      "contrastRatio": 6.65
+    }
+  },
+  "status": "PASS",
+  "end": "2026-12-21T12:22:11.929Z",
+  "failedRequests": [],
+  "consoleErrors": [],
+  "redaction": {
+    "appliedBeforeWrite": true,
+    "secretLiterals": "[REDACTED]",
+    "patterns": [
+      "exact local synthetic secrets",
+      "Authorization header value",
+      "sensitive query parameter values (token/key/secret/signature/auth/password)"
+    ]
+  }
+}

@@ -1,5 +1,7 @@
 # APIX 项目治理入口
 
+> 新接手的 AI 先读 `docs/HANDOFF.md`，再按以下顺序核对当前基线。
+
 ## 阅读顺序
 
 1. `00-project-charter.md`：产品定位、版本边界和已确认决策。
@@ -11,7 +13,9 @@
 ## 当前可转交任务
 
 - `docs/prompts/M0-001-foundation.md`：已 accepted，包含 R1 复核关闭。
-- `docs/prompts/M0-002-walking-skeleton.md`：已解锁，可转交开发。
+- `docs/prompts/M0-002-walking-skeleton.md`：R1 复核后随 M0-002 转 accepted。
+- `docs/prompts/M0-002-R1-review-fixes.md`：已 accepted（复核记录 `docs/reviews/M0-002-R1-review.md`）。
+- 当前没有可转交的进行中提示词；M0-003 已解锁，目标与提示词待总监设计下发，未下发前不得开发。
 
 ## 评审材料
 

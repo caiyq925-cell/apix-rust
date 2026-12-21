@@ -1,0 +1,522 @@
+{
+  "task": "M0-002-R1",
+  "mode": "conflict",
+  "target": {
+    "id": "73B9C9C89FAE1DF2C24D9126CC244266",
+    "title": "APIX · Foundation",
+    "url": "http://127.0.0.1:1422/",
+    "debuggerPort": 9334,
+    "nativeTauriWebView": true
+  },
+  "appUrl": "http://127.0.0.1:1422/",
+  "base": "http://127.0.0.1:8788",
+  "isolation": {
+    "identifier": "dev.apix.desktop.r1smoke2",
+    "devUrl": "http://127.0.0.1:1422/",
+    "testServer": "http://127.0.0.1:8788",
+    "cdpPort": 9334,
+    "workspaceDir": "C:\\Users\\baozi\\AppData\\Roaming/dev.apix.desktop.r1smoke2/workspace",
+    "existingUserAppDataUntouched": true,
+    "workspaceRequestFile": "C:\\Users\\baozi\\AppData\\Roaming\\dev.apix.desktop.r1smoke2\\workspace\\collections\\col-default\\requests\\req-6ccf0412b4cc48cf82b11191e3b22207.yaml"
+  },
+  "start": "2026-12-21T12:27:24.569Z",
+  "checks": [
+    {
+      "name": "conflict.seedMethod",
+      "pass": true,
+      "actual": "GET",
+      "expected": "GET"
+    },
+    {
+      "name": "conflict.seedUrl",
+      "pass": true,
+      "actual": "http://127.0.0.1:8787/ok",
+      "expected": "http://127.0.0.1:8787/ok"
+    },
+    {
+      "name": "conflict.seedRevisionPrefix",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "conflict.firstDraftAuthorization",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "conflict.firstDraftMethod",
+      "pass": true,
+      "actual": "POST",
+      "expected": "POST"
+    },
+    {
+      "name": "conflict.firstDraftBody",
+      "pass": true,
+      "actual": "{\"case\":\"first-save\"}",
+      "expected": "{\"case\":\"first-save\"}"
+    },
+    {
+      "name": "conflict.firstDraftDirty",
+      "pass": true,
+      "actual": "未保存",
+      "expected": "未保存"
+    },
+    {
+      "name": "conflict.firstSaveAdvancesRevision",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "conflict.firstSaveBodyOnDisk",
+      "pass": true,
+      "actual": "{\"case\":\"first-save\"}",
+      "expected": "{\"case\":\"first-save\"}"
+    },
+    {
+      "name": "conflict.firstSaveUrlOnDisk",
+      "pass": true,
+      "actual": "http://127.0.0.1:8788/echo?case=first-save",
+      "expected": "http://127.0.0.1:8788/echo?case=first-save"
+    },
+    {
+      "name": "conflict.secondSaveSameRequest",
+      "pass": true,
+      "actual": "req-6ccf0412b4cc48cf82b11191e3b22207",
+      "expected": "req-6ccf0412b4cc48cf82b11191e3b22207"
+    },
+    {
+      "name": "conflict.secondSaveAdvancesRevision",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "conflict.secondSaveBodyReturned",
+      "pass": true,
+      "actual": "{\"case\":\"second-save-with-longer-payload\"}",
+      "expected": "{\"case\":\"second-save-with-longer-payload\"}"
+    },
+    {
+      "name": "conflict.secondSaveRevisionOnDisk",
+      "pass": true,
+      "actual": "rev-225897c6cfc841c4a033395c50d74eec",
+      "expected": "rev-225897c6cfc841c4a033395c50d74eec"
+    },
+    {
+      "name": "conflict.secondSaveBodyOnDisk",
+      "pass": true,
+      "actual": "{\"case\":\"second-save-with-longer-payload\"}",
+      "expected": "{\"case\":\"second-save-with-longer-payload\"}"
+    },
+    {
+      "name": "conflict.secondSaveUrlOnDisk",
+      "pass": true,
+      "actual": "http://127.0.0.1:8788/echo?case=second-save",
+      "expected": "http://127.0.0.1:8788/echo?case=second-save"
+    },
+    {
+      "name": "conflict.bannerMentionsSaveFailed",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "conflict.bannerMentionsConflict",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "conflict.reloadLabel",
+      "pass": true,
+      "actual": "重新加载最新版本",
+      "expected": "重新加载最新版本"
+    },
+    {
+      "name": "conflict.noFieldErrors",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "conflict.rejectedDraftBodyKept",
+      "pass": true,
+      "actual": "{\"case\":\"draft-a-pending-unsaved-edit\"}",
+      "expected": "{\"case\":\"draft-a-pending-unsaved-edit\"}"
+    },
+    {
+      "name": "conflict.rejectedDraftDirtyKept",
+      "pass": true,
+      "actual": "未保存",
+      "expected": "未保存"
+    },
+    {
+      "name": "conflict.rejectedDraftUrlKept",
+      "pass": true,
+      "actual": "http://127.0.0.1:8788/echo?case=first-save",
+      "expected": "http://127.0.0.1:8788/echo?case=first-save"
+    },
+    {
+      "name": "conflict.fileRevisionUnchangedAfterReject",
+      "pass": true,
+      "actual": "rev-225897c6cfc841c4a033395c50d74eec",
+      "expected": "rev-225897c6cfc841c4a033395c50d74eec"
+    },
+    {
+      "name": "conflict.fileBodyStillSecondSave",
+      "pass": true,
+      "actual": "{\"case\":\"second-save-with-longer-payload\"}",
+      "expected": "{\"case\":\"second-save-with-longer-payload\"}"
+    },
+    {
+      "name": "conflict.fileUrlStillSecondSave",
+      "pass": true,
+      "actual": "http://127.0.0.1:8788/echo?case=second-save",
+      "expected": "http://127.0.0.1:8788/echo?case=second-save"
+    },
+    {
+      "name": "conflict.fileByteIdenticalAfterReject",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "conflict.reloadNeedsConfirmation",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "conflict.keepDraftLabel",
+      "pass": true,
+      "actual": "保留草稿（取消重新加载）",
+      "expected": "保留草稿（取消重新加载）"
+    },
+    {
+      "name": "conflict.confirmReloadLabel",
+      "pass": true,
+      "actual": "确认重新加载（丢弃草稿）",
+      "expected": "确认重新加载（丢弃草稿）"
+    },
+    {
+      "name": "conflict.draftKeptWhileConfirmOpen",
+      "pass": true,
+      "actual": "{\"case\":\"draft-a-pending-unsaved-edit\"}",
+      "expected": "{\"case\":\"draft-a-pending-unsaved-edit\"}"
+    },
+    {
+      "name": "conflict.dirtyKeptWhileConfirmOpen",
+      "pass": true,
+      "actual": "未保存",
+      "expected": "未保存"
+    },
+    {
+      "name": "conflict.fileUnchangedWhileConfirmOpen",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "conflict.keepDraftBodyPreserved",
+      "pass": true,
+      "actual": "{\"case\":\"draft-a-pending-unsaved-edit\"}",
+      "expected": "{\"case\":\"draft-a-pending-unsaved-edit\"}"
+    },
+    {
+      "name": "conflict.keepDraftDirtyPreserved",
+      "pass": true,
+      "actual": "未保存",
+      "expected": "未保存"
+    },
+    {
+      "name": "conflict.keepDraftDismissesDialog",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "conflict.keepDraftStillConflict",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "conflict.keepDraftNoReloadFromDisk",
+      "pass": true,
+      "actual": "http://127.0.0.1:8788/echo?case=first-save",
+      "expected": "http://127.0.0.1:8788/echo?case=first-save"
+    },
+    {
+      "name": "conflict.fileUnchangedAfterKeep",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "conflict.confirmReloadLoadsSecondSaveBody",
+      "pass": true,
+      "actual": "{\"case\":\"second-save-with-longer-payload\"}",
+      "expected": "{\"case\":\"second-save-with-longer-payload\"}"
+    },
+    {
+      "name": "conflict.confirmReloadLoadsSecondSaveUrl",
+      "pass": true,
+      "actual": "http://127.0.0.1:8788/echo?case=second-save",
+      "expected": "http://127.0.0.1:8788/echo?case=second-save"
+    },
+    {
+      "name": "conflict.confirmReloadDirtyCleared",
+      "pass": true,
+      "actual": "已保存",
+      "expected": "已保存"
+    },
+    {
+      "name": "conflict.confirmReloadFileStillSecondSave",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "conflict.saveCallCount",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "conflict.lastSaveErrorCode",
+      "pass": true,
+      "actual": "SAVE_CONFLICT",
+      "expected": "SAVE_CONFLICT"
+    },
+    {
+      "name": "conflict.lastSaveCurrentRevision",
+      "pass": true,
+      "actual": "rev-225897c6cfc841c4a033395c50d74eec",
+      "expected": "rev-225897c6cfc841c4a033395c50d74eec"
+    },
+    {
+      "name": "failedRequests",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    },
+    {
+      "name": "consoleErrors",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    }
+  ],
+  "steps": [
+    {
+      "name": "seed-request",
+      "detail": {
+        "requestId": "req-6ccf0412b4cc48cf82b11191e3b22207",
+        "revision": "rev-c1fe6a47cf074e5b9e052100367ce749",
+        "url": "http://127.0.0.1:8787/ok"
+      },
+      "at": "2026-12-21T12:27:24.585Z"
+    },
+    {
+      "name": "first-real-save",
+      "detail": {
+        "requestId": "req-6ccf0412b4cc48cf82b11191e3b22207",
+        "revision": "rev-d84aba636f5d43ff8c0248584c07a03c",
+        "body": "{\"case\":\"first-save\"}"
+      },
+      "at": "2026-12-21T12:27:24.805Z"
+    },
+    {
+      "name": "second-real-save",
+      "detail": {
+        "requestId": "req-6ccf0412b4cc48cf82b11191e3b22207",
+        "revision": "rev-225897c6cfc841c4a033395c50d74eec",
+        "body": "{\"case\":\"second-save-with-longer-payload\"}"
+      },
+      "at": "2026-12-21T12:27:24.817Z"
+    },
+    {
+      "name": "stale-save-rejected",
+      "detail": {
+        "errorCode": "SAVE_CONFLICT",
+        "revisionBefore": "rev-225897c6cfc841c4a033395c50d74eec",
+        "revisionAfter": "rev-225897c6cfc841c4a033395c50d74eec",
+        "diskBody": "{\"case\":\"second-save-with-longer-payload\"}",
+        "draftBody": "{\"case\":\"draft-a-pending-unsaved-edit\"}",
+        "dirty": "未保存"
+      },
+      "at": "2026-12-21T12:27:24.925Z"
+    },
+    {
+      "name": "confirm-dialog-open",
+      "detail": {
+        "prompt": "重新加载会丢弃当前未保存草稿，是否继续？\n保留草稿（取消重新加载）\n确认重新加载（丢弃草稿）",
+        "draftBody": "{\"case\":\"draft-a-pending-unsaved-edit\"}",
+        "dirty": "未保存"
+      },
+      "at": "2026-12-21T12:27:24.998Z"
+    },
+    {
+      "name": "kept-draft",
+      "detail": {
+        "body": "{\"case\":\"draft-a-pending-unsaved-edit\"}",
+        "dirty": "未保存",
+        "conflictStillShown": true
+      },
+      "at": "2026-12-21T12:27:25.014Z"
+    },
+    {
+      "name": "save-structured-log",
+      "detail": [
+        {
+          "at": "2026-12-21T12:27:24.705Z",
+          "outcome": {
+            "id": "req-6ccf0412b4cc48cf82b11191e3b22207",
+            "revision": "rev-d84aba636f5d43ff8c0248584c07a03c"
+          }
+        },
+        {
+          "at": "2026-12-21T12:27:24.813Z",
+          "outcome": {
+            "id": "req-6ccf0412b4cc48cf82b11191e3b22207",
+            "revision": "rev-225897c6cfc841c4a033395c50d74eec"
+          }
+        },
+        {
+          "at": "2026-12-21T12:27:24.848Z",
+          "outcome": {
+            "errorCode": "SAVE_CONFLICT",
+            "details": {
+              "currentRevision": "rev-225897c6cfc841c4a033395c50d74eec"
+            }
+          }
+        }
+      ],
+      "at": "2026-12-21T12:27:25.176Z"
+    }
+  ],
+  "screenshots": {
+    "conflict": "M0-002-R1-conflict-1080x740-zh.png",
+    "conflictConfirm": "M0-002-R1-conflict-confirm-1080x740-zh.png",
+    "conflictReloaded": "M0-002-R1-conflict-reloaded-1080x740-zh.png"
+  },
+  "yamlSnapshots": [
+    {
+      "stage": "seed",
+      "at": "2026-12-21T12:27:24.585Z",
+      "requestId": "req-6ccf0412b4cc48cf82b11191e3b22207",
+      "revision": "rev-c1fe6a47cf074e5b9e052100367ce749",
+      "method": "GET",
+      "url": "http://127.0.0.1:8787/ok",
+      "body": "",
+      "rawYaml": "formatVersion: 1\nid: req-6ccf0412b4cc48cf82b11191e3b22207\nrevision: rev-c1fe6a47cf074e5b9e052100367ce749\nmethod: GET\nurl: http://127.0.0.1:8787/ok\nquery: []\nheaders:\n- key: Accept\n  value: application/json\n  enabled: true\nbodyKind: none\nbody: ''\npreRequestScript: null\npostResponseScript: null\ntimeoutMs: 30000\n"
+    },
+    {
+      "stage": "afterFirstUiSave",
+      "at": "2026-12-21T12:27:24.805Z",
+      "requestId": "req-6ccf0412b4cc48cf82b11191e3b22207",
+      "revision": "rev-d84aba636f5d43ff8c0248584c07a03c",
+      "method": "POST",
+      "url": "http://127.0.0.1:8788/echo?case=first-save",
+      "body": "{\"case\":\"first-save\"}",
+      "rawYaml": "formatVersion: 1\nid: req-6ccf0412b4cc48cf82b11191e3b22207\nrevision: rev-d84aba636f5d43ff8c0248584c07a03c\nmethod: POST\nurl: http://127.0.0.1:8788/echo?case=first-save\nquery: []\nheaders:\n- key: Accept\n  value: application/json\n  enabled: true\n- key: Authorization\n  value: Bearer [REDACTED]\n  enabled: true\nbodyKind: json\nbody: '{\"case\":\"first-save\"}'\npreRequestScript: null\npostResponseScript: null\ntimeoutMs: 30000\n"
+    },
+    {
+      "stage": "afterSecondRealSave",
+      "at": "2026-12-21T12:27:24.817Z",
+      "requestId": "req-6ccf0412b4cc48cf82b11191e3b22207",
+      "revision": "rev-225897c6cfc841c4a033395c50d74eec",
+      "method": "POST",
+      "url": "http://127.0.0.1:8788/echo?case=second-save",
+      "body": "{\"case\":\"second-save-with-longer-payload\"}",
+      "rawYaml": "formatVersion: 1\nid: req-6ccf0412b4cc48cf82b11191e3b22207\nrevision: rev-225897c6cfc841c4a033395c50d74eec\nmethod: POST\nurl: http://127.0.0.1:8788/echo?case=second-save\nquery: []\nheaders:\n- key: Accept\n  value: application/json\n  enabled: true\n- key: Authorization\n  value: Bearer [REDACTED]\n  enabled: true\nbodyKind: json\nbody: '{\"case\":\"second-save-with-longer-payload\"}'\npreRequestScript: null\npostResponseScript: null\ntimeoutMs: 30000\n"
+    },
+    {
+      "stage": "afterRejectedStaleSave",
+      "at": "2026-12-21T12:27:24.862Z",
+      "requestId": "req-6ccf0412b4cc48cf82b11191e3b22207",
+      "revision": "rev-225897c6cfc841c4a033395c50d74eec",
+      "method": "POST",
+      "url": "http://127.0.0.1:8788/echo?case=second-save",
+      "body": "{\"case\":\"second-save-with-longer-payload\"}",
+      "rawYaml": "formatVersion: 1\nid: req-6ccf0412b4cc48cf82b11191e3b22207\nrevision: rev-225897c6cfc841c4a033395c50d74eec\nmethod: POST\nurl: http://127.0.0.1:8788/echo?case=second-save\nquery: []\nheaders:\n- key: Accept\n  value: application/json\n  enabled: true\n- key: Authorization\n  value: Bearer [REDACTED]\n  enabled: true\nbodyKind: json\nbody: '{\"case\":\"second-save-with-longer-payload\"}'\npreRequestScript: null\npostResponseScript: null\ntimeoutMs: 30000\n"
+    },
+    {
+      "stage": "afterConfirmedReload",
+      "at": "2026-12-21T12:27:25.132Z",
+      "requestId": "req-6ccf0412b4cc48cf82b11191e3b22207",
+      "revision": "rev-225897c6cfc841c4a033395c50d74eec",
+      "method": "POST",
+      "url": "http://127.0.0.1:8788/echo?case=second-save",
+      "body": "{\"case\":\"second-save-with-longer-payload\"}",
+      "rawYaml": "formatVersion: 1\nid: req-6ccf0412b4cc48cf82b11191e3b22207\nrevision: rev-225897c6cfc841c4a033395c50d74eec\nmethod: POST\nurl: http://127.0.0.1:8788/echo?case=second-save\nquery: []\nheaders:\n- key: Accept\n  value: application/json\n  enabled: true\n- key: Authorization\n  value: Bearer [REDACTED]\n  enabled: true\nbodyKind: json\nbody: '{\"case\":\"second-save-with-longer-payload\"}'\npreRequestScript: null\npostResponseScript: null\ntimeoutMs: 30000\n"
+    }
+  ],
+  "revisionTimeline": [
+    {
+      "stage": "seed",
+      "revision": "rev-c1fe6a47cf074e5b9e052100367ce749",
+      "body": "",
+      "url": "http://127.0.0.1:8787/ok"
+    },
+    {
+      "stage": "afterFirstUiSave",
+      "revision": "rev-d84aba636f5d43ff8c0248584c07a03c",
+      "body": "{\"case\":\"first-save\"}",
+      "url": "http://127.0.0.1:8788/echo?case=first-save"
+    },
+    {
+      "stage": "afterSecondRealSave",
+      "revision": "rev-225897c6cfc841c4a033395c50d74eec",
+      "body": "{\"case\":\"second-save-with-longer-payload\"}",
+      "url": "http://127.0.0.1:8788/echo?case=second-save"
+    },
+    {
+      "stage": "afterRejectedStaleSave",
+      "revision": "rev-225897c6cfc841c4a033395c50d74eec",
+      "body": "{\"case\":\"second-save-with-longer-payload\"}",
+      "url": "http://127.0.0.1:8788/echo?case=second-save"
+    }
+  ],
+  "saveLog": [
+    {
+      "at": "2026-12-21T12:27:24.705Z",
+      "outcome": {
+        "id": "req-6ccf0412b4cc48cf82b11191e3b22207",
+        "revision": "rev-d84aba636f5d43ff8c0248584c07a03c"
+      }
+    },
+    {
+      "at": "2026-12-21T12:27:24.813Z",
+      "outcome": {
+        "id": "req-6ccf0412b4cc48cf82b11191e3b22207",
+        "revision": "rev-225897c6cfc841c4a033395c50d74eec"
+      }
+    },
+    {
+      "at": "2026-12-21T12:27:24.848Z",
+      "outcome": {
+        "errorCode": "SAVE_CONFLICT",
+        "details": {
+          "currentRevision": "rev-225897c6cfc841c4a033395c50d74eec"
+        }
+      }
+    }
+  ],
+  "status": "PASS",
+  "end": "2026-12-21T12:27:25.177Z",
+  "failedRequests": [],
+  "consoleErrors": [],
+  "redaction": {
+    "appliedBeforeWrite": true,
+    "secretLiterals": "[REDACTED]",
+    "patterns": [
+      "exact local synthetic secrets",
+      "Authorization header value",
+      "sensitive query parameter values (token/key/secret/signature/auth/password)"
+    ]
+  }
+}

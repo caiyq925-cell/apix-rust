@@ -14,4 +14,11 @@ tauri-build = { version = "=2.8.1", features = [] }
 
 [dependencies]
 apix-core = { path = "../crates/apix-core" }
+apix-adapters = { path = "../crates/apix-adapters" }
 tauri = { version = "=2.13.0", features = [] }
+
+[dev-dependencies]
+apix-test-server = { path = "../crates/apix-test-server" }
+serde_json.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }

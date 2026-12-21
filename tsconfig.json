@@ -12,5 +12,6 @@
     "allowImportingTsExtensions": true,
     "types": ["vite/client", "vitest/globals"]
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "vite.config.ts"],
+  "exclude": ["src/design-concepts", "src/design-main.tsx"]
 }

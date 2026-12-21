@@ -1,0 +1,26 @@
+{
+  "task": "M0-002",
+  "mode": "sqlite-deleted-reload",
+  "ready": true,
+  "clicked": true,
+  "before": {
+    "requests": ["GET\nhttp://127.0.0.1:8787/ok", "POST\nhttp://127.0.0.1:8787/echo?compact=1"],
+    "history": [],
+    "historyEmpty": "暂无历史",
+    "status": "内核连接:\n已连接\n↻"
+  },
+  "after": {
+    "method": "POST",
+    "url": "http://127.0.0.1:8787/echo?compact=1",
+    "headers": [
+      {
+        "key": "Authorization",
+        "value": "Bearer [REDACTED]"
+      }
+    ],
+    "historyCount": 0
+  },
+  "status": "PASS",
+  "screenshot": "M0-002-sqlite-deleted-reload-zh.png",
+  "time": "2026-12-21T10:51:43.261Z"
+}

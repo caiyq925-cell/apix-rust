@@ -1,0 +1,687 @@
+{
+  "task": "M0-002-R1",
+  "mode": "exec",
+  "target": {
+    "id": "5405CEE14BEDFD84C1BC9EE3B12B2900",
+    "title": "APIX · Foundation",
+    "url": "http://127.0.0.1:1422/",
+    "debuggerPort": 9334,
+    "nativeTauriWebView": true
+  },
+  "appUrl": "http://127.0.0.1:1422/",
+  "base": "http://127.0.0.1:8788",
+  "isolation": {
+    "identifier": "dev.apix.desktop.r1smoke",
+    "devUrl": "http://127.0.0.1:1422/",
+    "testServer": "http://127.0.0.1:8788",
+    "cdpPort": 9334,
+    "workspaceDir": "C:\\Users\\baozi\\AppData\\Roaming\\dev.apix.desktop.r1smoke\\workspace",
+    "existingUserAppDataUntouched": true,
+    "workspaceRequestFile": "C:\\Users\\baozi\\AppData\\Roaming\\dev.apix.desktop.r1smoke\\workspace\\collections\\col-default\\requests\\req-587cf0221e6c4cd4aee63610b988885b.yaml"
+  },
+  "start": "2026-12-21T12:20:19.069Z",
+  "checks": [
+    {
+      "name": "hang.runningHasExecutionId",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "hang.runningPhase",
+      "pass": true,
+      "actual": "running",
+      "expected": "running"
+    },
+    {
+      "name": "hang.cancelEnabledDuringHeadersWait",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "hang.noResponseMetadataYet",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "hang.terminalPhase",
+      "pass": true,
+      "actual": "cancelled",
+      "expected": "cancelled"
+    },
+    {
+      "name": "hang.terminalExecutionIdStable",
+      "pass": true,
+      "actual": "exec-509e987bd9704f08bdd9dc5e79ebfd42",
+      "expected": "exec-509e987bd9704f08bdd9dc5e79ebfd42"
+    },
+    {
+      "name": "hang.cancelledNoteVisible",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "hang.executeResponseMatchedDomId",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "hang.cancelIpcOutcomeRequested",
+      "pass": true,
+      "actual": "requested",
+      "expected": "requested"
+    },
+    {
+      "name": "hang.repeatCancelOutcome",
+      "pass": true,
+      "actual": "alreadyFinished",
+      "expected": "alreadyFinished"
+    },
+    {
+      "name": "hang.repeatCancelSameId",
+      "pass": true,
+      "actual": "exec-509e987bd9704f08bdd9dc5e79ebfd42",
+      "expected": "exec-509e987bd9704f08bdd9dc5e79ebfd42"
+    },
+    {
+      "name": "hang.repeatCancelKeepsTerminal",
+      "pass": true,
+      "actual": "cancelled",
+      "expected": "cancelled"
+    },
+    {
+      "name": "ok.newExecutionId",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "ok.executionIdFormat",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "ok.baselineWasPreviousCancelled",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "ok.newRunStartedFromCleanState",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "ok.noStaleExecutionIdInNewRun",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "ok.bodyContainsService",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "stall.runningHasExecutionId",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "stall.previewWhileRunning",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "stall.distinctExecutionId",
+      "pass": true,
+      "actual": 3,
+      "expected": 3
+    },
+    {
+      "name": "stall.terminalPhase",
+      "pass": true,
+      "actual": "cancelled",
+      "expected": "cancelled"
+    },
+    {
+      "name": "stall.partialBodyKeptAfterCancel",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "stall.finalExecutionIdStable",
+      "pass": true,
+      "actual": "exec-7128aed8e099454c9ab5adf71dd97004",
+      "expected": "exec-7128aed8e099454c9ab5adf71dd97004"
+    },
+    {
+      "name": "stall.executeResponseMatchedDomId",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "stall.cancelIpcOutcomeRequested",
+      "pass": true,
+      "actual": "requested",
+      "expected": "requested"
+    },
+    {
+      "name": "stall.repeatCancelOutcome",
+      "pass": true,
+      "actual": "alreadyFinished",
+      "expected": "alreadyFinished"
+    },
+    {
+      "name": "failedRequests",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    },
+    {
+      "name": "consoleErrors",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    }
+  ],
+  "steps": [
+    {
+      "name": "hang-headers-running",
+      "detail": {
+        "executionId": "exec-509e987bd9704f08bdd9dc5e79ebfd42",
+        "phase": "running",
+        "handshake": "settled",
+        "cancelLabel": "取消",
+        "events": "1"
+      },
+      "at": "2026-12-21T12:20:19.232Z"
+    },
+    {
+      "name": "hang-headers-cancelled",
+      "detail": {
+        "executionId": "exec-509e987bd9704f08bdd9dc5e79ebfd42",
+        "cancelOutcome": "requested",
+        "repeatCancelOutcome": "alreadyFinished",
+        "phase": "cancelled",
+        "events": "2",
+        "sequence": "2"
+      },
+      "at": "2026-12-21T12:20:19.331Z"
+    },
+    {
+      "name": "ok-after-cancel",
+      "detail": {
+        "previousExecutionId": "exec-509e987bd9704f08bdd9dc5e79ebfd42",
+        "newExecutionId": "exec-ab8469a308e042269a1390f14381edd6",
+        "staleIdsSeen": [],
+        "chip": "已完成"
+      },
+      "at": "2026-12-21T12:20:19.448Z"
+    },
+    {
+      "name": "stall-body-cancelled",
+      "detail": {
+        "executionId": "exec-7128aed8e099454c9ab5adf71dd97004",
+        "cancelOutcome": "requested",
+        "repeatCancelOutcome": "alreadyFinished",
+        "partialKept": true,
+        "phase": "cancelled"
+      },
+      "at": "2026-12-21T12:20:19.583Z"
+    }
+  ],
+  "screenshots": {
+    "hangHeaders": "M0-002-R1-hang-headers-cancelled-1080x740-zh.png",
+    "stallBody": "M0-002-R1-stall-body-cancelled-1080x740-zh.png"
+  },
+  "executions": {
+    "hangHeaders": {
+      "executionId": "exec-509e987bd9704f08bdd9dc5e79ebfd42",
+      "cancelOutcome": "requested",
+      "repeatCancelOutcome": "alreadyFinished",
+      "cancellingObserved": false,
+      "timeline": [
+        {
+          "at": "2026-12-21T12:20:19.116Z",
+          "executionId": "",
+          "phase": "idle",
+          "handshake": "idle",
+          "events": "0",
+          "sequence": "",
+          "chip": null,
+          "chipClass": null,
+          "cancelVisible": false,
+          "cancelDisabled": null,
+          "cancelLabel": null,
+          "summary": "未执行请求",
+          "previewLength": 0,
+          "previewStart": "",
+          "contentText": "{ }\n尚无响应\n发送请求后在此查看结果。"
+        },
+        {
+          "at": "2026-12-21T12:20:19.127Z",
+          "executionId": "",
+          "phase": "starting",
+          "handshake": "pending",
+          "events": "0",
+          "sequence": "",
+          "chip": "执行中",
+          "chipClass": "status-chip status-running",
+          "cancelVisible": true,
+          "cancelDisabled": false,
+          "cancelLabel": "取消",
+          "summary": "执行中\n已接收 0 字节",
+          "previewLength": 0,
+          "previewStart": "",
+          "contentText": "正在等待响应…\n已接收: 0 字节"
+        },
+        {
+          "at": "2026-12-21T12:20:19.139Z",
+          "executionId": "exec-509e987bd9704f08bdd9dc5e79ebfd42",
+          "phase": "running",
+          "handshake": "pending",
+          "events": "1",
+          "sequence": "1",
+          "chip": "执行中",
+          "chipClass": "status-chip status-running",
+          "cancelVisible": true,
+          "cancelDisabled": false,
+          "cancelLabel": "取消",
+          "summary": "执行中\n已接收 0 字节",
+          "previewLength": 0,
+          "previewStart": "",
+          "contentText": "正在等待响应…\n已接收: 0 字节"
+        },
+        {
+          "at": "2026-12-21T12:20:19.147Z",
+          "executionId": "exec-509e987bd9704f08bdd9dc5e79ebfd42",
+          "phase": "running",
+          "handshake": "settled",
+          "events": "1",
+          "sequence": "1",
+          "chip": "执行中",
+          "chipClass": "status-chip status-running",
+          "cancelVisible": true,
+          "cancelDisabled": false,
+          "cancelLabel": "取消",
+          "summary": "执行中\n已接收 0 字节",
+          "previewLength": 0,
+          "previewStart": "",
+          "contentText": "正在等待响应…\n已接收: 0 字节"
+        },
+        {
+          "at": "2026-12-21T12:20:19.247Z",
+          "executionId": "exec-509e987bd9704f08bdd9dc5e79ebfd42",
+          "phase": "cancelled",
+          "handshake": "settled",
+          "events": "2",
+          "sequence": "2",
+          "chip": "已取消",
+          "chipClass": "status-chip status-cancelled",
+          "cancelVisible": false,
+          "cancelDisabled": null,
+          "cancelLabel": null,
+          "summary": "已取消\n耗时 116ms\n大小 0 字节",
+          "previewLength": 0,
+          "previewStart": "",
+          "contentText": "执行已取消，保留已接收的部分。"
+        }
+      ],
+      "running": {
+        "at": "2026-12-21T12:20:19.232Z",
+        "executionId": "exec-509e987bd9704f08bdd9dc5e79ebfd42",
+        "phase": "running",
+        "handshake": "settled",
+        "events": "1",
+        "sequence": "1",
+        "chip": "执行中",
+        "chipClass": "status-chip status-running",
+        "cancelVisible": true,
+        "cancelDisabled": false,
+        "cancelLabel": "取消",
+        "summary": "执行中\n已接收 0 字节",
+        "previewLength": 0,
+        "previewStart": "",
+        "contentText": "正在等待响应…\n已接收: 0 字节"
+      },
+      "terminal": {
+        "at": "2026-12-21T12:20:19.263Z",
+        "executionId": "exec-509e987bd9704f08bdd9dc5e79ebfd42",
+        "phase": "cancelled",
+        "handshake": "settled",
+        "events": "2",
+        "sequence": "2",
+        "chip": "已取消",
+        "chipClass": "status-chip status-cancelled",
+        "cancelVisible": false,
+        "cancelDisabled": null,
+        "cancelLabel": null,
+        "summary": "已取消\n耗时 116ms\n大小 0 字节",
+        "previewLength": 0,
+        "previewStart": "",
+        "contentText": "执行已取消，保留已接收的部分。"
+      }
+    },
+    "okAfterCancel": {
+      "executionId": "exec-ab8469a308e042269a1390f14381edd6",
+      "baselineBeforeNew": [
+        {
+          "at": "2026-12-21T12:20:19.332Z",
+          "executionId": "exec-509e987bd9704f08bdd9dc5e79ebfd42",
+          "phase": "cancelled",
+          "handshake": "settled",
+          "events": "2",
+          "sequence": "2",
+          "chip": "已取消",
+          "chipClass": "status-chip status-cancelled",
+          "cancelVisible": false,
+          "cancelDisabled": null,
+          "cancelLabel": null,
+          "summary": "已取消\n耗时 116ms\n大小 0 字节",
+          "previewLength": 0,
+          "previewStart": "",
+          "contentText": "执行已取消，保留已接收的部分。"
+        }
+      ],
+      "staleIdsSeen": [],
+      "timeline": [
+        {
+          "at": "2026-12-21T12:20:19.354Z",
+          "executionId": "",
+          "phase": "starting",
+          "handshake": "pending",
+          "events": "0",
+          "sequence": "",
+          "chip": "执行中",
+          "chipClass": "status-chip status-running",
+          "cancelVisible": true,
+          "cancelDisabled": false,
+          "cancelLabel": "取消",
+          "summary": "执行中\n已接收 0 字节",
+          "previewLength": 0,
+          "previewStart": "",
+          "contentText": "正在等待响应…\n已接收: 0 字节"
+        },
+        {
+          "at": "2026-12-21T12:20:19.362Z",
+          "executionId": "exec-ab8469a308e042269a1390f14381edd6",
+          "phase": "running",
+          "handshake": "pending",
+          "events": "2",
+          "sequence": "2",
+          "chip": "执行中",
+          "chipClass": "status-chip status-running",
+          "cancelVisible": true,
+          "cancelDisabled": false,
+          "cancelLabel": "取消",
+          "summary": "执行中\n状态码 200\n已接收 0 字节",
+          "previewLength": 0,
+          "previewStart": "",
+          "contentText": "正在等待响应…\n已接收: 0 字节"
+        },
+        {
+          "at": "2026-12-21T12:20:19.372Z",
+          "executionId": "exec-ab8469a308e042269a1390f14381edd6",
+          "phase": "running",
+          "handshake": "settled",
+          "events": "2",
+          "sequence": "2",
+          "chip": "执行中",
+          "chipClass": "status-chip status-running",
+          "cancelVisible": true,
+          "cancelDisabled": false,
+          "cancelLabel": "取消",
+          "summary": "执行中\n状态码 200\n已接收 0 字节",
+          "previewLength": 0,
+          "previewStart": "",
+          "contentText": "正在等待响应…\n已接收: 0 字节"
+        },
+        {
+          "at": "2026-12-21T12:20:19.378Z",
+          "executionId": "exec-ab8469a308e042269a1390f14381edd6",
+          "phase": "completed",
+          "handshake": "settled",
+          "events": "4",
+          "sequence": "4",
+          "chip": "已完成",
+          "chipClass": "status-chip status-completed",
+          "cancelVisible": false,
+          "cancelDisabled": null,
+          "cancelLabel": null,
+          "summary": "已完成\n状态码 200\n耗时 18ms\n大小 40 字节",
+          "previewLength": 40,
+          "previewStart": "{\"ok\":true,\"service\":\"apix-test-server\"}",
+          "contentText": "{\"ok\":true,\"service\":\"apix-test-server\"}"
+        }
+      ],
+      "terminal": {
+        "at": "2026-12-21T12:20:19.447Z",
+        "executionId": "exec-ab8469a308e042269a1390f14381edd6",
+        "phase": "completed",
+        "handshake": "settled",
+        "events": "4",
+        "sequence": "4",
+        "chip": "已完成",
+        "chipClass": "status-chip status-completed",
+        "cancelVisible": false,
+        "cancelDisabled": null,
+        "cancelLabel": null,
+        "summary": "已完成\n状态码 200\n耗时 18ms\n大小 40 字节",
+        "previewLength": 40,
+        "previewStart": "{\"ok\":true,\"service\":\"apix-test-server\"}",
+        "contentText": "{\"ok\":true,\"service\":\"apix-test-server\"}"
+      }
+    },
+    "stallBody": {
+      "executionId": "exec-7128aed8e099454c9ab5adf71dd97004",
+      "cancelOutcome": "requested",
+      "repeatCancelOutcome": "alreadyFinished",
+      "cancellingObserved": false,
+      "timeline": [
+        {
+          "at": "2026-12-21T12:20:19.449Z",
+          "executionId": "exec-ab8469a308e042269a1390f14381edd6",
+          "phase": "completed",
+          "handshake": "settled",
+          "events": "4",
+          "sequence": "4",
+          "chip": "已完成",
+          "chipClass": "status-chip status-completed",
+          "cancelVisible": false,
+          "cancelDisabled": null,
+          "cancelLabel": null,
+          "summary": "已完成\n状态码 200\n耗时 18ms\n大小 40 字节",
+          "previewLength": 40,
+          "previewStart": "{\"ok\":true,\"service\":\"apix-test-server\"}",
+          "contentText": "{\"ok\":true,\"service\":\"apix-test-server\"}"
+        },
+        {
+          "at": "2026-12-21T12:20:19.465Z",
+          "executionId": "",
+          "phase": "starting",
+          "handshake": "pending",
+          "events": "0",
+          "sequence": "",
+          "chip": "执行中",
+          "chipClass": "status-chip status-running",
+          "cancelVisible": true,
+          "cancelDisabled": false,
+          "cancelLabel": "取消",
+          "summary": "执行中\n已接收 0 字节",
+          "previewLength": 0,
+          "previewStart": "",
+          "contentText": "正在等待响应…\n已接收: 0 字节"
+        },
+        {
+          "at": "2026-12-21T12:20:19.474Z",
+          "executionId": "exec-7128aed8e099454c9ab5adf71dd97004",
+          "phase": "running",
+          "handshake": "pending",
+          "events": "3",
+          "sequence": "3",
+          "chip": "执行中",
+          "chipClass": "status-chip status-running",
+          "cancelVisible": true,
+          "cancelDisabled": false,
+          "cancelLabel": "取消",
+          "summary": "执行中\n状态码 200\n已接收 0 字节",
+          "previewLength": 14,
+          "previewStart": "partial-chunk\n",
+          "contentText": "partial-chunk\n"
+        },
+        {
+          "at": "2026-12-21T12:20:19.485Z",
+          "executionId": "exec-7128aed8e099454c9ab5adf71dd97004",
+          "phase": "running",
+          "handshake": "settled",
+          "events": "3",
+          "sequence": "3",
+          "chip": "执行中",
+          "chipClass": "status-chip status-running",
+          "cancelVisible": true,
+          "cancelDisabled": false,
+          "cancelLabel": "取消",
+          "summary": "执行中\n状态码 200\n已接收 0 字节",
+          "previewLength": 14,
+          "previewStart": "partial-chunk\n",
+          "contentText": "partial-chunk\n"
+        },
+        {
+          "at": "2026-12-21T12:20:19.503Z",
+          "executionId": "exec-7128aed8e099454c9ab5adf71dd97004",
+          "phase": "cancelled",
+          "handshake": "settled",
+          "events": "4",
+          "sequence": "4",
+          "chip": "已取消",
+          "chipClass": "status-chip status-cancelled",
+          "cancelVisible": false,
+          "cancelDisabled": null,
+          "cancelLabel": null,
+          "summary": "已取消\n状态码 200\n耗时 29ms\n大小 14 字节",
+          "previewLength": 14,
+          "previewStart": "partial-chunk\n",
+          "contentText": "执行已取消，保留已接收的部分。\npartial-chunk\n"
+        }
+      ],
+      "running": {
+        "at": "2026-12-21T12:20:19.477Z",
+        "executionId": "exec-7128aed8e099454c9ab5adf71dd97004",
+        "phase": "running",
+        "handshake": "pending",
+        "events": "3",
+        "sequence": "3",
+        "chip": "执行中",
+        "chipClass": "status-chip status-running",
+        "cancelVisible": true,
+        "cancelDisabled": false,
+        "cancelLabel": "取消",
+        "summary": "执行中\n状态码 200\n已接收 0 字节",
+        "previewLength": 14,
+        "previewStart": "partial-chunk\n",
+        "contentText": "partial-chunk\n"
+      },
+      "terminal": {
+        "at": "2026-12-21T12:20:19.512Z",
+        "executionId": "exec-7128aed8e099454c9ab5adf71dd97004",
+        "phase": "cancelled",
+        "handshake": "settled",
+        "events": "4",
+        "sequence": "4",
+        "chip": "已取消",
+        "chipClass": "status-chip status-cancelled",
+        "cancelVisible": false,
+        "cancelDisabled": null,
+        "cancelLabel": null,
+        "summary": "已取消\n状态码 200\n耗时 29ms\n大小 14 字节",
+        "previewLength": 14,
+        "previewStart": "partial-chunk\n",
+        "contentText": "执行已取消，保留已接收的部分。\npartial-chunk\n"
+      }
+    }
+  },
+  "structuredLog": [
+    {
+      "kind": "execution.hangHeaders.started",
+      "at": "2026-12-21T12:20:19.232Z",
+      "executionId": "exec-509e987bd9704f08bdd9dc5e79ebfd42",
+      "phase": "running",
+      "handshake": "settled"
+    },
+    {
+      "kind": "execution.hangHeaders.cancelRequested",
+      "at": "2026-12-21T12:20:19.249Z",
+      "executionId": "exec-509e987bd9704f08bdd9dc5e79ebfd42",
+      "outcome": "requested"
+    },
+    {
+      "kind": "execution.hangHeaders.cancellingUiNotRendered",
+      "at": "2026-12-21T12:20:19.263Z",
+      "executionId": "exec-509e987bd9704f08bdd9dc5e79ebfd42",
+      "note": "terminal cancelled state arrived before a cancelling render was observed; state machine allows direct terminal transition"
+    },
+    {
+      "kind": "execution.hangHeaders.cancelled",
+      "at": "2026-12-21T12:20:19.263Z",
+      "executionId": "exec-509e987bd9704f08bdd9dc5e79ebfd42",
+      "phase": "cancelled",
+      "events": "2",
+      "sequence": "2",
+      "chip": "已取消"
+    },
+    {
+      "kind": "execution.stallBody.started",
+      "at": "2026-12-21T12:20:19.477Z",
+      "executionId": "exec-7128aed8e099454c9ab5adf71dd97004",
+      "phase": "running",
+      "previewStart": "partial-chunk\n"
+    },
+    {
+      "kind": "execution.stallBody.cancelRequested",
+      "at": "2026-12-21T12:20:19.504Z",
+      "executionId": "exec-7128aed8e099454c9ab5adf71dd97004",
+      "outcome": "requested"
+    },
+    {
+      "kind": "execution.stallBody.cancellingUiNotRendered",
+      "at": "2026-12-21T12:20:19.512Z",
+      "executionId": "exec-7128aed8e099454c9ab5adf71dd97004",
+      "note": "terminal cancelled state arrived before a cancelling render was observed; partial preview remained visible"
+    },
+    {
+      "kind": "execution.stallBody.cancelled",
+      "at": "2026-12-21T12:20:19.512Z",
+      "executionId": "exec-7128aed8e099454c9ab5adf71dd97004",
+      "phase": "cancelled",
+      "events": "4",
+      "sequence": "4",
+      "chip": "已取消",
+      "previewKept": true
+    }
+  ],
+  "status": "PASS",
+  "end": "2026-12-21T12:20:19.584Z",
+  "failedRequests": [],
+  "consoleErrors": [],
+  "redaction": {
+    "appliedBeforeWrite": true,
+    "secretLiterals": "[REDACTED]",
+    "patterns": [
+      "exact local synthetic secrets",
+      "Authorization header value",
+      "sensitive query parameter values (token/key/secret/signature/auth/password)"
+    ]
+  }
+}

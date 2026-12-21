@@ -1,0 +1,548 @@
+{
+  "task": "M0-002",
+  "mode": "save",
+  "target": {
+    "id": "75458285D2156CF44D9DA393DF760001",
+    "title": "APIX · Foundation",
+    "url": "http://127.0.0.1:1421/",
+    "debuggerPort": 9333,
+    "nativeTauriWebView": true
+  },
+  "appUrl": "http://127.0.0.1:1421/",
+  "base": "http://127.0.0.1:8787",
+  "start": "2026-12-21T10:49:03.872Z",
+  "checks": [
+    {
+      "name": "save.initial.isTauri",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.theme",
+      "pass": true,
+      "actual": "dark",
+      "expected": "dark"
+    },
+    {
+      "name": "save.initial.overflow",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.topbar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.sidebar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.content.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.tabstrip.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.request.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.paneHeading.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.paneActions.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.requestBar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.method.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.url.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.send.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.editorTabs.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.editorArea.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.response.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.responseHeading.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.responseTabs.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.responseContent.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.statusbar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.statusHealth.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.collections.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.history.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.sidebarFootnote.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.newButton.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.saveButton.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.timeoutInput.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.languageSelect.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.themeSelect.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.topbarSidebarStatusSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.sidebarContentSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.requestResponseSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.requestControlsSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.initial.headingActionsWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.authorizationHeader",
+      "pass": true,
+      "actual": [
+        {
+          "enabled": true,
+          "key": "Authorization",
+          "value": "Bearer [REDACTED]"
+        }
+      ],
+      "expected": [
+        {
+          "enabled": true,
+          "key": "Authorization",
+          "value": "Bearer [REDACTED]"
+        }
+      ]
+    },
+    {
+      "name": "save.savedMethod",
+      "pass": true,
+      "actual": "POST",
+      "expected": "POST"
+    },
+    {
+      "name": "save.savedUrl",
+      "pass": true,
+      "actual": "http://127.0.0.1:8787/echo?token=[REDACTED]",
+      "expected": "http://127.0.0.1:8787/echo?token=[REDACTED]"
+    },
+    {
+      "name": "save.savedBodyKind",
+      "pass": true,
+      "actual": "json",
+      "expected": "json"
+    },
+    {
+      "name": "save.savedBody",
+      "pass": true,
+      "actual": "{\"smoke\":\"save\"}",
+      "expected": "{\"smoke\":\"save\"}"
+    },
+    {
+      "name": "save.savedDirtyLabel",
+      "pass": true,
+      "actual": "已保存",
+      "expected": "已保存"
+    },
+    {
+      "name": "save.requestListed",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.isTauri",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.theme",
+      "pass": true,
+      "actual": "dark",
+      "expected": "dark"
+    },
+    {
+      "name": "save.final.overflow",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.topbar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.sidebar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.content.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.tabstrip.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.request.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.paneHeading.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.paneActions.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.requestBar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.method.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.url.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.send.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.editorTabs.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.editorArea.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.response.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.responseHeading.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.responseTabs.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.responseContent.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.statusbar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.statusHealth.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.collections.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.history.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.sidebarFootnote.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.newButton.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.saveButton.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.timeoutInput.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.languageSelect.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.themeSelect.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.topbarSidebarStatusSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.sidebarContentSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.requestResponseSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.requestControlsSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "save.final.headingActionsWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "failedRequests",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    },
+    {
+      "name": "consoleErrors",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    }
+  ],
+  "steps": [
+    {
+      "name": "initial-state",
+      "detail": {
+        "viewport": [1080, 740],
+        "title": "请求工作台",
+        "requests": 1,
+        "history": 0
+      },
+      "at": "2026-12-21T10:49:04.153Z"
+    },
+    {
+      "name": "draft-edited",
+      "detail": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8787/echo?token=[REDACTED]",
+        "bodyKind": "json",
+        "body": "{\"smoke\":\"save\"}",
+        "dirty": "未保存"
+      },
+      "at": "2026-12-21T10:49:04.425Z"
+    },
+    {
+      "name": "saved",
+      "detail": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8787/echo?token=[REDACTED]",
+        "bodyKind": "json",
+        "body": "{\"smoke\":\"save\"}",
+        "dirty": "已保存",
+        "requests": [
+          "GET\nhttp://127.0.0.1:8787/ok",
+          "POST\nhttp://127.0.0.1:8787/echo?token=[REDACTED]"
+        ]
+      },
+      "at": "2026-12-21T10:49:04.587Z"
+    }
+  ],
+  "screenshots": {
+    "initial": "M0-002-save-initial-1080x740-zh.png",
+    "saved": "M0-002-save-saved-1080x740-zh.png"
+  },
+  "status": "PASS",
+  "end": "2026-12-21T10:49:04.701Z",
+  "failedRequests": [],
+  "consoleErrors": []
+}

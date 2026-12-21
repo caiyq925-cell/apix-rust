@@ -15,4 +15,4 @@
 3. 总监依据 `docs/governance/03-delivery-governance.md` 评审。
 4. 未通过时按问题清单返工，不直接开始新范围。
 
-当前没有已提交或已评审的开发任务。
+当前状态：M0-001/M0-001-R1 与 M0-002/M0-002-R1 均已通过复核并 accepted，M0-002/R1 已提交 Git 基线；M0-003 已解锁但待总监设计下发，并须承接 `docs/governance/04-roadmap-and-status.md` 第 7 节列出的 M0-002 遗留项。

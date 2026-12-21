@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main-window",
-  "description": "Only the main window may call the APIX health command.",
+  "description": "Only the main window may call the local APIX commands; no filesystem, SQL, shell or generic HTTP access is granted.",
   "windows": ["main"],
-  "permissions": ["allow-health-check"]
+  "permissions": ["allow-health-check", "allow-apix-commands"]
 }

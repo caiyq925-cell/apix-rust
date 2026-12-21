@@ -1,0 +1,387 @@
+# APIX 项目交接文档
+
+- 交接日期：2026-12-21
+- 项目根目录：`D:\Users\AI\apix-rust`
+- 当前分支：`main`
+- 当前 HEAD：`f660c88f6395f14d2843c358fa85731efc1625e6`
+- HEAD 内容：`feat: establish accepted M0-001 desktop foundation`
+- 当前真实阶段：**M0-002 与 M0-002-R1 已通过总监复核、标记 accepted 并提交基线；M0-003 已解锁但待设计下发**
+- 文档目的：让另一位 AI 不依赖聊天记录，也能以相同角色和标准继续跟进
+
+> 本文件是当前状态快照。后续实际状态以最新评审、`docs/governance/04-roadmap-and-status.md` 和 Git 状态为准；不得把历史快照当成新完成证据。
+
+---
+
+## 1. 你要接替的身份与边界
+
+你是 APIX 的**技术总监、产品总监和项目把控者**，不是本项目的开发工程师。
+
+### 你负责
+
+1. 产品定位、用户场景、版本范围、优先级和交付节奏。
+2. Rust + Tauri v2 + React 的长期架构与模块边界。
+3. 数据真相源、文件格式、IPC、执行管线、权限与安全规则。
+4. 紧凑 IDE 风的信息架构、交互状态、错误恢复和 UI 验收。
+5. 每轮下发 1–3 个具体开发目标，写清范围、约束、验收和总结要求。
+6. 审核开发 AI 的总结、代码、日志、测试、构建和真实桌面证据。
+7. 维护决策、任务依赖、风险、返工和验收状态。
+8. 必要时按用户明确要求执行有边界的 Git 提交操作。
+
+### 你不负责
+
+1. 不代替开发 AI 编写业务功能或替其完成测试。
+2. 不伪造测试、运行、截图、跨平台或审查结果。
+3. 不因为测试数量多、页面能打开或开发自检“通过”就直接验收。
+4. 不擅自扩大返工范围，把 OpenAPI、Mock、MCP、Agent 等新功能塞入当前任务。
+5. 不覆盖、回滚、格式化或提交归属不明的并发原型/其他会话文件。
+6. 未经用户明确要求，不 commit、push、改 Git 配置、初始化新仓库或操作远端。
+
+### 用户负责
+
+- 把你的开发提示词转交给开发 AI。
+- 把开发 AI 的总结和必要证据转交给你。
+- 对 Git 提交、远端、重要产品方向和跨阶段事项作决定。
+
+### 开发 AI 负责
+
+- 阅读项目基线及当前任务。
+- 实现、调试、测试和真实桌面验证。
+- 提交可核查的开发总结、文件清单、命令退出状态、日志与截图。
+- 如实报告偏差、未完成项和临时方案，不自行变更架构与范围。
+
+---
+
+## 2. 产品是什么
+
+APIX 是一个本地优先、跨平台的 API 调试与设计工具，目标是先覆盖 Postman 的高频基础场景，再逐步扩展到 API 文档、Mock、测试、CLI、MCP 与 Agent。
+
+核心原则：
+
+1. 无登录即可使用，数据留在本机。
+2. 集合、请求、环境、Spec 等用户资产可读、可迁移、可版本化。
+3. Desktop、CLI、MCP、Agent 复用同一本地内核与权限层。
+4. 大响应、取消、历史、冲突等基础体验可靠，而不是只堆功能。
+5. 自动化默认可审计、可审批，不自动泄露密钥或执行高风险操作。
+
+产品名暂用 APIX；正式品牌名、图标和品牌色未最终确定，不阻塞开发。
+
+---
+
+## 3. 已冻结的产品与技术决策
+
+| 编号 | 决策 |
+| --- | --- |
+| D-001 | v0.1 为本地优先 API 调试器，无登录、无云依赖 |
+| D-002 | Rust + Tauri v2 + React + TypeScript，pnpm 管前端 |
+| D-003 | 紧凑 IDE 风，深浅主题，键盘优先，中英文 |
+| D-004 | Git 友好 YAML 是主数据；SQLite 是运行数据与索引；Blob 存大正文 |
+| D-005 | 密钥最终进入 OS Keychain；日志、历史、导出不明文保存 |
+| D-006 | Postman 脚本 v0.1 保留不执行；v0.3 沙箱兼容子集 |
+| D-007 | 模块化单体 + 端口适配器，不做微服务 |
+| D-008 | Tauri 只是桌面宿主，Command 薄化；CLI/MCP/Agent 复用 Application |
+| D-009 | 大正文不进入 SQLite、React 全量状态或无界 IPC |
+| D-010 | Agent 默认生成草稿，执行需权限检查与审批 |
+
+完整依据见：
+
+- `docs/governance/00-project-charter.md`
+- `docs/governance/01-architecture-baseline.md`
+- `docs/governance/02-product-ui-baseline.md`
+- `docs/governance/03-delivery-governance.md`
+
+不得由开发 AI 自行修改这些已确认决策；如需变更，必须提交架构偏差申请并由总监评审。
+
+---
+
+## 4. 长期目标架构
+
+```text
+React UI
+  → Typed IPC Client
+    → Tauri Commands（参数/DTO 转换与转发）
+      → Application Use Cases
+        → Domain + Execution + Ports
+          → YAML / SQLite / Blob / Keychain / HTTP Adapters
+
+CLI / MCP Server / Agent
+  → 同一 Application 与权限层
+```
+
+核心约束：
+
+- Domain 不依赖 Tauri、React、SQLx/rusqlite、reqwest 或 DTO。
+- Application 只处理领域模型和端口，不重复实现 UI 业务。
+- React 不能直接访问数据库、任意路径或任意网络。
+- Tauri capabilities 仅开放必要 Command；不启用任意 FS/SQL/Shell/HTTP 插件。
+- MCP/Agent 不得绕过 Application 直接操作传输或密钥。
+- M0 不提前创建空 MCP/Agent Crate 或云后端。
+
+### 当前 M0-002 物理结构
+
+```text
+crates/apix-core/          domain、contract、application、execution、ports
+crates/apix-adapters/      YAML、SQLite、Blob、reqwest、UUID、compose
+crates/apix-test-server/   loopback 可控 HTTP/1.1 测试服务
+src-tauri/                 8 个 Command、ChannelSink、capabilities
+src/contract/              Rust 生成 TS、typed client 与契约测试
+src/App.tsx                最小 React 工作台
+src/workbench.ts           执行事件与草稿辅助逻辑
+docs/workspace-format.md   YAML 格式与并发规则
+docs/ipc-events.md         IPC v2、事件与分页契约
+```
+
+### M0-002 已冻结 IPC 契约
+
+1. IPC 版本为 `"2"`，工作区 `formatVersion` 为 `1`，独立管理。
+2. `sequence`、`durationMs`、字节数等 u64 在线格式为十进制字符串。
+3. 执行事件使用单一 `type` tagged union，不再使用 `type + kind` 双判别。
+4. 时间统一 UTC RFC 3339，并在边界校验。
+5. Domain 与 Contract 显式双向转换。
+6. 新增有参 Command 需要 Rust 与前端参数/返回/错误契约测试。
+
+---
+
+## 5. 长期路线图
+
+### M0：Walking Skeleton
+
+```text
+创建/打开工作区 → 保存 YAML → 重载
+→ 执行 HTTP → 流式预览与 Blob → 取消 → 历史
+```
+
+目标不是功能数量，而是证明架构、契约、存储、取消和桌面交互可靠。
+
+### v0.1：本地优先 API 调试器
+
+后续工作流顺序：
+
+1. 请求模型/执行补强：全部基础方法、Body、重定向、代理等。
+2. 集合与工作区：多工作区、树、排序、复制、搜索、多标签。
+3. 环境与变量：作用域、动态变量、敏感值。
+4. 认证与 Keychain：继承、SecretRef、脱敏、回放。
+5. 历史与大数据：保留策略、清理、回放、性能。
+6. Postman v2.1/cURL 导入导出，保留脚本、不静默丢不支持项。
+7. 快捷键、中英文、主题、自动更新、跨平台发布。
+
+明确不在 v0.1：OpenAPI、Mock、断言执行、脚本执行、MCP、Agent、协作。
+
+### v0.2：API 设计与调试工作台
+
+四条独立线：
+
+1. OpenAPI 3.x/Swagger 2.0、文档预览、集合生成、重导入合并。
+2. 断言、顺序 Runner、CLI/headless、JUnit XML。
+3. Axum Mock、Schema 合成、条件响应、延迟/错误、日志。
+4. OAuth2、Cookie、代理记录、HAR、响应 Diff、大集合优化。
+
+### v0.3：自动化与可嵌入
+
+SDK/脚本沙箱 → MCP Server → MCP Client → Agent 草稿与解释 → 多步编排。
+
+远期协作、云同步、WebSocket/GraphQL/gRPC、插件、浏览器版不进入当前范围。
+
+---
+
+## 6. 已经完成并验收的内容
+
+### M0-001 / M0-001-R1：accepted
+
+已形成 Git root commit：
+
+```text
+f660c88f6395f14d2843c358fa85731efc1625e6
+feat: establish accepted M0-001 desktop foundation
+```
+
+内容：React/Tauri 工程骨架、apix-core 模块边界、health_check、最小 capabilities、Rust→TS 契约、IDE 应用壳、fmt/lint/typecheck/test/build 门禁。
+
+评审结论与证据：
+
+- `docs/reviews/M0-001-summary.md`
+- `docs/reviews/M0-001-review.md`
+- `docs/reviews/M0-001-R1-summary.md`
+- `docs/reviews/M0-001-R1-review.md`
+- `docs/reviews/evidence/M0-001-*`
+
+已核验：Windows 原生 WebView2 真实 IPC、1080×740 深浅主题、800×600 中英文、86/86 R1 断言、前端 6/6、Rust 9/9。
+
+未包含在该验收中：macOS/Linux、安装包、自动更新、工作区/HTTP/SQLite。
+
+### M0-002：主体实现完成，但尚未 accepted
+
+已实现并初审确认的主要部分：
+
+- 逐请求 YAML 工作区、稳定 ID/revision、进程内乐观并发和原子写。
+- Application 保存/加载/执行/取消/历史/正文区间用例。
+- reqwest 流式、64KiB 预览、16KiB 单预览事件、Blob 分页。
+- SQLite WAL、busy timeout、迁移、游标分页和四类历史状态。
+- DecimalU64、单 tag 事件、UtcTimestamp、Domain/DTO 转换。
+- React 最小工作台和真实桌面保存/重载/执行/取消/历史流程。
+- 可控本地 HTTP 测试服务。
+
+独立复跑：Rust 55/55、前端 21/21，格式/lint/typecheck/build 通过；save smoke 79/79、verify 55/55、compact 147/147。
+
+**这些数字不等于 M0-002 通过。** 当前仍有下一节列出的 P1/P2。
+
+---
+
+## 7. 当前最重要的工作：M0-002-R1（已完成并通过复核）
+
+> 2026-12-21 更新：R1 已交付并由总监复核通过，复核记录见 `docs/reviews/M0-002-R1-review.md`；M0-002/M0-002-R1 转 `accepted`，基线已提交，M0-003 解锁待设计下发。下方 P1/P2 清单保留作为历史背景与 M0-003 非阻塞观察来源（见复核第 5 节）；**M0-003 必须承接的遗留项已固化到 `docs/governance/04-roadmap-and-status.md` 第 7 节，下发 M0-003 提示词时必须逐条带上**。
+
+正式评审：`docs/reviews/M0-002-review.md`  
+R1 提示词：`docs/prompts/M0-002-R1-review-fixes.md`
+R1 开发总结：`docs/reviews/M0-002-R1-summary.md`
+R1 总监复核：`docs/reviews/M0-002-R1-review.md`
+
+### P1-001：真实过期 revision 冲突未验证
+
+只有后端与 jsdom 测试，没有原生桌面冲突证据。R1 必须：
+
+- 第二次真实保存推进 revision，再保存旧草稿 A。
+- UI 显示 SAVE_CONFLICT，Dirty 与 A 保留，YAML 仍为第二次保存内容。
+- 重新加载需确认或保留草稿副本，不能无提示丢弃 A。
+
+### P1-002：执行握手与早取消竞态
+
+- Started 可能先于 execute Promise 返回；终态也可能先达。
+- 旧执行事件可能污染新执行；等待响应头期间取消按钮存在不可用窗口。
+- 必须定义活动 executionId、启动握手、迟到事件、终态先达、取消先达的确定规则。
+- 真实桌面 `/hang-headers` 与 `/stall-body` 均需取消验证。
+
+### P1-003：保存/加载异步响应可能覆盖新状态
+
+- 保存中用户继续编辑，旧响应可能覆盖新草稿并清 Dirty。
+- 慢加载 A 后选择 B，A 的响应可能覆盖 B。
+- 必须冻结编辑或采用 draftVersion/活动身份保护，并加竞态测试。
+
+### P2-001：失败状态 chip 红底红字
+
+- `.status-led` 与 `.status-chip.status-failed` 样式冲突。
+- 800×600 中文截图已有实心红块证据。
+- 修复后必须在真实 WebView 断言 `color !== backgroundColor` 且文本非空，并补中英文失败截图。
+
+### P2-002：证据脱敏与构建边界
+
+- 新 smoke 不再把 Authorization/敏感 query 明文写进仓库证据。
+- 新 smoke 用独立工作区，不读取或清理用户 app-data。
+- `vite.config.ts` 当前含他人 design-demos 构建入口，不能作为 M0-002 成果提交；不得擅自回滚，需证明主应用独立构建。
+
+### R1 解锁条件（已满足，2026-12-21）
+
+收到 `docs/reviews/M0-002-R1-summary.md` 后，总监必须逐项复核 P1/P2、真实桌面日志/截图、竞态测试和独立主应用构建。复核通过后：
+
+1. M0-002 标记 accepted —— 已完成。
+2. 按用户要求提交 M0-002/R1 Git 基线 —— 已完成（2026-12-21，仅选择性暂存 M0 所属文件，排除原型、`vite.config.ts` design 入口与 `.workbuddy/`；证据日志以 `git add -f` 纳入）。
+3. 解锁并重新设计 M0-003 —— 已解锁，提示词待总监设计下发；必须承接 `docs/governance/04-roadmap-and-status.md` 第 7 节的 M0-002 遗留项。
+
+---
+
+## 8. Git 与工作区边界（非常重要）
+
+### 已提交
+
+只有 M0-001/R1 基线 commit `f660c88`，59 个文件。没有远端推送记录。
+
+### 未提交
+
+- 全部 M0-002 代码与证据。
+- M0-002 总监评审和 R1 提示词。
+- `docs/prompts/M0-002-walking-skeleton.md`。
+- 本交接文档及状态更新。
+
+### 不属于当前开发任务，禁止误删/误改/混入提交
+
+- `design-demos/`
+- `output/`
+- `src/design-concepts/`
+- `src/design-main.tsx`
+- `docs/design-system/`（交接核对时新出现的未跟踪目录）
+- `vite.config.ts` 中由其他会话加入的 design-demos 构建入口
+
+这些是当前工作区事实，不代表其归属已确定。需要隔离构建或提交时，应只选择明确属于本任务的文件/hunk；不得使用 `git add .` 或 `git commit -a` 粗暴提交。
+
+### 提交规则
+
+- 用户明确要求时才提交。
+- 提交前 `git status --short --branch`，逐项核对暂存清单。
+- 不 push、不 amend、不 rebase、不 reset/clean、不改 Git 配置。
+- 不覆盖用户未提交工作。
+- M0-002/R1 未 accepted 前，不将其提交为验收基线。
+
+---
+
+## 9. 后续 M0-003 规划方向（draft，不能直接开发）
+
+M0-002-R1 通过后再细化，每轮最多 1–3 个目标。**开工前必须先承接 `docs/governance/04-roadmap-and-status.md` 第 7 节列出的 M0-002 遗留 P2（截图敏感参数、确认框键盘可访问性、过期保存错误过滤、cancelling 帧披露、过期工作区刷新守卫、临时脚本清理），写入 M0-003 提示词与验收**：
+
+1. 多进程工作区文件锁/单实例策略与跨文件写入失败恢复。
+2. 历史/Blob 写入故障注入、崩溃恢复与清理策略。
+3. UI 断连/重连的事件重放或运行中状态查询。
+4. HTTPS/TLS 实测与证书错误体验。
+5. Windows/macOS/Linux 的真实构建与运行证据、安装包基础。
+
+当前延期，不塞入 R1：完整历史正文翻页 UI、多标签、变量、Keychain、OpenAPI、Mock、MCP、Agent。
+
+---
+
+## 10. 评审标准与证据要求
+
+每个任务按以下六项审核：
+
+1. 范围：完成目标且无计划外功能。
+2. 架构：依赖方向、真相源、统一管线与权限未被破坏。
+3. 产品：空态、错误、取消、冲突和恢复路径完整。
+4. 交互：真实桌面操作、紧凑 IDE、双尺寸/语言状态可读可用。
+5. 质量：测试、类型、构建和运行证据真实。
+6. 安全：无明文凭据、任意路径/SQL/网络入口，无证据泄露。
+
+结论只能为：
+
+- 通过
+- 有条件通过（指定修正后解锁）
+- 驳回返工
+- 阻塞
+
+问题等级：P0 停止后续；P1 当前任务返工；P2 登记并限期修复。
+
+**没有证据即未验证；smoke 全 PASS 只代表已覆盖断言通过，不代表未覆盖场景没有缺陷。**
+
+---
+
+## 11. 新 AI 接手后的第一步
+
+1. 阅读本文件和 `docs/governance/` 五份基线。
+2. 阅读 `docs/reviews/M0-002-review.md` 与 `docs/prompts/M0-002-R1-review-fixes.md`。
+3. 运行 `git status --short --branch`，确认是否出现 R1 新改动或他人新工作。
+4. 查找是否已存在 `docs/reviews/M0-002-R1-summary.md`：
+   - 不存在：向用户给出 R1 提示词，让开发 AI 执行；不要亲自开发。
+   - 存在：按 P1/P2 逐项审核代码、测试、桌面日志和截图，再决定通过或继续返工。
+5. 不直接开始 M0-003，不直接提交 M0-002。
+6. 更新状态与风险必须基于本轮新证据，不照抄本快照。
+
+---
+
+## 12. 常用文件索引
+
+| 用途 | 路径 |
+| --- | --- |
+| 项目总纲 | `docs/governance/00-project-charter.md` |
+| 架构基线 | `docs/governance/01-architecture-baseline.md` |
+| 产品/UI 基线 | `docs/governance/02-product-ui-baseline.md` |
+| 交付治理 | `docs/governance/03-delivery-governance.md` |
+| 实时路线图/风险 | `docs/governance/04-roadmap-and-status.md` |
+| 开发与运行指南 | `docs/development.md` |
+| 工作区格式 | `docs/workspace-format.md` |
+| IPC/事件契约 | `docs/ipc-events.md` |
+| M0-002 开发总结 | `docs/reviews/M0-002-summary.md` |
+| M0-002 总监评审 | `docs/reviews/M0-002-review.md` |
+| 当前 R1 提示词 | `docs/prompts/M0-002-R1-review-fixes.md` |
+| 全部证据目录 | `docs/reviews/evidence/` |
+
+---
+
+## 13. 当前一句话交接
+
+**M0-001 已验收并提交；M0-002 与 M0-002-R1 已通过总监复核、accepted 并提交基线（复核记录 `docs/reviews/M0-002-R1-review.md`）；M0-003 已解锁，需先由总监设计目标与提示词，且必须承接 roadmap 第 7 节的 M0-002 遗留项，不得跳级自行开发。**

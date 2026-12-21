@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "files": [
+    "src/main.tsx",
+    "src/App.tsx",
+    "src/App.test.tsx",
+    "src/i18n.ts",
+    "src/workbench.ts",
+    "src/workbench.test.ts",
+    "src/contract/client.ts",
+    "src/contract/client.test.ts",
+    "src/test-setup.ts",
+    "vite.m0.config.ts"
+  ],
+  "include": [],
+  "exclude": []
+}

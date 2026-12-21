@@ -14,10 +14,12 @@
     "format:check": "biome format .",
     "lint": "biome lint .",
     "typecheck": "cargo run -p apix-core --bin generate-contract -- --check && tsc --noEmit",
+    "typecheck:m0": "cargo run -p apix-core --bin generate-contract -- --check && tsc --noEmit -p tsconfig.m0.json",
     "contract:generate": "cargo run -p apix-core --bin generate-contract",
     "contract:check": "cargo run -p apix-core --bin generate-contract -- --check",
     "test": "vitest run",
-    "build": "pnpm typecheck && vite build"
+    "build": "pnpm typecheck && vite build",
+    "build:m0": "pnpm typecheck:m0 && vite build --config vite.m0.config.ts"
   },
   "dependencies": {
     "@tauri-apps/api": "2.13.0",

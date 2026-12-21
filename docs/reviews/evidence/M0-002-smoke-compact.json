@@ -1,0 +1,953 @@
+{
+  "task": "M0-002",
+  "mode": "compact",
+  "target": {
+    "id": "CECFED008CC9754C26E0C43F4C00432A",
+    "title": "APIX · Foundation",
+    "url": "http://127.0.0.1:1421/",
+    "debuggerPort": 9333,
+    "nativeTauriWebView": true
+  },
+  "appUrl": "http://127.0.0.1:1421/",
+  "base": "http://127.0.0.1:8787",
+  "start": "2026-12-21T10:50:51.040Z",
+  "checks": [
+    {
+      "name": "compact.zh.viewport",
+      "pass": true,
+      "actual": [800, 600],
+      "expected": [800, 600]
+    },
+    {
+      "name": "compact.zh.isTauri",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.theme",
+      "pass": true,
+      "actual": "dark",
+      "expected": "dark"
+    },
+    {
+      "name": "compact.zh.overflow",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.topbar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.sidebar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.content.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.tabstrip.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.request.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.paneHeading.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.paneActions.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.requestBar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.method.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.url.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.send.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.editorTabs.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.editorArea.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.response.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.responseHeading.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.responseTabs.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.responseContent.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.statusbar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.statusHealth.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.collections.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.history.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.sidebarFootnote.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.newButton.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.saveButton.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.timeoutInput.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.languageSelect.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.themeSelect.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.topbarSidebarStatusSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.sidebarContentSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.requestResponseSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.requestControlsSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.headingActionsWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.chineseTitle",
+      "pass": true,
+      "actual": "请求工作台",
+      "expected": "请求工作台"
+    },
+    {
+      "name": "compact.en.title",
+      "pass": true,
+      "actual": "Request workbench",
+      "expected": "Request workbench"
+    },
+    {
+      "name": "compact.en.initial.isTauri",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.theme",
+      "pass": true,
+      "actual": "dark",
+      "expected": "dark"
+    },
+    {
+      "name": "compact.en.initial.overflow",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.topbar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.sidebar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.content.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.tabstrip.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.request.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.paneHeading.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.paneActions.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.requestBar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.method.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.url.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.send.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.editorTabs.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.editorArea.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.response.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.responseHeading.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.responseTabs.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.responseContent.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.statusbar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.statusHealth.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.collections.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.history.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.sidebarFootnote.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.newButton.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.saveButton.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.timeoutInput.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.languageSelect.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.themeSelect.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.topbarSidebarStatusSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.sidebarContentSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.requestResponseSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.requestControlsSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.initial.headingActionsWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.echoBody",
+      "pass": true,
+      "actual": "{\"smoke\":\"save\"}",
+      "expected": "{\"smoke\":\"save\"}"
+    },
+    {
+      "name": "compact.en.historyBody",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.isTauri",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.theme",
+      "pass": true,
+      "actual": "dark",
+      "expected": "dark"
+    },
+    {
+      "name": "compact.en.final.overflow",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.topbar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.sidebar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.content.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.tabstrip.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.request.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.paneHeading.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.paneActions.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.requestBar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.method.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.url.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.send.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.editorTabs.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.editorArea.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.response.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.responseHeading.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.responseTabs.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.responseContent.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.statusbar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.statusHealth.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.collections.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.history.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.sidebarFootnote.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.newButton.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.saveButton.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.timeoutInput.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.languageSelect.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.themeSelect.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.topbarSidebarStatusSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.sidebarContentSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.requestResponseSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.requestControlsSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.en.final.headingActionsWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.isTauri",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.theme",
+      "pass": true,
+      "actual": "dark",
+      "expected": "dark"
+    },
+    {
+      "name": "compact.zh.final.overflow",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.topbar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.sidebar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.content.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.tabstrip.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.request.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.paneHeading.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.paneActions.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.requestBar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.method.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.url.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.send.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.editorTabs.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.editorArea.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.response.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.responseHeading.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.responseTabs.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.responseContent.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.statusbar.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.statusHealth.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.collections.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.history.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.sidebarFootnote.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.newButton.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.saveButton.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.timeoutInput.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.languageSelect.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.themeSelect.within",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.topbarSidebarStatusSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.sidebarContentSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.requestResponseSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.requestControlsSeparate",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "compact.zh.final.headingActionsWithin",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "failedRequests",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    },
+    {
+      "name": "consoleErrors",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    }
+  ],
+  "steps": [
+    {
+      "name": "compact-zh-state",
+      "detail": {
+        "viewport": [800, 600],
+        "title": "请求工作台",
+        "history": 7,
+        "requests": 2
+      },
+      "at": "2026-12-21T10:50:51.058Z"
+    },
+    {
+      "name": "compact-saved",
+      "detail": {
+        "url": "http://127.0.0.1:8787/echo?compact=1",
+        "dirty": "Saved"
+      },
+      "at": "2026-12-21T10:50:51.346Z"
+    },
+    {
+      "name": "compact-success",
+      "detail": {
+        "summary": "Completed\nStatus 200\nDuration 7ms\nSize 233 bytes",
+        "body": "{\"body\":\"{\\\"smoke\\\":\\\"save\\\"}\",\"bodyLength\":16,\"headers\":[[\"authorization\",\"Bearer [REDACTED]\"],[\"content-type\",\"application/json\"],[\"accept\",\"*/*\"],[\"host\",\"",
+        "echoedBody": "{\"smoke\":\"save\"}",
+        "echoedMethod": "POST"
+      },
+      "at": "2026-12-21T10:50:51.414Z"
+    },
+    {
+      "name": "compact-cancelled",
+      "detail": {
+        "summary": "Cancelled\nStatus 200\nDuration 54ms\nSize 14 bytes",
+        "body": "partial-chunk\n",
+        "notices": ["Execution cancelled; received partial data is kept."]
+      },
+      "at": "2026-12-21T10:50:51.621Z"
+    },
+    {
+      "name": "compact-history-detail",
+      "detail": {
+        "summary": "Cancelled\nStatus 200\nDuration 54ms\nSize 14 bytes",
+        "body": "partial-chunk\n"
+      },
+      "at": "2026-12-21T10:50:51.760Z"
+    }
+  ],
+  "screenshots": {
+    "zh": "M0-002-compact-800x600-dark-zh.png",
+    "en": "M0-002-compact-800x600-dark-en.png"
+  },
+  "status": "PASS",
+  "end": "2026-12-21T10:50:51.855Z",
+  "failedRequests": [],
+  "consoleErrors": []
+}

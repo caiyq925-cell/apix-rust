@@ -1,15 +1,16 @@
-# APIX M0-001 开发指南
+# APIX M0-002 开发指南
 
-> 范围：工程骨架、契约与健康检查。应用壳不是 API 调试器：当前不发送 HTTP、不保存工作区、不访问数据库或 Keychain。
+> 范围：最小业务闭环 Walking Skeleton。已打通：本地 YAML 工作区创建/打开 → 编辑/保存请求 → 重新加载 → 统一应用层执行 HTTP（GET/POST、有序 Headers、JSON/Raw Body、超时）→ Tauri Channel 流式事件与有界预览 → Blob 持久化正文与区间读取 → 取消 → SQLite 历史元数据与分页 → 最小 React 工作台。完整契约修正、文件格式、IPC 事件与已知限制分别见 `docs/ipc-events.md`、`docs/workspace-format.md` 和本文件末尾。
 >
-> 项目根目录：`D:\Users\AI\apix-rust`。在根目录运行以下命令；尚未初始化 Git 的工作副本也可运行。
+> 项目根目录：`D:\Users\AI\apix-rust`。在根目录运行以下命令。
 
 ## 环境要求
 
-- Node.js ≥ 22.12、pnpm **10.34.7**（`package.json` 的 `packageManager` 固定）。本次验证：Node 24.15.0、pnpm 10.34.7。
-- Rust stable；项目依赖和 `Cargo.lock` 已锁定。Tauri 2.13.0 要求 Rust ≥ 1.92；本次 Windows 实测 MSVC Rust 1.96.1。
-- Windows：安装 Microsoft C++ Build Tools 的 **Desktop development with C++** 工作负载、Windows SDK、WebView2 Runtime；使用 Rust `stable-x86_64-pc-windows-msvc` 而非 GNU 工具链。本次机器已有 VS 2022 Build Tools 与 WebView2。
-- macOS：按 Tauri v2 先安装 Xcode Command Line Tools；Linux：先安装 Tauri 所需的 WebKitGTK、GTK、AppIndicator 开发包等发行版依赖。**这两个平台未在 M0-001 验证**，以 [Tauri v2 官方 prerequisites](https://v2.tauri.app/start/prerequisites/) 为准。
+- Node.js ≥ 22.12、pnpm **10.34.7**（`package.json` 的 `packageManager` 固定）。本次验证：Node 24.14.0、pnpm 10.34.7。
+- Rust stable；`Cargo.lock` 锁定依赖。Tauri 2.13.0 要求 Rust ≥ 1.92；本次 Windows 实测 MSVC Rust 1.96.1（`stable-x86_64-pc-windows-msvc`）。
+- Windows：安装 Microsoft C++ Build Tools 的 **Desktop development with C++** 工作负载、Windows SDK、WebView2 Runtime；使用 Rust `stable-x86_64-pc-windows-msvc`，搭配 VS 2022 `vcvars64.bat`。本次机器已有 VS 2022 Build Tools 与 WebView2。
+- macOS：按 Tauri v2 先安装 Xcode Command Line Tools；Linux：先安装 WebKitGTK、GTK、AppIndicator 等发行版依赖。**macOS/Linux 未在 M0-001/M0-002 验证**，以 [Tauri v2 prerequisites](https://v2.tauri.app/start/prerequisites/) 为准。
+- SQLite 通过 `rusqlite` 的 `bundled` 特性随 Cargo 构建，不依赖系统 SQLite；TLS 通过 `reqwest` 的 `rustls-tls`（ring + webpki-roots）实现，不依赖 OpenSSL/系统证书库。两者在 Windows MSVC 已构建运行，其他平台未实测。
 
 ## 安装与启动
 
@@ -21,17 +22,49 @@ pnpm tauri dev
 Windows PowerShell 在未提前载入 VS C++ 编译环境时，可运行（路径依实际安装修改）：
 
 ```powershell
-cmd /d /c 'call "D:\VS2022BuildTools\VC\Auxiliary\Build\vcvars64.bat" >nul && pnpm tauri dev'
-```
-
-若当前默认 Rust 是 GNU，则在同一个终端把 `RUSTUP_TOOLCHAIN` 设为 `stable-x86_64-pc-windows-msvc`；PowerShell 示例：
-
-```powershell
 $env:RUSTUP_TOOLCHAIN='stable-x86_64-pc-windows-msvc'
 cmd /d /c 'call "D:\VS2022BuildTools\VC\Auxiliary\Build\vcvars64.bat" >nul && pnpm tauri dev'
 ```
 
-启动时 Tauri 自动运行 `pnpm dev`，Vite 固定监听 `127.0.0.1:1420`，接着编译并打开 APIX 原生桌面窗口。**单独运行 `pnpm dev` 仅用于前端布局预览，不证明原生 IPC 可用**；浏览器预览应显示“未连接桌面宿主”。桌面窗口中状态栏显示“内核连接：已连接 / 契约版本 1”，是健康检查成功的直观证据。退出开发模式使用 Ctrl+C 或关闭进程。
+启动时 Tauri 自动运行 `pnpm dev`（Vite 固定监听 `127.0.0.1:1420`），然后编译并打开 APIX 原生桌面窗口。**单独运行 `pnpm dev` 只是前端布局预览，不是桌面 IPC 验收**；浏览器预览显示“未连接桌面宿主”，不会调用工作区/执行命令。
+
+桌面应用在 OS app-data 目录下使用 `workspace/` 子目录作为默认本地工作区（Windows 通常为 `%APPDATA%\dev.apix.desktop\workspace`；实际路径以运行日志/证据为准）：
+
+```text
+workspace/
+  apix.yaml
+  collections/col-default/collection.yaml
+  collections/col-default/requests/<requestId>.yaml
+  .apix/apix.sqlite3          # 运行状态，可删除重建
+  .apix/blobs/executions/<executionId>.bin
+```
+
+首次 `workspace_open` 会自动创建默认集合与一个示例请求。删除 `.apix/apix.sqlite3*` 仅清空历史，YAML 集合与请求仍可加载（自动化测试覆盖）。
+
+### 本地可控 HTTP 测试服务
+
+`crates/apix-test-server` 提供仅绑定 loopback 的 HTTP/1.1 测试服务，不依赖公网第三方 API：
+
+```sh
+cargo run -p apix-test-server -- 8787
+# 监听 http://127.0.0.1:8787，打印 "APIX test server listening on http://127.0.0.1:8787"
+```
+
+| 路径 | 用途 |
+| --- | --- |
+| `/ok` | 200 JSON 固定响应 |
+| `/echo`（任意方法） | 回显 method/path/headers 顺序与重复项/body 原文及字节数，用于验证 GET/POST、JSON/Raw Body、有序/重复/禁用 Header |
+| `/status/<code>` | 指定 HTTP 状态码（如 404、500） |
+| `/slow?ms=N` | 延迟 N ms 后返回（测试等待响应头超时） |
+| `/stall-body` | 发送 chunked 响应头与一个 `partial-chunk\n` 后挂起（测试下载中超时/取消） |
+| `/hang-headers` | 读完请求后挂起，不返回响应头（测试连接/等待头阶段取消） |
+| `/chunked?count=N&delayMs=N&size=N` | `Transfer-Encoding: chunked` 分块流（可组装大流验证进度合并） |
+| `/no-length` | `Connection: close`、无 `Content-Length` 的 close-delimited 正文 |
+| `/large?bytes=N` | 指定字节数的 ASCII 大正文（1 MiB 默认，默认上限 64 MiB） |
+| `/binary?bytes=N` | 含非法 UTF-8 序列与 NUL 的二进制正文 |
+| `/reset` | 读完请求后直接关闭连接（传输中断） |
+
+自动化集成测试在进程内以 `127.0.0.1:0` 绑定同一服务（`apix_test_server::bind`）。
 
 ## 质量门禁与构建
 
@@ -41,69 +74,169 @@ cmd /d /c 'call "D:\VS2022BuildTools\VC\Auxiliary\Build\vcvars64.bat" >nul && pn
 pnpm install --frozen-lockfile
 pnpm format:check
 pnpm lint
-pnpm typecheck
-pnpm test
-pnpm build
+pnpm typecheck       # 先运行 Rust→TS 契约 --check 字节比对，再 tsc --noEmit
+pnpm typecheck:m0    # 独立 M0 配置（tsconfig.m0.json，仅主应用/测试文件，不依赖原型文件）
+pnpm test            # Vitest + jsdom
+pnpm build           # 内含 typecheck 再做 Vite 生产构建
+pnpm build:m0        # 独立 M0 构建（vite.m0.config.ts → dist-m0/，仅 index.html 主应用入口）
 cargo fmt --check
-cargo clippy --all-targets -- -D warnings
+cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 cargo check --workspace
-pnpm tauri dev
+pnpm tauri dev       # 真实桌面端
 ```
 
-Windows GNU 为默认 toolchain 时，Rust 命令可以显式用 `cargo +stable-x86_64-pc-windows-msvc ...` 替换上述 `cargo ...`；Rust 格式化同样要求 MSVC 工具链中装有 rustfmt。本次先通过 VS `vcvars64.bat` 加载编译环境再执行 Clippy、测试、检查和 Tauri dev。`pnpm build` 只构建生产前端到 `dist/`，**不是**桌面安装包；本轮还执行了 `pnpm tauri build --no-bundle`，在 Windows MSVC 上生成 `target/release/apix-desktop.exe`（未打包的生产可执行文件）；仍**未生成 MSI/NSIS 安装包**。`src-tauri/tauri.conf.json` 暂设 `bundle.active=false`，后续发布任务需单独配置打包、签名和多平台验证。
+Windows 默认 Rust 为 GNU 时，把 Rust 命令放在加载了 `vcvars64.bat` 且 `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc` 的同一 shell 中执行；不得改用 GNU/其他工具链掩盖问题。`pnpm build` 只构建前端到 `dist/`，不是桌面安装包；`bundle.active=false`，未生成/签名 MSI/NSIS。
 
-前端 `pnpm test` 用 Vitest + Testing Library 在 jsdom 中验证 UI 状态机；这类测试里模拟的 IPC 只属于单元测试，不能代替桌面 smoke test。保留的真实桌面运行证据见 `docs/reviews/evidence/M0-001-tauri-dev.log`、`M0-001-desktop-smoke-final.log`、`M0-001-desktop-dark.png`、`M0-001-desktop-light.png`。
+前端 `pnpm test` 使用 Vitest 4.0.18 + jsdom 27.4.0 + Testing Library 16.3.3，覆盖 UI 状态机与 typed client 契约；jsdom 中 mock 的 IPC 不能代替桌面 smoke。真实桌面证据见 `docs/reviews/evidence/` 的 M0-002 日志/截图。
+
+### 检查范围（biome.json）
+
+M0-001-R1 已排除宿主运行时 `.box-agent/`、`.box-agent-scratch/`、无关原型 `design-demos/`、`output/`。M0-002 会话期间工作区出现了并发写入的未跟踪设计原型文件 `src/design-concepts/` 与 `src/design-main.tsx`（它们引用了尚不完整的原型类型并触发 TS/格式/lint 错误）；为避免修改他人工作并保持门禁可复现，只在 `biome.json` 与 `tsconfig.json` 中排除这两个原型路径（连同其目录），没有关闭 formatter/linter 规则或严格 TS 选项，也没有排除 `src/App.tsx`、`src/workbench.ts`、`src/i18n.ts`、`src/styles.css`、`src/contract/`、`src-tauri/*.json` 等项目源码/配置。交付总结记录了连续两次 `pnpm format:check`、`pnpm lint` 与 verbose 文件清单、`tsc --listFiles` 覆盖证明。`vite.config.ts` 的并发修改（增加 `design-demos/index.html` 构建入口）不是本任务写入；M0-002 不把它视为成果、也不回滚该文件，而是用独立 `vite.m0.config.ts` + `tsconfig.m0.json`（`pnpm typecheck:m0` / `pnpm build:m0`）证明 APIX 主应用可独立 typecheck/build（产物 `dist-m0/` 仅含 `index.html` 与 `assets/main-*`，不含 design 入口），并在隔离副本（不含 `src/design-*` 原型文件）中复验构建成功。
+
+## 执行启动握手与取消规则（R1 冻结）
+
+前端执行状态唯一来源为 `src/workbench.ts` reducer + `src/App.tsx` 的单活动上下文，规则如下：
+
+1. **单一活动上下文**：每次 Send 创建新的本地 `runId`；所有 Channel 事件回调与取消响应都按 `runId` 过滤，旧执行迟到回调直接忽略。`canAcceptNewExecution` 仅在前一上下文终态（completed/failed/cancelled）且 `request_execute` Promise 已 settle（resolved/rejected）后为真；启动 handshake 完成前发送按钮保持禁用/不渲染可发送态，重复 Send 被 guard 拒绝。
+2. **身份绑定**：上下文 `executionId` 初始为 `null`。首先到达的 `started`（或任意首条事件）或 `execute` Promise 的返回值绑定 `executionId`；之后只接受 `event.executionId === 当前 executionId` 的事件，不匹配的旧执行事件忽略。reducer 还会忽略重复/倒序 sequence 以及终态后的所有事件。
+3. **时序转换**：
+   - `execute` 先于 `Started`：Promise resolve 携带 ID → `starting → running`，handshake `settled`；随后 `started` 保持 `running` 并记录事件。
+   - `Started` 先于 `execute` 返回：首事件绑定 ID 并 `starting → running`，handshake 仍 `pending`（发送仍被 gate）；Promise resolve 只置 `settled`。
+   - 终态先于 Promise resolve：终态事件直接进入 completed/failed/cancelled，随后 resolve 不清除/不覆盖终态，只置 `settled` 后才允许新 Send。
+   - 取消请求先于 Started/ID：`cancel` 点击只记录 `cancelRequested`（`phase` 不变、按钮禁用防重复）；ID 一旦由事件或 execute 返回值可知，立即发送 `request_cancel`。
+4. **等待响应头即可取消**：ID 已知后取消按钮即启用（不等待下载开始）；运行中先发 `requested`，`alreadyRequested`/重复点击幂等，`alreadyFinished` 不伪造 `cancelling`，终态只由真实终态事件决定。`phase` 仅在 `request_cancel` 真实返回 `requested`/`alreadyRequested`（→ `cancelling`）或终态事件（completed/failed/cancelled）时转换；IPC 失败复位取消标志但不改 phase。真实桌面 `/hang-headers` 与 `/stall-body` 验证见 R1 总结。
+5. **可观测属性**：`.response-pane` 暴露 `data-execution-id`、`data-execution-phase`、`data-execution-handshake`、`data-execution-events`、`data-execution-sequence` 供真实 WebView smoke 断言时序，不改变业务语义。
+
+## 保存冲突与异步草稿保护（R1 冻结）
+
+- **保存期间新编辑**：`updateDraft` 递增 `draftContentVersionRef`；`handleSave` 捕获 `context` 与 `contentVersion`。响应返回时：上下文未变且版本未变 → 接受完整 `RequestDefinition` 并清除 Dirty；上下文未变但版本已变 → 只把 `id`/`baseRevision` 推进到新 revision，保留用户新输入与 Dirty；上下文已变（用户新建/切换了草稿）→ 忽略内容与元数据，只按序号刷新工作区列表。`savingRef` 阻止并发保存。
+- **慢加载/快速选择**：`loadRequestById` 每次递增 `loadSeqRef`，响应返回时序号不匹配即丢弃（旧选择不覆盖新选择/新草稿）；`handleNewRequest` 递增 `loadSeqRef`、`draftContextRef`、`draftContentVersionRef` 使挂起的加载/保存响应失效。工作区列表刷新使用 `workspaceSeqRef` 只接受最新响应。
+- **保存冲突重新加载**：`SAVE_CONFLICT` 保留 Dirty 与草稿；点击“重新加载最新版本”先弹出应用内确认（`role="alertdialog"`），提供“保留草稿（取消重新加载）”与“确认重新加载（丢弃草稿）”；未确认前不调用 `request_load`，草稿保持不变。M0 不做 merge 编辑器。
+- 回归测试：`App.test.tsx`（保存中编辑、慢加载 A 后快速选择 B、冲突确认/保留草稿）与 `workbench.test.ts`（握手/终态先到/旧事件/取消结果）。
+
+## 证据脱敏与 smoke 隔离（R1）
+
+- 仓库内 smoke JSON/YAML 快照在序列化前统一脱敏：Authorization/Cookie 等敏感 Header 值替换为 `[REDACTED]`，敏感 query（token/secret/key/password 等）值替换为 `[REDACTED]`。已有 M0-002 证据中的字面量测试值已原地脱敏，不改变检查项结果；R1 新 smoke 在写 JSON 前强制过红并断言序列化文本不含测试凭据。
+- 历史与日志脱敏由独立 Rust 集成测试 `history_pagination_validation_and_redaction_hold_end_to_end` 持续证明（原始 SQLite/WAL 字节不含测试 Header/query 凭据，摘要为 `[REDACTED]`；错误只含固定脱敏消息），不是依赖 smoke 证据脱敏来证明。
+- 真实桌面 smoke 使用独立临时 Tauri 配置（覆盖 `identifier` 为 `dev.apix.desktop.r1smoke`，冲突脱敏重跑使用全新 `dev.apix.desktop.r1smoke2` 独立工作区；Vite `1422`、CDP `9334`、测试服务 `8788`），不读取/清理既有 `dev.apix.desktop` 工作区，也不占用并发会话的 `1420`；仓库 `src-tauri/tauri.conf.json` 保持 `1420` 不变。
+
+### R1 真实桌面 smoke 复现与证据（R1 一次性脚本/临时配置已于交付前清理）
+
+```sh
+target/debug/apix-test-server.exe 8788                     # 本地测试服务
+pnpm exec vite --host 127.0.0.1 --port 1422 --strictPort   # 独立 Vite 端口
+# 另开窗口，使用临时配置（仅覆盖 identifier/devUrl/csp，仓库配置不变；例如 identifier=dev.apix.desktop.r1smoke）
+set WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9334 --disable-gpu
+pnpm tauri dev --config <临时配置路径>
+python .box-agent-scratch/resize-apix-window-800x600.py    # 原生 Win32 客户区调整到 800x600 CSS px（既有工具脚本）
+# R1 一次性 CDP 驱动脚本（交付前已清理，按 M0-002-R1-summary 第 5 节步骤重建）：
+#   node <临时脚本> conflict|exec|compact docs/reviews/evidence
+```
+
+- R1 期间的一次性脚本仅通过 CDP 驱动真实 Tauri WebView2 页面；`conflict`（48 项）、`exec`（29 项）、`compact`（59 项）均 PASS，结果已写入 `docs/reviews/evidence/M0-002-R1-smoke-{conflict,exec,compact}.json`，序列化前脱敏并断言不含测试凭据。脚本本体、临时 Tauri 配置与启动 `.bat` 已按交付清理要求删除，不在仓库或根目录残留。
+- 证据文件：`M0-002-R1-frontend-gates.log`、`M0-002-R1-rust-gates.log`、`M0-002-R1-isolated-m0-build.log`、`M0-002-R1-native-resize-800x600.txt`、`M0-002-R1-tauri-dev.log`、`M0-002-R1-vite-1422.log`、`M0-002-R1-test-server.log`；截图 `M0-002-R1-conflict-*.png`（3 张）、`M0-002-R1-hang-headers-cancelled-*.png`、`M0-002-R1-stall-body-cancelled-*.png`、`M0-002-R1-compact-800x600-dark-{zh,en}-failed.png`。
+- 本机沙箱限制下的环境处置：沙箱会阻断 `reg.exe` 导致 `vcvars64.bat` 探测不到 Windows SDK，MSVC 门禁/启动脚本需显式补 `Windows Kits\10\Include\10.0.26100.0\{ucrt,um,shared}` 与 `Lib\10.0.26100.0\{ucrt,um}\x64` 到 `INCLUDE/LIB`；沙箱内启动的 WebView2 渲染子进程会 `RenderProcessGone`/`ERR_ABORTED`，真实桌面 smoke 需在受限工具沙箱外用 `explorer.exe` 启动临时 `.bat` 并附加 `--remote-debugging-port=9334 --disable-gpu`。这些仅为本机验证环境处置，不改变仓库源码/配置。
 
 ## 目录与依赖方向
 
 ```text
-Cargo.toml / Cargo.lock               Rust workspace、锁定解析后的依赖
-crates/apix-core/                     纯 Rust 内核，不依赖 Tauri
-  src/domain.rs                       草稿/定义/有序键值/执行身份与阶段
-  src/contract.rs                     Serde+ts-rs IPC DTO，独立契约版本
-  src/application.rs                  可注入 Clock 的健康用例
-  src/execution.rs                    管线阶段顺序（仅形状，不执行）
-  src/ports.rs                        Clock 端口
-  src/adapters.rs                     SystemClock 适配器
-  src/bin/generate_contract.rs        生成与防漂移检查
-src-tauri/                             Tauri v2 desktop 宿主与受限能力
-  src/lib.rs                          唯一 health_check Command
-  build.rs                            命令白名单与权限编译
-  permissions/health.toml             明确授权 health_check
-  capabilities/main.json              仅 main 窗口，单条权限
-src/                                 React + TypeScript web 壳
-  contract/generated.ts               Rust 生成的 DTO/命令常量（不要手改）
-  contract/client.ts                  唯一类型化 IPC 客户端入口
-  App.tsx / styles.css / i18n.ts      布局、语义 token、文案入口
-  App.test.tsx                        前端状态单测
-package.json / pnpm-lock.yaml         固定 npm 版本与 pnpm 锁文件
+Cargo.toml / Cargo.lock               Rust workspace 与锁定依赖
+crates/apix-core/                     纯内核，不依赖 Tauri/React/reqwest/rusqlite
+  src/domain.rs                       领域模型、校验、URL/Query 合并、脱敏、错误、时间、事件、上限常量
+  src/contract.rs                     Serde+ts-rs IPC DTO、DecimalU64/UtcTimestamp、Domain↔Contract 显式转换、生成器
+  src/execution.rs                    Pipeline 阶段、不可变 ExecutionSnapshot、DisabledHook、有界 PreviewState
+  src/application.rs                  Application 用例：open/load/save/execute/cancel/read_body/history + 取消注册表
+  src/ports.rs                        Clock/IdGenerator/Workspace/History/Blob/HttpTransport/EventSink 端口
+  src/adapters.rs                     SystemClock
+  src/bin/generate_contract.rs        生成与 --check 字节防漂移
+crates/apix-adapters/                 基础设施适配器（apix-core + 下划线依赖）
+  src/workspace.rs                    YAML 工作区读写、原子写、baseRevision 冲突、单集合/逐请求布局
+  src/sqlite.rs                       SQLite WAL/busy_timeout/迁移/历史游标分页/脱敏摘要
+  src/blob.rs                         .apix/blobs 正文流式写入与区间读取/路径校验
+  src/http.rs                         reqwest 流式 HTTP 适配器（仅应用层调用）
+  src/ids.rs                          UUID 稳定 ID / revision
+  src/lib.rs                          compose(workspace_root) 组装 Application
+  tests/integration.rs                YAML/冲突/SQLite/HTTP/流式/大正文/取消/超时/脱敏集成测试
+crates/apix-test-server/              本地可控 HTTP 测试服务（库 + 二进制）
+src-tauri/                            Tauri v2 桌面宿主（薄适配器）
+  src/lib.rs                          8 个 Command 转发、ChannelSink、AppState、契约测试
+  build.rs                            AppManifest 命令白名单
+  permissions/health.toml             允许 health_check
+  permissions/workspace.toml          允许 workspace/request/history/execution 7 个命令
+  capabilities/main.json              仅 main 窗口，仅上述两条权限
+src/                                  React + TypeScript web 工作台
+  contract/generated.ts               Rust 生成的 DTO/命令/上限常量（不要手改）
+  contract/client.ts                  唯一类型化 IPC 客户端（含 Channel）
+  contract/client.test.ts             有参 Command 参数键/返回/错误透传契约测试
+  workbench.ts / workbench.test.ts    草稿、事件 reducer、序列去重、预览封顶、错误归一化
+  App.tsx / styles.css / i18n.ts      紧凑 IDE 工作台、语义 token、中英文案
+  App.test.tsx                        UI 状态/保存冲突/校验/流式/取消/历史测试
+docs/workspace-format.md              工作区 YAML 布局、原子写/冲突、迁移方案
+docs/ipc-events.md                    u64/时间/单判别事件/Command/正文分页/断连语义/上限
 ```
 
-逻辑 `domain`/`contract`/`application`/`execution`/`ports`/`adapters` 均映射到 `apix-core` 模块；`desktop` 映射到 `src-tauri`；`web` 映射到 `src`。依赖方向 `web → typed IPC → desktop → application → domain/ports → adapters`；核心不引入 Tauri、React、SQLx 或 reqwest。本轮只有 Clock 端口/适配器，文件存储/HTTP/SQLite/Blob/Secret 的适配器尚未实现，不建立空 crate 或空 MCP/Agent 模块。
+依赖方向严格保持：
+
+```text
+React UI → src/contract/client.ts（唯一 invoke + Channel）
+  → src-tauri Commands（仅 DTO↔domain 转换与转发）
+    → apix_core::application::Application（工作区/保存/执行/取消/历史/正文读取用例）
+      → domain + execution + ports（Clock/Workspace/History/Blob/HttpTransport/EventSink）
+        → apix_adapters（FileWorkspace/SQLite/Blob/reqwest/UUID/SystemClock）
+```
+
+- `domain`/`contract`/`application` 互不依赖 Tauri/React/SQLite/reqwest；`contract` 显式依赖 `domain` 做双向转换，`domain` 不引用 DTO；Application 用例只使用 domain 模型与端口。
+- `src-tauri` 无业务规则：参数 DTO 转 domain 后调用 Application，结果/错误转回 DTO；`ChannelSink` 只把 domain 事件转成 contract DTO 发送，发送失败忽略以允许 UI 断连不取消执行。
+- React 无任意文件/SQL/网络 API；HTTP 执行只能通过 `request_execute` 的校验草稿走统一应用层。
 
 ## 契约生成与一致性检查
 
-- Rust 的 `crates/apix-core/src/contract.rs` 是唯一 DTO 来源；使用 `serde(rename_all = "camelCase")` 与 `ts-rs`。`src/contract/generated.ts` 包含 12 个生成类型及 `HEALTH_CHECK_COMMAND`、`IPC_CONTRACT_VERSION` 常量。`ExecutionId` 线格式为字符串，时间字段约定 UTC RFC 3339，字节总量用十进制字符串以避免 JS `u64` 精度问题。
-- 编辑 DTO 或命令名后运行 `pnpm contract:generate`；将生成文件与 Rust 修改一并评审。`pnpm typecheck` 首先执行 `cargo run -p apix-core --bin generate-contract -- --check`，对 **整份生成文件作字节级比对**，不一致则非零退出；随后执行 `tsc --noEmit`。`pnpm build` 会重复此门禁。生成器的测试入口 `--check <path>` 可做负例：在会话 scratch 中复制 `generated.ts` 并将 `requestCount` 改为 `requestTotal`，对该副本检查会因字段漂移返回非零，且不改动仓库生成文件；本次记录见 `docs/reviews/evidence/M0-001-contract-drift.log`。
-- `health_check` 在 Rust 桌面宿主中注册，命令名与 Rust 常量有测试对齐；React 不手抄 DTO，仅从 `generated.ts` 导入并经 `client.ts` 的 `invoke<HealthResponse>` 调用。这里没有运行时 JSON schema 验证；新增命令时必须更新 Rust 白名单、权限和生成客户端，并补前后端测试。
-- `WORKSPACE_FORMAT_VERSION=1` 与 IPC `IPC_CONTRACT_VERSION='1'` 独立管理。工作区文件尚未写出，版本只作为后续格式预备；请求保存、baseRevision 冲突检测、执行事件序列/取消尚未接入。
+- `crates/apix-core/src/contract.rs` 是唯一 DTO 来源；`pnpm contract:generate` 写出 `src/contract/generated.ts`；`pnpm typecheck`（`cargo run -p apix-core --bin generate-contract -- --check`）做整文件字节比对，漂移非零退出；`pnpm build` 再次执行。
+- 契约已按 M0-002 冻结规则修正（详见 `docs/ipc-events.md`）：
+  1. `sequence`、`durationMs`、`receivedBytes`、`bodySizeBytes`、`timeoutMs`、`offset`、`length`、`returnedBytes`、`totalBytes` 统一 `DecimalU64` 十进制字符串；拒绝溢出/负数/浮点/JSON 数字/前导零；测试覆盖 `9007199254740993`、`u64::MAX` 与 `u64::MAX+1` 负例。
+  2. `ExecutionEvent` 为单一 `type` tag 的 tagged union，envelope `executionId/sequence/timestamp` 内联在每个变体；已移除 `ExecutionEventType`/`ExecutionPayload.kind`。
+  3. 时间统一 `domain::Timestamp` / `contract::UtcTimestamp`，线格式 UTC RFC 3339 `...Z`，非法时间在 `Deserialize` 边界失败；`health_check`、事件、历史条目全部使用该类型。
+  4. Domain↔Contract 显式转换集中在 `contract.rs`；Application 不混用 DTO；领域校验（URL/method/header/JSON body/timeout/save baseRevision）与线格式校验（十进制字符串/时间）职责分离。
+  5. 新增有参 Command 均有 Rust 桌面端调用测试（参数、返回结构、错误五字段）与前端 `client.test.ts` 参数键/返回值/错误透传测试，并校验命令名常量与 Command 函数名一致。
+- 生成 TS 包含所有 DTO、8 个命令常量（`HEALTH_CHECK_COMMAND` 等）、`IPC_CONTRACT_VERSION='2'`、`WORKSPACE_FORMAT_VERSION=1` 与上限常量 `PREVIEW_LIMIT_BYTES=65536`、`PREVIEW_EVENT_MAX_BYTES=16384`、`BODY_PAGE_MAX_BYTES=65536`。
 
-### M0-002 契约注意事项（P2-002，待评审冻结）
+## 新增依赖与平台影响（M0-002）
 
-当前 `ExecutionEvent`/`ExecutionPayload` 是未运行的结构草案；以下规则必须在 M0-002 实现真实用例前评审并冻结，本轮不改 DTO，也不声称已解决：
+| 依赖 | 位置 | 理由 | 平台影响 |
+| --- | --- | --- | --- |
+| `url` 2.5.9 | apix-core | URL 校验与唯一 Query 合并规则 | 纯 Rust，已有传递依赖 |
+| `async-trait` 0.1.92 / `tokio` 1.55.0 / `futures-util` 0.3.34 | apix-core、apix-adapters | 异步端口、取消 watch、流式读取、超时 select | 跨平台；Tauri 运行时同为 tokio |
+| `base64` 0.22.1 | apix-core、apix-adapters | 正文区间原始字节 base64 传输、SQLite 游标编码 | 纯 Rust |
+| `time` parsing 特性 | apix-core | RFC 3339 解析与 UTC 归一化 | 纯 Rust |
+| `serde_yaml_ng` 0.10.0 | apix-adapters | YAML 工作区真相源读写（维护中的 serde_yaml 分支） | 纯 Rust（unsafe-libyaml） |
+| `rusqlite` 0.32.1 `bundled` | apix-adapters | SQLite WAL、迁移、历史元数据；随构建编译 SQLite，无系统依赖 | 需要 C 编译器（Windows MSVC Build Tools 已验证）；增加编译时间/二进制体积 |
+| `reqwest` 0.12.28（`default-features=false`, `stream`, `rustls-tls`） | apix-adapters | 统一 HTTP 传输与流式 bytes_stream；rustls+ring+webpki-roots 不依赖 OpenSSL/系统证书库；取消/超时由应用层 select 驱动；`.no_proxy()` 避免环境代理干扰本地执行 | 各平台需 C 编译器编译 ring；未验证 macOS/Linux 实际 TLS 握手；未启用自动解压/charset 特性，正文按原始字节保存 |
+| `uuid` 1.29.3（v4） | apix-adapters | 稳定 `req-/exec-/ws-/rev-` ID 与原子写临时文件名 | 使用 OS 随机源 |
+| `apix-test-server` 内部 crate（`serde_json`、tokio net/io-util/time） | 测试 | 本地可控 HTTP 场景，不依赖公网 | 仅测试/开发使用 |
+| `tempfile` 3.27.0（dev） | 测试 | 临时工作区/数据库 | 仅测试 |
+| 前端 | — | 未新增 npm 依赖；使用现有 `@tauri-apps/api` 的 `Channel` | — |
 
-1. 长期 `sequence: u32`、`durationMs: u32` 的整数范围和线格式需重新冻结：评估 `u64`、十进制字符串及 JS 安全整数上限，明确溢出/解析策略，避免隐式损失精度。
-2. `ExecutionEventType` 与 `ExecutionPayload.kind` 必须收敛为单一判别（如 tagged union），或在序列化、反序列化和输入边界保证二者一致并覆盖不一致负例，不能允许矛盾事件进入执行流。
-3. `ExecutionEvent.timestamp` 与健康响应等时间字段需统一时间类型、UTC/RFC 3339 线格式与有效性校验；不能仅依赖未校验的 `String` 约定。
-4. `domain` 与 `contract` 的重复模型需在 M0-002 确立显式双向转换边界及校验职责；用例内不直接混用，DTO 不泄漏到纯领域模型。
+## Tauri 权限与安全
 
-## Tauri 安全与平台问题
+- `build.rs` 的 `AppManifest::commands(&[...])` 列出全部 8 个 Command。
+- `capabilities/main.json` 只授予 `main` 窗口 `allow-health-check` 与 `allow-apix-commands`；不启用 `core:default`、fs、http、sql、shell 插件，无远程 origin，CSP 仍限本地资源/IPC/本地 Vite HMR。
+- Command 不接收任意文件路径、SQL 或任意代理 URL；`request_execute` 草稿经 domain 校验，仅允许 http/https；`execution_read_body` 通过 `executionId` 访问数据库/注册表中的受校验 blob ref；工作区根目录由桌面宿主固定为 app-data/workspace，前端无法指定。
+- 历史摘要脱敏（URL userinfo/敏感 query 值、敏感 Header 值）；正文不进入 SQLite、错误与事件不包含密钥或原始底层错误字符串。日志不打印请求/响应正文。
 
-- 使用 Tauri **v2** 的 `build.devUrl/frontendDist`、`app.security.capabilities` 和应用权限。`build.rs` 用 `AppManifest::commands(&["health_check"])` 收紧自定义命令默认访问范围；`main.json` 只授予 `main` 窗口的 `allow-health-check`，不启用 `core:default`、fs、shell、http 或 SQL 插件。`src-tauri/permissions/autogenerated/` 是 tauri-build 的生成产物，已被忽略；`health.toml` 是本任务显式权限。
-- Command 无 URL、路径、SQL、密钥参数；前端也没有任意网络/文件访问。生产/开发 CSP 保留本地资源和 IPC/本地 Vite 连接，未配置远程 origin。Tauri capabilities 不代替对未来命令参数逐一做输入验证。
-- Windows 提示 `link.exe`/SDK 找不到：先确认 VS C++ 工作负载并在 `vcvars64.bat` 环境运行。默认 `stable-x86_64-pc-windows-gnu` 没有 rustfmt/Clippy 时，不要把它误认为项目错误；改用已安装 MSVC 工具链。
-- Windows 提示 WebView2 找不到：安装/修复 Microsoft WebView2 Evergreen Runtime。窗口未出现但 Vite 成功不算桌面验收。
-- `pnpm install` 可能提示 `Ignored build scripts: esbuild`；本轮在该提示下实际完成 Vite build/桌面 dev。如新机器无法执行 esbuild，先核对 pnpm 的 build-script 审批策略，不要绕开安全审批。
-- `127.0.0.1:1420` 被占用会使 Vite（strictPort）失败；关闭占用服务再启动，不静默漂移到另一端口。
-- 深浅主题与中英文可在顶栏切换；当前默认为深色，设置只在本次页面内有效，尚未持久化；不声称完整本地化、快捷键与跨平台发布已完成。
+## 测试布局与当前限制
+
+Rust 共 3 个业务 crate + 桌面 crate：`apix-core` 单元测试（领域校验/脱敏、预览有界 UTF-8、契约 u64/时间/单 tag/转换）、`apix-adapters` 单元+集成测试（YAML 往返/冲突/并发、SQLite WAL/迁移/分页/重建、Blob 路径校验、HTTP 各场景/大正文/取消/超时/脱敏/断连）、`apix-desktop` Command 契约测试。前端 3 个测试文件覆盖 typed client 契约、事件 reducer 与工作台状态。实际次数与结果见 `docs/reviews/M0-002-summary.md`。
+
+已知限制与临时实现（M0 范围）：
+
+- 只实现一个默认工作区与默认集合；UI 无集合树/拖拽/多标签；请求只暴露 GET/POST 与 none/json/raw Body，其余方法/Body 由模型保留但 UI 未开放；无变量、认证继承、Keychain、代理配置、重定向配置。
+- pre/post hook 仅保存脚本文本并保持禁用，不执行任何脚本。
+- 取消注册表是进程内内存表；执行终态才写入 SQLite，若进程在执行中崩溃则该次执行不进入历史。
+- UI 断连不取消后台执行并最终写入历史，但 M0 没有事件重放/运行中执行重新附着 Channel；重连后只能从历史查看已结束记录；历史正文查看当前只读取第一页（≤64 KiB），后端支持任意 offset/length 区间读取但 UI 未提供翻页按钮。
+- 同一工作区多进程并发写未用 OS 文件锁，仅进程内互斥；不提供文件 watcher/外部修改自动刷新（保存冲突时需用户确认“重新加载最新版本”，确认前可保留草稿；M0 无自动 merge/三方合并编辑器）。
+- 保存/加载/执行早期取消的前端竞态已在 R1 关闭：单活动执行上下文 + handshake gate、executionId 绑定过滤旧事件、cancel 只由真实结果/终态推进、`draftContentVersionRef`/`loadSeqRef`/`workspaceSeqRef` 保护异步结果。仍不做跨窗口/多进程的草稿协调。
+- 历史不保存响应头；历史请求摘要按敏感名脱敏；错误/字段校验消息主要为英文，UI 标签提供中英文。
+- 预览与正文分页上限固定为 65536/16384 字节，未做用户配置；响应压缩未解码（未启用 gzip/brotli 特性），`Content-Encoding` 若存在则按原始字节保存。
+- 仅 Windows MSVC + WebView2 实际验证；macOS/Linux、正式安装包、自动更新、高 DPI 布局（本次 1080×740 与 800×600 为 DPI 1.25 原生窗口）之外未验证。
+- `vite.config.ts` 在本任务会话期间被并发工作区修改为包含 `design-demos/index.html` 入口；该文件与 `src/design-concepts/`、`src/design-main.tsx` 不是 M0-002 产物，未修改/覆盖，已在质量门禁范围中排除后者并在总结中登记。

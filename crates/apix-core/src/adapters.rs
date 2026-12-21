@@ -1,15 +1,14 @@
-//! Infrastructure implementations of kernel ports.
+//! Pure kernel adapters that only need the standard clock.
 
 use time::OffsetDateTime;
 
+use crate::domain::Timestamp;
 use crate::ports::Clock;
 
 pub struct SystemClock;
 
 impl Clock for SystemClock {
-    fn now_utc_rfc3339(&self) -> String {
-        OffsetDateTime::now_utc()
-            .format(&time::format_description::well_known::Rfc3339)
-            .expect("system UTC time should format as RFC 3339")
+    fn now(&self) -> Timestamp {
+        Timestamp::from_utc(OffsetDateTime::now_utc())
     }
 }

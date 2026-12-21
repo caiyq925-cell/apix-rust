@@ -1,0 +1,28 @@
+{
+  "task": "M0-002",
+  "mode": "desktop-response-headers",
+  "summary": "已完成\n状态码 200\n耗时 52ms\n大小 40 字节",
+  "headers": [
+    {
+      "key": "content-type",
+      "value": "application/json"
+    },
+    {
+      "key": "content-length",
+      "value": "40"
+    },
+    {
+      "key": "connection",
+      "value": "close"
+    }
+  ],
+  "viewport": {
+    "width": 1080,
+    "height": 740
+  },
+  "consoleErrors": [],
+  "failedRequests": [],
+  "status": "PASS",
+  "screenshot": "M0-002-desktop-headers-1080x740-zh.png",
+  "time": "2026-12-21T10:56:51.275Z"
+}

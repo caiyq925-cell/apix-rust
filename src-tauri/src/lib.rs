@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use apix_adapters::compose;
+use apix_adapters::compose_with_report;
 use apix_core::application::Application;
 use apix_core::contract::{
     ApiError, BodySlice, CancelResponse, ExecuteResponse, ExecutionEvent as ExecutionEventDto,
@@ -167,9 +167,14 @@ pub fn run() {
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
             let workspace_root = data_dir.join("workspace");
-            let application = compose(workspace_root).map_err(|error| {
+            let composed = compose_with_report(workspace_root).map_err(|error| {
                 Box::new(std::io::Error::other(error.message)) as Box<dyn std::error::Error>
             })?;
+            // Startup cleanup failures are surfaced to diagnostics/stderr and never abort startup.
+            for error in &composed.startup_report.errors {
+                eprintln!("apix startup cleanup: {error}");
+            }
+            let application = composed.application;
             app.manage(DesktopState {
                 app: Arc::new(application),
             });
@@ -241,7 +246,7 @@ mod tests {
 
     fn temp_app() -> (TempDir, Application) {
         let temp = TempDir::new().unwrap();
-        let app = compose(temp.path().join("workspace")).unwrap();
+        let app = apix_adapters::compose(temp.path().join("workspace")).unwrap();
         (temp, app)
     }
 

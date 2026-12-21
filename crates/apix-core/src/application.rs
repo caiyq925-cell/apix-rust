@@ -513,77 +513,97 @@ impl Application {
         }
 
         let blob_finish_failed = blob.writer.finish().await.is_err();
-        if blob_finish_failed && matches!(stop, LoopStop::Completed) {
+        if blob_finish_failed {
+            // Any storage-stage failure (including finish on an otherwise cancelled/timeout
+            // stream) is terminal `failed`/`STORAGE_ERROR`; it must never be reported as
+            // completed/cancelled with an unreadable blob reference.
             stop = LoopStop::StorageError;
         }
         // Post-hook is reserved and disabled: no script execution after the stream.
         debug_assert!(!snapshot.post_hook().enabled());
 
         let duration_ms = elapsed_ms(start);
-        let body_size_bytes = blob.size;
-        let blob_ref = Some(blob.blob_ref.clone());
         let preview_truncated = preview.truncated();
         let preview_invalid_utf8 = preview.invalid_utf8();
-        let outcome = match stop {
-            LoopStop::Completed => {
-                let status = if (200..300).contains(&status_code) {
-                    ExecutionStatus::Success
-                } else {
-                    ExecutionStatus::HttpError
-                };
-                RunOutcome::completed(
-                    status,
-                    Some(status_code),
-                    duration_ms,
-                    body_size_bytes,
-                    blob_ref,
-                    preview_truncated,
-                    preview_invalid_utf8,
-                )
+        let outcome = if matches!(stop, LoopStop::StorageError) {
+            // Discard the half-product blob and clear any active reference so no consumer can
+            // observe a dangling or partial blob after a storage failure.
+            {
+                let mut registry = self.inner.registry.lock().await;
+                if let Some(entry) = registry.entries.get_mut(snapshot.execution_id().as_str()) {
+                    entry.blob_ref = None;
+                }
             }
-            LoopStop::Cancelled => RunOutcome::cancelled(
+            let BlobHandle {
+                writer,
+                blob_ref,
+                size: _,
+            } = blob;
+            drop(writer);
+            let _ = self.inner.deps.blobs.remove(&blob_ref).await;
+            let error = AppError::storage("Failed to persist response body");
+            RunOutcome::failed(
                 duration_ms,
                 Some(status_code),
-                body_size_bytes,
-                blob_ref,
+                0,
+                None,
                 preview_truncated,
                 preview_invalid_utf8,
-            ),
-            LoopStop::Timeout => {
-                let error = AppError::new(error_codes::TIMEOUT, "Request timed out", true);
-                RunOutcome::failed(
+                error,
+            )
+        } else {
+            let body_size_bytes = blob.size;
+            let blob_ref = Some(blob.blob_ref.clone());
+            match stop {
+                LoopStop::Completed => {
+                    let status = if (200..300).contains(&status_code) {
+                        ExecutionStatus::Success
+                    } else {
+                        ExecutionStatus::HttpError
+                    };
+                    RunOutcome::completed(
+                        status,
+                        Some(status_code),
+                        duration_ms,
+                        body_size_bytes,
+                        blob_ref,
+                        preview_truncated,
+                        preview_invalid_utf8,
+                    )
+                }
+                LoopStop::Cancelled => RunOutcome::cancelled(
                     duration_ms,
                     Some(status_code),
                     body_size_bytes,
                     blob_ref,
                     preview_truncated,
                     preview_invalid_utf8,
-                    error,
-                )
-            }
-            LoopStop::TransportError(error) => {
-                let app_error = AppError::new(error.code, error.message, error.retryable);
-                RunOutcome::failed(
-                    duration_ms,
-                    Some(status_code),
-                    body_size_bytes,
-                    blob_ref,
-                    preview_truncated,
-                    preview_invalid_utf8,
-                    app_error,
-                )
-            }
-            LoopStop::StorageError => {
-                let error = AppError::storage("Failed to persist response body");
-                RunOutcome::failed(
-                    duration_ms,
-                    Some(status_code),
-                    body_size_bytes,
-                    blob_ref,
-                    preview_truncated,
-                    preview_invalid_utf8,
-                    error,
-                )
+                ),
+                LoopStop::Timeout => {
+                    let error = AppError::new(error_codes::TIMEOUT, "Request timed out", true);
+                    RunOutcome::failed(
+                        duration_ms,
+                        Some(status_code),
+                        body_size_bytes,
+                        blob_ref,
+                        preview_truncated,
+                        preview_invalid_utf8,
+                        error,
+                    )
+                }
+                LoopStop::TransportError(error) => {
+                    let app_error = AppError::new(error.code, error.message, error.retryable);
+                    RunOutcome::failed(
+                        duration_ms,
+                        Some(status_code),
+                        body_size_bytes,
+                        blob_ref,
+                        preview_truncated,
+                        preview_invalid_utf8,
+                        app_error,
+                    )
+                }
+                LoopStop::StorageError => unreachable!("storage failure handled above"),
             }
         };
         self.finish_execution(&snapshot, &mut emitter, outcome)
@@ -626,9 +646,12 @@ impl Application {
         let terminal_kind = match history_result {
             Ok(()) => outcome.into_event_kind(),
             Err(_) => ExecutionEventKind::Failed {
+                // No durable history row (and therefore no readable body) exists: the terminal
+                // event must not claim a persisted body size. The completed blob is left for
+                // startup orphan cleanup (B2).
                 error: AppError::storage("Failed to persist execution metadata"),
                 duration_ms: outcome.duration_ms,
-                body_size_bytes: outcome.body_size_bytes,
+                body_size_bytes: 0,
                 http_status: outcome.http_status,
                 preview_truncated: outcome.preview_truncated,
                 preview_invalid_utf8: outcome.preview_invalid_utf8,

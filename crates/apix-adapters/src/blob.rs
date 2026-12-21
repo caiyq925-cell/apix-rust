@@ -115,6 +115,15 @@ impl BlobStore for FileBlobStore {
             .map_err(|_| AppError::storage("Failed to read response body blob"))?;
         Ok(Some(buffer))
     }
+
+    async fn remove(&self, blob_ref: &str) -> Result<(), AppError> {
+        let path = self.resolve(blob_ref)?;
+        match tokio::fs::remove_file(&path).await {
+            Ok(()) => Ok(()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(_) => Err(AppError::storage("Failed to remove response body blob")),
+        }
+    }
 }
 
 #[cfg(test)]

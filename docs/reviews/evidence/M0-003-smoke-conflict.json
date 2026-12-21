@@ -1,0 +1,598 @@
+{
+  "task": "M0-003",
+  "mode": "conflict",
+  "target": {
+    "id": "D3BFBFA4475022EC4AD8493E0FDEBF61",
+    "title": "APIX · Foundation",
+    "url": "http://127.0.0.1:1423/",
+    "debuggerPort": 9335,
+    "nativeTauriWebView": true
+  },
+  "appUrl": "http://127.0.0.1:1423/",
+  "isolation": {
+    "identifier": "dev.apix.desktop.m003smoke",
+    "devUrl": "http://127.0.0.1:1423/",
+    "tlsBase": "https://127.0.0.1:9443",
+    "httpBase": "http://127.0.0.1:8789",
+    "cdpPort": 9335,
+    "workspaceDir": "C:\\Users\\baozi\\AppData\\Roaming\\dev.apix.desktop.m003smoke\\workspace",
+    "existingUserAppDataUntouched": true
+  },
+  "start": "2026-12-21T13:53:35.795Z",
+  "checks": [
+    {
+      "name": "conflict.seedUrl",
+      "pass": true,
+      "actual": "http://127.0.0.1:8787/ok",
+      "expected": "http://127.0.0.1:8787/ok"
+    },
+    {
+      "name": "conflict.singleSeedRequestFile",
+      "pass": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "name": "conflict.seedIdPrefix",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "conflict.seedRevisionPrefix",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "conflict.seedDiskUrl",
+      "pass": true,
+      "actual": "http://127.0.0.1:8787/ok",
+      "expected": "http://127.0.0.1:8787/ok"
+    },
+    {
+      "name": "conflict.noSaveYet",
+      "pass": true,
+      "actual": "未保存",
+      "expected": "未保存"
+    },
+    {
+      "name": "conflict.externalEditRevision",
+      "pass": true,
+      "actual": "rev-11111111111111111111111111111111",
+      "expected": "rev-11111111111111111111111111111111"
+    },
+    {
+      "name": "conflict.externalEditUrl",
+      "pass": true,
+      "actual": "http://127.0.0.1:8789/external",
+      "expected": "http://127.0.0.1:8789/external"
+    },
+    {
+      "name": "conflict.bannerMentionsSaveFailed",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "conflict.bannerMentionsConflict",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "conflict.reloadLabel",
+      "pass": true,
+      "actual": "重新加载最新版本",
+      "expected": "重新加载最新版本"
+    },
+    {
+      "name": "conflict.noFieldErrors",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "conflict.draftUrlKept",
+      "pass": true,
+      "actual": "http://127.0.0.1:8789/ok",
+      "expected": "http://127.0.0.1:8789/ok"
+    },
+    {
+      "name": "conflict.draftStillDirty",
+      "pass": true,
+      "actual": "未保存",
+      "expected": "未保存"
+    },
+    {
+      "name": "conflict.noDialogBeforeClick",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "conflict.diskUnchangedAfterRejectedSave",
+      "pass": true,
+      "actual": "formatVersion: 1\nid: req-a800b2f819ca4e03a3134ac2648a2433\nrevision: rev-11111111111111111111111111111111\nmethod: GET\nurl: http://127.0.0.1:8789/external\nquery: []\nheaders:\n- key: Accept\n  value: application/json\n  enabled: true\nbodyKind: none\nbody: ''\npreRequestScript: null\npostResponseScript: null\ntimeoutMs: 30000\n",
+      "expected": "formatVersion: 1\nid: req-a800b2f819ca4e03a3134ac2648a2433\nrevision: rev-11111111111111111111111111111111\nmethod: GET\nurl: http://127.0.0.1:8789/external\nquery: []\nheaders:\n- key: Accept\n  value: application/json\n  enabled: true\nbodyKind: none\nbody: ''\npreRequestScript: null\npostResponseScript: null\ntimeoutMs: 30000\n"
+    },
+    {
+      "name": "conflict.dialogRole",
+      "pass": true,
+      "actual": "alertdialog",
+      "expected": "alertdialog"
+    },
+    {
+      "name": "conflict.dialogModal",
+      "pass": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "name": "conflict.dialogPrompt",
+      "pass": true,
+      "actual": "重新加载会丢弃当前未保存草稿，是否继续？",
+      "expected": "重新加载会丢弃当前未保存草稿，是否继续？"
+    },
+    {
+      "name": "conflict.keepLabel",
+      "pass": true,
+      "actual": "保留草稿（取消重新加载）",
+      "expected": "保留草稿（取消重新加载）"
+    },
+    {
+      "name": "conflict.confirmLabel",
+      "pass": true,
+      "actual": "确认重新加载（丢弃草稿）",
+      "expected": "确认重新加载（丢弃草稿）"
+    },
+    {
+      "name": "conflict.initialFocusIsKeep",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "conflict.initialFocusText",
+      "pass": true,
+      "actual": "保留草稿（取消重新加载）",
+      "expected": "保留草稿（取消重新加载）"
+    },
+    {
+      "name": "conflict.draftKeptWhileDialogOpen",
+      "pass": true,
+      "actual": "http://127.0.0.1:8789/ok",
+      "expected": "http://127.0.0.1:8789/ok"
+    },
+    {
+      "name": "conflict.dirtyKeptWhileDialogOpen",
+      "pass": true,
+      "actual": "未保存",
+      "expected": "未保存"
+    },
+    {
+      "name": "conflict.diskUnchangedWhileDialogOpen",
+      "pass": true,
+      "actual": "formatVersion: 1\nid: req-a800b2f819ca4e03a3134ac2648a2433\nrevision: rev-11111111111111111111111111111111\nmethod: GET\nurl: http://127.0.0.1:8789/external\nquery: []\nheaders:\n- key: Accept\n  value: application/json\n  enabled: true\nbodyKind: none\nbody: ''\npreRequestScript: null\npostResponseScript: null\ntimeoutMs: 30000\n",
+      "expected": "formatVersion: 1\nid: req-a800b2f819ca4e03a3134ac2648a2433\nrevision: rev-11111111111111111111111111111111\nmethod: GET\nurl: http://127.0.0.1:8789/external\nquery: []\nheaders:\n- key: Accept\n  value: application/json\n  enabled: true\nbodyKind: none\nbody: ''\npreRequestScript: null\npostResponseScript: null\ntimeoutMs: 30000\n"
+    },
+    {
+      "name": "conflict.escapeClosesDialog",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "conflict.escapeKeepsDraftUrl",
+      "pass": true,
+      "actual": "http://127.0.0.1:8789/ok",
+      "expected": "http://127.0.0.1:8789/ok"
+    },
+    {
+      "name": "conflict.escapeKeepsDirty",
+      "pass": true,
+      "actual": "未保存",
+      "expected": "未保存"
+    },
+    {
+      "name": "conflict.escapeKeepsConflictBanner",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "conflict.escapeDoesNotReload",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "conflict.focusReturnedToReload",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "conflict.focusReturnedText",
+      "pass": true,
+      "actual": "重新加载最新版本",
+      "expected": "重新加载最新版本"
+    },
+    {
+      "name": "conflict.diskUnchangedAfterEscape",
+      "pass": true,
+      "actual": "formatVersion: 1\nid: req-a800b2f819ca4e03a3134ac2648a2433\nrevision: rev-11111111111111111111111111111111\nmethod: GET\nurl: http://127.0.0.1:8789/external\nquery: []\nheaders:\n- key: Accept\n  value: application/json\n  enabled: true\nbodyKind: none\nbody: ''\npreRequestScript: null\npostResponseScript: null\ntimeoutMs: 30000\n",
+      "expected": "formatVersion: 1\nid: req-a800b2f819ca4e03a3134ac2648a2433\nrevision: rev-11111111111111111111111111111111\nmethod: GET\nurl: http://127.0.0.1:8789/external\nquery: []\nheaders:\n- key: Accept\n  value: application/json\n  enabled: true\nbodyKind: none\nbody: ''\npreRequestScript: null\npostResponseScript: null\ntimeoutMs: 30000\n"
+    },
+    {
+      "name": "conflict.focusTrailClasses",
+      "pass": true,
+      "actual": [
+        "outline-button small-button conflict-keep-button",
+        "outline-button small-button conflict-confirm-reload-button",
+        "outline-button small-button conflict-keep-button",
+        "outline-button small-button conflict-confirm-reload-button",
+        "outline-button small-button conflict-keep-button"
+      ],
+      "expected": [
+        "outline-button small-button conflict-keep-button",
+        "outline-button small-button conflict-confirm-reload-button",
+        "outline-button small-button conflict-keep-button",
+        "outline-button small-button conflict-confirm-reload-button",
+        "outline-button small-button conflict-keep-button"
+      ]
+    },
+    {
+      "name": "conflict.focusNeverLeavesDialog",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "conflict.reloadedUrl",
+      "pass": true,
+      "actual": "http://127.0.0.1:8789/external",
+      "expected": "http://127.0.0.1:8789/external"
+    },
+    {
+      "name": "conflict.reloadedDirtyLabel",
+      "pass": true,
+      "actual": "已保存",
+      "expected": "已保存"
+    },
+    {
+      "name": "conflict.reloadedClearsBanner",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "conflict.reloadedClosesDialog",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "conflict.reloadedSingleRequest",
+      "pass": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "name": "conflict.reloadedSingleRequestListed",
+      "pass": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "name": "conflict.diskStillExternalAfterReload",
+      "pass": true,
+      "actual": "formatVersion: 1\nid: req-a800b2f819ca4e03a3134ac2648a2433\nrevision: rev-11111111111111111111111111111111\nmethod: GET\nurl: http://127.0.0.1:8789/external\nquery: []\nheaders:\n- key: Accept\n  value: application/json\n  enabled: true\nbodyKind: none\nbody: ''\npreRequestScript: null\npostResponseScript: null\ntimeoutMs: 30000\n",
+      "expected": "formatVersion: 1\nid: req-a800b2f819ca4e03a3134ac2648a2433\nrevision: rev-11111111111111111111111111111111\nmethod: GET\nurl: http://127.0.0.1:8789/external\nquery: []\nheaders:\n- key: Accept\n  value: application/json\n  enabled: true\nbodyKind: none\nbody: ''\npreRequestScript: null\npostResponseScript: null\ntimeoutMs: 30000\n"
+    },
+    {
+      "name": "failedRequests",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    },
+    {
+      "name": "consoleErrors",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    }
+  ],
+  "steps": [
+    {
+      "name": "seed-request",
+      "detail": {
+        "requestId": "req-a800b2f819ca4e03a3134ac2648a2433",
+        "revision": "rev-c4f73eada024429183af5692f9b42788",
+        "url": "http://127.0.0.1:8787/ok",
+        "requestItem": "GET\nhttp://127.0.0.1:8787/ok"
+      },
+      "at": "2026-12-21T13:53:35.943Z"
+    },
+    {
+      "name": "stale-save-rejected",
+      "detail": {
+        "banner": "保存失败: 保存冲突：请求已被其他变更修改，当前草稿未保存。\n重新加载最新版本",
+        "reloadLabel": "重新加载最新版本",
+        "fieldErrorShown": false,
+        "url": "http://127.0.0.1:8789/ok",
+        "dirty": "未保存",
+        "dialogOpen": false
+      },
+      "at": "2026-12-21T13:53:35.992Z"
+    },
+    {
+      "name": "confirm-dialog-open",
+      "detail": {
+        "role": "alertdialog",
+        "modal": "true",
+        "label": "重新加载会丢弃当前未保存草稿，是否继续？",
+        "prompt": "重新加载会丢弃当前未保存草稿，是否继续？\n保留草稿（取消重新加载）\n确认重新加载（丢弃草稿）",
+        "keepLabel": "保留草稿（取消重新加载）",
+        "confirmLabel": "确认重新加载（丢弃草稿）",
+        "active": {
+          "tag": "BUTTON",
+          "className": "outline-button small-button conflict-keep-button",
+          "text": "保留草稿（取消重新加载）",
+          "aria": ""
+        },
+        "activeIsKeep": true,
+        "url": "http://127.0.0.1:8789/ok",
+        "dirty": "未保存"
+      },
+      "at": "2026-12-21T13:53:36.093Z"
+    },
+    {
+      "name": "kept-draft-by-escape",
+      "detail": {
+        "active": {
+          "tag": "BUTTON",
+          "className": "outline-button small-button conflict-reload-button",
+          "text": "重新加载最新版本",
+          "aria": ""
+        },
+        "activeIsReload": true,
+        "dialogOpen": false,
+        "url": "http://127.0.0.1:8789/ok",
+        "dirty": "未保存",
+        "banner": "保存失败: 保存冲突：请求已被其他变更修改，当前草稿未保存。\n重新加载最新版本",
+        "reloadStillVisible": true
+      },
+      "at": "2026-12-21T13:53:36.186Z"
+    },
+    {
+      "name": "focus-trap-trail",
+      "detail": [
+        {
+          "key": "open",
+          "active": {
+            "tag": "BUTTON",
+            "className": "outline-button small-button conflict-keep-button",
+            "text": "保留草稿（取消重新加载）",
+            "aria": ""
+          },
+          "inDialog": true
+        },
+        {
+          "key": "Tab",
+          "active": {
+            "tag": "BUTTON",
+            "className": "outline-button small-button conflict-confirm-reload-button",
+            "text": "确认重新加载（丢弃草稿）",
+            "aria": ""
+          },
+          "inDialog": true
+        },
+        {
+          "key": "Tab",
+          "active": {
+            "tag": "BUTTON",
+            "className": "outline-button small-button conflict-keep-button",
+            "text": "保留草稿（取消重新加载）",
+            "aria": ""
+          },
+          "inDialog": true
+        },
+        {
+          "key": "Shift+Tab",
+          "active": {
+            "tag": "BUTTON",
+            "className": "outline-button small-button conflict-confirm-reload-button",
+            "text": "确认重新加载（丢弃草稿）",
+            "aria": ""
+          },
+          "inDialog": true
+        },
+        {
+          "key": "Shift+Tab",
+          "active": {
+            "tag": "BUTTON",
+            "className": "outline-button small-button conflict-keep-button",
+            "text": "保留草稿（取消重新加载）",
+            "aria": ""
+          },
+          "inDialog": true
+        }
+      ],
+      "at": "2026-12-21T13:53:36.291Z"
+    },
+    {
+      "name": "confirmed-reload",
+      "detail": {
+        "url": "http://127.0.0.1:8789/external",
+        "dirty": "已保存",
+        "bannerPresent": false,
+        "dialogOpen": false,
+        "requestCount": 1,
+        "requestList": ["GET\nhttp://127.0.0.1:8787/ok"],
+        "active": {
+          "tag": "BODY",
+          "className": "",
+          "text": "A\nAPIX\nLOCAL WORKBENCH\n工作区\nLocal Workspace\n本地模式\n主题\n深色\n浅色\n跟随系统\n语言\n中文\nEnglish\n集合\n1\n新建\nDefault\nGET\nhttp://127.0.0.1:8787/ok\n历史\n↻\nTLS 错误\n11ms · 0 字节\nGET https://127.0.0.1:9443/ok\nYAML · formatVersion 1\n请求\n请求工作台\n\n本地 YAML 工作区 · 统一执行管线\n\n已保存\n超时 (ms)\n保存\n方法\nGET\nPOST\n请求 URL\n发送\n参数\n请求头\n请求正文\n×\n添加请求头\n响应\n未执行请求\n响应正文\n响应头\n{ }\n尚无响应\n发送请求后在此查看结果。\n内核连接:\n已连接\n↻\n代理未配置\n契约版本 2\n桌面宿主",
+          "aria": ""
+        }
+      },
+      "at": "2026-12-21T13:53:36.419Z"
+    }
+  ],
+  "screenshots": {
+    "M0-003-conflict-rejected-zh.png": "M0-003-conflict-rejected-zh.png",
+    "M0-003-conflict-dialog-zh.png": "M0-003-conflict-dialog-zh.png",
+    "M0-003-conflict-kept-zh.png": "M0-003-conflict-kept-zh.png",
+    "M0-003-conflict-reloaded-zh.png": "M0-003-conflict-reloaded-zh.png"
+  },
+  "structuredLog": [
+    {
+      "at": "2026-12-21T13:53:35.992Z",
+      "name": "save-rejected",
+      "detail": {
+        "outcome": "SAVE_CONFLICT",
+        "outcomeEvidence": "conflict banner with reload trigger; POST /request_save returned an error instead of a definition",
+        "draftUrl": "http://127.0.0.1:8789/ok",
+        "dirty": "未保存",
+        "diskRevision": "rev-11111111111111111111111111111111",
+        "diskUrl": "http://127.0.0.1:8789/external",
+        "dialogOpen": false,
+        "fieldErrorsShown": false
+      }
+    },
+    {
+      "at": "2026-12-21T13:53:36.186Z",
+      "name": "conflict-escape-kept-draft",
+      "detail": {
+        "dialogOpen": false,
+        "draftUrl": "http://127.0.0.1:8789/ok",
+        "dirty": "未保存",
+        "conflictBannerKept": true,
+        "focusReturnedToReload": true,
+        "focusedText": "重新加载最新版本"
+      }
+    },
+    {
+      "at": "2026-12-21T13:53:36.419Z",
+      "name": "confirmed-reload",
+      "detail": {
+        "draftUrl": "http://127.0.0.1:8789/external",
+        "dirty": "已保存",
+        "conflictBannerCleared": true,
+        "dialogOpen": false,
+        "diskRevision": "rev-11111111111111111111111111111111",
+        "diskUrl": "http://127.0.0.1:8789/external",
+        "requestList": ["GET\nhttp://127.0.0.1:8787/ok"]
+      }
+    },
+    {
+      "at": "2026-12-21T13:53:36.481Z",
+      "name": "smoke-complete",
+      "detail": {
+        "mode": "conflict",
+        "checkCount": 45,
+        "screenshotCount": 4
+      }
+    }
+  ],
+  "consoleLog": [
+    {
+      "at": "2026-12-21T13:53:35.807Z",
+      "source": "console",
+      "type": "debug",
+      "text": "[vite] connecting..."
+    },
+    {
+      "at": "2026-12-21T13:53:35.807Z",
+      "source": "console",
+      "type": "debug",
+      "text": "[vite] connected."
+    },
+    {
+      "at": "2026-12-21T13:53:35.808Z",
+      "source": "console",
+      "type": "info",
+      "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+    },
+    {
+      "at": "2026-12-21T13:53:35.866Z",
+      "source": "console",
+      "type": "debug",
+      "text": "[vite] connecting..."
+    },
+    {
+      "at": "2026-12-21T13:53:35.870Z",
+      "source": "console",
+      "type": "debug",
+      "text": "[vite] connected."
+    },
+    {
+      "at": "2026-12-21T13:53:35.878Z",
+      "source": "console",
+      "type": "info",
+      "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+    }
+  ],
+  "failedRequests": [],
+  "consoleErrors": [],
+  "redaction": {
+    "appliedBeforeWrite": true,
+    "rule": "visible text is asserted before every screenshot; serialized JSON is asserted before writing; [REDACTED] is allowed",
+    "patterns": ["sensitive-query-param", "bearer-literal", "authorization-literal"],
+    "checks": [
+      {
+        "label": "conflict.seed-visible",
+        "pass": true,
+        "matchedPatterns": []
+      },
+      {
+        "label": "visible-before-screenshot:M0-003-conflict-rejected-zh.png",
+        "pass": true,
+        "matchedPatterns": []
+      },
+      {
+        "label": "screenshot-written:M0-003-conflict-rejected-zh.png",
+        "pass": true,
+        "matchedPatterns": []
+      },
+      {
+        "label": "visible-before-screenshot:M0-003-conflict-dialog-zh.png",
+        "pass": true,
+        "matchedPatterns": []
+      },
+      {
+        "label": "screenshot-written:M0-003-conflict-dialog-zh.png",
+        "pass": true,
+        "matchedPatterns": []
+      },
+      {
+        "label": "visible-before-screenshot:M0-003-conflict-kept-zh.png",
+        "pass": true,
+        "matchedPatterns": []
+      },
+      {
+        "label": "screenshot-written:M0-003-conflict-kept-zh.png",
+        "pass": true,
+        "matchedPatterns": []
+      },
+      {
+        "label": "visible-before-screenshot:M0-003-conflict-reloaded-zh.png",
+        "pass": true,
+        "matchedPatterns": []
+      },
+      {
+        "label": "screenshot-written:M0-003-conflict-reloaded-zh.png",
+        "pass": true,
+        "matchedPatterns": []
+      },
+      {
+        "label": "serialized-evidence-json",
+        "pass": true,
+        "matchedPatterns": []
+      }
+    ]
+  },
+  "status": "PASS",
+  "end": "2026-12-21T13:53:36.481Z"
+}

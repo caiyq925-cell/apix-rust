@@ -30,6 +30,11 @@ pub const PREVIEW_LIMIT_BYTES: u64 = limits::PREVIEW_LIMIT_BYTES as u64;
 pub const PREVIEW_EVENT_MAX_BYTES: u64 = limits::PREVIEW_EVENT_MAX_BYTES as u64;
 pub const BODY_PAGE_MAX_BYTES: u64 = limits::BODY_PAGE_MAX_BYTES;
 
+/// Error codes that clients may special-case in addition to the M0-002 vocabulary. They are
+/// carried in `ApiError.code` (a plain string) and do not alter the frozen DTO shape.
+pub const WORKSPACE_LOCKED_ERROR_CODE: &str = domain::error_codes::WORKSPACE_LOCKED;
+pub const TLS_ERROR_CODE: &str = domain::error_codes::TLS_ERROR;
+
 /// Rust u64 encoded as a canonical decimal string; rejects overflow, signs, floats and integers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, TS)]
 #[ts(type = "string")]
@@ -1312,5 +1317,50 @@ mod tests {
         assert!(!generated.contains("ExecutionEventType"));
         assert!(!generated.contains("ExecutionPayload"));
         assert!(!generated.contains("\"kind\""));
+    }
+
+    #[test]
+    fn workspace_locked_and_tls_error_codes_keep_frozen_api_error_shape() {
+        let locked: ApiError = domain::AppError::workspace_locked().into();
+        assert_eq!(locked.code, WORKSPACE_LOCKED_ERROR_CODE);
+        assert_eq!(locked.code, "WORKSPACE_LOCKED");
+        assert!(locked.retryable);
+        assert_eq!(locked.message, "Workspace is locked by another process");
+        assert!(locked.field_errors.is_empty());
+        assert!(locked.details.is_none());
+        let locked_wire = to_value(&locked).unwrap();
+        let keys: std::collections::BTreeSet<&str> = locked_wire
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            keys,
+            std::collections::BTreeSet::from([
+                "code",
+                "message",
+                "retryable",
+                "fieldErrors",
+                "details"
+            ])
+        );
+
+        let tls: ApiError = domain::AppError::tls_failed().into();
+        assert_eq!(tls.code, TLS_ERROR_CODE);
+        assert_eq!(tls.code, "TLS_ERROR");
+        assert!(!tls.retryable);
+        assert_eq!(tls.message, "TLS handshake failed");
+        assert!(!tls.message.contains("certificate"));
+        assert!(!tls.message.contains("://"));
+        assert!(tls.field_errors.is_empty());
+        assert!(tls.details.is_none());
+
+        // Contract version, format version and command set stay frozen.
+        assert_eq!(IPC_CONTRACT_VERSION, "2");
+        assert_eq!(WORKSPACE_FORMAT_VERSION, 1);
+        let generated = typescript_bindings();
+        assert!(!generated.contains("WORKSPACE_LOCKED"));
+        assert!(!generated.contains("TLS_ERROR"));
     }
 }

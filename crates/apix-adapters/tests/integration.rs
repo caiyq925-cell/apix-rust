@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use apix_adapters::blob::FileBlobStore;
@@ -959,6 +959,7 @@ async fn cancel_interrupts_in_flight_connection_attempt_and_cleans_up() {
         history,
         blobs,
         transport: Arc::new(PendingTransport),
+        lifecycle_guard: None,
     });
     app.workspace_open().await.unwrap();
 
@@ -1046,6 +1047,82 @@ async fn disconnected_ui_sink_does_not_cancel_execution_or_lose_history() {
         .await
         .unwrap();
     assert!(String::from_utf8_lossy(&slice.data).contains("apix-test-server"));
+}
+
+/// Delivers exactly one event, then drops the channel sender so the UI end appears disconnected
+/// while the execution is still streaming.
+struct DisconnectAfterFirstSink {
+    sender: Mutex<Option<mpsc::UnboundedSender<ExecutionEvent>>>,
+}
+
+impl EventSink for DisconnectAfterFirstSink {
+    fn emit(&self, event: ExecutionEvent) {
+        let mut sender = self.sender.lock().unwrap();
+        if let Some(active) = sender.as_ref() {
+            let _ = active.send(event);
+        }
+        *sender = None;
+    }
+}
+
+#[tokio::test]
+async fn mid_stream_ui_disconnect_keeps_executing_and_persists_terminal_history_and_blob() {
+    let base = start_test_server().await;
+    let temp = TempDir::new().unwrap();
+    let workspace_root = temp.path().join("workspace");
+    let app = compose(workspace_root.clone()).unwrap();
+    app.workspace_open().await.unwrap();
+
+    let (sender, mut receiver) = mpsc::unbounded_channel();
+    let sink: Arc<dyn EventSink> = Arc::new(DisconnectAfterFirstSink {
+        sender: Mutex::new(Some(sender)),
+    });
+    let execution_id = app
+        .request_execute(draft("GET", &format!("{base}/large?bytes=200000")), sink)
+        .await
+        .unwrap();
+
+    // The disconnected UI only observes the first event before its channel closes.
+    let first = receiver
+        .recv()
+        .await
+        .expect("first event before disconnect");
+    assert!(matches!(first.kind, ExecutionEventKind::Started));
+    assert!(
+        receiver.recv().await.is_none(),
+        "sink drops its sender after the first event"
+    );
+
+    // Execution continues without an attached UI; the terminal record and full body blob are
+    // still persisted and readable from history/blob storage.
+    let mut found = None;
+    for _ in 0..250 {
+        if let Some(item) = app
+            .history_list(None, Some(10))
+            .await
+            .unwrap()
+            .items
+            .into_iter()
+            .find(|item| item.execution_id == execution_id)
+        {
+            found = Some(item);
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let item = found.expect("terminal history must be persisted after UI disconnect");
+    assert_eq!(item.status, ExecutionStatus::Success);
+    assert_eq!(item.http_status, Some(200));
+    assert_eq!(item.body_size_bytes, 200_000);
+    let blob_ref = item.blob_ref.expect("completed body blob must be recorded");
+    let blob_path = workspace_root.join(".apix").join("blobs").join(&blob_ref);
+    assert_eq!(std::fs::metadata(&blob_path).unwrap().len(), 200_000);
+    let slice = app
+        .execution_read_body(&execution_id, 0, 65_536)
+        .await
+        .unwrap();
+    assert_eq!(slice.data.len(), 65_536);
+    assert!(!slice.eof);
 }
 
 #[tokio::test]

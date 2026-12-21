@@ -1,0 +1,266 @@
+/*
+ * APIX UI Style Guide · Scheme 01「石墨工作台 / Graphite Professional」v1.0
+ * Canonical Design Token reference, extracted verbatim from:
+ *   docs/governance/assets/APIX-UI-Style-Guide-Scheme01-v1.0.docx (§9.3–9.6)
+ * Baseline record:
+ *   docs/governance/05-visual-style-baseline.md
+ *
+ * Frozen 2026-12-21. This file defines tokens only; it is not yet wired into the
+ * desktop app. Components must consume --apix-* semantic/component tokens and
+ * must not hardcode raw colors, font sizes, radii or shadows.
+ * Theme mechanism stays as-is (.app[data-theme]); map these tokens onto the
+ * existing app root (.apix-app or equivalent) without changing theme switching.
+ * For data-theme="system", reuse the existing prefers-color-scheme mechanism to
+ * select the light token values (see 05-visual-style-baseline.md §8).
+ */
+
+/* §9.3 共享 Token — 字体、字重、字距 */
+.apix-app {
+  --apix-font-family-ui: "Geist", "Segoe UI", "Microsoft YaHei", sans-serif;
+  --apix-font-family-mono: "Geist Mono", "Cascadia Code", Consolas, monospace;
+  --apix-font-size-100: 11px;
+  --apix-font-size-200: 12px;
+  --apix-font-size-300: 13px;
+  --apix-font-size-400: 14px;
+  --apix-font-size-500: 16px;
+  --apix-font-size-600: 18px;
+  --apix-font-size-700: 20px;
+  --apix-font-size-800: 24px;
+  --apix-line-height-100: 16px;
+  --apix-line-height-200: 18px;
+  --apix-line-height-300: 20px;
+  --apix-line-height-400: 22px;
+  --apix-line-height-500: 24px;
+  --apix-line-height-600: 26px;
+  --apix-line-height-700: 28px;
+  --apix-line-height-800: 32px;
+  --apix-font-weight-regular: 400;
+  --apix-font-weight-medium: 500;
+  --apix-font-weight-semibold: 600;
+  --apix-letter-spacing-tight: -0.01em;
+  --apix-letter-spacing-normal: 0;
+  --apix-letter-spacing-wide: 0.04em;
+  --apix-letter-spacing-caps: 0.08em;
+}
+
+/* §9.3 共享 Token — 间距与尺寸 */
+.apix-app {
+  --apix-space-050: 2px;
+  --apix-space-100: 4px;
+  --apix-space-200: 8px;
+  --apix-space-300: 12px;
+  --apix-space-400: 16px;
+  --apix-space-500: 20px;
+  --apix-space-600: 24px;
+  --apix-space-700: 32px;
+  --apix-space-800: 40px;
+  --apix-space-900: 48px;
+  --apix-size-icon-sm: 12px;
+  --apix-size-icon-md: 16px;
+  --apix-size-icon-lg: 20px;
+  --apix-size-icon-xl: 24px;
+  --apix-size-control-sm: 28px;
+  --apix-size-control-md: 32px;
+  --apix-size-control-lg: 36px;
+  --apix-size-row-sm: 28px;
+  --apix-size-row-md: 32px;
+  --apix-size-row-lg: 36px;
+  --apix-size-tab: 36px;
+  --apix-size-menu-item: 32px;
+  --apix-size-menu-width: 152px;
+  --apix-size-titlebar: 48px;
+  --apix-size-rail: 48px;
+  --apix-size-sidebar: 232px;
+  --apix-size-sidebar-min: 200px;
+  --apix-size-statusbar: 26px;
+}
+
+/* §9.3 共享 Token — 圆角、边框、动效、阴影别名 */
+.apix-app {
+  --apix-radius-none: 0px;
+  --apix-radius-xs: 2px;
+  --apix-radius-sm: 4px;
+  --apix-radius-md: 6px;
+  --apix-radius-lg: 8px;
+  --apix-radius-xl: 12px;
+  --apix-radius-full: 9999px;
+  --apix-border-width-default: 1px;
+  --apix-border-width-focus: 2px;
+  --apix-duration-fast: 120ms;
+  --apix-duration-normal: 160ms;
+  --apix-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --apix-shadow-none: none;
+  --apix-shadow-menu: var(--apix-theme-shadow-menu);
+  --apix-shadow-popover: var(--apix-theme-shadow-popover);
+  --apix-shadow-modal: var(--apix-theme-shadow-modal);
+}
+
+/* §9.4 暗色主题 Token — 背景、文字 */
+.apix-app,
+.apix-app[data-theme="dark"] {
+  color-scheme: dark;
+  --apix-color-bg-canvas: #111419;
+  --apix-color-bg-panel: #14181e;
+  --apix-color-bg-surface: #161a20;
+  --apix-color-bg-raised: #1b2028;
+  --apix-color-bg-control: #1a1f27;
+  --apix-color-bg-code: #12161b;
+  --apix-color-bg-hover: #29313d;
+  --apix-color-bg-selected: #303a51;
+  --apix-color-bg-disabled: #1a1f27;
+  --apix-color-bg-overlay: rgba(5, 7, 10, 0.62);
+  --apix-color-text-primary: #edf1f7;
+  --apix-color-text-secondary: #adb7c6;
+  --apix-color-text-muted: #8591a3;
+  --apix-color-text-disabled: #6f7a8c;
+  --apix-color-text-inverse: #111419;
+  --apix-color-text-accent: #8091f4;
+  --apix-color-text-on-accent: #101424;
+}
+
+/* §9.4 暗色主题 Token — 边框、强调、焦点环、阴影 */
+.apix-app,
+.apix-app[data-theme="dark"] {
+  --apix-color-border-subtle: #252b35;
+  --apix-color-border-default: #2b323e;
+  --apix-color-border-strong: #424d5e;
+  --apix-color-border-control: #64718a;
+  --apix-color-border-control-hover: #7a879d;
+  --apix-color-border-focus: #a9b8ff;
+  --apix-color-accent-default: #8091f4;
+  --apix-color-accent-hover: #91a0f6;
+  --apix-color-accent-active: #7283e6;
+  --apix-color-accent-subtle: rgba(128, 145, 244, 0.14);
+  --apix-color-focus-ring: rgba(169, 184, 255, 0.28);
+  --apix-color-focus-danger: rgba(235, 133, 139, 0.28);
+  --apix-theme-shadow-menu: 0 14px 32px rgba(0, 0, 0, 0.38);
+  --apix-theme-shadow-popover: 0 8px 20px rgba(0, 0, 0, 0.32);
+  --apix-theme-shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.5);
+}
+
+/* §9.4 暗色主题 Token — 状态、方法、代码 */
+.apix-app,
+.apix-app[data-theme="dark"] {
+  --apix-color-status-success: #68c995;
+  --apix-color-status-success-subtle: rgba(104, 201, 149, 0.12);
+  --apix-color-status-warning: #e2b76d;
+  --apix-color-status-warning-subtle: rgba(226, 183, 109, 0.12);
+  --apix-color-status-danger: #eb858b;
+  --apix-color-status-danger-subtle: rgba(235, 133, 139, 0.12);
+  --apix-color-status-danger-solid: #c24752;
+  --apix-color-text-on-danger: #ffffff;
+  --apix-color-status-info: #7db6e8;
+  --apix-color-status-info-subtle: rgba(125, 182, 232, 0.12);
+  --apix-color-status-neutral: #adb7c6;
+  --apix-color-status-neutral-subtle: #1b2028;
+  --apix-color-method-get: #75cda3;
+  --apix-color-method-post: #e2b76d;
+  --apix-color-method-put: #7db6e8;
+  --apix-color-method-delete: #eb858b;
+  --apix-color-code-text: #d8dfeb;
+  --apix-color-code-key: #9bb5f4;
+  --apix-color-code-string: #a8d5ac;
+  --apix-color-code-number: #e2b76d;
+  --apix-color-code-boolean: #e2b76d;
+  --apix-color-code-comment: #8591a3;
+  --apix-color-code-line-number: #6f7a8c;
+  --apix-color-code-selection: rgba(128, 145, 244, 0.24);
+}
+
+/* §9.5 明色主题 Token — 背景、文字 */
+.apix-app[data-theme="light"] {
+  color-scheme: light;
+  --apix-color-bg-canvas: #f4f6f9;
+  --apix-color-bg-panel: #f8fafc;
+  --apix-color-bg-surface: #ffffff;
+  --apix-color-bg-raised: #ffffff;
+  --apix-color-bg-control: #ffffff;
+  --apix-color-bg-code: #f8fafc;
+  --apix-color-bg-hover: #eef2f7;
+  --apix-color-bg-selected: #e4eaf8;
+  --apix-color-bg-disabled: #f1f4f7;
+  --apix-color-bg-overlay: rgba(23, 32, 43, 0.48);
+  --apix-color-text-primary: #17202b;
+  --apix-color-text-secondary: #4a5868;
+  --apix-color-text-muted: #5f6e80;
+  --apix-color-text-disabled: #7b8798;
+  --apix-color-text-inverse: #ffffff;
+  --apix-color-text-accent: #475dcf;
+  --apix-color-text-on-accent: #ffffff;
+}
+
+/* §9.5 明色主题 Token — 边框、强调、焦点环、阴影 */
+.apix-app[data-theme="light"] {
+  --apix-color-border-subtle: #e6ebf1;
+  --apix-color-border-default: #d7dee8;
+  --apix-color-border-strong: #aebac9;
+  --apix-color-border-control: #7f8da1;
+  --apix-color-border-control-hover: #6b7a90;
+  --apix-color-border-focus: #475dcf;
+  --apix-color-accent-default: #475dcf;
+  --apix-color-accent-hover: #3d52bd;
+  --apix-color-accent-active: #3347a8;
+  --apix-color-accent-subtle: #e4eaf8;
+  --apix-color-focus-ring: rgba(71, 93, 207, 0.22);
+  --apix-color-focus-danger: rgba(180, 60, 74, 0.22);
+  --apix-theme-shadow-menu: 0 14px 32px rgba(23, 32, 43, 0.14);
+  --apix-theme-shadow-popover: 0 8px 20px rgba(23, 32, 43, 0.1);
+  --apix-theme-shadow-modal: 0 24px 64px rgba(23, 32, 43, 0.2);
+}
+
+/* §9.5 明色主题 Token — 状态、方法、代码 */
+.apix-app[data-theme="light"] {
+  --apix-color-status-success: #16795a;
+  --apix-color-status-success-subtle: #e7f4ec;
+  --apix-color-status-warning: #8a5a00;
+  --apix-color-status-warning-subtle: #fff3d6;
+  --apix-color-status-danger: #b43c4a;
+  --apix-color-status-danger-subtle: #fbe9eb;
+  --apix-color-status-danger-solid: #b43c4a;
+  --apix-color-text-on-danger: #ffffff;
+  --apix-color-status-info: #2f67a8;
+  --apix-color-status-info-subtle: #e8f1fa;
+  --apix-color-status-neutral: #4a5868;
+  --apix-color-status-neutral-subtle: #eef2f7;
+  --apix-color-method-get: #16795a;
+  --apix-color-method-post: #8a5a00;
+  --apix-color-method-put: #2f67a8;
+  --apix-color-method-delete: #b43c4a;
+  --apix-color-code-text: #25303d;
+  --apix-color-code-key: #3f55c2;
+  --apix-color-code-string: #1f6f50;
+  --apix-color-code-number: #8a5a00;
+  --apix-color-code-boolean: #8a5a00;
+  --apix-color-code-comment: #5f6e80;
+  --apix-color-code-line-number: #7b8798;
+  --apix-color-code-selection: rgba(71, 93, 207, 0.18);
+}
+
+/* §9.6 组件 Token */
+.apix-app {
+  --apix-button-height: var(--apix-size-control-md);
+  --apix-button-radius: var(--apix-radius-md);
+  --apix-button-padding-x: var(--apix-space-300);
+  --apix-button-gap: var(--apix-space-200);
+  --apix-button-primary-bg: var(--apix-color-accent-default);
+  --apix-button-primary-bg-hover: var(--apix-color-accent-hover);
+  --apix-button-primary-bg-active: var(--apix-color-accent-active);
+  --apix-button-primary-text: var(--apix-color-text-on-accent);
+  --apix-input-height: var(--apix-size-control-md);
+  --apix-input-radius: var(--apix-radius-md);
+  --apix-input-padding-x: var(--apix-space-300);
+  --apix-input-bg: var(--apix-color-bg-control);
+  --apix-input-border: var(--apix-color-border-control);
+  --apix-input-border-hover: var(--apix-color-border-control-hover);
+  --apix-input-border-focus: var(--apix-color-border-focus);
+  --apix-menu-bg: var(--apix-color-bg-raised);
+  --apix-menu-border: var(--apix-color-border-strong);
+  --apix-menu-radius: var(--apix-radius-lg);
+  --apix-menu-shadow: var(--apix-shadow-menu);
+  --apix-menu-item-height: var(--apix-size-menu-item);
+  --apix-tab-height: var(--apix-size-tab);
+  --apix-tab-indicator: var(--apix-color-accent-default);
+  --apix-list-row-height: var(--apix-size-row-md);
+  --apix-list-row-bg-hover: var(--apix-color-bg-hover);
+  --apix-list-row-bg-selected: var(--apix-color-bg-selected);
+}

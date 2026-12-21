@@ -1,6 +1,7 @@
 //! Infrastructure adapters for APIX: YAML workspace, SQLite history, blob files and HTTP transport.
 
 pub mod blob;
+pub mod cleanup;
 pub mod http;
 pub mod ids;
 pub mod sqlite;
@@ -12,33 +13,59 @@ use std::sync::Arc;
 use apix_core::adapters::SystemClock;
 use apix_core::application::Application;
 use apix_core::domain::AppError;
-use apix_core::ports::ApplicationDeps;
+use apix_core::ports::{ApplicationDeps, LifecycleGuard};
 
 use crate::blob::FileBlobStore;
+use crate::cleanup::{run_startup_cleanup, CleanupReport};
 use crate::http::ReqwestTransport;
 use crate::ids::UuidGenerator;
 use crate::sqlite::SqliteHistoryRepository;
 use crate::workspace::FileWorkspaceRepository;
 
-/// Compose the application service for one local workspace root.
+/// Application service plus the structured report of the startup cleanup pass.
+pub struct ComposedApplication {
+    pub application: Application,
+    pub startup_report: CleanupReport,
+}
+
+/// Compose the application service and return the startup cleanup report for diagnostics/tests.
 /// Layout: YAML truth source at `<workspace_root>/`, state at `<workspace_root>/.apix/`.
-pub fn compose(workspace_root: PathBuf) -> Result<Application, AppError> {
+/// Startup cleanup failures are reported, never fatal; the instance lock (when acquired) is kept
+/// alive for the lifetime of the returned application.
+pub fn compose_with_report(workspace_root: PathBuf) -> Result<ComposedApplication, AppError> {
     let ids = Arc::new(UuidGenerator);
     let state_root = workspace_root.join(".apix");
-    let workspace = Arc::new(FileWorkspaceRepository::new(workspace_root, ids.clone()));
+    let workspace = Arc::new(FileWorkspaceRepository::new(
+        workspace_root.clone(),
+        ids.clone(),
+    ));
     let history = Arc::new(SqliteHistoryRepository::open(
         state_root.join("apix.sqlite3"),
     )?);
     let blobs = Arc::new(FileBlobStore::new(state_root.join("blobs"))?);
+    let cleanup = run_startup_cleanup(&workspace_root, history.as_ref());
     let transport = Arc::new(ReqwestTransport::new()?);
-    Ok(Application::new(ApplicationDeps {
+    let lifecycle_guard = cleanup
+        .instance_lock
+        .map(|lock| Arc::new(lock) as Arc<dyn LifecycleGuard>);
+    let application = Application::new(ApplicationDeps {
         clock: Arc::new(SystemClock),
         ids,
         workspace,
         history,
         blobs,
         transport,
-    }))
+        lifecycle_guard,
+    });
+    Ok(ComposedApplication {
+        application,
+        startup_report: cleanup.report,
+    })
+}
+
+/// Compose the application service for one local workspace root, discarding the cleanup report.
+pub fn compose(workspace_root: PathBuf) -> Result<Application, AppError> {
+    Ok(compose_with_report(workspace_root)?.application)
 }
 
 #[cfg(test)]
@@ -53,5 +80,7 @@ mod tests {
         let _app = compose(workspace_root.clone()).unwrap();
         assert!(workspace_root.join(".apix").join("apix.sqlite3").exists());
         assert!(workspace_root.join(".apix").join("blobs").exists());
+        assert!(workspace_root.join(".apix").join("instance.lock").exists());
+        assert!(!workspace_root.join("apix.yaml").exists());
     }
 }

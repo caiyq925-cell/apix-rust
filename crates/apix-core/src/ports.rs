@@ -53,7 +53,15 @@ pub trait BlobStore: Send + Sync {
         offset: u64,
         length: u64,
     ) -> Result<Option<Vec<u8>>, AppError>;
+
+    /// Removes a blob file if present (used to discard failed half-products and for startup
+    /// orphan cleanup). Removing a missing blob is not an error.
+    async fn remove(&self, blob_ref: &str) -> Result<(), AppError>;
 }
+
+/// Opaque resource kept alive for the lifetime of the application service, such as a
+/// process-level instance lock file handle. Dropping it releases the resource.
+pub trait LifecycleGuard: Send + Sync {}
 
 /// Wire-agnostic error produced by a transport adapter; message is sanitized.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -105,6 +113,7 @@ pub struct ApplicationDeps {
     pub history: std::sync::Arc<dyn HistoryRepository>,
     pub blobs: std::sync::Arc<dyn BlobStore>,
     pub transport: std::sync::Arc<dyn HttpTransport>,
+    pub lifecycle_guard: Option<std::sync::Arc<dyn LifecycleGuard>>,
 }
 
 /// Body slice type is re-exported for ports that return it in the future.

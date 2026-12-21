@@ -1,17 +1,43 @@
-//! Local controllable HTTP/1.1 test service for APIX M0-002 integration tests and desktop smoke.
-//! Binds loopback only in the binary entry point; tests bind `127.0.0.1:0` for an ephemeral port.
+//! Local controllable HTTP/1.1 test service for APIX integration tests and desktop smoke.
+//! Plain mode binds loopback only in the binary entry point; tests bind `127.0.0.1:0` for an
+//! ephemeral port. TLS mode (`bind_tls` / `--tls`) uses fixed TEST-ONLY certificates from
+//! `testdata/` (SAN `localhost` + `127.0.0.1`) and refuses non-loopback bind addresses.
 
 use std::io;
 use std::net::SocketAddr;
+use std::sync::Arc;
 use std::time::Duration;
 
+use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
 use serde_json::json;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::{TcpListener, TcpStream};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
+use tokio::net::TcpListener;
 use tokio::task::JoinHandle;
+use tokio_rustls::TlsAcceptor;
 
 const MAX_REQUEST_HEAD: usize = 64 * 1024;
 const MAX_REQUEST_BODY: usize = 16 * 1024 * 1024;
+
+/// TEST-ONLY root CA that signed the loopback server leaf (DER).
+pub const TEST_CA_CERT_DER: &[u8] = include_bytes!("../testdata/test-only-ca.der");
+/// TEST-ONLY server leaf certificate (DER, SAN `localhost`, `127.0.0.1`).
+pub const TEST_SERVER_CERT_DER: &[u8] = include_bytes!("../testdata/test-only-server.der");
+/// TEST-ONLY server leaf private key (PKCS#8 DER). Not a real credential.
+pub const TEST_SERVER_KEY_PKCS8_DER: &[u8] = include_bytes!("../testdata/test-only-server-key.pk8");
+
+#[allow(deprecated)] // ring-only test server; post-quantum algorithms are irrelevant here.
+pub fn test_tls_acceptor() -> io::Result<TlsAcceptor> {
+    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let certs = vec![CertificateDer::from(TEST_SERVER_CERT_DER.to_vec())];
+    let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(TEST_SERVER_KEY_PKCS8_DER.to_vec()));
+    let config = rustls::ServerConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .map_err(|_| io::Error::other("failed to configure TLS protocol versions"))?
+        .with_no_client_auth()
+        .with_single_cert(certs, key)
+        .map_err(|_| io::Error::other("failed to configure TLS server certificate"))?;
+    Ok(TlsAcceptor::from(Arc::new(config)))
+}
 
 pub async fn bind(addr: &str) -> io::Result<(SocketAddr, JoinHandle<()>)> {
     let listener = TcpListener::bind(addr).await?;
@@ -22,11 +48,48 @@ pub async fn bind(addr: &str) -> io::Result<(SocketAddr, JoinHandle<()>)> {
     Ok((local_addr, handle))
 }
 
+/// Starts the HTTPS test service using the fixed TEST-ONLY certificate chain.
+/// Only loopback bind addresses are accepted so the test service is never exposed off-host.
+pub async fn bind_tls(addr: &str) -> io::Result<(SocketAddr, JoinHandle<()>)> {
+    let requested: SocketAddr = addr.parse().map_err(|_| {
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "TLS test server requires a literal loopback socket address",
+        )
+    })?;
+    if !requested.ip().is_loopback() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "TLS test server only binds loopback addresses",
+        ));
+    }
+    let acceptor = test_tls_acceptor()?;
+    let listener = TcpListener::bind(requested).await?;
+    let local_addr = listener.local_addr()?;
+    let handle = tokio::spawn(async move {
+        let _ = serve_tls(listener, acceptor).await;
+    });
+    Ok((local_addr, handle))
+}
+
 pub async fn serve(listener: TcpListener) -> io::Result<()> {
     loop {
         let (stream, _) = listener.accept().await?;
         tokio::spawn(async move {
             let _ = handle_connection(stream).await;
+        });
+    }
+}
+
+pub async fn serve_tls(listener: TcpListener, acceptor: TlsAcceptor) -> io::Result<()> {
+    loop {
+        let (stream, _) = listener.accept().await?;
+        let acceptor = acceptor.clone();
+        tokio::spawn(async move {
+            // Clients that reject the test certificate fail the handshake here; that is expected.
+            if let Ok(tls_stream) = acceptor.accept(stream).await {
+                let _ = handle_connection(tls_stream).await;
+            }
         });
     }
 }
@@ -54,7 +117,10 @@ impl ParsedRequest {
     }
 }
 
-async fn handle_connection(mut stream: TcpStream) -> io::Result<()> {
+async fn handle_connection<S>(mut stream: S) -> io::Result<()>
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+{
     let Some(request) = read_request(&mut stream).await? else {
         return Ok(());
     };
@@ -105,7 +171,10 @@ async fn handle_connection(mut stream: TcpStream) -> io::Result<()> {
     write_simple(&mut stream, "404 Not Found", "text/plain", b"not found").await
 }
 
-async fn read_request(stream: &mut TcpStream) -> io::Result<Option<ParsedRequest>> {
+async fn read_request<S>(stream: &mut S) -> io::Result<Option<ParsedRequest>>
+where
+    S: AsyncRead + Unpin,
+{
     let mut buffer = Vec::new();
     let mut chunk = [0_u8; 4096];
     let head_end = loop {
@@ -171,7 +240,10 @@ fn find_head_end(buffer: &[u8]) -> Option<usize> {
     buffer.windows(4).position(|window| window == b"\r\n\r\n")
 }
 
-async fn write_echo(stream: &mut TcpStream, request: &ParsedRequest) -> io::Result<()> {
+async fn write_echo<S>(stream: &mut S, request: &ParsedRequest) -> io::Result<()>
+where
+    S: AsyncWrite + Unpin,
+{
     let headers: Vec<Vec<String>> = request
         .headers
         .iter()
@@ -193,7 +265,10 @@ async fn write_echo(stream: &mut TcpStream, request: &ParsedRequest) -> io::Resu
     .await
 }
 
-async fn write_status(stream: &mut TcpStream, code_text: &str) -> io::Result<()> {
+async fn write_status<S>(stream: &mut S, code_text: &str) -> io::Result<()>
+where
+    S: AsyncWrite + Unpin,
+{
     let Ok(code) = code_text.parse::<u16>() else {
         return write_simple(stream, "400 Bad Request", "text/plain", b"invalid status").await;
     };
@@ -206,7 +281,10 @@ async fn write_status(stream: &mut TcpStream, code_text: &str) -> io::Result<()>
     write_simple(stream, &status_line, "text/plain", body.as_bytes()).await
 }
 
-async fn write_chunked(stream: &mut TcpStream, request: &ParsedRequest) -> io::Result<()> {
+async fn write_chunked<S>(stream: &mut S, request: &ParsedRequest) -> io::Result<()>
+where
+    S: AsyncWrite + Unpin,
+{
     let count = request.query_u64("count", 4).clamp(1, 10_000);
     let delay_ms = request.query_u64("delayMs", 20).min(1_000);
     let size = request.query_u64("size", 0);
@@ -234,7 +312,10 @@ async fn write_chunked(stream: &mut TcpStream, request: &ParsedRequest) -> io::R
     stream.shutdown().await
 }
 
-async fn write_no_length(stream: &mut TcpStream, request: &ParsedRequest) -> io::Result<()> {
+async fn write_no_length<S>(stream: &mut S, request: &ParsedRequest) -> io::Result<()>
+where
+    S: AsyncWrite + Unpin,
+{
     let bytes = request.query_u64("bytes", 0) as usize;
     let body: Vec<u8> = if bytes == 0 {
         b"close-delimited-body".to_vec()
@@ -250,7 +331,10 @@ async fn write_no_length(stream: &mut TcpStream, request: &ParsedRequest) -> io:
     stream.shutdown().await
 }
 
-async fn write_large(stream: &mut TcpStream, request: &ParsedRequest) -> io::Result<()> {
+async fn write_large<S>(stream: &mut S, request: &ParsedRequest) -> io::Result<()>
+where
+    S: AsyncWrite + Unpin,
+{
     let total = request.query_u64("bytes", 1_048_576).min(64 * 1024 * 1024) as usize;
     let headers = format!(
         "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {total}\r\nConnection: close\r\nX-Test-Mode: large\r\n\r\n"
@@ -269,7 +353,10 @@ async fn write_large(stream: &mut TcpStream, request: &ParsedRequest) -> io::Res
     stream.shutdown().await
 }
 
-async fn write_binary(stream: &mut TcpStream, request: &ParsedRequest) -> io::Result<()> {
+async fn write_binary<S>(stream: &mut S, request: &ParsedRequest) -> io::Result<()>
+where
+    S: AsyncWrite + Unpin,
+{
     let total = request.query_u64("bytes", 512).min(16 * 1024 * 1024) as usize;
     let pattern: [u8; 9] = [0xff, 0xfe, 0x00, 0x80, 0xc3, 0x28, b'B', b'i', b'n'];
     let body: Vec<u8> = (0..total)
@@ -285,7 +372,10 @@ async fn write_binary(stream: &mut TcpStream, request: &ParsedRequest) -> io::Re
     stream.shutdown().await
 }
 
-async fn write_stall_body(stream: &mut TcpStream) -> io::Result<()> {
+async fn write_stall_body<S>(stream: &mut S) -> io::Result<()>
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+{
     let headers = "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nTransfer-Encoding: chunked\r\nConnection: close\r\nX-Test-Mode: stall-body\r\n\r\n";
     stream.write_all(headers.as_bytes()).await?;
     let payload = b"partial-chunk\n";
@@ -299,7 +389,10 @@ async fn write_stall_body(stream: &mut TcpStream) -> io::Result<()> {
     Ok(())
 }
 
-async fn wait_for_disconnect(stream: &mut TcpStream) {
+async fn wait_for_disconnect<S>(stream: &mut S)
+where
+    S: AsyncRead + Unpin,
+{
     let mut buffer = [0_u8; 1];
     tokio::select! {
         _ = tokio::time::sleep(Duration::from_secs(60)) => {}
@@ -307,12 +400,15 @@ async fn wait_for_disconnect(stream: &mut TcpStream) {
     }
 }
 
-async fn write_simple(
-    stream: &mut TcpStream,
+async fn write_simple<S>(
+    stream: &mut S,
     status: &str,
     content_type: &str,
     body: &[u8],
-) -> io::Result<()> {
+) -> io::Result<()>
+where
+    S: AsyncWrite + Unpin,
+{
     let headers = format!(
         "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
         body.len()

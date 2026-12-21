@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { desktopClient } from './contract/client';
 import {
   type ApiError,
@@ -158,6 +164,10 @@ export function App() {
   const draftContentVersionRef = useRef(0);
   const loadSeqRef = useRef(0);
   const workspaceSeqRef = useRef(0);
+  const conflictReloadButtonRef = useRef<HTMLButtonElement | null>(null);
+  const conflictKeepButtonRef = useRef<HTMLButtonElement | null>(null);
+  const conflictConfirmButtonRef = useRef<HTMLButtonElement | null>(null);
+  const conflictWasOpenRef = useRef(false);
 
   const t = (key: MessageKey) => translate(language, key);
   const desktopReady = health.state === 'ready';
@@ -213,6 +223,10 @@ export function App() {
       case 'CONNECT_FAILED':
       case 'TRANSPORT_ERROR':
         return t('networkFailed');
+      case 'TLS_ERROR':
+        return t('tlsFailed');
+      case 'WORKSPACE_LOCKED':
+        return t('workspaceLocked');
       case 'SAVE_CONFLICT':
         return t('saveConflict');
       case 'INVALID_INPUT':
@@ -224,7 +238,13 @@ export function App() {
     }
   };
 
-  const historyStatusLabel = (status: HistoryItem['status']): string => {
+  const historyStatusLabel = (
+    status: HistoryItem['status'],
+    errorCode: HistoryItem['errorCode'] = null,
+  ): string => {
+    if (errorCode === 'TLS_ERROR') {
+      return t('tlsFailedShort');
+    }
     switch (status) {
       case 'success':
         return t('historyStatusSuccess');
@@ -299,6 +319,7 @@ export function App() {
       if (seq !== workspaceSeqRef.current) return;
       setWorkspace(view);
       await loadHistory(null, false);
+      if (seq !== workspaceSeqRef.current) return;
       if (view.requests.length > 0) {
         await loadRequestById(view.requests[0].id);
       } else {
@@ -312,7 +333,10 @@ export function App() {
     } catch (error) {
       if (seq === workspaceSeqRef.current) setWorkspaceError(toApiError(error));
     } finally {
-      setWorkspaceLoading(false);
+      // A stale refresh must never clear the loading flag owned by a newer request.
+      if (seq === workspaceSeqRef.current) {
+        setWorkspaceLoading(false);
+      }
     }
   }, [loadHistory, loadRequestById]);
 
@@ -362,6 +386,46 @@ export function App() {
     refreshedExecutionRef.current = execution.executionId;
     void loadHistory(null, false);
   }, [execution, loadHistory]);
+
+  // C1-2: when the reload confirmation opens, focus starts on the safe option; closing it
+  // returns focus to the "reload latest" trigger button.
+  useEffect(() => {
+    if (confirmingReload) {
+      conflictWasOpenRef.current = true;
+      conflictKeepButtonRef.current?.focus();
+      return;
+    }
+    if (conflictWasOpenRef.current) {
+      conflictWasOpenRef.current = false;
+      conflictReloadButtonRef.current?.focus();
+    }
+  }, [confirmingReload]);
+
+  useEffect(() => {
+    if (!confirmingReload) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setConfirmingReload(false);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [confirmingReload]);
+
+  const handleConflictDialogKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Tab') return;
+    const keep = conflictKeepButtonRef.current;
+    const confirm = conflictConfirmButtonRef.current;
+    if (keep === null || confirm === null) return;
+    // Two focusable controls: Tab/Shift+Tab cycle between them and never leave the dialog.
+    event.preventDefault();
+    if (document.activeElement === keep) {
+      confirm.focus();
+    } else {
+      keep.focus();
+    }
+  };
 
   const updateDraft = (update: (current: RequestDraft) => RequestDraft) => {
     draftContentVersionRef.current += 1;
@@ -432,6 +496,9 @@ export function App() {
         setWorkspace(view);
       }
     } catch (error) {
+      // C1-3: a failure for a draft the user already navigated away from must not surface on
+      // the newly selected request.
+      if (draftContextRef.current !== contextAtStart) return;
       const apiError = toApiError(error);
       setSaveError(apiError);
       if (apiError.fieldErrors.length > 0) {
@@ -605,10 +672,25 @@ export function App() {
       );
     }
     if (!historyDetail.item.hasBody) {
+      const errorCode = historyDetail.item.errorCode;
       return (
-        <div className="response-empty">
-          <strong>{t('responseHistoryEmpty')}</strong>
-        </div>
+        <>
+          {errorCode !== null ? (
+            <div className="notice error-banner" role="alert">
+              {errorText({
+                code: errorCode,
+                message: historyDetail.item.errorMessage ?? '',
+                retryable: false,
+                fieldErrors: [],
+                details: null,
+              })}{' '}
+              ({errorCode})
+            </div>
+          ) : null}
+          <div className="response-empty">
+            <strong>{t('responseHistoryEmpty')}</strong>
+          </div>
+        </>
       );
     }
     const slice = historyDetail.slice;
@@ -724,7 +806,7 @@ export function App() {
   const summary = historyDetail
     ? {
         phaseClass: historyDetail.item.status,
-        label: historyStatusLabel(historyDetail.item.status),
+        label: historyStatusLabel(historyDetail.item.status, historyDetail.item.errorCode),
         httpStatus: historyDetail.item.httpStatus,
         durationMs: historyDetail.item.durationMs,
         bodySizeBytes: historyDetail.item.bodySizeBytes,
@@ -733,7 +815,10 @@ export function App() {
     : execution
       ? {
           phaseClass: execution.phase === 'starting' ? 'running' : execution.phase,
-          label: phaseLabel(execution.phase),
+          label:
+            execution.phase === 'failed' && execution.error?.code === 'TLS_ERROR'
+              ? t('tlsFailedShort')
+              : phaseLabel(execution.phase),
           httpStatus: execution.httpStatus,
           durationMs: execution.durationMs,
           bodySizeBytes: execution.bodySizeBytes,
@@ -865,7 +950,7 @@ export function App() {
                   onClick={() => void openHistoryItem(item)}
                 >
                   <span className={`status-chip status-${item.status}`}>
-                    {historyStatusLabel(item.status)}
+                    {historyStatusLabel(item.status, item.errorCode)}
                   </span>
                   <span className="history-meta">
                     {item.httpStatus !== null ? `HTTP ${item.httpStatus} · ` : ''}
@@ -1005,6 +1090,7 @@ export function App() {
                   <button
                     type="button"
                     className="outline-button small-button conflict-reload-button"
+                    ref={conflictReloadButtonRef}
                     onClick={handleConflictReloadClick}
                   >
                     {t('conflictReload')}
@@ -1016,12 +1102,15 @@ export function App() {
               <div
                 className="notice warn-banner conflict-confirm"
                 role="alertdialog"
+                aria-modal="true"
                 aria-label={t('conflictConfirmPrompt')}
+                onKeyDown={handleConflictDialogKeyDown}
               >
                 <span>{t('conflictConfirmPrompt')}</span>
                 <button
                   type="button"
                   className="outline-button small-button conflict-keep-button"
+                  ref={conflictKeepButtonRef}
                   onClick={handleConflictKeepDraft}
                 >
                   {t('conflictKeepDraft')}
@@ -1029,6 +1118,7 @@ export function App() {
                 <button
                   type="button"
                   className="outline-button small-button conflict-confirm-reload-button"
+                  ref={conflictConfirmButtonRef}
                   onClick={handleConflictConfirmReload}
                 >
                   {t('conflictConfirmReload')}

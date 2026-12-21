@@ -1,16 +1,16 @@
-# APIX M0-002 开发指南
+# APIX M0-002 / M0-003 开发指南
 
-> 范围：最小业务闭环 Walking Skeleton。已打通：本地 YAML 工作区创建/打开 → 编辑/保存请求 → 重新加载 → 统一应用层执行 HTTP（GET/POST、有序 Headers、JSON/Raw Body、超时）→ Tauri Channel 流式事件与有界预览 → Blob 持久化正文与区间读取 → 取消 → SQLite 历史元数据与分页 → 最小 React 工作台。完整契约修正、文件格式、IPC 事件与已知限制分别见 `docs/ipc-events.md`、`docs/workspace-format.md` 和本文件末尾。
+> 范围：M0 最小业务闭环 Walking Skeleton + M0-003 加固与验收。已打通：本地 YAML 工作区创建/打开（OS 跨进程锁、多文件事务恢复、陈旧 `.tmp` 清理）→ 编辑/保存请求 → 重新加载 → 统一应用层执行 HTTP/HTTPS（GET/POST、有序 Headers、JSON/Raw Body、超时、TLS 证书错误分类）→ Tauri Channel 流式事件与有界预览 → Blob 持久化正文与区间读取 → 取消 → SQLite 历史元数据与分页 → 启动清理（实例锁 + 孤儿 Blob 回收）→ 最小 React 工作台（冲突确认框键盘可访问、TLS 失败可区分文案）。完整契约修正、文件格式、IPC 事件与已知限制分别见 `docs/ipc-events.md`、`docs/workspace-format.md` 和本文件末尾。
 >
 > 项目根目录：`D:\Users\AI\apix-rust`。在根目录运行以下命令。
 
 ## 环境要求
 
-- Node.js ≥ 22.12、pnpm **10.34.7**（`package.json` 的 `packageManager` 固定）。本次验证：Node 24.14.0、pnpm 10.34.7。
+- Node.js ≥ 22.12、pnpm **10.34.7**（`package.json` 的 `packageManager` 固定）。本次 M0-003 复验：Node **v22.23.4**、pnpm 10.34.7（M0-002 总结记录的 Node 24.14.0 为当时环境，本机当前实际版本为 v22.23.4，满足 engines 要求）。
 - Rust stable；`Cargo.lock` 锁定依赖。Tauri 2.13.0 要求 Rust ≥ 1.92；本次 Windows 实测 MSVC Rust 1.96.1（`stable-x86_64-pc-windows-msvc`）。
 - Windows：安装 Microsoft C++ Build Tools 的 **Desktop development with C++** 工作负载、Windows SDK、WebView2 Runtime；使用 Rust `stable-x86_64-pc-windows-msvc`，搭配 VS 2022 `vcvars64.bat`。本次机器已有 VS 2022 Build Tools 与 WebView2。
-- macOS：按 Tauri v2 先安装 Xcode Command Line Tools；Linux：先安装 WebKitGTK、GTK、AppIndicator 等发行版依赖。**macOS/Linux 未在 M0-001/M0-002 验证**，以 [Tauri v2 prerequisites](https://v2.tauri.app/start/prerequisites/) 为准。
-- SQLite 通过 `rusqlite` 的 `bundled` 特性随 Cargo 构建，不依赖系统 SQLite；TLS 通过 `reqwest` 的 `rustls-tls`（ring + webpki-roots）实现，不依赖 OpenSSL/系统证书库。两者在 Windows MSVC 已构建运行，其他平台未实测。
+- macOS：按 Tauri v2 先安装 Xcode Command Line Tools；Linux：先安装 WebKitGTK、GTK、AppIndicator 等发行版依赖。**macOS/Linux 未在 M0-001/M0-002/M0-003 验证**，以 [Tauri v2 prerequisites](https://v2.tauri.app/start/prerequisites/) 为准。
+- SQLite 通过 `rusqlite` 的 `bundled` 特性随 Cargo 构建，不依赖系统 SQLite；TLS 通过 `reqwest` 的 `rustls-tls`（ring + webpki-roots）实现，不依赖 OpenSSL/系统证书库。测试服务 `apix-test-server` 另用 `rustls 0.23.49` + `tokio-rustls 0.26.6`（ring provider）提供 loopback 自签 HTTPS 场景，仅测试/开发使用；生产客户端不引入测试证书。以上在 Windows MSVC 已构建运行，其他平台未实测。
 
 ## 安装与启动
 
@@ -36,19 +36,27 @@ workspace/
   collections/col-default/collection.yaml
   collections/col-default/requests/<requestId>.yaml
   .apix/apix.sqlite3          # 运行状态，可删除重建
+  .apix/workspace.lock        # 跨进程工作区写锁（OS 级，进程退出/崩溃自动释放）
+  .apix/instance.lock         # 启动清理用 app-data 级实例锁（非阻塞独占）
+  .apix/pending-tx.json       # 多文件事务恢复记录（仅事务中存在）
   .apix/blobs/executions/<executionId>.bin
 ```
 
-首次 `workspace_open` 会自动创建默认集合与一个示例请求。删除 `.apix/apix.sqlite3*` 仅清空历史，YAML 集合与请求仍可加载（自动化测试覆盖）。
+启动时 `compose_with_report` 在持有 `.apix/instance.lock` 时执行一次启动清理：删除工作区及 app-data 父目录中严格匹配本应用模式的陈旧 `.tmp`，并回收 `.apix/blobs/executions/` 中未被 SQLite 历史引用的孤儿 Blob；若实例锁被其他活动实例占用则跳过全部破坏性清理且不删除任何文件。清理失败只记入 `CleanupReport.errors` 并写 stderr（`apix startup cleanup: ...`），不会阻止应用启动。详见 `docs/workspace-format.md` 第 5–7 节。
 
-### 本地可控 HTTP 测试服务
+首次 `workspace_open` 会自动创建默认集合与一个示例请求。删除 `.apix/apix.sqlite3*` 仅清空历史，YAML 集合与请求仍可加载；原历史引用的 Blob 变为孤儿，由下次启动清理回收且不影响工作区 YAML（自动化测试覆盖）。
 
-`crates/apix-test-server` 提供仅绑定 loopback 的 HTTP/1.1 测试服务，不依赖公网第三方 API：
+### 本地可控 HTTP / HTTPS 测试服务
+
+`crates/apix-test-server` 提供仅绑定 loopback 的 HTTP/1.1 与 TLS 测试服务，不依赖公网第三方 API：
 
 ```sh
-cargo run -p apix-test-server -- 8787
-# 监听 http://127.0.0.1:8787，打印 "APIX test server listening on http://127.0.0.1:8787"
+cargo run -p apix-test-server -- 8787          # HTTP: http://127.0.0.1:8787
+cargo run -p apix-test-server -- --tls 9443    # HTTPS（自签测试证书）: https://127.0.0.1:9443
+# 分别打印 "APIX test server listening on http://127.0.0.1:8787" / "https://127.0.0.1:9443"
 ```
+
+TLS 模式只接受 loopback 字面地址（`0.0.0.0`/公网 IP/`[::]` 返回 `InvalidInput`）。测试证书夹具位于 `crates/apix-test-server/testdata/`（`test-only-ca.{pem,der}`、`test-only-server.{pem,der}`、`test-only-server-key.pk8`、`README.md`）：`O=APIX TEST ONLY`、自签 CA 100 年有效（至 2126-11-27）、服务端证书 SAN 为 `DNS:localhost, IP:127.0.0.1`、固定测试 key（非任何真实密钥）。生产客户端默认不信任该测试 CA——真实桌面 smoke 直接用 `--tls` 服务验证 `TLS_ERROR` 体验；自动化测试通过构造器 seam `ReqwestTransport::with_test_root_certificate_der(TEST_CA_CERT_DER)` 注入测试根 CA 验证 HTTPS 成功路径，**不存在任何运行时关闭证书校验的开关/环境变量/UI**。
 
 | 路径 | 用途 |
 | --- | --- |
@@ -90,6 +98,10 @@ Windows 默认 Rust 为 GNU 时，把 Rust 命令放在加载了 `vcvars64.bat` 
 
 前端 `pnpm test` 使用 Vitest 4.0.18 + jsdom 27.4.0 + Testing Library 16.3.3，覆盖 UI 状态机与 typed client 契约；jsdom 中 mock 的 IPC 不能代替桌面 smoke。真实桌面证据见 `docs/reviews/evidence/` 的 M0-002 日志/截图。
 
+### 视觉样式基线（2026-12-21 冻结）
+
+所有新页面、组件与样式改动必须先读并严格遵守 `docs/governance/05-visual-style-baseline.md`（方案 01「石墨工作台」v1.0；规范 Token 提取 `docs/governance/assets/apix-style-v1.0-tokens.css`，源文档归档 `docs/governance/assets/APIX-UI-Style-Guide-Scheme01-v1.0.docx`）。当前 `src/styles.css` 仍使用旧 `.app` Token（Split Workbench 时代）与旧视觉，全量迁移由 M0-004（draft）承接；迁移前的 UI 改动不得新增裸色值、裸字号、裸圆角、裸阴影，并须在总结中列明待迁移项。旧 `docs/design-system/`（Split Workbench 1.0）、`design-demos/` 与 `src/design-*` 非基线原型不得作为实现依据；`05-visual-style-baseline.md` §11 列出了全部冲突位置与同步要求；三项落地决策（引入 48px 活动栏、方法选择保留原生 `<select>`、分屏可保留但视觉按 05）见该文件 §11.4；统一右下角 Toast 通知方案见 `docs/governance/06-notification-toast-design.md`（D-013，归 M0-004 实现，M0-003 不实现）。
+
 ### 检查范围（biome.json）
 
 M0-001-R1 已排除宿主运行时 `.box-agent/`、`.box-agent-scratch/`、无关原型 `design-demos/`、`output/`。M0-002 会话期间工作区出现了并发写入的未跟踪设计原型文件 `src/design-concepts/` 与 `src/design-main.tsx`（它们引用了尚不完整的原型类型并触发 TS/格式/lint 错误）；为避免修改他人工作并保持门禁可复现，只在 `biome.json` 与 `tsconfig.json` 中排除这两个原型路径（连同其目录），没有关闭 formatter/linter 规则或严格 TS 选项，也没有排除 `src/App.tsx`、`src/workbench.ts`、`src/i18n.ts`、`src/styles.css`、`src/contract/`、`src-tauri/*.json` 等项目源码/配置。交付总结记录了连续两次 `pnpm format:check`、`pnpm lint` 与 verbose 文件清单、`tsc --listFiles` 覆盖证明。`vite.config.ts` 的并发修改（增加 `design-demos/index.html` 构建入口）不是本任务写入；M0-002 不把它视为成果、也不回滚该文件，而是用独立 `vite.m0.config.ts` + `tsconfig.m0.json`（`pnpm typecheck:m0` / `pnpm build:m0`）证明 APIX 主应用可独立 typecheck/build（产物 `dist-m0/` 仅含 `index.html` 与 `assets/main-*`，不含 design 入口），并在隔离副本（不含 `src/design-*` 原型文件）中复验构建成功。
@@ -118,6 +130,7 @@ M0-001-R1 已排除宿主运行时 `.box-agent/`、`.box-agent-scratch/`、无�
 ## 证据脱敏与 smoke 隔离（R1）
 
 - 仓库内 smoke JSON/YAML 快照在序列化前统一脱敏：Authorization/Cookie 等敏感 Header 值替换为 `[REDACTED]`，敏感 query（token/secret/key/password 等）值替换为 `[REDACTED]`。已有 M0-002 证据中的字面量测试值已原地脱敏，不改变检查项结果；R1 新 smoke 在写 JSON 前强制过红并断言序列化文本不含测试凭据。
+- M0-003（C1-1 收口）：历史 M0-002/R1 截图中仍可见的本地合成测试字面量（`smoke-secret` 及 R1 合成 token 前缀，共 9 张 PNG）已原地做像素级脱敏——仅用同背景色覆盖敏感子串并绘制 `[REDACTED]`，其余像素与全部检查项结果不变；对应 JSON 早已为 `[REDACTED]`。M0-003 新 smoke 的种子 URL、冲突外部修改 URL、TLS URL 与截图均不含任何敏感 query 值或 Authorization 字面量（使用 `http://127.0.0.1:8787/ok`、`http://127.0.0.1:8789/ok`、`/external`、`https://127.0.0.1:9443/ok`）；每张截图写入前断言页面 `document.body.innerText`，写 JSON 前断言整个序列化文本，命中 `token=/key=/secret=/password=/auth=/signature=` 非 `[REDACTED]` 值、`Bearer <非 [REDACTED]>` 或 `Authorization:` 字面量即判失败（`[REDACTED]` 允许）。证据的 `redaction.checks` 逐条记录断言标签与结果。
 - 历史与日志脱敏由独立 Rust 集成测试 `history_pagination_validation_and_redaction_hold_end_to_end` 持续证明（原始 SQLite/WAL 字节不含测试 Header/query 凭据，摘要为 `[REDACTED]`；错误只含固定脱敏消息），不是依赖 smoke 证据脱敏来证明。
 - 真实桌面 smoke 使用独立临时 Tauri 配置（覆盖 `identifier` 为 `dev.apix.desktop.r1smoke`，冲突脱敏重跑使用全新 `dev.apix.desktop.r1smoke2` 独立工作区；Vite `1422`、CDP `9334`、测试服务 `8788`），不读取/清理既有 `dev.apix.desktop` 工作区，也不占用并发会话的 `1420`；仓库 `src-tauri/tauri.conf.json` 保持 `1420` 不变。
 
@@ -129,7 +142,8 @@ pnpm exec vite --host 127.0.0.1 --port 1422 --strictPort   # 独立 Vite 端口
 # 另开窗口，使用临时配置（仅覆盖 identifier/devUrl/csp，仓库配置不变；例如 identifier=dev.apix.desktop.r1smoke）
 set WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9334 --disable-gpu
 pnpm tauri dev --config <临时配置路径>
-python .box-agent-scratch/resize-apix-window-800x600.py    # 原生 Win32 客户区调整到 800x600 CSS px（既有工具脚本）
+# 原生窗口 800×600 CSS px：用 Win32 SetWindowPos 把客户区设为 1000×750 物理像素（DPR 1.25）
+# 当时的临时调整脚本已按 M0-003 C1-6 一并清理，见 docs/reviews/M0-003-summary.md 第 10 节
 # R1 一次性 CDP 驱动脚本（交付前已清理，按 M0-002-R1-summary 第 5 节步骤重建）：
 #   node <临时脚本> conflict|exec|compact docs/reviews/evidence
 ```
@@ -137,6 +151,46 @@ python .box-agent-scratch/resize-apix-window-800x600.py    # 原生 Win32 客户
 - R1 期间的一次性脚本仅通过 CDP 驱动真实 Tauri WebView2 页面；`conflict`（48 项）、`exec`（29 项）、`compact`（59 项）均 PASS，结果已写入 `docs/reviews/evidence/M0-002-R1-smoke-{conflict,exec,compact}.json`，序列化前脱敏并断言不含测试凭据。脚本本体、临时 Tauri 配置与启动 `.bat` 已按交付清理要求删除，不在仓库或根目录残留。
 - 证据文件：`M0-002-R1-frontend-gates.log`、`M0-002-R1-rust-gates.log`、`M0-002-R1-isolated-m0-build.log`、`M0-002-R1-native-resize-800x600.txt`、`M0-002-R1-tauri-dev.log`、`M0-002-R1-vite-1422.log`、`M0-002-R1-test-server.log`；截图 `M0-002-R1-conflict-*.png`（3 张）、`M0-002-R1-hang-headers-cancelled-*.png`、`M0-002-R1-stall-body-cancelled-*.png`、`M0-002-R1-compact-800x600-dark-{zh,en}-failed.png`。
 - 本机沙箱限制下的环境处置：沙箱会阻断 `reg.exe` 导致 `vcvars64.bat` 探测不到 Windows SDK，MSVC 门禁/启动脚本需显式补 `Windows Kits\10\Include\10.0.26100.0\{ucrt,um,shared}` 与 `Lib\10.0.26100.0\{ucrt,um}\x64` 到 `INCLUDE/LIB`；沙箱内启动的 WebView2 渲染子进程会 `RenderProcessGone`/`ERR_ABORTED`，真实桌面 smoke 需在受限工具沙箱外用 `explorer.exe` 启动临时 `.bat` 并附加 `--remote-debugging-port=9334 --disable-gpu`。这些仅为本机验证环境处置，不改变仓库源码/配置。
+
+## M0-003 加固测试入口与复现（测试已入仓库套件）
+
+```sh
+# Rust 全量（含 M0-002 旧测试与 M0-003 新增测试）
+cargo +stable-x86_64-pc-windows-msvc test --workspace
+# 单独运行新增集成测试
+cargo +stable-x86_64-pc-windows-msvc test -p apix-adapters --test failure_injection       # B1: 6 项
+cargo +stable-x86_64-pc-windows-msvc test -p apix-adapters --test tls_transport           # B3: 4 项
+cargo +stable-x86_64-pc-windows-msvc test -p apix-adapters --test startup_cleanup         # B2: 6 项
+cargo +stable-x86_64-pc-windows-msvc test -p apix-adapters --test workspace_multiprocess  # A1: 4 项 + 1 个 ignored 辅助入口
+# 前端（App.test.tsx 含 C1-2/C1-3/C1-5 与 B3 TLS 文案回归）
+pnpm test
+```
+
+- `workspace_multiprocess.rs`：真实两个 OS 进程竞争 `.apix/workspace.lock`；`workspace_lock_helper_process` 是 `#[ignore]` 辅助入口，仅由该测试在子进程中以 `--ignored --exact` 调用（`cargo test --workspace` 显示 1 ignored 属预期，不是跳过的断言）。
+- `startup_cleanup.rs`：6 项（其中 `undeletable_stale_temp_is_reported_without_blocking_startup` 仅 Windows：用 `share_mode(0)` 阻止删除陈旧 `.tmp` 以验证清理失败仅记录、不阻断启动，下次启动补删成功）。
+- TLS 自动化测试不发任何公网请求，只启动 loopback 服务；B1 的真实适配器失败用例分别用“目标 Blob 路径被目录占用”和“SQLite `BEFORE INSERT` 触发器注入插入失败”，不绕过生产代码路径。
+- 应用层旧测试全部保留：`integration.rs` 由 14 项增至 15 项（新增 B4 运行中断连用例）；`workspace.rs` 单测由 6 项增至 18 项（新增 12 项锁/恢复/清理）；`apix-core` 由 24 项增至 25 项（contract 新增 1 项错误码契约测试）；`apix-desktop` 保持 6 项；前端 `App.test.tsx` 由 17 项增至 22 项、`workbench.test.ts` 保持 9 项、`client.test.ts` 保持 6 项。逐项数字与退出状态见 `docs/reviews/M0-003-summary.md`。
+- 真实桌面证据（TLS 证书失败 UI、冲突确认框键盘、800×600 中英文布局回归）与脱敏脚本/日志见 `docs/reviews/M0-003-summary.md` 与 `docs/reviews/evidence/M0-003-*`。
+
+### M0-003 真实桌面 smoke 复现与证据（一次性脚本/临时配置已于交付前清理）
+
+```sh
+target/debug/apix-test-server.exe --tls 9443                  # 仅 loopback 的 HTTPS 测试服务（测试自签证书）
+pnpm exec vite --host 127.0.0.1 --port 1423 --strictPort     # 独立 Vite 端口（不占用 1420/1421/1422）
+# 另开窗口，使用临时配置（仅覆盖 identifier=dev.apix.desktop.m003smoke、devUrl=1423、devCsp；仓库配置不变）
+set WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9335
+pnpm tauri dev --config <临时配置路径>
+# M0-003 一次性 CDP 驱动脚本（交付前已清理，按 M0-003-summary 第 10 节记录重建）：
+#   node <临时脚本> tls|conflict|compact docs/reviews/evidence
+# compact 前把真实客户区调到 800×600 CSS px：用 Win32 SetWindowPos 设客户区 1000×750 物理像素（DPR 1.25）；一次性脚本已清理
+# 生成证据 JSON 后先格式化再跑门禁：pnpm exec biome format --write docs/reviews/evidence/M0-003-smoke-*.json
+```
+
+- 隔离工作区为 `%APPDATA%\dev.apix.desktop.m003smoke\workspace`（独立于既有 `dev.apix.desktop`），TLS 服务 9443、CDP 9335、Vite 1423 均不与用户工作区冲突；测试后仅删除该隔离目录。
+- 模式与通过项：`tls`（24 项：TLS 失败终态与 `TLS_ERROR` 文案/摘要 chip/历史 chip/历史详情，中英文，无 preview/正文，非通用网络失败）；`conflict`（45 项：外部修改导致 `SAVE_CONFLICT`、初始焦点在“保留草稿”、真实 WebView2 Escape 保留草稿并归还焦点、Tab/Shift+Tab 焦点陷阱、确认重载最新版本）；`compact`（196 项：原生 800×600 中英文各页无溢出/裁切/重叠，含 TLS 历史详情横幅可见）。结果见 `docs/reviews/evidence/M0-003-smoke-{tls,conflict,compact}.json`（均含 `redaction.checks` 与 `structuredLog`）。
+- 证据文件：`M0-003-{frontend,rust}-gates.log`、`M0-003-isolated-m0-build.log`、`M0-003-native-resize-800x600.txt`、`M0-003-tauri-dev.log`、`M0-003-vite-1423.log`、`M0-003-test-server-tls.log`；截图 `M0-003-tls-failure-zh.png`、`M0-003-tls-history-detail-{zh,en}.png`、`M0-003-conflict-{rejected,dialog,kept,reloaded}-zh.png`、`M0-003-compact-800x600-{zh,zh-tls,en-tls,en}.png`。
+- 日志类证据（`M0-003-*.log`）被用户全局 gitignore（`*.log`）忽略，`git status` 不显示；如提交基线需 `git add -f`（与 M0-002 基线一致）。`pnpm format:check`（`biome format .`）会检查 `docs/reviews/evidence/*.json`，smoke 写出证据后须先 `pnpm exec biome format --write docs/reviews/evidence/M0-003-smoke-*.json`（仅空白排版）再跑门禁，禁止把证据目录加入 biome 忽略项。
+- C1-6 清理后 `.box-agent-scratch/` 已整体删除（含 M0-002/M0-002-R1 遗留的 smoke 脚本、临时 Tauri 配置、启动 `.bat`、pid、日志与 `resize-apix-window-800x600.py`）；一次性脚本的清单与重建要点见 `docs/reviews/M0-003-summary.md` 第 10 节，仓库内不保留这些脚本。
 
 ## 目录与依赖方向
 
@@ -146,21 +200,27 @@ crates/apix-core/                     纯内核，不依赖 Tauri/React/reqwest/
   src/domain.rs                       领域模型、校验、URL/Query 合并、脱敏、错误、时间、事件、上限常量
   src/contract.rs                     Serde+ts-rs IPC DTO、DecimalU64/UtcTimestamp、Domain↔Contract 显式转换、生成器
   src/execution.rs                    Pipeline 阶段、不可变 ExecutionSnapshot、DisabledHook、有界 PreviewState
-  src/application.rs                  Application 用例：open/load/save/execute/cancel/read_body/history + 取消注册表
-  src/ports.rs                        Clock/IdGenerator/Workspace/History/Blob/HttpTransport/EventSink 端口
+  src/application.rs                  Application 用例：open/load/save/execute/cancel/read_body/history + 取消注册表 + 存储失败不变量
+  src/ports.rs                        Clock/IdGenerator/Workspace/History/Blob/HttpTransport/EventSink/LifecycleGuard 端口
   src/adapters.rs                     SystemClock
   src/bin/generate_contract.rs        生成与 --check 字节防漂移
 crates/apix-adapters/                 基础设施适配器（apix-core + 下划线依赖）
-  src/workspace.rs                    YAML 工作区读写、原子写、baseRevision 冲突、单集合/逐请求布局
-  src/sqlite.rs                       SQLite WAL/busy_timeout/迁移/历史游标分页/脱敏摘要
-  src/blob.rs                         .apix/blobs 正文流式写入与区间读取/路径校验
-  src/http.rs                         reqwest 流式 HTTP 适配器（仅应用层调用）
+  src/workspace.rs                    YAML 工作区读写、原子写、baseRevision 冲突、OS 工作区锁、恢复记录、.tmp 清理
+  src/sqlite.rs                       SQLite WAL/busy_timeout/迁移/历史游标分页/脱敏摘要/引用 blob_ref 查询
+  src/blob.rs                         .apix/blobs 正文流式写入、区间读取、remove/路径校验
+  src/http.rs                         reqwest 流式 HTTP 适配器、TLS 错误分类、测试根 CA 构造器 seam
+  src/cleanup.rs                      启动清理（instance.lock 实例锁、陈旧 .tmp、孤儿 Blob 回收）
   src/ids.rs                          UUID 稳定 ID / revision
-  src/lib.rs                          compose(workspace_root) 组装 Application
-  tests/integration.rs                YAML/冲突/SQLite/HTTP/流式/大正文/取消/超时/脱敏集成测试
-crates/apix-test-server/              本地可控 HTTP 测试服务（库 + 二进制）
+  src/lib.rs                          compose / compose_with_report 组装 Application 与启动清理报告
+  tests/integration.rs                YAML/冲突/SQLite/HTTP/流式/大正文/取消/超时/脱敏/断连集成测试（15 项）
+  tests/failure_injection.rs          B1 Blob/历史写入故障注入与不变量（6 项，含真实文件与 SQLite 触发器）
+  tests/tls_transport.rs              B3 本地 TLS 失败分类/脱敏/测试根 CA 成功路径（4 项）
+  tests/startup_cleanup.rs            B2 实例锁/孤儿回收/幂等/失败不阻断（6 项）
+  tests/workspace_multiprocess.rs     A1 真实多 OS 进程锁竞争（4 项 + 1 ignored 辅助入口）
+crates/apix-test-server/              本地可控 HTTP/HTTPS 测试服务（库 + 二进制）
+  testdata/                           明确的 TEST ONLY 自签证书夹具（CA/服务端证书/固定测试 key + README）
 src-tauri/                            Tauri v2 桌面宿主（薄适配器）
-  src/lib.rs                          8 个 Command 转发、ChannelSink、AppState、契约测试
+  src/lib.rs                          8 个 Command 转发、ChannelSink、AppState、启动清理 stderr 诊断、契约测试
   build.rs                            AppManifest 命令白名单
   permissions/health.toml             允许 health_check
   permissions/workspace.toml          允许 workspace/request/history/execution 7 个命令
@@ -170,10 +230,10 @@ src/                                  React + TypeScript web 工作台
   contract/client.ts                  唯一类型化 IPC 客户端（含 Channel）
   contract/client.test.ts             有参 Command 参数键/返回/错误透传契约测试
   workbench.ts / workbench.test.ts    草稿、事件 reducer、序列去重、预览封顶、错误归一化
-  App.tsx / styles.css / i18n.ts      紧凑 IDE 工作台、语义 token、中英文案
-  App.test.tsx                        UI 状态/保存冲突/校验/流式/取消/历史测试
-docs/workspace-format.md              工作区 YAML 布局、原子写/冲突、迁移方案
-docs/ipc-events.md                    u64/时间/单判别事件/Command/正文分页/断连语义/上限
+  App.tsx / styles.css / i18n.ts      紧凑 IDE 工作台、语义 token、中英文案（含 TLS/锁文案）
+  App.test.tsx                        UI 状态/保存冲突（键盘可访问）/校验/流式/取消/历史/竞态/TLS 文案测试
+docs/workspace-format.md              工作区 YAML 布局、OS 锁、事务恢复、启动清理、迁移方案
+docs/ipc-events.md                    u64/时间/单判别事件/Command/正文分页/断连语义/新错误码/上限
 ```
 
 依赖方向严格保持：
@@ -211,9 +271,11 @@ React UI → src/contract/client.ts（唯一 invoke + Channel）
 | `time` parsing 特性 | apix-core | RFC 3339 解析与 UTC 归一化 | 纯 Rust |
 | `serde_yaml_ng` 0.10.0 | apix-adapters | YAML 工作区真相源读写（维护中的 serde_yaml 分支） | 纯 Rust（unsafe-libyaml） |
 | `rusqlite` 0.32.1 `bundled` | apix-adapters | SQLite WAL、迁移、历史元数据；随构建编译 SQLite，无系统依赖 | 需要 C 编译器（Windows MSVC Build Tools 已验证）；增加编译时间/二进制体积 |
-| `reqwest` 0.12.28（`default-features=false`, `stream`, `rustls-tls`） | apix-adapters | 统一 HTTP 传输与流式 bytes_stream；rustls+ring+webpki-roots 不依赖 OpenSSL/系统证书库；取消/超时由应用层 select 驱动；`.no_proxy()` 避免环境代理干扰本地执行 | 各平台需 C 编译器编译 ring；未验证 macOS/Linux 实际 TLS 握手；未启用自动解压/charset 特性，正文按原始字节保存 |
+| `reqwest` 0.12.28（`default-features=false`, `stream`, `rustls-tls`） | apix-adapters | 统一 HTTP 传输与流式 bytes_stream；rustls+ring+webpki-roots 不依赖 OpenSSL/系统证书库；取消/超时由应用层 select 驱动；`.no_proxy()` 避免环境代理干扰本地执行；TLS 错误经错误链递归识别 `rustls::Error` 后归类为 `TLS_ERROR` | 各平台需 C 编译器编译 ring；未验证 macOS/Linux 实际 TLS 握手；未启用自动解压/charset 特性，正文按原始字节保存 |
+| `rustls` 0.23.49（`default-features=false`, `ring`,`std`,`tls12`,`logging`） | apix-test-server、apix-adapters | 本地 TLS 测试服务的服务端 TLS；apix-core/adapters 用于错误链中识别 `rustls::Error`（同一 ring provider，无 aws-lc 依赖） | 纯 Rust + ring；仅 test-server 用于真实握手，生产客户端仍由 reqwest 驱动 |
+| `tokio-rustls` 0.26.6（`default-features=false`, `ring`,`tls12`,`logging`） | apix-test-server | 在本地 loopback 测试服务上提供 TLS 接受器（`TlsAcceptor`），复用现有 tokio 连接处理 | 仅测试/开发使用，不进入生产客户端代码路径 |
 | `uuid` 1.29.3（v4） | apix-adapters | 稳定 `req-/exec-/ws-/rev-` ID 与原子写临时文件名 | 使用 OS 随机源 |
-| `apix-test-server` 内部 crate（`serde_json`、tokio net/io-util/time） | 测试 | 本地可控 HTTP 场景，不依赖公网 | 仅测试/开发使用 |
+| `apix-test-server` 内部 crate（`serde_json`、tokio net/io-util/time、rustls、tokio-rustls） | 测试 | 本地可控 HTTP/HTTPS 场景，不依赖公网；`testdata/` 固定测试证书夹具 | 仅测试/开发使用 |
 | `tempfile` 3.27.0（dev） | 测试 | 临时工作区/数据库 | 仅测试 |
 | 前端 | — | 未新增 npm 依赖；使用现有 `@tauri-apps/api` 的 `Channel` | — |
 
@@ -226,17 +288,27 @@ React UI → src/contract/client.ts（唯一 invoke + Channel）
 
 ## 测试布局与当前限制
 
-Rust 共 3 个业务 crate + 桌面 crate：`apix-core` 单元测试（领域校验/脱敏、预览有界 UTF-8、契约 u64/时间/单 tag/转换）、`apix-adapters` 单元+集成测试（YAML 往返/冲突/并发、SQLite WAL/迁移/分页/重建、Blob 路径校验、HTTP 各场景/大正文/取消/超时/脱敏/断连）、`apix-desktop` Command 契约测试。前端 3 个测试文件覆盖 typed client 契约、事件 reducer 与工作台状态。实际次数与结果见 `docs/reviews/M0-002-summary.md`。
+Rust 共 3 个业务 crate + 桌面 crate：`apix-core` 单元测试（领域校验/脱敏、预览有界 UTF-8、契约 u64/时间/单 tag/转换、错误码常量契约）、`apix-adapters` 单元+集成测试（YAML 往返/冲突/并发、OS 锁与恢复日志单测、SQLite WAL/迁移/分页/重建、Blob 路径校验、HTTP 各场景/大正文/取消/超时/脱敏/断连、故障注入不变量、TLS 本地握手、启动清理与孤儿回收、真实双进程锁竞争），`apix-desktop` Command 契约测试。前端 3 个测试文件覆盖 typed client 契约、事件 reducer、工作台状态、冲突框键盘可访问性、过期异步结果守卫与 TLS/锁文案。M0-003 新增测试与计数见上一节；M0-002 基线次数与结果见 `docs/reviews/M0-002-summary.md`，本轮结果见 `docs/reviews/M0-003-summary.md`。
 
-已知限制与临时实现（M0 范围）：
+已关闭的 M0-002 限制（M0-003 加固）：
+
+- 同一工作区多进程并发写改为 `.apix/workspace.lock` OS 文件锁 + 进程内互斥双层，2s 轮询超时返回 `WORKSPACE_LOCKED`；进程退出或崩溃由 OS 自动释放；只读 `load_request` 不加锁（详见 `docs/workspace-format.md` 第 5 节）。
+- 新建请求与首次初始化的多文件写入引入 `.apix/pending-tx.json` 恢复记录与确定性恢复顺序（清理 `.tmp` → 恢复事务 → 初始化），任意步骤崩溃后 `open` 可收敛到一致状态；损坏记录返回 `STORAGE_ERROR` 且不覆盖用户 YAML（详见 `docs/workspace-format.md` 第 6 节）。
+- 启动时（`compose_with_report` → 桌面宿主 `setup`）在 app-data 实例锁 `.apix/instance.lock` 保护下清理陈旧 `*.tmp` 与未被历史引用的孤儿 blob；拿不到实例锁跳过破坏性清理但正常读写与执行不受影响；清理失败只记录到 stderr（`apix startup cleanup: …`）不阻断启动（详见 `docs/workspace-format.md` 第 7 节）。
+- Blob/历史写入各阶段失败的持久化不变量由端口级故障注入与真实适配器失败用例锁定：唯一终态 `failed`（`STORAGE_ERROR`），失败 blob 尽力删除，历史插入失败时终态 `bodySizeBytes=0` 且无历史行（详见 `docs/ipc-events.md` 与 `docs/workspace-format.md` 第 8 节）。
+- HTTPS 证书失败归类为 `TLS_ERROR`（`retryable=false`），与 `CONNECT_FAILED`/`TIMEOUT` 区分；错误消息与事件不含证书细节/query/凭据；UI 提供独立中英文文案与 chip（详见 `docs/ipc-events.md` 第 9 节）。生产信任库保持 rustls+webpki-roots，仅测试构造器 seam 注入测试根 CA，不提供任何跳过校验开关。
+- R1/C1 前端竞态与可访问性关闭：冲突确认框初始焦点落在“保留草稿”、Escape 保留草稿、焦点陷阱与关闭后归还触发按钮；过期保存错误按草稿上下文过滤；过期工作区刷新不清除新请求 loading；直接 `running→cancelled` 终态语义保留并披露。
+
+未关闭限制与临时实现（M0 范围）：
 
 - 只实现一个默认工作区与默认集合；UI 无集合树/拖拽/多标签；请求只暴露 GET/POST 与 none/json/raw Body，其余方法/Body 由模型保留但 UI 未开放；无变量、认证继承、Keychain、代理配置、重定向配置。
 - pre/post hook 仅保存脚本文本并保持禁用，不执行任何脚本。
 - 取消注册表是进程内内存表；执行终态才写入 SQLite，若进程在执行中崩溃则该次执行不进入历史。
-- UI 断连不取消后台执行并最终写入历史，但 M0 没有事件重放/运行中执行重新附着 Channel；重连后只能从历史查看已结束记录；历史正文查看当前只读取第一页（≤64 KiB），后端支持任意 offset/length 区间读取但 UI 未提供翻页按钮。
-- 同一工作区多进程并发写未用 OS 文件锁，仅进程内互斥；不提供文件 watcher/外部修改自动刷新（保存冲突时需用户确认“重新加载最新版本”，确认前可保留草稿；M0 无自动 merge/三方合并编辑器）。
-- 保存/加载/执行早期取消的前端竞态已在 R1 关闭：单活动执行上下文 + handshake gate、executionId 绑定过滤旧事件、cancel 只由真实结果/终态推进、`draftContentVersionRef`/`loadSeqRef`/`workspaceSeqRef` 保护异步结果。仍不做跨窗口/多进程的草稿协调。
+- UI 断连不取消后台执行并最终写入历史；M0 不实现事件重放/运行中执行重新附着 Channel：WebView 重载后执行继续但事件不重放，终态以历史为权威；恢复实时重连或运行中状态查询登记为后续风险（见 `docs/ipc-events.md` 第 6 节）。历史正文查看当前只读取第一页（≤64 KiB），后端支持任意 offset/length 区间读取但 UI 未提供翻页按钮。
+- 不提供文件 watcher/外部修改自动刷新（保存冲突时需用户确认“重新加载最新版本”，确认前可保留草稿；M0 无自动 merge/三方合并编辑器）；不做跨窗口/多进程草稿协调。
 - 历史不保存响应头；历史请求摘要按敏感名脱敏；错误/字段校验消息主要为英文，UI 标签提供中英文。
+- `cancelling` 为瞬态：后端若在取消请求发出后直接到达终态，前端可直接 `running→cancelled`，不伪造取消中帧、不加 sleep；`workbench.test.ts` 同时覆盖 `cancelling` 与直接终态两条路径。
 - 预览与正文分页上限固定为 65536/16384 字节，未做用户配置；响应压缩未解码（未启用 gzip/brotli 特性），`Content-Encoding` 若存在则按原始字节保存。
-- 仅 Windows MSVC + WebView2 实际验证；macOS/Linux、正式安装包、自动更新、高 DPI 布局（本次 1080×740 与 800×600 为 DPI 1.25 原生窗口）之外未验证。
-- `vite.config.ts` 在本任务会话期间被并发工作区修改为包含 `design-demos/index.html` 入口；该文件与 `src/design-concepts/`、`src/design-main.tsx` 不是 M0-002 产物，未修改/覆盖，已在质量门禁范围中排除后者并在总结中登记。
+- 历史保留策略、按时间清理旧历史、清理 UI 不在 M0 范围，登记为 v0.1 项。
+- 仅 Windows 11 + WebView2 实际验证；macOS/Linux 未实机验证，正式安装包/自动更新未验证；高 DPI 布局（M0-002 的 1080×740 与 800×600 为 DPI 1.25 原生窗口，M0-003 另做 800×600 回归）之外未验证。
+- `vite.config.ts` 在本任务会话期间被并发工作区修改为包含 `design-demos/index.html` 入口；该文件与 `src/design-concepts/`、`src/design-main.tsx`、`design-demos/`、`output/`、`docs/design-system/`、`.workbuddy/` 不是 M0 产物，未修改/覆盖；`src/` 应用源码继续在 fmt/lint/typecheck 门禁内，排除项未新增。

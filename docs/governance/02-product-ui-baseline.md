@@ -18,27 +18,30 @@
 左侧：集合、历史及后续文档、Mock 等模块入口
 中部：请求标签页、Method+URL+Send、请求配置
 下部或右侧：响应状态、Body、Headers、执行信息
-底部：本地状态、代理、执行状态、错误提示
-右侧可折叠面板：v0.3 Agent，当前不实现
+底部：本地状态、代理、执行状态
+通知层：行动反馈、错误与确认统一由右下角 Toast 呈现（见 §8 与 06 设计），不再在页面内放置提示横幅/弹窗
 ```
 
 M0 只实现支撑闭环的布局，不提前放大量不可用入口。未实现功能如必须展示，应明确标注且不可伪装可用。
 
 ## 3. 视觉 token 基线
 
+视觉样式唯一权威基线为 **`docs/governance/05-visual-style-baseline.md`**（方案 01「石墨工作台 / Graphite Professional」v1.0，2026-12-21 冻结；源文档归档 `docs/governance/assets/APIX-UI-Style-Guide-Scheme01-v1.0.docx`，规范 Token 提取 `docs/governance/assets/apix-style-v1.0-tokens.css`）。本节旧近似值已废止；与 `docs/design-system/`（Split Workbench 1.0）、`design-demos/` 原型、`src/styles.css` 旧值或任何旧样式说明冲突时，一律以 05 基线为准。
+
 | 项目 | 基线 |
 | --- | --- |
-| 基础字号 | 13px |
-| 数据行高 | 28–32px |
-| 顶栏 | 约 40px |
-| 标签页 | 32–36px |
-| 间距 | 4px 基础网格 |
-| 集合侧栏 | 默认约 240px，可调整可后续实现 |
-| 圆角 | 4–6px |
-| 字体 | 系统 UI + 本地等宽字体 |
-| 主题 | Light / Dark / System，M0 至少不堵死主题变量 |
+| 风格 | 石墨工作台 Graphite Professional：冷中性深浅灰阶 + 低饱和靛蓝单一强调 |
+| 主题 | Dark 默认；Light 独立调校不做反色；System 沿用现有机制；保留 `.app[data-theme]` 切换与持久化，只替换 Token 注入与取值 |
+| 基础字号 | 13px/20px 默认；12px/18px 元信息/表头/代码；11px 仅非关键微标签；标题 18px/26px、600 字重 |
+| 字体 | UI：`Geist, Segoe UI, Microsoft YaHei, sans-serif`；等宽：`Geist Mono, Cascadia Code, Consolas, monospace`（本地字体，无 CDN） |
+| 顶栏 / 活动栏 | 48px / 48px（活动栏已决策引入，只承载“请求/历史”真实模块入口，归 M0-004 落地；见 05 §11.4） |
+| 集合侧栏 | 232px，视觉最小 200px |
+| 标签页 / 状态栏 | 36px / 26px |
+| 控件 / 列表行 / 菜单项 | 32px / 32px / 32px |
+| 间距 | 4px 基础网格：2/4/8/12/16/20/24/32/40/48 |
+| 圆角 | 面板/标签/代码 0；xs 2；sm 4；标准控件 6；菜单 8；对话框 12；胶囊 9999 |
 
-颜色必须使用语义变量，例如 `surface/text/muted/border/accent/danger`，禁止组件散落硬编码颜色。请求方法和状态码不能只靠颜色传达。
+颜色与组件状态只能经 `--apix-*` 语义/组件 Token 消费（`--apix-color-bg-*`、`text-*`、`border-*`、`accent-*`、`status-*`、`method-*`、`code-*` 等），禁止组件继续写裸色值、裸字号、裸圆角和裸阴影；请求方法与状态码不能只靠颜色传达（3xx info、4xx warning、5xx danger、取消 neutral、超时 danger，文字+颜色成对）。视觉迁移不得改变功能逻辑、交互行为、数据结构、接口与流程；完整规则、Token 表与现有实现冲突同步清单位于 05 基线。
 
 ## 4. 请求编辑交互
 
@@ -84,3 +87,14 @@ M0 未覆盖的状态必须登记，不得默认视为已处理。
 6. 保存后重启、取消、失败等本轮相关状态有实际结果。
 
 开发 AI 应提交操作步骤、实际结果和必要截图路径；无法运行桌面端时明确标记未完成，不得用 `vite build` 代替。
+
+## 8. 通知与反馈（统一 Toast，2026-12-21 确认，待 M0-004 实现）
+
+完整方案、消息映射表、生命周期与验收见 **`docs/governance/06-notification-toast-design.md`**。要点：
+
+- 所有点击操作产生的成功提示、异常信息以及原本的内联提示条/错误横幅/确认条/弹框提示，统一改为**右下角 Toast** 呈现。
+- 成功提示绿色文字（`--apix-color-status-success`），异常/错误提示红色文字（`--apix-color-status-danger`）；信息/警告用对应状态 Token，且不得只靠颜色表意。
+- 移除当前直接显示在应用内的提示内容和相关展示逻辑；同一消息只出现一次（Toast），不得在页面或对话框重复出现。
+- 错误 Toast 常驻（可手动关闭/由后续成功或上下文消除），成功/信息 Toast 自动消失；保存冲突的两步确认改为常驻交互 Toast（保留 `role="alertdialog"`、安全默认焦点、Escape 保留草稿、焦点归还），不得自动放弃草稿。
+- `未保存/已保存` 徽标、状态胶囊、空态、按钮进行中文案等属于**持续状态**，必须保留，不迁入 Toast。
+- 不改数据/存储/IPC/契约/执行与取消状态机；M0-003 不实现本方案，归 M0-004 落地（随全量视觉迁移一并替换相关测试断言与证据）。

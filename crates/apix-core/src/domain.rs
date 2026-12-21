@@ -35,9 +35,11 @@ pub mod error_codes {
     pub const RANGE_OUT_OF_BOUNDS: &str = "RANGE_OUT_OF_BOUNDS";
     pub const STORAGE_ERROR: &str = "STORAGE_ERROR";
     pub const UNSUPPORTED_FORMAT: &str = "UNSUPPORTED_FORMAT";
+    pub const WORKSPACE_LOCKED: &str = "WORKSPACE_LOCKED";
     pub const TIMEOUT: &str = "TIMEOUT";
     pub const CONNECT_FAILED: &str = "CONNECT_FAILED";
     pub const TRANSPORT_ERROR: &str = "TRANSPORT_ERROR";
+    pub const TLS_ERROR: &str = "TLS_ERROR";
     pub const CANCELLED: &str = "CANCELLED";
 }
 
@@ -275,6 +277,22 @@ impl AppError {
 
     pub fn storage(message: impl Into<String>) -> Self {
         Self::new(error_codes::STORAGE_ERROR, message, false)
+    }
+
+    /// Another OS process currently holds the workspace write lock. The message is fixed and
+    /// never contains filesystem paths or credentials.
+    pub fn workspace_locked() -> Self {
+        Self::new(
+            error_codes::WORKSPACE_LOCKED,
+            "Workspace is locked by another process",
+            true,
+        )
+    }
+
+    /// TLS negotiation failed. The message is fixed and never includes certificate chains,
+    /// URLs/query strings, headers, cookies or internal error strings.
+    pub fn tls_failed() -> Self {
+        Self::new(error_codes::TLS_ERROR, "TLS handshake failed", false)
     }
 
     pub fn with_detail(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {

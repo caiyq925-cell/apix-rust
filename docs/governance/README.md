@@ -6,16 +6,21 @@
 
 1. `00-project-charter.md`：产品定位、版本边界和已确认决策。
 2. `01-architecture-baseline.md`：模块、数据、执行、IPC、安全基线。
-3. `02-product-ui-baseline.md`：产品交互、视觉和 UI 验收要求。
+3. `02-product-ui-baseline.md`：产品交互和 UI 验收要求。
 4. `03-delivery-governance.md`：开发分工、总结、评审与门禁。
 5. `04-roadmap-and-status.md`：任务依赖、实际状态和风险。
+6. `05-visual-style-baseline.md`：**唯一视觉样式基线（方案 01 石墨工作台 v1.0）**，含 Token、组件状态、明暗主题、落地检查与现有设计/实现冲突清单；所有新增页面、组件与样式调整必须先遵循此文件（源文档与规范 Token CSS 位于 `docs/governance/assets/`）。
+7. `06-notification-toast-design.md`：**通知与反馈设计（统一 Toast 方案，2026-12-21 决策 D-013）**——所有操作成功/错误/确认统一为右下角 Toast（成功绿色文字、错误红色文字），移除页面内提示条/弹框提示；含现状消息映射、生命周期、可访问性、验收清单，归 M0-004 实现（M0-003 不扩围）。
 
 ## 当前可转交任务
 
 - `docs/prompts/M0-001-foundation.md`：已 accepted，包含 R1 复核关闭。
 - `docs/prompts/M0-002-walking-skeleton.md`：R1 复核后随 M0-002 转 accepted。
 - `docs/prompts/M0-002-R1-review-fixes.md`：已 accepted（复核记录 `docs/reviews/M0-002-R1-review.md`）。
-- 当前没有可转交的进行中提示词；M0-003 已解锁，目标与提示词待总监设计下发，未下发前不得开发。
+- `docs/prompts/M0-003-hardening-and-acceptance.md`：已执行并通过复核（总结 `docs/reviews/M0-003-summary.md`、复核 `docs/reviews/M0-003-review.md`）；M0-003 转 accepted，基线尚未提交（待用户明确要求）。
+- **下一步 M0-004（draft，未下发）**：提示词由总监设计下发，范围=05 视觉全量迁移 + D-012 三项决策（活动栏/原生 select/分屏 Token 化）+ D-013 统一 Toast（06）+ `M0-003-review.md` §6 非阻塞项（R-015 列表摘要刷新、浅色桌面证据、旧内联提示与证据重拍）；未下发前不得开工，不得进入 v0.1。
+- 视觉样式：所有任务（含 M0-003 新增/改动样式与后续 M0-004 视觉迁移）必须遵循 `docs/governance/05-visual-style-baseline.md`；旧 `docs/design-system/`、`design-demos/` 与本基线冲突的内容不得作为实现依据。三项落地缺口已决策（2026-12-21，05 §11.4 / HANDOFF D-012：引入 48px 活动栏、方法选择保留原生 `<select>`、请求/响应分屏可保留但视觉按 05），归 M0-004 落地。
+- 通知反馈：统一 Toast 方案已定（2026-12-21，`06-notification-toast-design.md` / HANDOFF D-013）：所有操作成功/异常提示与确认统一右下角 Toast，成功绿色文字、错误红色文字，移除页面内提示条与弹框提示；**归 M0-004 实现（M0-003 不实现、不移除现有提示）**。
 
 ## 评审材料
 

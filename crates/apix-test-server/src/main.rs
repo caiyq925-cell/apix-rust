@@ -1,15 +1,26 @@
-use apix_test_server::bind;
+use apix_test_server::{bind, bind_tls};
 
 #[tokio::main]
 async fn main() {
-    let port = std::env::args()
-        .nth(1)
-        .and_then(|raw| raw.parse::<u16>().ok())
-        .unwrap_or(8787);
+    let mut tls = false;
+    let mut port: u16 = 8787;
+    for arg in std::env::args().skip(1) {
+        if arg == "--tls" {
+            tls = true;
+        } else if let Ok(parsed) = arg.parse::<u16>() {
+            port = parsed;
+        }
+    }
     let addr = format!("127.0.0.1:{port}");
-    match bind(&addr).await {
+    let result = if tls {
+        bind_tls(&addr).await
+    } else {
+        bind(&addr).await
+    };
+    match result {
         Ok((local_addr, _handle)) => {
-            println!("APIX test server listening on http://{local_addr}");
+            let scheme = if tls { "https" } else { "http" };
+            println!("APIX test server listening on {scheme}://{local_addr}");
             std::future::pending::<()>().await;
         }
         Err(error) => {

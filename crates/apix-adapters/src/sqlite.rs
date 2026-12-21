@@ -1,6 +1,7 @@
 //! SQLite execution metadata store: WAL, busy timeout, versioned migrations and
 //! cursor-paginated bounded history. Large response bodies never enter SQLite.
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -88,6 +89,24 @@ impl SqliteHistoryRepository {
         self.connection
             .lock()
             .map_err(|_| storage_error("History database lock is unavailable"))
+    }
+
+    /// Returns every blob reference referenced by a persisted history row. Used by startup
+    /// orphan cleanup; if this fails, cleanup must not delete any blob.
+    pub fn referenced_blob_refs(&self) -> Result<BTreeSet<String>, AppError> {
+        let connection = self.lock()?;
+        let mut statement = connection
+            .prepare("SELECT DISTINCT blob_ref FROM executions WHERE blob_ref IS NOT NULL")
+            .map_err(|_| storage_error("Failed to read history blob references"))?;
+        let rows = statement
+            .query_map([], |row| row.get::<_, String>(0))
+            .map_err(|_| storage_error("Failed to read history blob references"))?;
+        let mut refs = BTreeSet::new();
+        for row in rows {
+            let value = row.map_err(|_| storage_error("Failed to read history blob references"))?;
+            refs.insert(value);
+        }
+        Ok(refs)
     }
 }
 

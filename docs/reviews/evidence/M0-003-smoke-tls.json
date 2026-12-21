@@ -1,0 +1,347 @@
+{
+  "task": "M0-003",
+  "mode": "tls",
+  "target": {
+    "id": "D3BFBFA4475022EC4AD8493E0FDEBF61",
+    "title": "APIX · Foundation",
+    "url": "http://127.0.0.1:1423/",
+    "debuggerPort": 9335,
+    "nativeTauriWebView": true
+  },
+  "appUrl": "http://127.0.0.1:1423/",
+  "isolation": {
+    "identifier": "dev.apix.desktop.m003smoke",
+    "devUrl": "http://127.0.0.1:1423/",
+    "tlsBase": "https://127.0.0.1:9443",
+    "httpBase": "http://127.0.0.1:8789",
+    "cdpPort": 9335,
+    "workspaceDir": "C:\\Users\\baozi\\AppData\\Roaming\\dev.apix.desktop.m003smoke\\workspace",
+    "existingUserAppDataUntouched": true
+  },
+  "start": "2026-12-21T13:53:25.817Z",
+  "checks": [
+    {
+      "name": "tls.seedUrlIsLoopbackWithoutQuery",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "tls.phase",
+      "pass": true,
+      "actual": "failed",
+      "expected": "failed"
+    },
+    {
+      "name": "tls.summaryChip",
+      "pass": true,
+      "actual": "TLS 错误",
+      "expected": "TLS 错误"
+    },
+    {
+      "name": "tls.summaryChipFailedClass",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "tls.bannerMentionsTls",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "tls.bannerHasErrorCode",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "tls.bannerIsNotGenericNetworkFailure",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "tls.noPreviewBody",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "tls.summaryHasZeroBytes",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "tls.historyHasTlsChip",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "tls.historyHasNoSuccessChip",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "tls.historyFirstMetaZeroBytes",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "tls.historyFirstUrl",
+      "pass": true,
+      "actual": "GET https://127.0.0.1:9443/ok",
+      "expected": "GET https://127.0.0.1:9443/ok"
+    },
+    {
+      "name": "tls.historyDetailChip",
+      "pass": true,
+      "actual": "TLS 错误",
+      "expected": "TLS 错误"
+    },
+    {
+      "name": "tls.historyDetailBannerMentionsTls",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "tls.historyDetailBannerHasErrorCode",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "tls.historyDetailNoBody",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "tls.enChip",
+      "pass": true,
+      "actual": "TLS error",
+      "expected": "TLS error"
+    },
+    {
+      "name": "tls.enBannerMentionsTls",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "tls.enBannerIsNotGenericNetworkFailure",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "tls.enBannerHasErrorCode",
+      "pass": true,
+      "actual": true,
+      "expected": true
+    },
+    {
+      "name": "tls.enNoBody",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "failedRequests",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    },
+    {
+      "name": "consoleErrors",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    }
+  ],
+  "steps": [
+    {
+      "name": "tls-failure-zh",
+      "detail": {
+        "phase": "failed",
+        "chip": "TLS 错误",
+        "chipClass": "status-chip status-failed",
+        "summary": "TLS 错误\n耗时 11ms\n大小 0 字节",
+        "banner": "TLS 证书校验失败，未建立安全连接。 (TLS_ERROR)",
+        "bodyPresent": false,
+        "bodyText": "",
+        "history": [
+          {
+            "chip": "TLS 错误",
+            "chipClass": "status-chip status-transportFailed",
+            "meta": "11ms · 0 字节",
+            "url": "GET https://127.0.0.1:9443/ok"
+          }
+        ]
+      },
+      "at": "2026-12-21T13:53:26.219Z"
+    },
+    {
+      "name": "tls-history-detail-zh",
+      "detail": {
+        "summaryChip": "TLS 错误",
+        "banner": "TLS 证书校验失败，未建立安全连接。 (TLS_ERROR)",
+        "bodyPresent": false,
+        "emptyText": "该执行没有正文",
+        "successTextShown": false
+      },
+      "at": "2026-12-21T13:53:26.299Z"
+    },
+    {
+      "name": "tls-history-detail-en",
+      "detail": {
+        "chip": "TLS error",
+        "banner": "TLS certificate verification failed; no secure connection was established. (TLS_ERROR)",
+        "bodyPresent": false
+      },
+      "at": "2026-12-21T13:53:26.396Z"
+    }
+  ],
+  "screenshots": {
+    "M0-003-tls-failure-zh.png": "M0-003-tls-failure-zh.png",
+    "M0-003-tls-history-detail-zh.png": "M0-003-tls-history-detail-zh.png",
+    "M0-003-tls-history-detail-en.png": "M0-003-tls-history-detail-en.png"
+  },
+  "structuredLog": [
+    {
+      "at": "2026-12-21T13:53:26.224Z",
+      "name": "execution-terminal",
+      "detail": {
+        "outcome": "failed",
+        "errorCode": "TLS_ERROR",
+        "errorCodeShownInBanner": true,
+        "summaryChip": "TLS 错误",
+        "previewLength": 0,
+        "bodyPresent": false,
+        "genericNetworkTextShown": false,
+        "historyCount": 1,
+        "latestHistory": {
+          "chip": "TLS 错误",
+          "chipClass": "status-chip status-transportFailed",
+          "meta": "11ms · 0 字节",
+          "url": "GET https://127.0.0.1:9443/ok"
+        }
+      }
+    },
+    {
+      "at": "2026-12-21T13:53:26.299Z",
+      "name": "history-detail-zh",
+      "detail": {
+        "summaryChip": "TLS 错误",
+        "banner": "TLS 证书校验失败，未建立安全连接。 (TLS_ERROR)",
+        "bodyPresent": false,
+        "emptyText": "该执行没有正文",
+        "successTextShown": false
+      }
+    },
+    {
+      "at": "2026-12-21T13:53:26.472Z",
+      "name": "smoke-complete",
+      "detail": {
+        "mode": "tls",
+        "checkCount": 24,
+        "screenshotCount": 3
+      }
+    }
+  ],
+  "consoleLog": [
+    {
+      "at": "2026-12-21T13:53:25.827Z",
+      "source": "console",
+      "type": "debug",
+      "text": "[vite] connecting..."
+    },
+    {
+      "at": "2026-12-21T13:53:25.828Z",
+      "source": "console",
+      "type": "debug",
+      "text": "[vite] connected."
+    },
+    {
+      "at": "2026-12-21T13:53:25.828Z",
+      "source": "console",
+      "type": "info",
+      "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+    },
+    {
+      "at": "2026-12-21T13:53:25.882Z",
+      "source": "console",
+      "type": "debug",
+      "text": "[vite] connecting..."
+    },
+    {
+      "at": "2026-12-21T13:53:25.893Z",
+      "source": "console",
+      "type": "debug",
+      "text": "[vite] connected."
+    },
+    {
+      "at": "2026-12-21T13:53:25.922Z",
+      "source": "console",
+      "type": "info",
+      "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+    }
+  ],
+  "failedRequests": [],
+  "consoleErrors": [],
+  "redaction": {
+    "appliedBeforeWrite": true,
+    "rule": "visible text is asserted before every screenshot; serialized JSON is asserted before writing; [REDACTED] is allowed",
+    "patterns": ["sensitive-query-param", "bearer-literal", "authorization-literal"],
+    "checks": [
+      {
+        "label": "seed-url-visible",
+        "pass": true,
+        "matchedPatterns": []
+      },
+      {
+        "label": "visible-before-screenshot:M0-003-tls-failure-zh.png",
+        "pass": true,
+        "matchedPatterns": []
+      },
+      {
+        "label": "screenshot-written:M0-003-tls-failure-zh.png",
+        "pass": true,
+        "matchedPatterns": []
+      },
+      {
+        "label": "visible-before-screenshot:M0-003-tls-history-detail-zh.png",
+        "pass": true,
+        "matchedPatterns": []
+      },
+      {
+        "label": "screenshot-written:M0-003-tls-history-detail-zh.png",
+        "pass": true,
+        "matchedPatterns": []
+      },
+      {
+        "label": "visible-before-screenshot:M0-003-tls-history-detail-en.png",
+        "pass": true,
+        "matchedPatterns": []
+      },
+      {
+        "label": "screenshot-written:M0-003-tls-history-detail-en.png",
+        "pass": true,
+        "matchedPatterns": []
+      },
+      {
+        "label": "serialized-evidence-json",
+        "pass": true,
+        "matchedPatterns": []
+      }
+    ]
+  },
+  "status": "PASS",
+  "end": "2026-12-21T13:53:26.472Z"
+}

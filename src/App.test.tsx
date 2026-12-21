@@ -63,14 +63,17 @@ function apiError(code: string, message = 'error'): ApiError {
 interface Deferred<T> {
   promise: Promise<T>;
   resolve: (value: T) => void;
+  reject: (reason?: unknown) => void;
 }
 
 function deferred<T>(): Deferred<T> {
   let resolve: (value: T) => void = () => undefined;
-  const promise = new Promise<T>((res) => {
+  let reject: (reason?: unknown) => void = () => undefined;
+  const promise = new Promise<T>((res, rej) => {
     resolve = res;
+    reject = rej;
   });
-  return { promise, resolve };
+  return { promise, resolve, reject };
 }
 
 interface DeferredExecuteCall {
@@ -841,5 +844,306 @@ describe('M0-002 workbench', () => {
     render(<App />);
     await waitFor(() => expect(screen.getByRole('status').textContent).toContain('连接失败'));
     expect(apiError('INVALID_INPUT')).toBeTruthy();
+  });
+
+  it('opens the conflict confirmation on the safe option, traps focus, and restores focus on close', async () => {
+    const conflict: ApiError = {
+      code: 'SAVE_CONFLICT',
+      message: 'conflict',
+      retryable: false,
+      fieldErrors: [],
+      details: { currentRevision: 'rev-other' },
+    };
+    vi.mocked(desktopClient.requestSave).mockRejectedValueOnce(conflict);
+    await renderLoaded();
+    fireEvent.change(screen.getByLabelText('请求 URL'), {
+      target: { value: 'http://127.0.0.1:8787/stale-keyboard' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    const reloadTrigger = await screen.findByRole('button', { name: '重新加载最新版本' });
+    reloadTrigger.focus();
+    fireEvent.click(reloadTrigger);
+
+    const dialog = screen.getByRole('alertdialog');
+    const keep = screen.getByRole('button', { name: '保留草稿（取消重新加载）' });
+    const confirmReload = screen.getByRole('button', { name: '确认重新加载（丢弃草稿）' });
+    await waitFor(() => expect(document.activeElement).toBe(keep));
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(desktopClient.requestLoad).toHaveBeenCalledTimes(1);
+
+    // Tab and Shift+Tab cycle strictly inside the dialog.
+    fireEvent.keyDown(keep, { key: 'Tab' });
+    expect(document.activeElement).toBe(confirmReload);
+    fireEvent.keyDown(confirmReload, { key: 'Tab' });
+    expect(document.activeElement).toBe(keep);
+    fireEvent.keyDown(keep, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(confirmReload);
+    fireEvent.keyDown(confirmReload, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(keep);
+
+    // Escape keeps the draft, closes the dialog and restores focus to the reload trigger.
+    fireEvent.keyDown(keep, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(desktopClient.requestLoad).toHaveBeenCalledTimes(1);
+    expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
+      'http://127.0.0.1:8787/stale-keyboard',
+    );
+    expect(screen.getByText('未保存')).toBeTruthy();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: '重新加载最新版本' })),
+    );
+
+    // The keep-draft button also returns focus to the trigger.
+    fireEvent.click(screen.getByRole('button', { name: '重新加载最新版本' }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: '保留草稿（取消重新加载）' }),
+      ),
+    );
+    fireEvent.click(screen.getByRole('button', { name: '保留草稿（取消重新加载）' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: '重新加载最新版本' })),
+    );
+    expect(desktopClient.requestLoad).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('未保存')).toBeTruthy();
+  });
+
+  it('does not surface a stale save failure on a request selected while the save was pending', async () => {
+    const workspace: WorkspaceOpenResponse = {
+      ...baseWorkspace,
+      collections: [{ id: 'col-default', name: 'Default', requestIds: ['req-1', 'req-2'] }],
+      requests: [
+        { id: 'req-1', method: 'GET', url: 'http://127.0.0.1:8787/a', revision: 'rev-a' },
+        { id: 'req-2', method: 'GET', url: 'http://127.0.0.1:8787/b', revision: 'rev-b' },
+      ],
+    };
+    const defA: RequestDefinition = {
+      ...baseDefinition,
+      id: 'req-1',
+      revision: 'rev-a',
+      url: 'http://127.0.0.1:8787/a',
+    };
+    const defB: RequestDefinition = {
+      ...baseDefinition,
+      id: 'req-2',
+      revision: 'rev-b',
+      url: 'http://127.0.0.1:8787/b',
+    };
+    const pendingSave = deferred<RequestDefinition>();
+    vi.mocked(desktopClient.workspaceOpen).mockReset().mockResolvedValue(workspace);
+    vi.mocked(desktopClient.requestLoad)
+      .mockReset()
+      .mockResolvedValueOnce(defA)
+      .mockResolvedValueOnce(defB);
+    vi.mocked(desktopClient.requestSave).mockReset().mockReturnValueOnce(pendingSave.promise);
+
+    await renderLoaded('http://127.0.0.1:8787/a');
+    fireEvent.change(screen.getByLabelText('请求 URL'), {
+      target: { value: 'http://127.0.0.1:8787/a-edited' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await waitFor(() => expect(desktopClient.requestSave).toHaveBeenCalledTimes(1));
+
+    // Switch to request B while request A's save is still in flight.
+    fireEvent.click(screen.getByRole('button', { name: /http:\/\/127\.0\.0\.1:8787\/b/ }));
+    await waitFor(() =>
+      expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
+        'http://127.0.0.1:8787/b',
+      ),
+    );
+    expect(screen.getByText('已保存')).toBeTruthy();
+
+    await act(async () => {
+      pendingSave.reject({
+        code: 'STORAGE_ERROR',
+        message: 'disk full while saving A',
+        retryable: true,
+        fieldErrors: [{ field: 'url', message: 'stale field issue' }],
+        details: null,
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    // The stale failure belongs to A and must not appear on B.
+    expect(screen.queryByText(/disk full while saving A/)).toBeNull();
+    expect(screen.queryByText(/保存失败/)).toBeNull();
+    expect(screen.queryByText(/stale field issue/)).toBeNull();
+    expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
+      'http://127.0.0.1:8787/b',
+    );
+    expect(screen.getByText('已保存')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    // The save lock is released after the stale failure settles.
+    fireEvent.change(screen.getByLabelText('请求 URL'), {
+      target: { value: 'http://127.0.0.1:8787/b-edited' },
+    });
+    expect((screen.getByRole('button', { name: '保存' }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
+  });
+
+  it('ignores a stale workspace refresh result and keeps loading until the latest refresh settles', async () => {
+    vi.mocked(desktopClient.healthCheck)
+      .mockReset()
+      .mockRejectedValueOnce(new Error('IPC unavailable'))
+      .mockResolvedValue(healthOk);
+    const slowA = deferred<WorkspaceOpenResponse>();
+    const slowB = deferred<WorkspaceOpenResponse>();
+    const workspaceA: WorkspaceOpenResponse = {
+      ...baseWorkspace,
+      workspaceName: 'Stale Workspace A',
+      requests: [
+        { id: 'req-a', method: 'GET', url: 'http://127.0.0.1:8787/stale', revision: 'rev-stale' },
+      ],
+    };
+    const workspaceB: WorkspaceOpenResponse = {
+      ...baseWorkspace,
+      workspaceName: 'Latest Workspace B',
+      requests: [
+        {
+          id: 'req-b',
+          method: 'POST',
+          url: 'http://127.0.0.1:8787/latest',
+          revision: 'rev-latest',
+        },
+      ],
+    };
+    const defB: RequestDefinition = {
+      ...baseDefinition,
+      id: 'req-b',
+      revision: 'rev-latest',
+      method: 'POST',
+      url: 'http://127.0.0.1:8787/latest',
+    };
+    vi.mocked(desktopClient.workspaceOpen)
+      .mockReset()
+      .mockReturnValueOnce(slowA.promise)
+      .mockReturnValueOnce(slowB.promise);
+    vi.mocked(desktopClient.requestLoad).mockReset().mockResolvedValue(defB);
+
+    render(<App />);
+    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('连接失败'));
+
+    fireEvent.click(screen.getByRole('button', { name: '重试健康检查' }));
+    await waitFor(() => expect(desktopClient.workspaceOpen).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByText('加载中…')).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: '重试健康检查' }));
+    await waitFor(() => expect(desktopClient.workspaceOpen).toHaveBeenCalledTimes(2));
+
+    // The older workspaceOpen resolves first: it must neither render nor clear the newer loading.
+    await act(async () => {
+      slowA.resolve(workspaceA);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(screen.queryByText('Stale Workspace A')).toBeNull();
+    expect(screen.getByText('加载中…')).toBeTruthy();
+    expect(desktopClient.requestLoad).not.toHaveBeenCalled();
+
+    await act(async () => {
+      slowB.resolve(workspaceB);
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(screen.getByText('Latest Workspace B')).toBeTruthy());
+    await waitFor(() =>
+      expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
+        'http://127.0.0.1:8787/latest',
+      ),
+    );
+    expect(screen.queryByText('加载中…')).toBeNull();
+    expect(screen.queryByText('Stale Workspace A')).toBeNull();
+  });
+
+  it('shows a distinguishable TLS failure message and TLS chips instead of a generic network failure', async () => {
+    const emits: Array<(event: ExecutionEvent) => void> = [];
+    vi.mocked(desktopClient.requestExecute).mockImplementation(async (_params, onEvent) => {
+      emits.push(onEvent);
+      return { executionId: 'exec-tls' };
+    });
+    vi.mocked(desktopClient.historyList).mockResolvedValue({
+      items: [
+        {
+          executionId: 'exec-tls',
+          requestId: 'req-1',
+          method: 'GET',
+          url: 'https://127.0.0.1:9443/ok',
+          headers: [],
+          status: 'transportFailed',
+          httpStatus: null,
+          errorCode: 'TLS_ERROR',
+          errorMessage: 'TLS handshake failed',
+          startedAt: '2026-12-21T00:00:00Z',
+          finishedAt: '2026-12-21T00:00:01Z',
+          durationMs: '8',
+          bodySizeBytes: '0',
+          previewTruncated: false,
+          hasBody: false,
+        },
+      ],
+      nextCursor: null,
+    });
+    await renderLoaded();
+
+    // Failed TLS history is chipped as a TLS error, not generic transport-failed or success.
+    const historyChip = await screen.findByText('TLS 错误');
+    expect(historyChip.className).toContain('status-transportFailed');
+
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    await waitFor(() => expect(desktopClient.requestExecute).toHaveBeenCalledTimes(1));
+    act(() => {
+      emits[0]({
+        type: 'failed',
+        executionId: 'exec-tls',
+        sequence: '1',
+        timestamp,
+        error: {
+          code: 'TLS_ERROR',
+          message: 'TLS handshake failed',
+          retryable: false,
+          fieldErrors: [],
+          details: null,
+        },
+        durationMs: '6',
+        bodySizeBytes: '0',
+        httpStatus: null,
+        previewTruncated: false,
+        previewInvalidUtf8: false,
+      });
+    });
+    await waitFor(() => expect(screen.getByText(/TLS 证书校验失败/)).toBeTruthy());
+    expect(screen.getByText(/TLS_ERROR/)).toBeTruthy();
+    expect(screen.queryByText(/网络传输失败/)).toBeNull();
+    expect(document.querySelector('.response-summary .status-chip')?.textContent).toBe('TLS 错误');
+
+    fireEvent.change(screen.getByLabelText('语言'), { target: { value: 'en' } });
+    expect(screen.getByText(/TLS certificate verification failed/)).toBeTruthy();
+    expect(document.querySelector('.response-summary .status-chip')?.textContent).toBe('TLS error');
+    expect(screen.queryByText(/Network transport failed/)).toBeNull();
+
+    // Opening the failed history entry shows the TLS reason, never a success state.
+    fireEvent.click(screen.getByRole('button', { name: /TLS error/ }));
+    await waitFor(() =>
+      expect(screen.getByText(/TLS certificate verification failed/)).toBeTruthy(),
+    );
+    expect(screen.queryByText('Success')).toBeNull();
+    expect(screen.queryByText(/Network transport failed/)).toBeNull();
+  });
+
+  it('shows a localized workspace-locked save failure', async () => {
+    vi.mocked(desktopClient.requestSave).mockRejectedValueOnce(
+      apiError('WORKSPACE_LOCKED', 'Workspace is locked by another process'),
+    );
+    await renderLoaded();
+    fireEvent.change(screen.getByLabelText('请求 URL'), {
+      target: { value: 'http://127.0.0.1:8787/locked' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await waitFor(() => expect(screen.getByText(/工作区被其他进程占用/)).toBeTruthy());
+    fireEvent.change(screen.getByLabelText('语言'), { target: { value: 'en' } });
+    expect(screen.getByText(/Workspace is locked by another process/)).toBeTruthy();
   });
 });

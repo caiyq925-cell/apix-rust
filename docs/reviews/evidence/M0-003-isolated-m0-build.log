@@ -1,0 +1,29 @@
+# APIX M0-003 isolated m0 build
+# cwd: D:\Users\AI\apix-rust
+===== pnpm build:m0 =====
+> apix@0.1.0 build:m0 D:\Users\AI\apix-rust
+> pnpm typecheck:m0 && vite build --config vite.m0.config.ts
+> apix@0.1.0 typecheck:m0 D:\Users\AI\apix-rust
+> cargo run -p apix-core --bin generate-contract -- --check && tsc --noEmit -p tsconfig.m0.json
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.65s
+     Running `target\debug\generate-contract.exe --check`
+Contract current: D:\Users\AI\apix-rust\crates\apix-core\../../src/contract/generated.ts
+[36mvite v7.3.1 [32mbuilding client environment for production...[36m[39m
+transforming...
+[32m✓[39m 35 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist-m0/[22m[32mindex.html                [39m[1m[2m  0.77 kB[22m[1m[22m[2m │ gzip:  0.49 kB[22m
+[2mdist-m0/[22m[35massets/main-CBZbaBIN.css  [39m[1m[2m 13.78 kB[22m[1m[22m[2m │ gzip:  3.12 kB[22m
+[2mdist-m0/[22m[36massets/main-B75ja-ch.js   [39m[1m[2m229.36 kB[22m[1m[22m[2m │ gzip: 71.26 kB[22m
+[32m✓ built in 760ms[39m
+EXIT=0
+ALL_EXIT=0
+
+===== dist-m0 entries (before cleanup) =====
+assets/main-B75ja-ch.js  [229360 bytes]
+assets/main-CBZbaBIN.css  [13784 bytes]
+index.html  [767 bytes]
+ONLY_EXPECTED_ARTIFACTS=True
+EXTRA_UNEXPECTED_COUNT=0
+DIST_M0_REMOVED_AFTER_VERIFICATION=True

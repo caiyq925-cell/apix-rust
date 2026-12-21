@@ -3,8 +3,9 @@
 - 交接日期：2026-12-21
 - 项目根目录：`D:\Users\AI\apix-rust`
 - 当前分支：`main`
-- 当前 HEAD：`f660c88f6395f14d2843c358fa85731efc1625e6`
-- HEAD 内容：`feat: establish accepted M0-001 desktop foundation`
+- 当前 HEAD：`799f6812540e7d00f35499fdc8c7b9286b2024a2`
+- HEAD 内容：`feat: establish accepted M0-002 workspace and execution baseline`（M0-002/M0-002-R1 验收基线，102 个文件）
+- 上一基线：`f660c88f6395f14d2843c358fa85731efc1625e6`（`feat: establish accepted M0-001 desktop foundation`）
 - 当前真实阶段：**M0-002 与 M0-002-R1 已通过总监复核、标记 accepted 并提交基线；M0-003 已解锁但待设计下发**
 - 文档目的：让另一位 AI 不依赖聊天记录，也能以相同角色和标准继续跟进
 
@@ -282,14 +283,16 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 
 ### 已提交
 
-只有 M0-001/R1 基线 commit `f660c88`，59 个文件。没有远端推送记录。
+- `f660c88`：M0-001/R1 基线（59 个文件，`feat: establish accepted M0-001 desktop foundation`）。
+- `799f681`：M0-002/M0-002-R1 验收基线（102 个文件，`feat: establish accepted M0-002 workspace and execution baseline`；仅选择 M0 所属文件，证据日志以 `git add -f` 纳入）。
 
-### 未提交
+没有远端推送记录。
 
-- 全部 M0-002 代码与证据。
-- M0-002 总监评审和 R1 提示词。
-- `docs/prompts/M0-002-walking-skeleton.md`。
-- 本交接文档及状态更新。
+### 未提交（工作区事实，归属未定）
+
+- `vite.config.ts` 中由其他会话加入的 design-demos 构建入口（文件保持修改状态，未纳入 M0-002 基线）。
+- `design-demos/`、`output/`、`src/design-concepts/`、`src/design-main.tsx`、`docs/design-system/`。
+- `.workbuddy/`（总监记忆目录，不纳入产品提交）。
 
 ### 不属于当前开发任务，禁止误删/误改/混入提交
 
@@ -297,8 +300,9 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 - `output/`
 - `src/design-concepts/`
 - `src/design-main.tsx`
-- `docs/design-system/`（交接核对时新出现的未跟踪目录）
+- `docs/design-system/`
 - `vite.config.ts` 中由其他会话加入的 design-demos 构建入口
+- `.workbuddy/`（总监记忆，禁止删除）
 
 这些是当前工作区事实，不代表其归属已确定。需要隔离构建或提交时，应只选择明确属于本任务的文件/hunk；不得使用 `git add .` 或 `git commit -a` 粗暴提交。
 
@@ -308,7 +312,7 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 - 提交前 `git status --short --branch`，逐项核对暂存清单。
 - 不 push、不 amend、不 rebase、不 reset/clean、不改 Git 配置。
 - 不覆盖用户未提交工作。
-- M0-002/R1 未 accepted 前，不将其提交为验收基线。
+- 未 accepted 的任务不得提交为验收基线；M0-003 未经复核通过前不得提交。
 
 ---
 

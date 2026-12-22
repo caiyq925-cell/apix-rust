@@ -1,0 +1,9 @@
+APIX test server listening on http://127.0.0.1:8791
+[apix-test-server] POST /variables-echo
+[apix-test-server] variables-echo query=fromUrl=eu-west&escaped=%7B%7Bregion%7D%7D&fromEnv=eu-west xEnvHeader=eu-west body=env=hello-eu literal={{region}}
+[apix-test-server] POST /variables-echo
+[apix-test-server] variables-echo query=fromUrl=us-east&escaped=%7B%7Bregion%7D%7D&fromEnv=us-east xEnvHeader=us-east body=env=hello-us literal={{region}}
+[apix-test-server] POST /variables-echo
+[apix-test-server] variables-echo query=fromUrl=eu-west&escaped=%7B%7Bregion%7D%7D&fromEnv=eu-west xEnvHeader=eu-west body=env=hello-eu literal={{region}}
+[apix-test-server] POST /variables-echo
+[apix-test-server] variables-echo query=fromUrl=us-east&escaped=%7B%7Bregion%7D%7D&fromEnv=us-east xEnvHeader=us-east body=env=hello-us literal={{region}}

@@ -1,0 +1,5 @@
+[auth-smoke] listening http://127.0.0.1:8795
+[auth-smoke] #1 method=GET path=/bearer status=200 matched=true scheme=bearer
+[auth-smoke] #2 method=GET path=/basic status=200 matched=true scheme=basic userDigest=cebf292c
+[auth-smoke] #3 method=GET path=/api-key-header status=200 matched=true scheme=apiKey location=header keyName=X-Demo-Key
+[auth-smoke] #4 method=GET path=/api-key-query status=200 matched=true scheme=apiKey location=query keyName=api_key

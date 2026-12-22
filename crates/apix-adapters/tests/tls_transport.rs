@@ -38,9 +38,11 @@ fn draft(method: &str, url: &str) -> RequestDraft {
         headers: vec![],
         body_kind: BodyKind::None,
         body: String::new(),
+        form_fields: vec![],
         hooks: RequestHooks::default(),
         timeout_ms: 5_000,
         base_revision: None,
+        auth_ref: None,
     }
 }
 
@@ -89,6 +91,7 @@ fn app_with_transport(
         history,
         blobs,
         transport,
+        keychain: Arc::new(apix_adapters::keychain::MemoryKeychain::new()),
         lifecycle_guard: None,
     })
 }

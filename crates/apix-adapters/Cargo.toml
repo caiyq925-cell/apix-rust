@@ -18,6 +18,9 @@ futures-util.workspace = true
 tokio = { workspace = true, features = ["fs", "io-util"] }
 uuid.workspace = true
 
+[target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
+keyring.workspace = true
+
 [dev-dependencies]
 tempfile.workspace = true
 apix-test-server = { path = "../apix-test-server" }

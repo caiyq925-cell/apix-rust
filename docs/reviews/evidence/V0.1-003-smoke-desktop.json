@@ -1,0 +1,1647 @@
+{
+  "task": "V0.1-003",
+  "status": "PASS",
+  "generatedAt": "2026-12-22T07:41:14.125Z",
+  "environment": {
+    "platform": "win32",
+    "isolatedIdentifier": "dev.apix.desktop.v01003smoke",
+    "testServer": "http://127.0.0.1:8795",
+    "webPort": 1429,
+    "cdpPort": 9341,
+    "appDataDirExists": true,
+    "resizeOutput": "hwnd=0xC817BA ok=True beforeWindow=1094x778 beforeClient=1080x740 afterWindow=814x637 afterClient=800x599 frame=14x38",
+    "viewport": {
+      "width": 800,
+      "height": 600,
+      "dpr": 1.25
+    }
+  },
+  "authConfigIds": {
+    "bearer": "auth-55606183dd884226bbdc1b737c82fe52",
+    "basic": "auth-970c4092536a4444a5251201a90edf38",
+    "header": "auth-c21a2ce4b82d4c0e8396f8bc2bf4eaa9",
+    "query": "auth-f6fd6f3ee05a4b388be0eb3507455f4a",
+    "cleanup": "auth-bf594418010143a9880bf6bb409af8d7"
+  },
+  "serverEvidence": [
+    "[auth-smoke] #1 method=GET path=/bearer status=200 matched=true scheme=bearer",
+    "[auth-smoke] #2 method=GET path=/basic status=200 matched=true scheme=basic userDigest=cebf292c",
+    "[auth-smoke] #3 method=GET path=/api-key-header status=200 matched=true scheme=apiKey location=header keyName=X-Demo-Key",
+    "[auth-smoke] #4 method=GET path=/api-key-query status=200 matched=true scheme=apiKey location=query keyName=api_key"
+  ],
+  "checkCount": 91,
+  "checks": [
+    {
+      "name": "workspace loaded via real Tauri IPC with seeded request",
+      "pass": true,
+      "details": {
+        "requestCount": 1
+      }
+    },
+    {
+      "name": "initial request auth selector lists only the none option",
+      "pass": true,
+      "details": {
+        "optionCount": 1
+      }
+    },
+    {
+      "name": "isolated appdata workspace exists for smoke identifier",
+      "pass": true,
+      "details": {
+        "workspaceDirExists": true
+      }
+    },
+    {
+      "name": "no auth credential targets exist before the scenario",
+      "pass": true,
+      "details": {
+        "before": 0
+      }
+    },
+    {
+      "name": "auth panel opens as labeled dialog with empty state and create-name focus",
+      "pass": true,
+      "details": {
+        "role": "dialog",
+        "label": "认证配置",
+        "empty": true,
+        "activeLabel": "认证名称"
+      }
+    },
+    {
+      "name": "created Bearer Demo auth config with canonical id and list row",
+      "pass": true,
+      "details": {
+        "id": "auth-55606183dd884226bbdc1b737c82fe52",
+        "badge": "Bearer",
+        "status": "unset",
+        "toastTone": "success"
+      }
+    },
+    {
+      "name": "saved secret for Bearer Demo shows configured status, clears input, and never echoes plaintext",
+      "pass": true,
+      "details": {
+        "id": "auth-55606183dd884226bbdc1b737c82fe52",
+        "badge": "Bearer",
+        "status": "已设置",
+        "configured": true,
+        "inputCleared": true,
+        "clearDisabled": false,
+        "textLeak": false,
+        "domLeak": false,
+        "toastTone": "success"
+      }
+    },
+    {
+      "name": "created Basic Demo auth config with canonical id and list row",
+      "pass": true,
+      "details": {
+        "id": "auth-970c4092536a4444a5251201a90edf38",
+        "badge": "Basic",
+        "status": "unset",
+        "toastTone": "success"
+      }
+    },
+    {
+      "name": "saved secret for Basic Demo shows configured status, clears input, and never echoes plaintext",
+      "pass": true,
+      "details": {
+        "id": "auth-970c4092536a4444a5251201a90edf38",
+        "badge": "Basic",
+        "status": "已设置",
+        "configured": true,
+        "inputCleared": true,
+        "clearDisabled": false,
+        "textLeak": false,
+        "domLeak": false,
+        "toastTone": "success"
+      }
+    },
+    {
+      "name": "created Header Key auth config with canonical id and list row",
+      "pass": true,
+      "details": {
+        "id": "auth-c21a2ce4b82d4c0e8396f8bc2bf4eaa9",
+        "badge": "API Key",
+        "status": "unset",
+        "toastTone": "success"
+      }
+    },
+    {
+      "name": "saved secret for Header Key shows configured status, clears input, and never echoes plaintext",
+      "pass": true,
+      "details": {
+        "id": "auth-c21a2ce4b82d4c0e8396f8bc2bf4eaa9",
+        "badge": "API Key",
+        "status": "已设置",
+        "configured": true,
+        "inputCleared": true,
+        "clearDisabled": false,
+        "textLeak": false,
+        "domLeak": false,
+        "toastTone": "success"
+      }
+    },
+    {
+      "name": "created Query Key auth config with canonical id and list row",
+      "pass": true,
+      "details": {
+        "id": "auth-f6fd6f3ee05a4b388be0eb3507455f4a",
+        "badge": "API Key",
+        "status": "unset",
+        "toastTone": "success"
+      }
+    },
+    {
+      "name": "saved secret for Query Key shows configured status, clears input, and never echoes plaintext",
+      "pass": true,
+      "details": {
+        "id": "auth-f6fd6f3ee05a4b388be0eb3507455f4a",
+        "badge": "API Key",
+        "status": "已设置",
+        "configured": true,
+        "inputCleared": true,
+        "clearDisabled": false,
+        "textLeak": false,
+        "domLeak": false,
+        "toastTone": "success"
+      }
+    },
+    {
+      "name": "created Cleanup Probe auth config with canonical id and list row",
+      "pass": true,
+      "details": {
+        "id": "auth-bf594418010143a9880bf6bb409af8d7",
+        "badge": "Bearer",
+        "status": "unset",
+        "toastTone": "success"
+      }
+    },
+    {
+      "name": "saved secret for Cleanup Probe shows configured status, clears input, and never echoes plaintext",
+      "pass": true,
+      "details": {
+        "id": "auth-bf594418010143a9880bf6bb409af8d7",
+        "badge": "Bearer",
+        "status": "已设置",
+        "configured": true,
+        "inputCleared": true,
+        "clearDisabled": false,
+        "textLeak": false,
+        "domLeak": false,
+        "toastTone": "success"
+      }
+    },
+    {
+      "name": "auth list shows all five configs with configured status in creation order",
+      "pass": true,
+      "details": {
+        "count": 5,
+        "names": ["Bearer Demo", "Basic Demo", "Header Key", "Query Key", "Cleanup Probe"],
+        "configured": [true, true, true, true, true]
+      }
+    },
+    {
+      "name": "request auth dropdown lists no-auth plus all configs by name",
+      "pass": true,
+      "details": {
+        "optionCount": 6,
+        "names": ["无认证", "Bearer Demo", "Basic Demo", "Header Key", "Query Key", "Cleanup Probe"]
+      }
+    },
+    {
+      "name": "visible text and DOM scan clean at V0.1-003-auth-panel-zh",
+      "pass": true
+    },
+    {
+      "name": "auth YAML files persist only canonical keychain references and non-sensitive fields",
+      "pass": true,
+      "details": {
+        "authFiles": 5,
+        "canonicalRefsFound": 5,
+        "mismatchedFiles": 0
+      }
+    },
+    {
+      "name": "apix.yaml commits all auth ids without pending transaction or cleanup ledger",
+      "pass": true,
+      "details": {
+        "listsAll": true,
+        "pendingTx": false,
+        "cleanupLedger": false
+      }
+    },
+    {
+      "name": "workspace files and SQLite contain zero synthetic credential values while configs exist",
+      "pass": true,
+      "details": {
+        "files": 14,
+        "scannedFiles": 12,
+        "bytes": 59631,
+        "skippedLocks": 2,
+        "unreadable": 0,
+        "hits": []
+      }
+    },
+    {
+      "name": "Windows credential store contains exactly the five auth slots",
+      "pass": true,
+      "details": {
+        "count": 5,
+        "targets": [
+          "auth/auth-…/token.apix-rust",
+          "auth/auth-…/password.apix-rust",
+          "auth/auth-…/token.apix-rust",
+          "auth/auth-…/apiKey.apix-rust",
+          "auth/auth-…/apiKey.apix-rust"
+        ]
+      }
+    },
+    {
+      "name": "Bearer: saved request persists authRef and stays selected after save",
+      "pass": true,
+      "details": {
+        "selectedAfterSave": "auth-55606183dd884226bbdc1b737c82fe52",
+        "requestCount": 2,
+        "authRefPersisted": true
+      }
+    },
+    {
+      "name": "Bearer: execution completed and test server verified the synthetic credential",
+      "pass": true,
+      "details": {
+        "executionId": "exec-d8810f809da842f0bfbcac5fd36d1d16",
+        "summary": "已完成 状态码 200 耗时 406ms 大小 54 字节",
+        "serverCount": 1,
+        "serverMatched": true
+      }
+    },
+    {
+      "name": "visible text and DOM scan clean at V0.1-003-bearer-zh",
+      "pass": true
+    },
+    {
+      "name": "Basic: saved request persists authRef and stays selected after save",
+      "pass": true,
+      "details": {
+        "selectedAfterSave": "auth-970c4092536a4444a5251201a90edf38",
+        "requestCount": 3,
+        "authRefPersisted": true
+      }
+    },
+    {
+      "name": "Basic: execution completed and test server verified the synthetic credential",
+      "pass": true,
+      "details": {
+        "executionId": "exec-18aed9c63e624d3ebcd74a0973a4db4e",
+        "summary": "已完成 状态码 200 耗时 31ms 大小 53 字节",
+        "serverCount": 1,
+        "serverMatched": true
+      }
+    },
+    {
+      "name": "visible text and DOM scan clean at V0.1-003-basic-zh",
+      "pass": true
+    },
+    {
+      "name": "API Key header: saved request persists authRef and stays selected after save",
+      "pass": true,
+      "details": {
+        "selectedAfterSave": "auth-c21a2ce4b82d4c0e8396f8bc2bf4eaa9",
+        "requestCount": 4,
+        "authRefPersisted": true
+      }
+    },
+    {
+      "name": "API Key header: execution completed and test server verified the synthetic credential",
+      "pass": true,
+      "details": {
+        "executionId": "exec-68df2888f9be4508aada3e61baa1bc24",
+        "summary": "已完成 状态码 200 耗时 25ms 大小 62 字节",
+        "serverCount": 1,
+        "serverMatched": true
+      }
+    },
+    {
+      "name": "visible text and DOM scan clean at V0.1-003-apikey-header-zh",
+      "pass": true
+    },
+    {
+      "name": "API Key query: saved request persists authRef and stays selected after save",
+      "pass": true,
+      "details": {
+        "selectedAfterSave": "auth-f6fd6f3ee05a4b388be0eb3507455f4a",
+        "requestCount": 5,
+        "authRefPersisted": true
+      }
+    },
+    {
+      "name": "API Key query: execution completed and test server verified the synthetic credential",
+      "pass": true,
+      "details": {
+        "executionId": "exec-4646a13e302740e78e1b2d6604d6e8bf",
+        "summary": "已完成 状态码 200 耗时 23ms 大小 61 字节",
+        "serverCount": 1,
+        "serverMatched": true
+      }
+    },
+    {
+      "name": "visible text and DOM scan clean at V0.1-003-apikey-query-zh",
+      "pass": true
+    },
+    {
+      "name": "conflicting send is blocked with localized field toast and never reaches the server",
+      "pass": true,
+      "details": {
+        "toastRole": "alert",
+        "toastText": "请求头与认证注入冲突\n\nheaders[0].value: 请求头与认证注入冲突"
+      }
+    },
+    {
+      "name": "conflicting send creates no execution and the test server recorded no conflict request",
+      "pass": true,
+      "details": {
+        "phase": "idle",
+        "executionId": "",
+        "serverConflictCount": 0
+      }
+    },
+    {
+      "name": "visible text and DOM scan clean at V0.1-003-auth-conflict-zh",
+      "pass": true
+    },
+    {
+      "name": "conflicting save is blocked with the same field toast and adds no request",
+      "pass": true,
+      "details": {
+        "toastText": "请求头与认证注入冲突\n\nheaders[0].value: 请求头与认证注入冲突",
+        "requestCountBefore": 5,
+        "requestCountAfter": 5,
+        "requestYamlBefore": 13,
+        "requestYamlAfter": 13
+      }
+    },
+    {
+      "name": "cleanup probe credential target exists before deletion",
+      "pass": true,
+      "details": {
+        "targets": 5
+      }
+    },
+    {
+      "name": "delete confirmation is an alertdialog showing the auth name with safe cancel focused",
+      "pass": true,
+      "details": {
+        "role": "alertdialog",
+        "activeText": "取消删除",
+        "text": "删除认证会同时清理其在系统 Keychain 中的密钥，是否继续？\n\nCleanup Probe\n\n取消删除\n确认删除认证"
+      }
+    },
+    {
+      "name": "visible text and DOM scan clean at V0.1-003-auth-delete-confirm-zh",
+      "pass": true
+    },
+    {
+      "name": "Escape cancels deletion, restores focus to the delete trigger, and keeps the credential",
+      "pass": true,
+      "details": {
+        "rowPresent": true,
+        "activeText": "删除",
+        "targetPresent": true
+      }
+    },
+    {
+      "name": "confirmed deletion removes the auth config and its credential target without a cleanup ledger",
+      "pass": true,
+      "details": {
+        "toastTone": "success",
+        "oldTargetPresent": false,
+        "cleanupLedger": false
+      }
+    },
+    {
+      "name": "recreated same-name auth has a new id, shows unset status, and carries no old credential",
+      "pass": true,
+      "details": {
+        "newId": "auth-27a41bb2a15f46b08f61cd48210a4420",
+        "oldId": "auth-bf594418010143a9880bf6bb409af8d7",
+        "configured": false,
+        "oldTargetPresent": false
+      }
+    },
+    {
+      "name": "visible text and DOM scan clean at V0.1-003-auth-cleanup-recreated-zh",
+      "pass": true
+    },
+    {
+      "name": "deleted Header Key through the confirmation flow",
+      "pass": true,
+      "details": {
+        "toastTone": "success"
+      }
+    },
+    {
+      "name": "deleted Query Key through the confirmation flow",
+      "pass": true,
+      "details": {
+        "toastTone": "success"
+      }
+    },
+    {
+      "name": "deleted Cleanup Probe through the confirmation flow",
+      "pass": true,
+      "details": {
+        "toastTone": "success"
+      }
+    },
+    {
+      "name": "cascade cleanup removed only the deleted configs and kept the remaining two targets",
+      "pass": true,
+      "details": {
+        "count": 2
+      }
+    },
+    {
+      "name": "native window resize yields an 800x600 CSS viewport",
+      "pass": true,
+      "details": {
+        "width": 800,
+        "height": 600,
+        "dpr": 1.25
+      }
+    },
+    {
+      "name": "compact dark-zh viewport is 800x600 at DPR 1.25",
+      "pass": true,
+      "details": {
+        "width": 800,
+        "height": 600,
+        "dpr": 1.25
+      }
+    },
+    {
+      "name": "compact dark-zh no page overflow",
+      "pass": true,
+      "details": {
+        "docScrollWidth": 800,
+        "docScrollHeight": 600,
+        "bodyScrollWidth": 800,
+        "bodyScrollHeight": 600,
+        "overflowX": false,
+        "overflowY": false
+      }
+    },
+    {
+      "name": "compact dark-zh topbar blocks inside viewport without overlap",
+      "pass": true,
+      "details": {
+        "topInside": true,
+        "topOverlaps": []
+      }
+    },
+    {
+      "name": "compact dark-zh tab strip and auth controls inside viewport without overlap",
+      "pass": true,
+      "details": {
+        "tabInside": true,
+        "tabOverlap": false,
+        "tabRect": {
+          "left": 280,
+          "top": 48,
+          "right": 400,
+          "bottom": 84,
+          "width": 120,
+          "height": 36
+        },
+        "selectRect": {
+          "left": 611.2,
+          "top": 52,
+          "right": 718.4,
+          "bottom": 80,
+          "width": 107.2,
+          "height": 28
+        },
+        "manageRect": {
+          "left": 726.4,
+          "top": 52,
+          "right": 792,
+          "bottom": 80,
+          "width": 65.6,
+          "height": 28
+        }
+      }
+    },
+    {
+      "name": "compact dark-zh auth panel inside viewport below the tab strip without scroll",
+      "pass": true,
+      "details": {
+        "panelInside": true,
+        "panelBelowTab": true,
+        "panelNoScrollY": true,
+        "panelNoScrollX": true,
+        "panelScroll": {
+          "clientHeight": 365,
+          "scrollHeight": 365,
+          "clientWidth": 418,
+          "scrollWidth": 418
+        },
+        "panelRect": {
+          "left": 372,
+          "top": 88,
+          "right": 792,
+          "bottom": 454.8,
+          "width": 420,
+          "height": 366.8
+        }
+      }
+    },
+    {
+      "name": "compact dark-zh auth panel items and controls are unclipped",
+      "pass": true,
+      "details": {
+        "createControlsInside": true,
+        "items": [
+          {
+            "name": "Bearer Demo",
+            "inside": true,
+            "controlsInside": true
+          },
+          {
+            "name": "Basic Demo",
+            "inside": true,
+            "controlsInside": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "compact dark-zh localized labels and selection",
+      "pass": true,
+      "details": {
+        "panelRole": "dialog",
+        "panelTitle": "认证配置",
+        "manageLabel": "管理认证",
+        "selectAria": "请求认证",
+        "options": "无认证|Bearer Demo|Basic Demo",
+        "heading": "请求工作台",
+        "badges": "Bearer|Basic",
+        "statuses": "已设置|已设置"
+      }
+    },
+    {
+      "name": "visible text and DOM scan clean at V0.1-003-compact-800x600-dark-zh",
+      "pass": true
+    },
+    {
+      "name": "compact dark-en viewport is 800x600 at DPR 1.25",
+      "pass": true,
+      "details": {
+        "width": 800,
+        "height": 600,
+        "dpr": 1.25
+      }
+    },
+    {
+      "name": "compact dark-en no page overflow",
+      "pass": true,
+      "details": {
+        "docScrollWidth": 800,
+        "docScrollHeight": 600,
+        "bodyScrollWidth": 800,
+        "bodyScrollHeight": 600,
+        "overflowX": false,
+        "overflowY": false
+      }
+    },
+    {
+      "name": "compact dark-en topbar blocks inside viewport without overlap",
+      "pass": true,
+      "details": {
+        "topInside": true,
+        "topOverlaps": []
+      }
+    },
+    {
+      "name": "compact dark-en tab strip and auth controls inside viewport without overlap",
+      "pass": true,
+      "details": {
+        "tabInside": true,
+        "tabOverlap": false,
+        "tabRect": {
+          "left": 280,
+          "top": 48,
+          "right": 400,
+          "bottom": 84,
+          "width": 120,
+          "height": 36
+        },
+        "selectRect": {
+          "left": 587.09,
+          "top": 52,
+          "right": 694.29,
+          "bottom": 80,
+          "width": 107.2,
+          "height": 28
+        },
+        "manageRect": {
+          "left": 702.29,
+          "top": 52,
+          "right": 792,
+          "bottom": 80,
+          "width": 89.71,
+          "height": 28
+        }
+      }
+    },
+    {
+      "name": "compact dark-en auth panel inside viewport below the tab strip without scroll",
+      "pass": true,
+      "details": {
+        "panelInside": true,
+        "panelBelowTab": true,
+        "panelNoScrollY": true,
+        "panelNoScrollX": true,
+        "panelScroll": {
+          "clientHeight": 365,
+          "scrollHeight": 365,
+          "clientWidth": 418,
+          "scrollWidth": 418
+        },
+        "panelRect": {
+          "left": 372,
+          "top": 88,
+          "right": 792,
+          "bottom": 454.8,
+          "width": 420,
+          "height": 366.8
+        }
+      }
+    },
+    {
+      "name": "compact dark-en auth panel items and controls are unclipped",
+      "pass": true,
+      "details": {
+        "createControlsInside": true,
+        "items": [
+          {
+            "name": "Bearer Demo",
+            "inside": true,
+            "controlsInside": true
+          },
+          {
+            "name": "Basic Demo",
+            "inside": true,
+            "controlsInside": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "compact dark-en localized labels and selection",
+      "pass": true,
+      "details": {
+        "panelRole": "dialog",
+        "panelTitle": "Authentication",
+        "manageLabel": "Manage auth",
+        "selectAria": "Request auth",
+        "options": "No auth|Bearer Demo|Basic Demo",
+        "heading": "Request workbench",
+        "badges": "Bearer|Basic",
+        "statuses": "Configured|Configured"
+      }
+    },
+    {
+      "name": "visible text and DOM scan clean at V0.1-003-compact-800x600-dark-en",
+      "pass": true
+    },
+    {
+      "name": "compact light-en viewport is 800x600 at DPR 1.25",
+      "pass": true,
+      "details": {
+        "width": 800,
+        "height": 600,
+        "dpr": 1.25
+      }
+    },
+    {
+      "name": "compact light-en no page overflow",
+      "pass": true,
+      "details": {
+        "docScrollWidth": 800,
+        "docScrollHeight": 600,
+        "bodyScrollWidth": 800,
+        "bodyScrollHeight": 600,
+        "overflowX": false,
+        "overflowY": false
+      }
+    },
+    {
+      "name": "compact light-en topbar blocks inside viewport without overlap",
+      "pass": true,
+      "details": {
+        "topInside": true,
+        "topOverlaps": []
+      }
+    },
+    {
+      "name": "compact light-en tab strip and auth controls inside viewport without overlap",
+      "pass": true,
+      "details": {
+        "tabInside": true,
+        "tabOverlap": false,
+        "tabRect": {
+          "left": 280,
+          "top": 48,
+          "right": 400,
+          "bottom": 84,
+          "width": 120,
+          "height": 36
+        },
+        "selectRect": {
+          "left": 587.09,
+          "top": 52,
+          "right": 694.29,
+          "bottom": 80,
+          "width": 107.2,
+          "height": 28
+        },
+        "manageRect": {
+          "left": 702.29,
+          "top": 52,
+          "right": 792,
+          "bottom": 80,
+          "width": 89.71,
+          "height": 28
+        }
+      }
+    },
+    {
+      "name": "compact light-en auth panel inside viewport below the tab strip without scroll",
+      "pass": true,
+      "details": {
+        "panelInside": true,
+        "panelBelowTab": true,
+        "panelNoScrollY": true,
+        "panelNoScrollX": true,
+        "panelScroll": {
+          "clientHeight": 365,
+          "scrollHeight": 365,
+          "clientWidth": 418,
+          "scrollWidth": 418
+        },
+        "panelRect": {
+          "left": 372,
+          "top": 88,
+          "right": 792,
+          "bottom": 454.8,
+          "width": 420,
+          "height": 366.8
+        }
+      }
+    },
+    {
+      "name": "compact light-en auth panel items and controls are unclipped",
+      "pass": true,
+      "details": {
+        "createControlsInside": true,
+        "items": [
+          {
+            "name": "Bearer Demo",
+            "inside": true,
+            "controlsInside": true
+          },
+          {
+            "name": "Basic Demo",
+            "inside": true,
+            "controlsInside": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "compact light-en localized labels and selection",
+      "pass": true,
+      "details": {
+        "panelRole": "dialog",
+        "panelTitle": "Authentication",
+        "manageLabel": "Manage auth",
+        "selectAria": "Request auth",
+        "options": "No auth|Bearer Demo|Basic Demo",
+        "heading": "Request workbench",
+        "badges": "Bearer|Basic",
+        "statuses": "Configured|Configured"
+      }
+    },
+    {
+      "name": "visible text and DOM scan clean at V0.1-003-compact-800x600-light-en",
+      "pass": true
+    },
+    {
+      "name": "compact light-zh viewport is 800x600 at DPR 1.25",
+      "pass": true,
+      "details": {
+        "width": 800,
+        "height": 600,
+        "dpr": 1.25
+      }
+    },
+    {
+      "name": "compact light-zh no page overflow",
+      "pass": true,
+      "details": {
+        "docScrollWidth": 800,
+        "docScrollHeight": 600,
+        "bodyScrollWidth": 800,
+        "bodyScrollHeight": 600,
+        "overflowX": false,
+        "overflowY": false
+      }
+    },
+    {
+      "name": "compact light-zh topbar blocks inside viewport without overlap",
+      "pass": true,
+      "details": {
+        "topInside": true,
+        "topOverlaps": []
+      }
+    },
+    {
+      "name": "compact light-zh tab strip and auth controls inside viewport without overlap",
+      "pass": true,
+      "details": {
+        "tabInside": true,
+        "tabOverlap": false,
+        "tabRect": {
+          "left": 280,
+          "top": 48,
+          "right": 400,
+          "bottom": 84,
+          "width": 120,
+          "height": 36
+        },
+        "selectRect": {
+          "left": 611.2,
+          "top": 52,
+          "right": 718.4,
+          "bottom": 80,
+          "width": 107.2,
+          "height": 28
+        },
+        "manageRect": {
+          "left": 726.4,
+          "top": 52,
+          "right": 792,
+          "bottom": 80,
+          "width": 65.6,
+          "height": 28
+        }
+      }
+    },
+    {
+      "name": "compact light-zh auth panel inside viewport below the tab strip without scroll",
+      "pass": true,
+      "details": {
+        "panelInside": true,
+        "panelBelowTab": true,
+        "panelNoScrollY": true,
+        "panelNoScrollX": true,
+        "panelScroll": {
+          "clientHeight": 365,
+          "scrollHeight": 365,
+          "clientWidth": 418,
+          "scrollWidth": 418
+        },
+        "panelRect": {
+          "left": 372,
+          "top": 88,
+          "right": 792,
+          "bottom": 454.8,
+          "width": 420,
+          "height": 366.8
+        }
+      }
+    },
+    {
+      "name": "compact light-zh auth panel items and controls are unclipped",
+      "pass": true,
+      "details": {
+        "createControlsInside": true,
+        "items": [
+          {
+            "name": "Bearer Demo",
+            "inside": true,
+            "controlsInside": true
+          },
+          {
+            "name": "Basic Demo",
+            "inside": true,
+            "controlsInside": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "compact light-zh localized labels and selection",
+      "pass": true,
+      "details": {
+        "panelRole": "dialog",
+        "panelTitle": "认证配置",
+        "manageLabel": "管理认证",
+        "selectAria": "请求认证",
+        "options": "无认证|Bearer Demo|Basic Demo",
+        "heading": "请求工作台",
+        "badges": "Bearer|Basic",
+        "statuses": "已设置|已设置"
+      }
+    },
+    {
+      "name": "visible text and DOM scan clean at V0.1-003-compact-800x600-light-zh",
+      "pass": true
+    },
+    {
+      "name": "deleting the remaining configs leaves an empty auth list and zero synthetic credential targets",
+      "pass": true,
+      "details": {
+        "remainingRows": 0,
+        "finalTargets": 0,
+        "baselineTargets": 0,
+        "cleanupLedger": false
+      }
+    },
+    {
+      "name": "history list shows all four executions with the query credential masked",
+      "pass": true,
+      "details": {
+        "count": 4,
+        "queryMasked": true,
+        "rawValueVisible": false
+      }
+    },
+    {
+      "name": "history view visible text contains no synthetic credential values or forbidden literals",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "workspace files, history SQLite and blobs contain zero synthetic credential values after all executions",
+      "pass": true,
+      "details": {
+        "files": 17,
+        "scannedFiles": 15,
+        "bytes": 109270,
+        "skippedLocks": 2,
+        "unreadable": 0,
+        "hits": [],
+        "sqlitePresent": true
+      }
+    },
+    {
+      "name": "real dev.apix.desktop appdata directories were not touched",
+      "pass": true,
+      "details": {
+        "appDataUnchanged": true,
+        "localDataUnchanged": true,
+        "appData": {
+          "existsBefore": true,
+          "existsAfter": true,
+          "entries": 1
+        },
+        "localData": {
+          "existsBefore": true,
+          "existsAfter": true,
+          "entries": 1
+        }
+      }
+    },
+    {
+      "name": "test server recorded exactly one matched request per auth type and zero conflict requests",
+      "pass": true,
+      "details": {
+        "counts": {
+          "bearer": 1,
+          "basic": 1,
+          "api-key-header": 1,
+          "api-key-query": 1,
+          "conflict": 0
+        },
+        "matched": {
+          "bearer": true,
+          "basic": true,
+          "api-key-header": true,
+          "api-key-query": true
+        }
+      }
+    },
+    {
+      "name": "auth test server log has four matched entries with no forbidden literals",
+      "pass": true,
+      "details": {
+        "entries": 4
+      }
+    },
+    {
+      "name": "evidence log files contain zero synthetic credential values and forbidden literals",
+      "pass": true,
+      "details": {
+        "V0.1-003-auth-server.log": 0,
+        "V0.1-003-static-1429.log": 0,
+        "V0.1-003-tauri-dev.log": 0,
+        "V0.1-003-native-resize-800x600.txt": 0
+      }
+    },
+    {
+      "name": "no console errors or uncaught exceptions were recorded by the desktop webview",
+      "pass": true,
+      "details": {
+        "consoleErrors": 0,
+        "exceptions": 0
+      }
+    }
+  ],
+  "compactSurveys": [
+    {
+      "viewport": {
+        "width": 800,
+        "height": 600,
+        "dpr": 1.25
+      },
+      "theme": "dark",
+      "language": "zh",
+      "heading": "请求工作台",
+      "pageOverflow": {
+        "docScrollWidth": 800,
+        "docScrollHeight": 600,
+        "bodyScrollWidth": 800,
+        "bodyScrollHeight": 600,
+        "overflowX": false,
+        "overflowY": false
+      },
+      "tabStripRect": {
+        "left": 280,
+        "top": 48,
+        "right": 800,
+        "bottom": 84,
+        "width": 520,
+        "height": 36
+      },
+      "tabRect": {
+        "left": 280,
+        "top": 48,
+        "right": 400,
+        "bottom": 84,
+        "width": 120,
+        "height": 36
+      },
+      "selectRect": {
+        "left": 611.2,
+        "top": 52,
+        "right": 718.4,
+        "bottom": 80,
+        "width": 107.2,
+        "height": 28
+      },
+      "manageRect": {
+        "left": 726.4,
+        "top": 52,
+        "right": 792,
+        "bottom": 80,
+        "width": 65.6,
+        "height": 28
+      },
+      "panelRect": {
+        "left": 372,
+        "top": 88,
+        "right": 792,
+        "bottom": 454.8,
+        "width": 420,
+        "height": 366.8
+      },
+      "panelScroll": {
+        "clientHeight": 365,
+        "scrollHeight": 365,
+        "clientWidth": 418,
+        "scrollWidth": 418
+      },
+      "panelInside": true,
+      "panelBelowTab": true,
+      "panelNoScrollX": true,
+      "panelNoScrollY": true,
+      "topInside": true,
+      "topOverlaps": [],
+      "tabInside": true,
+      "tabOverlap": false,
+      "panelOverlapsTopbar": false,
+      "panelOverlapsTabStrip": false,
+      "createControlsInside": true,
+      "items": [
+        {
+          "name": "Bearer Demo",
+          "badge": "Bearer",
+          "status": "已设置",
+          "inside": true,
+          "controlsInside": true,
+          "rect": {
+            "left": 384.8,
+            "top": 240.8,
+            "right": 779.2,
+            "bottom": 322.4,
+            "width": 394.4,
+            "height": 81.6
+          }
+        },
+        {
+          "name": "Basic Demo",
+          "badge": "Basic",
+          "status": "已设置",
+          "inside": true,
+          "controlsInside": true,
+          "rect": {
+            "left": 384.8,
+            "top": 330.4,
+            "right": 779.2,
+            "bottom": 412,
+            "width": 394.4,
+            "height": 81.6
+          }
+        }
+      ],
+      "selectAria": "请求认证",
+      "manageLabel": "管理认证",
+      "panelTitle": "认证配置",
+      "panelRole": "dialog",
+      "options": ["无认证", "Bearer Demo", "Basic Demo"]
+    },
+    {
+      "viewport": {
+        "width": 800,
+        "height": 600,
+        "dpr": 1.25
+      },
+      "theme": "dark",
+      "language": "en",
+      "heading": "Request workbench",
+      "pageOverflow": {
+        "docScrollWidth": 800,
+        "docScrollHeight": 600,
+        "bodyScrollWidth": 800,
+        "bodyScrollHeight": 600,
+        "overflowX": false,
+        "overflowY": false
+      },
+      "tabStripRect": {
+        "left": 280,
+        "top": 48,
+        "right": 800,
+        "bottom": 84,
+        "width": 520,
+        "height": 36
+      },
+      "tabRect": {
+        "left": 280,
+        "top": 48,
+        "right": 400,
+        "bottom": 84,
+        "width": 120,
+        "height": 36
+      },
+      "selectRect": {
+        "left": 587.09,
+        "top": 52,
+        "right": 694.29,
+        "bottom": 80,
+        "width": 107.2,
+        "height": 28
+      },
+      "manageRect": {
+        "left": 702.29,
+        "top": 52,
+        "right": 792,
+        "bottom": 80,
+        "width": 89.71,
+        "height": 28
+      },
+      "panelRect": {
+        "left": 372,
+        "top": 88,
+        "right": 792,
+        "bottom": 454.8,
+        "width": 420,
+        "height": 366.8
+      },
+      "panelScroll": {
+        "clientHeight": 365,
+        "scrollHeight": 365,
+        "clientWidth": 418,
+        "scrollWidth": 418
+      },
+      "panelInside": true,
+      "panelBelowTab": true,
+      "panelNoScrollX": true,
+      "panelNoScrollY": true,
+      "topInside": true,
+      "topOverlaps": [],
+      "tabInside": true,
+      "tabOverlap": false,
+      "panelOverlapsTopbar": false,
+      "panelOverlapsTabStrip": false,
+      "createControlsInside": true,
+      "items": [
+        {
+          "name": "Bearer Demo",
+          "badge": "Bearer",
+          "status": "Configured",
+          "inside": true,
+          "controlsInside": true,
+          "rect": {
+            "left": 384.8,
+            "top": 240.8,
+            "right": 779.2,
+            "bottom": 322.4,
+            "width": 394.4,
+            "height": 81.6
+          }
+        },
+        {
+          "name": "Basic Demo",
+          "badge": "Basic",
+          "status": "Configured",
+          "inside": true,
+          "controlsInside": true,
+          "rect": {
+            "left": 384.8,
+            "top": 330.4,
+            "right": 779.2,
+            "bottom": 412,
+            "width": 394.4,
+            "height": 81.6
+          }
+        }
+      ],
+      "selectAria": "Request auth",
+      "manageLabel": "Manage auth",
+      "panelTitle": "Authentication",
+      "panelRole": "dialog",
+      "options": ["No auth", "Bearer Demo", "Basic Demo"]
+    },
+    {
+      "viewport": {
+        "width": 800,
+        "height": 600,
+        "dpr": 1.25
+      },
+      "theme": "light",
+      "language": "en",
+      "heading": "Request workbench",
+      "pageOverflow": {
+        "docScrollWidth": 800,
+        "docScrollHeight": 600,
+        "bodyScrollWidth": 800,
+        "bodyScrollHeight": 600,
+        "overflowX": false,
+        "overflowY": false
+      },
+      "tabStripRect": {
+        "left": 280,
+        "top": 48,
+        "right": 800,
+        "bottom": 84,
+        "width": 520,
+        "height": 36
+      },
+      "tabRect": {
+        "left": 280,
+        "top": 48,
+        "right": 400,
+        "bottom": 84,
+        "width": 120,
+        "height": 36
+      },
+      "selectRect": {
+        "left": 587.09,
+        "top": 52,
+        "right": 694.29,
+        "bottom": 80,
+        "width": 107.2,
+        "height": 28
+      },
+      "manageRect": {
+        "left": 702.29,
+        "top": 52,
+        "right": 792,
+        "bottom": 80,
+        "width": 89.71,
+        "height": 28
+      },
+      "panelRect": {
+        "left": 372,
+        "top": 88,
+        "right": 792,
+        "bottom": 454.8,
+        "width": 420,
+        "height": 366.8
+      },
+      "panelScroll": {
+        "clientHeight": 365,
+        "scrollHeight": 365,
+        "clientWidth": 418,
+        "scrollWidth": 418
+      },
+      "panelInside": true,
+      "panelBelowTab": true,
+      "panelNoScrollX": true,
+      "panelNoScrollY": true,
+      "topInside": true,
+      "topOverlaps": [],
+      "tabInside": true,
+      "tabOverlap": false,
+      "panelOverlapsTopbar": false,
+      "panelOverlapsTabStrip": false,
+      "createControlsInside": true,
+      "items": [
+        {
+          "name": "Bearer Demo",
+          "badge": "Bearer",
+          "status": "Configured",
+          "inside": true,
+          "controlsInside": true,
+          "rect": {
+            "left": 384.8,
+            "top": 240.8,
+            "right": 779.2,
+            "bottom": 322.4,
+            "width": 394.4,
+            "height": 81.6
+          }
+        },
+        {
+          "name": "Basic Demo",
+          "badge": "Basic",
+          "status": "Configured",
+          "inside": true,
+          "controlsInside": true,
+          "rect": {
+            "left": 384.8,
+            "top": 330.4,
+            "right": 779.2,
+            "bottom": 412,
+            "width": 394.4,
+            "height": 81.6
+          }
+        }
+      ],
+      "selectAria": "Request auth",
+      "manageLabel": "Manage auth",
+      "panelTitle": "Authentication",
+      "panelRole": "dialog",
+      "options": ["No auth", "Bearer Demo", "Basic Demo"]
+    },
+    {
+      "viewport": {
+        "width": 800,
+        "height": 600,
+        "dpr": 1.25
+      },
+      "theme": "light",
+      "language": "zh",
+      "heading": "请求工作台",
+      "pageOverflow": {
+        "docScrollWidth": 800,
+        "docScrollHeight": 600,
+        "bodyScrollWidth": 800,
+        "bodyScrollHeight": 600,
+        "overflowX": false,
+        "overflowY": false
+      },
+      "tabStripRect": {
+        "left": 280,
+        "top": 48,
+        "right": 800,
+        "bottom": 84,
+        "width": 520,
+        "height": 36
+      },
+      "tabRect": {
+        "left": 280,
+        "top": 48,
+        "right": 400,
+        "bottom": 84,
+        "width": 120,
+        "height": 36
+      },
+      "selectRect": {
+        "left": 611.2,
+        "top": 52,
+        "right": 718.4,
+        "bottom": 80,
+        "width": 107.2,
+        "height": 28
+      },
+      "manageRect": {
+        "left": 726.4,
+        "top": 52,
+        "right": 792,
+        "bottom": 80,
+        "width": 65.6,
+        "height": 28
+      },
+      "panelRect": {
+        "left": 372,
+        "top": 88,
+        "right": 792,
+        "bottom": 454.8,
+        "width": 420,
+        "height": 366.8
+      },
+      "panelScroll": {
+        "clientHeight": 365,
+        "scrollHeight": 365,
+        "clientWidth": 418,
+        "scrollWidth": 418
+      },
+      "panelInside": true,
+      "panelBelowTab": true,
+      "panelNoScrollX": true,
+      "panelNoScrollY": true,
+      "topInside": true,
+      "topOverlaps": [],
+      "tabInside": true,
+      "tabOverlap": false,
+      "panelOverlapsTopbar": false,
+      "panelOverlapsTabStrip": false,
+      "createControlsInside": true,
+      "items": [
+        {
+          "name": "Bearer Demo",
+          "badge": "Bearer",
+          "status": "已设置",
+          "inside": true,
+          "controlsInside": true,
+          "rect": {
+            "left": 384.8,
+            "top": 240.8,
+            "right": 779.2,
+            "bottom": 322.4,
+            "width": 394.4,
+            "height": 81.6
+          }
+        },
+        {
+          "name": "Basic Demo",
+          "badge": "Basic",
+          "status": "已设置",
+          "inside": true,
+          "controlsInside": true,
+          "rect": {
+            "left": 384.8,
+            "top": 330.4,
+            "right": 779.2,
+            "bottom": 412,
+            "width": 394.4,
+            "height": 81.6
+          }
+        }
+      ],
+      "selectAria": "请求认证",
+      "manageLabel": "管理认证",
+      "panelTitle": "认证配置",
+      "panelRole": "dialog",
+      "options": ["无认证", "Bearer Demo", "Basic Demo"]
+    }
+  ],
+  "redaction": {
+    "visibleChecks": [
+      {
+        "label": "V0.1-003-auth-panel-zh",
+        "valueChecks": 5,
+        "patternChecks": 4,
+        "hits": []
+      },
+      {
+        "label": "V0.1-003-bearer-zh",
+        "valueChecks": 5,
+        "patternChecks": 4,
+        "hits": []
+      },
+      {
+        "label": "V0.1-003-basic-zh",
+        "valueChecks": 5,
+        "patternChecks": 4,
+        "hits": []
+      },
+      {
+        "label": "V0.1-003-apikey-header-zh",
+        "valueChecks": 5,
+        "patternChecks": 4,
+        "hits": []
+      },
+      {
+        "label": "V0.1-003-apikey-query-zh",
+        "valueChecks": 5,
+        "patternChecks": 4,
+        "hits": []
+      },
+      {
+        "label": "V0.1-003-auth-conflict-zh",
+        "valueChecks": 5,
+        "patternChecks": 4,
+        "hits": []
+      },
+      {
+        "label": "V0.1-003-auth-delete-confirm-zh",
+        "valueChecks": 5,
+        "patternChecks": 4,
+        "hits": []
+      },
+      {
+        "label": "V0.1-003-auth-cleanup-recreated-zh",
+        "valueChecks": 5,
+        "patternChecks": 4,
+        "hits": []
+      },
+      {
+        "label": "V0.1-003-compact-800x600-dark-zh",
+        "valueChecks": 5,
+        "patternChecks": 4,
+        "hits": []
+      },
+      {
+        "label": "V0.1-003-compact-800x600-dark-en",
+        "valueChecks": 5,
+        "patternChecks": 4,
+        "hits": []
+      },
+      {
+        "label": "V0.1-003-compact-800x600-light-en",
+        "valueChecks": 5,
+        "patternChecks": 4,
+        "hits": []
+      },
+      {
+        "label": "V0.1-003-compact-800x600-light-zh",
+        "valueChecks": 5,
+        "patternChecks": 4,
+        "hits": []
+      }
+    ],
+    "workspaceScanWhileConfigured": {
+      "files": 14,
+      "scannedFiles": 12,
+      "bytes": 59631,
+      "skippedLocks": 2,
+      "hits": []
+    },
+    "workspaceScanFinal": {
+      "files": 17,
+      "scannedFiles": 15,
+      "bytes": 109270,
+      "skippedLocks": 2,
+      "hits": []
+    },
+    "authConfigFiles": {
+      "files": 5,
+      "canonicalRefsFound": 5,
+      "mismatchedFiles": 0
+    },
+    "evidenceTextFiles": [
+      "V0.1-003-auth-server.log",
+      "V0.1-003-static-1429.log",
+      "V0.1-003-tauri-dev.log",
+      "V0.1-003-native-resize-800x600.txt"
+    ],
+    "evidenceTextHits": {
+      "V0.1-003-auth-server.log": 0,
+      "V0.1-003-static-1429.log": 0,
+      "V0.1-003-tauri-dev.log": 0,
+      "V0.1-003-native-resize-800x600.txt": 0
+    },
+    "serializedHits": []
+  },
+  "credentialStore": {
+    "baseline": 0,
+    "afterSecrets": 5,
+    "remainingBeforeFinalCleanup": 2,
+    "final": 0
+  },
+  "isolation": {
+    "realAppDataUntouched": true,
+    "realLocalDataUntouched": true
+  },
+  "screenshots": [
+    "V0.1-003-auth-panel-zh.png",
+    "V0.1-003-bearer-zh.png",
+    "V0.1-003-basic-zh.png",
+    "V0.1-003-apikey-header-zh.png",
+    "V0.1-003-apikey-query-zh.png",
+    "V0.1-003-auth-conflict-zh.png",
+    "V0.1-003-auth-delete-confirm-zh.png",
+    "V0.1-003-auth-cleanup-recreated-zh.png",
+    "V0.1-003-compact-800x600-dark-zh.png",
+    "V0.1-003-compact-800x600-dark-en.png",
+    "V0.1-003-compact-800x600-light-en.png",
+    "V0.1-003-compact-800x600-light-zh.png"
+  ],
+  "consoleErrors": [],
+  "exceptions": []
+}

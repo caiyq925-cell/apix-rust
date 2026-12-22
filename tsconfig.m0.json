@@ -9,6 +9,8 @@
     "src/i18n.ts",
     "src/presentation.ts",
     "src/presentation.test.ts",
+    "src/responseFormat.ts",
+    "src/responseFormat.test.ts",
     "src/toast.ts",
     "src/toast.test.ts",
     "src/workbench.ts",

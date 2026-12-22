@@ -1,8 +1,13 @@
 /*
- * APIX design tokens · Scheme 01「石墨工作台 / Graphite Professional」v1.0
- * Values are copied verbatim from docs/governance/assets/apix-style-v1.0-tokens.css
- * (which mirrors docs/governance/assets/APIX-UI-Style-Guide-Scheme01-v1.0.docx §9.3–9.6).
+ * APIX design tokens · v2.0「Dracula 深色 / Graphite 浅色」（05 §13 re-baseline，2026-12-22）
+ * Dark (§9.4) is the Dracula palette approved by the product owner (05 §13), landed as hex/rgba
+ * equivalents of the proposal's OKLCH values. Light (§9.5) and system-light remain Scheme 01
+ * Graphite v1.0 (copied from docs/governance/assets/apix-style-v1.0-tokens.css); the dark/light
+ * character difference is a registered controlled deviation (05 §13.3).
  * Do not change token values here without a governance baseline update (05).
+ * v1.1 additions (05 §12): PATCH/HEAD/OPTIONS method colors, JSON null/punctuation code tokens,
+ * boolean split from number, 24px compact control tier, platform font fallbacks (light values kept).
+ * v2.0 (05 §13): full Dracula dark re-baseline supersedes v1.0/v1.1 DARK values; shadows stay neutral.
  *
  * Theme mechanism: `.app[data-theme="dark"|"light"|"system"]` stays as-is in App.tsx.
  * Dark is the default on `.apix-app`; light values are mapped onto `[data-theme="light"]` and,
@@ -11,8 +16,8 @@
 
 /* §9.3 共享 Token — 字体、字重、字距 */
 .apix-app {
-  --apix-font-family-ui: "Geist", "Segoe UI", "Microsoft YaHei", sans-serif;
-  --apix-font-family-mono: "Geist Mono", "Cascadia Code", Consolas, monospace;
+  --apix-font-family-ui: "Geist", -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  --apix-font-family-mono: "Geist Mono", "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
   --apix-font-size-100: 11px;
   --apix-font-size-200: 12px;
   --apix-font-size-300: 13px;
@@ -54,6 +59,7 @@
   --apix-size-icon-md: 16px;
   --apix-size-icon-lg: 20px;
   --apix-size-icon-xl: 24px;
+  --apix-size-control-xs: 24px;
   --apix-size-control-sm: 28px;
   --apix-size-control-md: 32px;
   --apix-size-control-lg: 36px;
@@ -90,76 +96,80 @@
   --apix-shadow-modal: var(--apix-theme-shadow-modal);
 }
 
-/* §9.4 暗色主题 Token — 背景、文字 */
+/* §9.4 暗色主题 Token — 背景、文字（v2.0 Dracula re-baseline，05 §13；hex 等值于提案 OKLCH） */
 .apix-app,
 .apix-app[data-theme="dark"] {
   color-scheme: dark;
-  --apix-color-bg-canvas: #111419;
-  --apix-color-bg-panel: #14181e;
-  --apix-color-bg-surface: #161a20;
-  --apix-color-bg-raised: #1b2028;
-  --apix-color-bg-control: #1a1f27;
-  --apix-color-bg-code: #12161b;
-  --apix-color-bg-hover: #29313d;
-  --apix-color-bg-selected: #303a51;
-  --apix-color-bg-disabled: #1a1f27;
-  --apix-color-bg-overlay: rgba(5, 7, 10, 0.62);
-  --apix-color-text-primary: #edf1f7;
-  --apix-color-text-secondary: #adb7c6;
-  --apix-color-text-muted: #8591a3;
-  --apix-color-text-disabled: #6f7a8c;
-  --apix-color-text-inverse: #111419;
-  --apix-color-text-accent: #8091f4;
-  --apix-color-text-on-accent: #101424;
+  --apix-color-bg-canvas: #21222c;
+  --apix-color-bg-panel: #242630;
+  --apix-color-bg-surface: #282a36;
+  --apix-color-bg-raised: #313341;
+  --apix-color-bg-control: #2c2e3c;
+  --apix-color-bg-code: #22232e;
+  --apix-color-bg-hover: #343747;
+  --apix-color-bg-selected: #44475a;
+  --apix-color-bg-disabled: #282a36;
+  --apix-color-bg-overlay: rgba(33, 34, 44, 0.72);
+  --apix-color-text-primary: #f8f8f2;
+  --apix-color-text-secondary: #d6d7de;
+  --apix-color-text-muted: #a8b0cc;
+  --apix-color-text-disabled: #6272a4;
+  --apix-color-text-inverse: #21222c;
+  --apix-color-text-accent: #bd93f9;
+  --apix-color-text-on-accent: #21222c;
 }
 
-/* §9.4 暗色主题 Token — 边框、强调、焦点环、阴影 */
+/* §9.4 暗色主题 Token — 边框、强调、焦点环、阴影（v2.0 Dracula；阴影保持中性黑） */
 .apix-app,
 .apix-app[data-theme="dark"] {
-  --apix-color-border-subtle: #252b35;
-  --apix-color-border-default: #2b323e;
-  --apix-color-border-strong: #424d5e;
-  --apix-color-border-control: #64718a;
-  --apix-color-border-control-hover: #7a879d;
-  --apix-color-border-focus: #a9b8ff;
-  --apix-color-accent-default: #8091f4;
-  --apix-color-accent-hover: #91a0f6;
-  --apix-color-accent-active: #7283e6;
-  --apix-color-accent-subtle: rgba(128, 145, 244, 0.14);
-  --apix-color-focus-ring: rgba(169, 184, 255, 0.28);
-  --apix-color-focus-danger: rgba(235, 133, 139, 0.28);
+  --apix-color-border-subtle: #323545;
+  --apix-color-border-default: #3d4154;
+  --apix-color-border-strong: #545975;
+  --apix-color-border-control: #8291bd;
+  --apix-color-border-control-hover: #a8b0cc;
+  --apix-color-border-focus: #bd93f9;
+  --apix-color-accent-default: #bd93f9;
+  --apix-color-accent-hover: #cfb0fa;
+  --apix-color-accent-active: #a77de8;
+  --apix-color-accent-subtle: rgba(189, 147, 249, 0.14);
+  --apix-color-focus-ring: rgba(189, 147, 249, 0.28);
+  --apix-color-focus-danger: rgba(255, 122, 122, 0.28);
   --apix-theme-shadow-menu: 0 14px 32px rgba(0, 0, 0, 0.38);
   --apix-theme-shadow-popover: 0 8px 20px rgba(0, 0, 0, 0.32);
   --apix-theme-shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.5);
 }
 
-/* §9.4 暗色主题 Token — 状态、方法、代码 */
+/* §9.4 暗色主题 Token — 状态、方法、代码（v2.0 Dracula：Green/Orange/Cyan/提亮Red + Purple/Pink/Yellow 语法） */
 .apix-app,
 .apix-app[data-theme="dark"] {
-  --apix-color-status-success: #68c995;
-  --apix-color-status-success-subtle: rgba(104, 201, 149, 0.12);
-  --apix-color-status-warning: #e2b76d;
-  --apix-color-status-warning-subtle: rgba(226, 183, 109, 0.12);
-  --apix-color-status-danger: #eb858b;
-  --apix-color-status-danger-subtle: rgba(235, 133, 139, 0.12);
-  --apix-color-status-danger-solid: #c24752;
+  --apix-color-status-success: #50fa7b;
+  --apix-color-status-success-subtle: rgba(80, 250, 123, 0.12);
+  --apix-color-status-warning: #ffb86c;
+  --apix-color-status-warning-subtle: rgba(255, 184, 108, 0.12);
+  --apix-color-status-danger: #ff7a7a;
+  --apix-color-status-danger-subtle: rgba(255, 122, 122, 0.12);
+  --apix-color-status-danger-solid: #c93f50;
   --apix-color-text-on-danger: #ffffff;
-  --apix-color-status-info: #7db6e8;
-  --apix-color-status-info-subtle: rgba(125, 182, 232, 0.12);
-  --apix-color-status-neutral: #adb7c6;
-  --apix-color-status-neutral-subtle: #1b2028;
-  --apix-color-method-get: #75cda3;
-  --apix-color-method-post: #e2b76d;
-  --apix-color-method-put: #7db6e8;
-  --apix-color-method-delete: #eb858b;
-  --apix-color-code-text: #d8dfeb;
-  --apix-color-code-key: #9bb5f4;
-  --apix-color-code-string: #a8d5ac;
-  --apix-color-code-number: #e2b76d;
-  --apix-color-code-boolean: #e2b76d;
-  --apix-color-code-comment: #8591a3;
-  --apix-color-code-line-number: #6f7a8c;
-  --apix-color-code-selection: rgba(128, 145, 244, 0.24);
+  --apix-color-status-info: #8ce9fd;
+  --apix-color-status-info-subtle: rgba(140, 233, 253, 0.12);
+  --apix-color-status-neutral: #a8b0cc;
+  --apix-color-status-neutral-subtle: #313341;
+  --apix-color-method-get: #50fa7b;
+  --apix-color-method-post: #ffb86c;
+  --apix-color-method-put: #8ce9fd;
+  --apix-color-method-delete: #ff7a7a;
+  --apix-color-method-patch: #bd93f9;
+  --apix-color-method-head: #f1fa8c;
+  --apix-color-method-options: #a8b0cc;
+  --apix-color-code-text: #f8f8f2;
+  --apix-color-code-key: #8ce9fd;
+  --apix-color-code-string: #f1fa8c;
+  --apix-color-code-number: #bd93f9;
+  --apix-color-code-boolean: #ff79c6;
+  --apix-color-code-null: #a8b0cc;
+  --apix-color-code-comment: #8f9bc2;
+  --apix-color-code-line-number: #6272a4;
+  --apix-color-code-selection: #44475a;
 }
 
 /* §9.5 明色主题 Token — 背景、文字 */
@@ -221,11 +231,15 @@
   --apix-color-method-post: #8a5a00;
   --apix-color-method-put: #2f67a8;
   --apix-color-method-delete: #b43c4a;
+  --apix-color-method-patch: #7a3dbb;
+  --apix-color-method-head: #37697b;
+  --apix-color-method-options: #5b6575;
   --apix-color-code-text: #25303d;
   --apix-color-code-key: #3f55c2;
   --apix-color-code-string: #1f6f50;
   --apix-color-code-number: #8a5a00;
-  --apix-color-code-boolean: #8a5a00;
+  --apix-color-code-boolean: #7a3dbb;
+  --apix-color-code-null: #647184;
   --apix-color-code-comment: #5f6e80;
   --apix-color-code-line-number: #7b8798;
   --apix-color-code-selection: rgba(71, 93, 207, 0.18);
@@ -233,6 +247,8 @@
 
 /* §9.6 组件 Token */
 .apix-app {
+  /* v1.1 (05 §12): JSON punctuation de-emphasized via the semantic muted text token. */
+  --apix-color-code-punctuation: var(--apix-color-text-muted);
   --apix-button-height: var(--apix-size-control-md);
   --apix-button-radius: var(--apix-radius-md);
   --apix-button-padding-x: var(--apix-space-300);
@@ -315,11 +331,15 @@
     --apix-color-method-post: #8a5a00;
     --apix-color-method-put: #2f67a8;
     --apix-color-method-delete: #b43c4a;
+    --apix-color-method-patch: #7a3dbb;
+    --apix-color-method-head: #37697b;
+    --apix-color-method-options: #5b6575;
     --apix-color-code-text: #25303d;
     --apix-color-code-key: #3f55c2;
     --apix-color-code-string: #1f6f50;
     --apix-color-code-number: #8a5a00;
-    --apix-color-code-boolean: #8a5a00;
+    --apix-color-code-boolean: #7a3dbb;
+    --apix-color-code-null: #647184;
     --apix-color-code-comment: #5f6e80;
     --apix-color-code-line-number: #7b8798;
     --apix-color-code-selection: rgba(71, 93, 207, 0.18);

@@ -1,0 +1,2 @@
+hwnd=0xC817BA ok=True beforeWindow=1094x778 beforeClient=1080x740 afterWindow=814x637 afterClient=800x599 frame=14x38
+viewport=800x600 dpr=1.25

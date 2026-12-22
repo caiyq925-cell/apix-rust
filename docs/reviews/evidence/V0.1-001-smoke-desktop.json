@@ -1,0 +1,2700 @@
+{
+  "task": "V0.1-001",
+  "status": "PASS",
+  "generatedAt": "2026-12-22T04:08:21.098Z",
+  "environment": {
+    "platform": "win32",
+    "cdpTarget": {
+      "title": "APIX · Foundation",
+      "url": "http://127.0.0.1:1425/"
+    },
+    "initialViewport": {
+      "width": 1080,
+      "height": 740,
+      "dpr": 1.25
+    },
+    "compactViewport": {
+      "width": 800,
+      "height": 600,
+      "dpr": 1.25
+    },
+    "isolatedIdentifier": "dev.apix.desktop.v01001smoke",
+    "testServer": "http://127.0.0.1:8790",
+    "webPort": 1425,
+    "cdpPort": 9337,
+    "resizeOutput": "hwnd=0x531DD6 ok=True beforeWindow=1094x777 beforeClient=1080x739 afterWindow=814x637 afterClient=800x599 frame=14x38"
+  },
+  "methods": ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"],
+  "formEcho": {
+    "contentType": "application/x-www-form-urlencoded",
+    "fields": [["field name&=+%", "a b&c=d中文+%"], ["tag", "one"], ["tag", "two"]],
+    "method": "POST",
+    "path": "/form-echo",
+    "rawBody": "field+name%26%3D%2B%25=a+b%26c%3Dd%E4%B8%AD%E6%96%87%2B%25&tag=one&tag=two"
+  },
+  "json": {
+    "rawJson": "{\"ok\":true,\"service\":\"apix-test-server\"}",
+    "formattedJson": "{\n  \"ok\": true,\n  \"service\": \"apix-test-server\"\n}",
+    "historyRaw": "{\"ok\":true,\"service\":\"apix-test-server\"}",
+    "historyFormatted": "{\n  \"ok\": true,\n  \"service\": \"apix-test-server\"\n}",
+    "invalidBody": "{\"broken\":",
+    "invalidToast": {
+      "tone": "error",
+      "role": "alert",
+      "text": "JSON 格式化失败，已回退原文: Unexpected end of JSON input"
+    }
+  },
+  "compact": [
+    {
+      "label": "dark-zh",
+      "survey": {
+        "viewport": {
+          "width": 800,
+          "height": 600,
+          "dpr": 1.25
+        },
+        "theme": "dark",
+        "language": "zh",
+        "pageOverflow": {
+          "docScrollWidth": 800,
+          "bodyScrollWidth": 800,
+          "innerWidth": 800,
+          "docScrollHeight": 600,
+          "bodyScrollHeight": 600,
+          "innerHeight": 600,
+          "ok": true
+        },
+        "elements": [
+          {
+            "selector": ".topbar",
+            "exists": true,
+            "rect": {
+              "left": 0,
+              "top": 0,
+              "right": 800,
+              "bottom": 48,
+              "width": 800,
+              "height": 48
+            },
+            "visibleRect": {
+              "left": 0,
+              "top": 0,
+              "right": 800,
+              "bottom": 48,
+              "width": 800,
+              "height": 48
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 800,
+            "clientWidth": 800
+          },
+          {
+            "selector": ".rail",
+            "exists": true,
+            "rect": {
+              "left": 0,
+              "top": 48,
+              "right": 48,
+              "bottom": 574,
+              "width": 48,
+              "height": 526
+            },
+            "visibleRect": {
+              "left": 0,
+              "top": 48,
+              "right": 48,
+              "bottom": 574,
+              "width": 48,
+              "height": 526
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 48,
+            "clientWidth": 47
+          },
+          {
+            "selector": ".sidebar",
+            "exists": true,
+            "rect": {
+              "left": 48,
+              "top": 48,
+              "right": 280,
+              "bottom": 574,
+              "width": 232,
+              "height": 526
+            },
+            "visibleRect": {
+              "left": 48,
+              "top": 48,
+              "right": 280,
+              "bottom": 574,
+              "width": 232,
+              "height": 526
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 231,
+            "clientWidth": 231
+          },
+          {
+            "selector": ".tab-strip",
+            "exists": true,
+            "rect": {
+              "left": 280,
+              "top": 48,
+              "right": 800,
+              "bottom": 84,
+              "width": 520,
+              "height": 36
+            },
+            "visibleRect": {
+              "left": 280,
+              "top": 48,
+              "right": 800,
+              "bottom": 84,
+              "width": 520,
+              "height": 36
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 520,
+            "clientWidth": 520
+          },
+          {
+            "selector": ".request-bar",
+            "exists": true,
+            "rect": {
+              "left": 280,
+              "top": 134,
+              "right": 800,
+              "bottom": 182,
+              "width": 520,
+              "height": 48
+            },
+            "visibleRect": {
+              "left": 280,
+              "top": 134,
+              "right": 800,
+              "bottom": 182,
+              "width": 520,
+              "height": 48
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 520,
+            "clientWidth": 520
+          },
+          {
+            "selector": ".field-method select",
+            "exists": true,
+            "rect": {
+              "left": 296,
+              "top": 138,
+              "right": 392,
+              "bottom": 170,
+              "width": 96,
+              "height": 32
+            },
+            "visibleRect": {
+              "left": 296,
+              "top": 138,
+              "right": 392,
+              "bottom": 170,
+              "width": 96,
+              "height": 32
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 94,
+            "clientWidth": 94
+          },
+          {
+            "selector": ".field-url input",
+            "exists": true,
+            "rect": {
+              "left": 400,
+              "top": 138,
+              "right": 688,
+              "bottom": 170,
+              "width": 288,
+              "height": 32
+            },
+            "visibleRect": {
+              "left": 400,
+              "top": 138,
+              "right": 688,
+              "bottom": 170,
+              "width": 288,
+              "height": 32
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 262,
+            "clientWidth": 262
+          },
+          {
+            "selector": ".send-button",
+            "exists": true,
+            "rect": {
+              "left": 696,
+              "top": 138,
+              "right": 784,
+              "bottom": 170,
+              "width": 88,
+              "height": 32
+            },
+            "visibleRect": {
+              "left": 696,
+              "top": 138,
+              "right": 784,
+              "bottom": 170,
+              "width": 88,
+              "height": 32
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 86,
+            "clientWidth": 86
+          },
+          {
+            "selector": ".body-kind-control select",
+            "exists": true,
+            "rect": {
+              "left": 348,
+              "top": 230,
+              "right": 421.6,
+              "bottom": 262,
+              "width": 73.6,
+              "height": 32
+            },
+            "visibleRect": {
+              "left": 348,
+              "top": 230,
+              "right": 421.6,
+              "bottom": 262,
+              "width": 73.6,
+              "height": 32
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 72,
+            "clientWidth": 72
+          },
+          {
+            "selector": ".body-form-fields",
+            "exists": true,
+            "rect": {
+              "left": 292,
+              "top": 270,
+              "right": 788,
+              "bottom": 374.45,
+              "width": 496,
+              "height": 104.45
+            },
+            "visibleRect": {
+              "left": 292,
+              "top": 270,
+              "right": 788,
+              "bottom": 374.45,
+              "width": 496,
+              "height": 104.45
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 494,
+            "clientWidth": 494
+          },
+          {
+            "selector": ".body-form-fields .kv-rows",
+            "exists": true,
+            "rect": {
+              "left": 292.8,
+              "top": 270.8,
+              "right": 787.2,
+              "bottom": 336.85,
+              "width": 494.4,
+              "height": 66.05
+            },
+            "visibleRect": {
+              "left": 292.8,
+              "top": 270.8,
+              "right": 787.2,
+              "bottom": 336.85,
+              "width": 494.4,
+              "height": 66.05
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 494,
+            "clientWidth": 494
+          },
+          {
+            "selector": ".body-form-fields .kv-row:first-child",
+            "exists": true,
+            "rect": {
+              "left": 304.8,
+              "top": 270.8,
+              "right": 775.2,
+              "bottom": 302.8,
+              "width": 470.4,
+              "height": 32
+            },
+            "visibleRect": {
+              "left": 304.8,
+              "top": 270.8,
+              "right": 775.2,
+              "bottom": 302.8,
+              "width": 470.4,
+              "height": 32
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 470,
+            "clientWidth": 470
+          },
+          {
+            "selector": ".body-form-fields .kv-actions button",
+            "exists": true,
+            "rect": {
+              "left": 304.8,
+              "top": 341.65,
+              "right": 382.4,
+              "bottom": 369.65,
+              "width": 77.6,
+              "height": 28
+            },
+            "visibleRect": {
+              "left": 304.8,
+              "top": 341.65,
+              "right": 382.4,
+              "bottom": 369.65,
+              "width": 77.6,
+              "height": 28
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 76,
+            "clientWidth": 76
+          },
+          {
+            "selector": ".response-pane",
+            "exists": true,
+            "rect": {
+              "left": 280,
+              "top": 386.45,
+              "right": 800,
+              "bottom": 574,
+              "width": 520,
+              "height": 187.55
+            },
+            "visibleRect": {
+              "left": 280,
+              "top": 386.45,
+              "right": 800,
+              "bottom": 574,
+              "width": 520,
+              "height": 187.55
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 520,
+            "clientWidth": 520
+          },
+          {
+            "selector": ".response-heading",
+            "exists": true,
+            "rect": {
+              "left": 280,
+              "top": 387.25,
+              "right": 800,
+              "bottom": 422.85,
+              "width": 520,
+              "height": 35.6
+            },
+            "visibleRect": {
+              "left": 280,
+              "top": 387.25,
+              "right": 800,
+              "bottom": 422.85,
+              "width": 520,
+              "height": 35.6
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 520,
+            "clientWidth": 520
+          },
+          {
+            "selector": ".response-tabs-bar",
+            "exists": true,
+            "rect": {
+              "left": 280,
+              "top": 422.85,
+              "right": 800,
+              "bottom": 459.65,
+              "width": 520,
+              "height": 36.8
+            },
+            "visibleRect": {
+              "left": 280,
+              "top": 422.85,
+              "right": 800,
+              "bottom": 459.65,
+              "width": 520,
+              "height": 36.8
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 520,
+            "clientWidth": 520
+          },
+          {
+            "selector": ".response-view-toggle",
+            "exists": true,
+            "rect": {
+              "left": 684.8,
+              "top": 426.85,
+              "right": 784,
+              "bottom": 454.85,
+              "width": 99.2,
+              "height": 28
+            },
+            "visibleRect": {
+              "left": 684.8,
+              "top": 426.85,
+              "right": 784,
+              "bottom": 454.85,
+              "width": 99.2,
+              "height": 28
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 99,
+            "clientWidth": 99
+          },
+          {
+            "selector": ".response-body",
+            "exists": true,
+            "rect": {
+              "left": 296,
+              "top": 471.65,
+              "right": 784,
+              "bottom": 517.25,
+              "width": 488,
+              "height": 45.6
+            },
+            "visibleRect": {
+              "left": 296,
+              "top": 471.65,
+              "right": 784,
+              "bottom": 517.25,
+              "width": 488,
+              "height": 45.6
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 486,
+            "clientWidth": 486
+          },
+          {
+            "selector": ".statusbar",
+            "exists": true,
+            "rect": {
+              "left": 0,
+              "top": 574,
+              "right": 800,
+              "bottom": 600,
+              "width": 800,
+              "height": 26
+            },
+            "visibleRect": {
+              "left": 0,
+              "top": 574,
+              "right": 800,
+              "bottom": 600,
+              "width": 800,
+              "height": 26
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 800,
+            "clientWidth": 800
+          }
+        ],
+        "overlapPairs": {
+          "methodUrl": false,
+          "urlSend": false,
+          "methodSend": false,
+          "responseTabsToggle": false
+        },
+        "contrasts": [
+          {
+            "selector": ".send-button",
+            "exists": true,
+            "color": "rgb(16, 20, 36)",
+            "backgroundColor": "rgb(128, 145, 244)",
+            "resolvedBackground": "rgb(128, 145, 244)",
+            "ratio": 6.34
+          },
+          {
+            "selector": ".view-toggle-button[aria-pressed=\"true\"]",
+            "exists": true,
+            "color": "rgb(237, 241, 247)",
+            "backgroundColor": "rgb(48, 58, 81)",
+            "resolvedBackground": "rgb(48, 58, 81)",
+            "ratio": 10.02
+          },
+          {
+            "selector": ".view-toggle-button[aria-pressed=\"false\"]",
+            "exists": true,
+            "color": "rgb(173, 183, 198)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "resolvedBackground": "rgb(22, 26, 32)",
+            "ratio": 8.62
+          },
+          {
+            "selector": ".kv-key",
+            "exists": true,
+            "color": "rgb(237, 241, 247)",
+            "backgroundColor": "rgb(26, 31, 39)",
+            "resolvedBackground": "rgb(26, 31, 39)",
+            "ratio": 14.6
+          },
+          {
+            "selector": ".response-body",
+            "exists": true,
+            "color": "rgb(216, 223, 235)",
+            "backgroundColor": "rgb(18, 22, 27)",
+            "resolvedBackground": "rgb(18, 22, 27)",
+            "ratio": 13.56
+          }
+        ],
+        "toggleButtons": [
+          {
+            "text": "原文",
+            "pressed": "true",
+            "rect": {
+              "left": 684.8,
+              "top": 426.85,
+              "right": 726.4,
+              "bottom": 454.85,
+              "width": 41.6,
+              "height": 28
+            },
+            "inViewport": true
+          },
+          {
+            "text": "格式化",
+            "pressed": "false",
+            "rect": {
+              "left": 730.4,
+              "top": 426.85,
+              "right": 784,
+              "bottom": 454.85,
+              "width": 53.6,
+              "height": 28
+            },
+            "inViewport": true
+          }
+        ],
+        "formRows": 2,
+        "formHeaderHeight": 0
+      }
+    },
+    {
+      "label": "dark-en",
+      "survey": {
+        "viewport": {
+          "width": 800,
+          "height": 600,
+          "dpr": 1.25
+        },
+        "theme": "dark",
+        "language": "en",
+        "pageOverflow": {
+          "docScrollWidth": 800,
+          "bodyScrollWidth": 800,
+          "innerWidth": 800,
+          "docScrollHeight": 600,
+          "bodyScrollHeight": 600,
+          "innerHeight": 600,
+          "ok": true
+        },
+        "elements": [
+          {
+            "selector": ".topbar",
+            "exists": true,
+            "rect": {
+              "left": 0,
+              "top": 0,
+              "right": 800,
+              "bottom": 48,
+              "width": 800,
+              "height": 48
+            },
+            "visibleRect": {
+              "left": 0,
+              "top": 0,
+              "right": 800,
+              "bottom": 48,
+              "width": 800,
+              "height": 48
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 800,
+            "clientWidth": 800
+          },
+          {
+            "selector": ".rail",
+            "exists": true,
+            "rect": {
+              "left": 0,
+              "top": 48,
+              "right": 48,
+              "bottom": 574,
+              "width": 48,
+              "height": 526
+            },
+            "visibleRect": {
+              "left": 0,
+              "top": 48,
+              "right": 48,
+              "bottom": 574,
+              "width": 48,
+              "height": 526
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 48,
+            "clientWidth": 47
+          },
+          {
+            "selector": ".sidebar",
+            "exists": true,
+            "rect": {
+              "left": 48,
+              "top": 48,
+              "right": 280,
+              "bottom": 574,
+              "width": 232,
+              "height": 526
+            },
+            "visibleRect": {
+              "left": 48,
+              "top": 48,
+              "right": 280,
+              "bottom": 574,
+              "width": 232,
+              "height": 526
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 231,
+            "clientWidth": 231
+          },
+          {
+            "selector": ".tab-strip",
+            "exists": true,
+            "rect": {
+              "left": 280,
+              "top": 48,
+              "right": 800,
+              "bottom": 84,
+              "width": 520,
+              "height": 36
+            },
+            "visibleRect": {
+              "left": 280,
+              "top": 48,
+              "right": 800,
+              "bottom": 84,
+              "width": 520,
+              "height": 36
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 520,
+            "clientWidth": 520
+          },
+          {
+            "selector": ".request-bar",
+            "exists": true,
+            "rect": {
+              "left": 280,
+              "top": 134,
+              "right": 800,
+              "bottom": 182,
+              "width": 520,
+              "height": 48
+            },
+            "visibleRect": {
+              "left": 280,
+              "top": 134,
+              "right": 800,
+              "bottom": 182,
+              "width": 520,
+              "height": 48
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 520,
+            "clientWidth": 520
+          },
+          {
+            "selector": ".field-method select",
+            "exists": true,
+            "rect": {
+              "left": 296,
+              "top": 138,
+              "right": 392,
+              "bottom": 170,
+              "width": 96,
+              "height": 32
+            },
+            "visibleRect": {
+              "left": 296,
+              "top": 138,
+              "right": 392,
+              "bottom": 170,
+              "width": 96,
+              "height": 32
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 94,
+            "clientWidth": 94
+          },
+          {
+            "selector": ".field-url input",
+            "exists": true,
+            "rect": {
+              "left": 400,
+              "top": 138,
+              "right": 688,
+              "bottom": 170,
+              "width": 288,
+              "height": 32
+            },
+            "visibleRect": {
+              "left": 400,
+              "top": 138,
+              "right": 688,
+              "bottom": 170,
+              "width": 288,
+              "height": 32
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 262,
+            "clientWidth": 262
+          },
+          {
+            "selector": ".send-button",
+            "exists": true,
+            "rect": {
+              "left": 696,
+              "top": 138,
+              "right": 784,
+              "bottom": 170,
+              "width": 88,
+              "height": 32
+            },
+            "visibleRect": {
+              "left": 696,
+              "top": 138,
+              "right": 784,
+              "bottom": 170,
+              "width": 88,
+              "height": 32
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 86,
+            "clientWidth": 86
+          },
+          {
+            "selector": ".body-kind-control select",
+            "exists": true,
+            "rect": {
+              "left": 353.27,
+              "top": 230,
+              "right": 420.47,
+              "bottom": 262,
+              "width": 67.2,
+              "height": 32
+            },
+            "visibleRect": {
+              "left": 353.27,
+              "top": 230,
+              "right": 420.47,
+              "bottom": 262,
+              "width": 67.2,
+              "height": 32
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 66,
+            "clientWidth": 66
+          },
+          {
+            "selector": ".body-form-fields",
+            "exists": true,
+            "rect": {
+              "left": 292,
+              "top": 270,
+              "right": 788,
+              "bottom": 374.45,
+              "width": 496,
+              "height": 104.45
+            },
+            "visibleRect": {
+              "left": 292,
+              "top": 270,
+              "right": 788,
+              "bottom": 374.45,
+              "width": 496,
+              "height": 104.45
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 494,
+            "clientWidth": 494
+          },
+          {
+            "selector": ".body-form-fields .kv-rows",
+            "exists": true,
+            "rect": {
+              "left": 292.8,
+              "top": 270.8,
+              "right": 787.2,
+              "bottom": 336.85,
+              "width": 494.4,
+              "height": 66.05
+            },
+            "visibleRect": {
+              "left": 292.8,
+              "top": 270.8,
+              "right": 787.2,
+              "bottom": 336.85,
+              "width": 494.4,
+              "height": 66.05
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 494,
+            "clientWidth": 494
+          },
+          {
+            "selector": ".body-form-fields .kv-row:first-child",
+            "exists": true,
+            "rect": {
+              "left": 304.8,
+              "top": 270.8,
+              "right": 775.2,
+              "bottom": 302.8,
+              "width": 470.4,
+              "height": 32
+            },
+            "visibleRect": {
+              "left": 304.8,
+              "top": 270.8,
+              "right": 775.2,
+              "bottom": 302.8,
+              "width": 470.4,
+              "height": 32
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 470,
+            "clientWidth": 470
+          },
+          {
+            "selector": ".body-form-fields .kv-actions button",
+            "exists": true,
+            "rect": {
+              "left": 304.8,
+              "top": 341.65,
+              "right": 384.39,
+              "bottom": 369.65,
+              "width": 79.59,
+              "height": 28
+            },
+            "visibleRect": {
+              "left": 304.8,
+              "top": 341.65,
+              "right": 384.39,
+              "bottom": 369.65,
+              "width": 79.59,
+              "height": 28
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 78,
+            "clientWidth": 78
+          },
+          {
+            "selector": ".response-pane",
+            "exists": true,
+            "rect": {
+              "left": 280,
+              "top": 386.45,
+              "right": 800,
+              "bottom": 574,
+              "width": 520,
+              "height": 187.55
+            },
+            "visibleRect": {
+              "left": 280,
+              "top": 386.45,
+              "right": 800,
+              "bottom": 574,
+              "width": 520,
+              "height": 187.55
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 520,
+            "clientWidth": 520
+          },
+          {
+            "selector": ".response-heading",
+            "exists": true,
+            "rect": {
+              "left": 280,
+              "top": 387.25,
+              "right": 800,
+              "bottom": 422.85,
+              "width": 520,
+              "height": 35.6
+            },
+            "visibleRect": {
+              "left": 280,
+              "top": 387.25,
+              "right": 800,
+              "bottom": 422.85,
+              "width": 520,
+              "height": 35.6
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 520,
+            "clientWidth": 520
+          },
+          {
+            "selector": ".response-tabs-bar",
+            "exists": true,
+            "rect": {
+              "left": 280,
+              "top": 422.85,
+              "right": 800,
+              "bottom": 459.65,
+              "width": 520,
+              "height": 36.8
+            },
+            "visibleRect": {
+              "left": 280,
+              "top": 422.85,
+              "right": 800,
+              "bottom": 459.65,
+              "width": 520,
+              "height": 36.8
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 520,
+            "clientWidth": 520
+          },
+          {
+            "selector": ".response-view-toggle",
+            "exists": true,
+            "rect": {
+              "left": 665.25,
+              "top": 426.85,
+              "right": 784,
+              "bottom": 454.85,
+              "width": 118.75,
+              "height": 28
+            },
+            "visibleRect": {
+              "left": 665.25,
+              "top": 426.85,
+              "right": 784,
+              "bottom": 454.85,
+              "width": 118.75,
+              "height": 28
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 119,
+            "clientWidth": 119
+          },
+          {
+            "selector": ".response-body",
+            "exists": true,
+            "rect": {
+              "left": 296,
+              "top": 471.65,
+              "right": 784,
+              "bottom": 517.25,
+              "width": 488,
+              "height": 45.6
+            },
+            "visibleRect": {
+              "left": 296,
+              "top": 471.65,
+              "right": 784,
+              "bottom": 517.25,
+              "width": 488,
+              "height": 45.6
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 486,
+            "clientWidth": 486
+          },
+          {
+            "selector": ".statusbar",
+            "exists": true,
+            "rect": {
+              "left": 0,
+              "top": 574,
+              "right": 800,
+              "bottom": 600,
+              "width": 800,
+              "height": 26
+            },
+            "visibleRect": {
+              "left": 0,
+              "top": 574,
+              "right": 800,
+              "bottom": 600,
+              "width": 800,
+              "height": 26
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 800,
+            "clientWidth": 800
+          }
+        ],
+        "overlapPairs": {
+          "methodUrl": false,
+          "urlSend": false,
+          "methodSend": false,
+          "responseTabsToggle": false
+        },
+        "contrasts": [
+          {
+            "selector": ".send-button",
+            "exists": true,
+            "color": "rgb(16, 20, 36)",
+            "backgroundColor": "rgb(128, 145, 244)",
+            "resolvedBackground": "rgb(128, 145, 244)",
+            "ratio": 6.34
+          },
+          {
+            "selector": ".view-toggle-button[aria-pressed=\"true\"]",
+            "exists": true,
+            "color": "rgb(237, 241, 247)",
+            "backgroundColor": "rgb(48, 58, 81)",
+            "resolvedBackground": "rgb(48, 58, 81)",
+            "ratio": 10.02
+          },
+          {
+            "selector": ".view-toggle-button[aria-pressed=\"false\"]",
+            "exists": true,
+            "color": "rgb(173, 183, 198)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "resolvedBackground": "rgb(22, 26, 32)",
+            "ratio": 8.62
+          },
+          {
+            "selector": ".kv-key",
+            "exists": true,
+            "color": "rgb(237, 241, 247)",
+            "backgroundColor": "rgb(26, 31, 39)",
+            "resolvedBackground": "rgb(26, 31, 39)",
+            "ratio": 14.6
+          },
+          {
+            "selector": ".response-body",
+            "exists": true,
+            "color": "rgb(216, 223, 235)",
+            "backgroundColor": "rgb(18, 22, 27)",
+            "resolvedBackground": "rgb(18, 22, 27)",
+            "ratio": 13.56
+          }
+        ],
+        "toggleButtons": [
+          {
+            "text": "Raw",
+            "pressed": "true",
+            "rect": {
+              "left": 665.25,
+              "top": 426.85,
+              "right": 705.66,
+              "bottom": 454.85,
+              "width": 40.41,
+              "height": 28
+            },
+            "inViewport": true
+          },
+          {
+            "text": "Formatted",
+            "pressed": "false",
+            "rect": {
+              "left": 709.66,
+              "top": 426.85,
+              "right": 784,
+              "bottom": 454.85,
+              "width": 74.34,
+              "height": 28
+            },
+            "inViewport": true
+          }
+        ],
+        "formRows": 2,
+        "formHeaderHeight": 0
+      }
+    },
+    {
+      "label": "light-en",
+      "survey": {
+        "viewport": {
+          "width": 800,
+          "height": 600,
+          "dpr": 1.25
+        },
+        "theme": "light",
+        "language": "en",
+        "pageOverflow": {
+          "docScrollWidth": 800,
+          "bodyScrollWidth": 800,
+          "innerWidth": 800,
+          "docScrollHeight": 600,
+          "bodyScrollHeight": 600,
+          "innerHeight": 600,
+          "ok": true
+        },
+        "elements": [
+          {
+            "selector": ".topbar",
+            "exists": true,
+            "rect": {
+              "left": 0,
+              "top": 0,
+              "right": 800,
+              "bottom": 48,
+              "width": 800,
+              "height": 48
+            },
+            "visibleRect": {
+              "left": 0,
+              "top": 0,
+              "right": 800,
+              "bottom": 48,
+              "width": 800,
+              "height": 48
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 800,
+            "clientWidth": 800
+          },
+          {
+            "selector": ".rail",
+            "exists": true,
+            "rect": {
+              "left": 0,
+              "top": 48,
+              "right": 48,
+              "bottom": 574,
+              "width": 48,
+              "height": 526
+            },
+            "visibleRect": {
+              "left": 0,
+              "top": 48,
+              "right": 48,
+              "bottom": 574,
+              "width": 48,
+              "height": 526
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 48,
+            "clientWidth": 47
+          },
+          {
+            "selector": ".sidebar",
+            "exists": true,
+            "rect": {
+              "left": 48,
+              "top": 48,
+              "right": 280,
+              "bottom": 574,
+              "width": 232,
+              "height": 526
+            },
+            "visibleRect": {
+              "left": 48,
+              "top": 48,
+              "right": 280,
+              "bottom": 574,
+              "width": 232,
+              "height": 526
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 231,
+            "clientWidth": 231
+          },
+          {
+            "selector": ".tab-strip",
+            "exists": true,
+            "rect": {
+              "left": 280,
+              "top": 48,
+              "right": 800,
+              "bottom": 84,
+              "width": 520,
+              "height": 36
+            },
+            "visibleRect": {
+              "left": 280,
+              "top": 48,
+              "right": 800,
+              "bottom": 84,
+              "width": 520,
+              "height": 36
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 520,
+            "clientWidth": 520
+          },
+          {
+            "selector": ".request-bar",
+            "exists": true,
+            "rect": {
+              "left": 280,
+              "top": 134,
+              "right": 800,
+              "bottom": 182,
+              "width": 520,
+              "height": 48
+            },
+            "visibleRect": {
+              "left": 280,
+              "top": 134,
+              "right": 800,
+              "bottom": 182,
+              "width": 520,
+              "height": 48
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 520,
+            "clientWidth": 520
+          },
+          {
+            "selector": ".field-method select",
+            "exists": true,
+            "rect": {
+              "left": 296,
+              "top": 138,
+              "right": 392,
+              "bottom": 170,
+              "width": 96,
+              "height": 32
+            },
+            "visibleRect": {
+              "left": 296,
+              "top": 138,
+              "right": 392,
+              "bottom": 170,
+              "width": 96,
+              "height": 32
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 94,
+            "clientWidth": 94
+          },
+          {
+            "selector": ".field-url input",
+            "exists": true,
+            "rect": {
+              "left": 400,
+              "top": 138,
+              "right": 688,
+              "bottom": 170,
+              "width": 288,
+              "height": 32
+            },
+            "visibleRect": {
+              "left": 400,
+              "top": 138,
+              "right": 688,
+              "bottom": 170,
+              "width": 288,
+              "height": 32
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 262,
+            "clientWidth": 262
+          },
+          {
+            "selector": ".send-button",
+            "exists": true,
+            "rect": {
+              "left": 696,
+              "top": 138,
+              "right": 784,
+              "bottom": 170,
+              "width": 88,
+              "height": 32
+            },
+            "visibleRect": {
+              "left": 696,
+              "top": 138,
+              "right": 784,
+              "bottom": 170,
+              "width": 88,
+              "height": 32
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 86,
+            "clientWidth": 86
+          },
+          {
+            "selector": ".body-kind-control select",
+            "exists": true,
+            "rect": {
+              "left": 353.27,
+              "top": 230,
+              "right": 420.47,
+              "bottom": 262,
+              "width": 67.2,
+              "height": 32
+            },
+            "visibleRect": {
+              "left": 353.27,
+              "top": 230,
+              "right": 420.47,
+              "bottom": 262,
+              "width": 67.2,
+              "height": 32
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 66,
+            "clientWidth": 66
+          },
+          {
+            "selector": ".body-form-fields",
+            "exists": true,
+            "rect": {
+              "left": 292,
+              "top": 270,
+              "right": 788,
+              "bottom": 374.45,
+              "width": 496,
+              "height": 104.45
+            },
+            "visibleRect": {
+              "left": 292,
+              "top": 270,
+              "right": 788,
+              "bottom": 374.45,
+              "width": 496,
+              "height": 104.45
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 494,
+            "clientWidth": 494
+          },
+          {
+            "selector": ".body-form-fields .kv-rows",
+            "exists": true,
+            "rect": {
+              "left": 292.8,
+              "top": 270.8,
+              "right": 787.2,
+              "bottom": 336.85,
+              "width": 494.4,
+              "height": 66.05
+            },
+            "visibleRect": {
+              "left": 292.8,
+              "top": 270.8,
+              "right": 787.2,
+              "bottom": 336.85,
+              "width": 494.4,
+              "height": 66.05
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 494,
+            "clientWidth": 494
+          },
+          {
+            "selector": ".body-form-fields .kv-row:first-child",
+            "exists": true,
+            "rect": {
+              "left": 304.8,
+              "top": 270.8,
+              "right": 775.2,
+              "bottom": 302.8,
+              "width": 470.4,
+              "height": 32
+            },
+            "visibleRect": {
+              "left": 304.8,
+              "top": 270.8,
+              "right": 775.2,
+              "bottom": 302.8,
+              "width": 470.4,
+              "height": 32
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 470,
+            "clientWidth": 470
+          },
+          {
+            "selector": ".body-form-fields .kv-actions button",
+            "exists": true,
+            "rect": {
+              "left": 304.8,
+              "top": 341.65,
+              "right": 384.39,
+              "bottom": 369.65,
+              "width": 79.59,
+              "height": 28
+            },
+            "visibleRect": {
+              "left": 304.8,
+              "top": 341.65,
+              "right": 384.39,
+              "bottom": 369.65,
+              "width": 79.59,
+              "height": 28
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 78,
+            "clientWidth": 78
+          },
+          {
+            "selector": ".response-pane",
+            "exists": true,
+            "rect": {
+              "left": 280,
+              "top": 386.45,
+              "right": 800,
+              "bottom": 574,
+              "width": 520,
+              "height": 187.55
+            },
+            "visibleRect": {
+              "left": 280,
+              "top": 386.45,
+              "right": 800,
+              "bottom": 574,
+              "width": 520,
+              "height": 187.55
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 520,
+            "clientWidth": 520
+          },
+          {
+            "selector": ".response-heading",
+            "exists": true,
+            "rect": {
+              "left": 280,
+              "top": 387.25,
+              "right": 800,
+              "bottom": 422.85,
+              "width": 520,
+              "height": 35.6
+            },
+            "visibleRect": {
+              "left": 280,
+              "top": 387.25,
+              "right": 800,
+              "bottom": 422.85,
+              "width": 520,
+              "height": 35.6
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 520,
+            "clientWidth": 520
+          },
+          {
+            "selector": ".response-tabs-bar",
+            "exists": true,
+            "rect": {
+              "left": 280,
+              "top": 422.85,
+              "right": 800,
+              "bottom": 459.65,
+              "width": 520,
+              "height": 36.8
+            },
+            "visibleRect": {
+              "left": 280,
+              "top": 422.85,
+              "right": 800,
+              "bottom": 459.65,
+              "width": 520,
+              "height": 36.8
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 520,
+            "clientWidth": 520
+          },
+          {
+            "selector": ".response-view-toggle",
+            "exists": true,
+            "rect": {
+              "left": 665.25,
+              "top": 426.85,
+              "right": 784,
+              "bottom": 454.85,
+              "width": 118.75,
+              "height": 28
+            },
+            "visibleRect": {
+              "left": 665.25,
+              "top": 426.85,
+              "right": 784,
+              "bottom": 454.85,
+              "width": 118.75,
+              "height": 28
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 119,
+            "clientWidth": 119
+          },
+          {
+            "selector": ".response-body",
+            "exists": true,
+            "rect": {
+              "left": 296,
+              "top": 471.65,
+              "right": 784,
+              "bottom": 517.25,
+              "width": 488,
+              "height": 45.6
+            },
+            "visibleRect": {
+              "left": 296,
+              "top": 471.65,
+              "right": 784,
+              "bottom": 517.25,
+              "width": 488,
+              "height": 45.6
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 486,
+            "clientWidth": 486
+          },
+          {
+            "selector": ".statusbar",
+            "exists": true,
+            "rect": {
+              "left": 0,
+              "top": 574,
+              "right": 800,
+              "bottom": 600,
+              "width": 800,
+              "height": 26
+            },
+            "visibleRect": {
+              "left": 0,
+              "top": 574,
+              "right": 800,
+              "bottom": 600,
+              "width": 800,
+              "height": 26
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 800,
+            "clientWidth": 800
+          }
+        ],
+        "overlapPairs": {
+          "methodUrl": false,
+          "urlSend": false,
+          "methodSend": false,
+          "responseTabsToggle": false
+        },
+        "contrasts": [
+          {
+            "selector": ".send-button",
+            "exists": true,
+            "color": "rgb(255, 255, 255)",
+            "backgroundColor": "rgb(71, 93, 207)",
+            "resolvedBackground": "rgb(71, 93, 207)",
+            "ratio": 5.62
+          },
+          {
+            "selector": ".view-toggle-button[aria-pressed=\"true\"]",
+            "exists": true,
+            "color": "rgb(23, 32, 43)",
+            "backgroundColor": "rgb(228, 234, 248)",
+            "resolvedBackground": "rgb(228, 234, 248)",
+            "ratio": 13.63
+          },
+          {
+            "selector": ".view-toggle-button[aria-pressed=\"false\"]",
+            "exists": true,
+            "color": "rgb(74, 88, 104)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "resolvedBackground": "rgb(255, 255, 255)",
+            "ratio": 7.27
+          },
+          {
+            "selector": ".kv-key",
+            "exists": true,
+            "color": "rgb(23, 32, 43)",
+            "backgroundColor": "rgb(255, 255, 255)",
+            "resolvedBackground": "rgb(255, 255, 255)",
+            "ratio": 16.43
+          },
+          {
+            "selector": ".response-body",
+            "exists": true,
+            "color": "rgb(37, 48, 61)",
+            "backgroundColor": "rgb(248, 250, 252)",
+            "resolvedBackground": "rgb(248, 250, 252)",
+            "ratio": 12.79
+          }
+        ],
+        "toggleButtons": [
+          {
+            "text": "Raw",
+            "pressed": "true",
+            "rect": {
+              "left": 665.25,
+              "top": 426.85,
+              "right": 705.66,
+              "bottom": 454.85,
+              "width": 40.41,
+              "height": 28
+            },
+            "inViewport": true
+          },
+          {
+            "text": "Formatted",
+            "pressed": "false",
+            "rect": {
+              "left": 709.66,
+              "top": 426.85,
+              "right": 784,
+              "bottom": 454.85,
+              "width": 74.34,
+              "height": 28
+            },
+            "inViewport": true
+          }
+        ],
+        "formRows": 2,
+        "formHeaderHeight": 0
+      }
+    },
+    {
+      "label": "light-zh",
+      "survey": {
+        "viewport": {
+          "width": 800,
+          "height": 600,
+          "dpr": 1.25
+        },
+        "theme": "light",
+        "language": "zh",
+        "pageOverflow": {
+          "docScrollWidth": 800,
+          "bodyScrollWidth": 800,
+          "innerWidth": 800,
+          "docScrollHeight": 600,
+          "bodyScrollHeight": 600,
+          "innerHeight": 600,
+          "ok": true
+        },
+        "elements": [
+          {
+            "selector": ".topbar",
+            "exists": true,
+            "rect": {
+              "left": 0,
+              "top": 0,
+              "right": 800,
+              "bottom": 48,
+              "width": 800,
+              "height": 48
+            },
+            "visibleRect": {
+              "left": 0,
+              "top": 0,
+              "right": 800,
+              "bottom": 48,
+              "width": 800,
+              "height": 48
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 800,
+            "clientWidth": 800
+          },
+          {
+            "selector": ".rail",
+            "exists": true,
+            "rect": {
+              "left": 0,
+              "top": 48,
+              "right": 48,
+              "bottom": 574,
+              "width": 48,
+              "height": 526
+            },
+            "visibleRect": {
+              "left": 0,
+              "top": 48,
+              "right": 48,
+              "bottom": 574,
+              "width": 48,
+              "height": 526
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 48,
+            "clientWidth": 47
+          },
+          {
+            "selector": ".sidebar",
+            "exists": true,
+            "rect": {
+              "left": 48,
+              "top": 48,
+              "right": 280,
+              "bottom": 574,
+              "width": 232,
+              "height": 526
+            },
+            "visibleRect": {
+              "left": 48,
+              "top": 48,
+              "right": 280,
+              "bottom": 574,
+              "width": 232,
+              "height": 526
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 231,
+            "clientWidth": 231
+          },
+          {
+            "selector": ".tab-strip",
+            "exists": true,
+            "rect": {
+              "left": 280,
+              "top": 48,
+              "right": 800,
+              "bottom": 84,
+              "width": 520,
+              "height": 36
+            },
+            "visibleRect": {
+              "left": 280,
+              "top": 48,
+              "right": 800,
+              "bottom": 84,
+              "width": 520,
+              "height": 36
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 520,
+            "clientWidth": 520
+          },
+          {
+            "selector": ".request-bar",
+            "exists": true,
+            "rect": {
+              "left": 280,
+              "top": 134,
+              "right": 800,
+              "bottom": 182,
+              "width": 520,
+              "height": 48
+            },
+            "visibleRect": {
+              "left": 280,
+              "top": 134,
+              "right": 800,
+              "bottom": 182,
+              "width": 520,
+              "height": 48
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 520,
+            "clientWidth": 520
+          },
+          {
+            "selector": ".field-method select",
+            "exists": true,
+            "rect": {
+              "left": 296,
+              "top": 138,
+              "right": 392,
+              "bottom": 170,
+              "width": 96,
+              "height": 32
+            },
+            "visibleRect": {
+              "left": 296,
+              "top": 138,
+              "right": 392,
+              "bottom": 170,
+              "width": 96,
+              "height": 32
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 94,
+            "clientWidth": 94
+          },
+          {
+            "selector": ".field-url input",
+            "exists": true,
+            "rect": {
+              "left": 400,
+              "top": 138,
+              "right": 688,
+              "bottom": 170,
+              "width": 288,
+              "height": 32
+            },
+            "visibleRect": {
+              "left": 400,
+              "top": 138,
+              "right": 688,
+              "bottom": 170,
+              "width": 288,
+              "height": 32
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 262,
+            "clientWidth": 262
+          },
+          {
+            "selector": ".send-button",
+            "exists": true,
+            "rect": {
+              "left": 696,
+              "top": 138,
+              "right": 784,
+              "bottom": 170,
+              "width": 88,
+              "height": 32
+            },
+            "visibleRect": {
+              "left": 696,
+              "top": 138,
+              "right": 784,
+              "bottom": 170,
+              "width": 88,
+              "height": 32
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 86,
+            "clientWidth": 86
+          },
+          {
+            "selector": ".body-kind-control select",
+            "exists": true,
+            "rect": {
+              "left": 348,
+              "top": 230,
+              "right": 421.6,
+              "bottom": 262,
+              "width": 73.6,
+              "height": 32
+            },
+            "visibleRect": {
+              "left": 348,
+              "top": 230,
+              "right": 421.6,
+              "bottom": 262,
+              "width": 73.6,
+              "height": 32
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 72,
+            "clientWidth": 72
+          },
+          {
+            "selector": ".body-form-fields",
+            "exists": true,
+            "rect": {
+              "left": 292,
+              "top": 270,
+              "right": 788,
+              "bottom": 374.45,
+              "width": 496,
+              "height": 104.45
+            },
+            "visibleRect": {
+              "left": 292,
+              "top": 270,
+              "right": 788,
+              "bottom": 374.45,
+              "width": 496,
+              "height": 104.45
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 494,
+            "clientWidth": 494
+          },
+          {
+            "selector": ".body-form-fields .kv-rows",
+            "exists": true,
+            "rect": {
+              "left": 292.8,
+              "top": 270.8,
+              "right": 787.2,
+              "bottom": 336.85,
+              "width": 494.4,
+              "height": 66.05
+            },
+            "visibleRect": {
+              "left": 292.8,
+              "top": 270.8,
+              "right": 787.2,
+              "bottom": 336.85,
+              "width": 494.4,
+              "height": 66.05
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 494,
+            "clientWidth": 494
+          },
+          {
+            "selector": ".body-form-fields .kv-row:first-child",
+            "exists": true,
+            "rect": {
+              "left": 304.8,
+              "top": 270.8,
+              "right": 775.2,
+              "bottom": 302.8,
+              "width": 470.4,
+              "height": 32
+            },
+            "visibleRect": {
+              "left": 304.8,
+              "top": 270.8,
+              "right": 775.2,
+              "bottom": 302.8,
+              "width": 470.4,
+              "height": 32
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 470,
+            "clientWidth": 470
+          },
+          {
+            "selector": ".body-form-fields .kv-actions button",
+            "exists": true,
+            "rect": {
+              "left": 304.8,
+              "top": 341.65,
+              "right": 382.4,
+              "bottom": 369.65,
+              "width": 77.6,
+              "height": 28
+            },
+            "visibleRect": {
+              "left": 304.8,
+              "top": 341.65,
+              "right": 382.4,
+              "bottom": 369.65,
+              "width": 77.6,
+              "height": 28
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 76,
+            "clientWidth": 76
+          },
+          {
+            "selector": ".response-pane",
+            "exists": true,
+            "rect": {
+              "left": 280,
+              "top": 386.45,
+              "right": 800,
+              "bottom": 574,
+              "width": 520,
+              "height": 187.55
+            },
+            "visibleRect": {
+              "left": 280,
+              "top": 386.45,
+              "right": 800,
+              "bottom": 574,
+              "width": 520,
+              "height": 187.55
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 520,
+            "clientWidth": 520
+          },
+          {
+            "selector": ".response-heading",
+            "exists": true,
+            "rect": {
+              "left": 280,
+              "top": 387.25,
+              "right": 800,
+              "bottom": 422.85,
+              "width": 520,
+              "height": 35.6
+            },
+            "visibleRect": {
+              "left": 280,
+              "top": 387.25,
+              "right": 800,
+              "bottom": 422.85,
+              "width": 520,
+              "height": 35.6
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 520,
+            "clientWidth": 520
+          },
+          {
+            "selector": ".response-tabs-bar",
+            "exists": true,
+            "rect": {
+              "left": 280,
+              "top": 422.85,
+              "right": 800,
+              "bottom": 459.65,
+              "width": 520,
+              "height": 36.8
+            },
+            "visibleRect": {
+              "left": 280,
+              "top": 422.85,
+              "right": 800,
+              "bottom": 459.65,
+              "width": 520,
+              "height": 36.8
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 520,
+            "clientWidth": 520
+          },
+          {
+            "selector": ".response-view-toggle",
+            "exists": true,
+            "rect": {
+              "left": 684.8,
+              "top": 426.85,
+              "right": 784,
+              "bottom": 454.85,
+              "width": 99.2,
+              "height": 28
+            },
+            "visibleRect": {
+              "left": 684.8,
+              "top": 426.85,
+              "right": 784,
+              "bottom": 454.85,
+              "width": 99.2,
+              "height": 28
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 99,
+            "clientWidth": 99
+          },
+          {
+            "selector": ".response-body",
+            "exists": true,
+            "rect": {
+              "left": 296,
+              "top": 471.65,
+              "right": 784,
+              "bottom": 517.25,
+              "width": 488,
+              "height": 45.6
+            },
+            "visibleRect": {
+              "left": 296,
+              "top": 471.65,
+              "right": 784,
+              "bottom": 517.25,
+              "width": 488,
+              "height": 45.6
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 486,
+            "clientWidth": 486
+          },
+          {
+            "selector": ".statusbar",
+            "exists": true,
+            "rect": {
+              "left": 0,
+              "top": 574,
+              "right": 800,
+              "bottom": 600,
+              "width": 800,
+              "height": 26
+            },
+            "visibleRect": {
+              "left": 0,
+              "top": 574,
+              "right": 800,
+              "bottom": 600,
+              "width": 800,
+              "height": 26
+            },
+            "inViewport": true,
+            "disabled": false,
+            "scrollWidth": 800,
+            "clientWidth": 800
+          }
+        ],
+        "overlapPairs": {
+          "methodUrl": false,
+          "urlSend": false,
+          "methodSend": false,
+          "responseTabsToggle": false
+        },
+        "contrasts": [
+          {
+            "selector": ".send-button",
+            "exists": true,
+            "color": "rgb(255, 255, 255)",
+            "backgroundColor": "rgb(71, 93, 207)",
+            "resolvedBackground": "rgb(71, 93, 207)",
+            "ratio": 5.62
+          },
+          {
+            "selector": ".view-toggle-button[aria-pressed=\"true\"]",
+            "exists": true,
+            "color": "rgb(23, 32, 43)",
+            "backgroundColor": "rgb(228, 234, 248)",
+            "resolvedBackground": "rgb(228, 234, 248)",
+            "ratio": 13.63
+          },
+          {
+            "selector": ".view-toggle-button[aria-pressed=\"false\"]",
+            "exists": true,
+            "color": "rgb(74, 88, 104)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "resolvedBackground": "rgb(255, 255, 255)",
+            "ratio": 7.27
+          },
+          {
+            "selector": ".kv-key",
+            "exists": true,
+            "color": "rgb(23, 32, 43)",
+            "backgroundColor": "rgb(255, 255, 255)",
+            "resolvedBackground": "rgb(255, 255, 255)",
+            "ratio": 16.43
+          },
+          {
+            "selector": ".response-body",
+            "exists": true,
+            "color": "rgb(37, 48, 61)",
+            "backgroundColor": "rgb(248, 250, 252)",
+            "resolvedBackground": "rgb(248, 250, 252)",
+            "ratio": 12.79
+          }
+        ],
+        "toggleButtons": [
+          {
+            "text": "原文",
+            "pressed": "true",
+            "rect": {
+              "left": 684.8,
+              "top": 426.85,
+              "right": 726.4,
+              "bottom": 454.85,
+              "width": 41.6,
+              "height": 28
+            },
+            "inViewport": true
+          },
+          {
+            "text": "格式化",
+            "pressed": "false",
+            "rect": {
+              "left": 730.4,
+              "top": 426.85,
+              "right": 784,
+              "bottom": 454.85,
+              "width": 53.6,
+              "height": 28
+            },
+            "inViewport": true
+          }
+        ],
+        "formRows": 2,
+        "formHeaderHeight": 0
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "failedRequests": [],
+  "redaction": {
+    "checks": [
+      {
+        "label": "screenshot:V0.1-001-method-get.png",
+        "hits": 0,
+        "pass": true
+      },
+      {
+        "label": "screenshot:V0.1-001-method-post.png",
+        "hits": 0,
+        "pass": true
+      },
+      {
+        "label": "screenshot:V0.1-001-method-put.png",
+        "hits": 0,
+        "pass": true
+      },
+      {
+        "label": "screenshot:V0.1-001-method-delete.png",
+        "hits": 0,
+        "pass": true
+      },
+      {
+        "label": "screenshot:V0.1-001-method-patch.png",
+        "hits": 0,
+        "pass": true
+      },
+      {
+        "label": "screenshot:V0.1-001-method-head.png",
+        "hits": 0,
+        "pass": true
+      },
+      {
+        "label": "screenshot:V0.1-001-method-options.png",
+        "hits": 0,
+        "pass": true
+      },
+      {
+        "label": "screenshot:V0.1-001-form-special-zh.png",
+        "hits": 0,
+        "pass": true
+      },
+      {
+        "label": "screenshot:V0.1-001-json-raw-zh.png",
+        "hits": 0,
+        "pass": true
+      },
+      {
+        "label": "screenshot:V0.1-001-json-formatted-zh.png",
+        "hits": 0,
+        "pass": true
+      },
+      {
+        "label": "screenshot:V0.1-001-json-history-formatted-zh.png",
+        "hits": 0,
+        "pass": true
+      },
+      {
+        "label": "screenshot:V0.1-001-json-invalid-fallback-zh.png",
+        "hits": 0,
+        "pass": true
+      },
+      {
+        "label": "screenshot:V0.1-001-compact-800x600-dark-zh.png",
+        "hits": 0,
+        "pass": true
+      },
+      {
+        "label": "screenshot:V0.1-001-compact-800x600-dark-en.png",
+        "hits": 0,
+        "pass": true
+      },
+      {
+        "label": "screenshot:V0.1-001-compact-800x600-light-en.png",
+        "hits": 0,
+        "pass": true
+      },
+      {
+        "label": "screenshot:V0.1-001-compact-800x600-light-zh.png",
+        "hits": 0,
+        "pass": true
+      },
+      {
+        "label": "final page",
+        "hits": 0,
+        "pass": true
+      }
+    ],
+    "totalChecks": 17,
+    "hits": 0
+  },
+  "screenshots": [
+    "V0.1-001-method-get.png",
+    "V0.1-001-method-post.png",
+    "V0.1-001-method-put.png",
+    "V0.1-001-method-delete.png",
+    "V0.1-001-method-patch.png",
+    "V0.1-001-method-head.png",
+    "V0.1-001-method-options.png",
+    "V0.1-001-form-special-zh.png",
+    "V0.1-001-json-raw-zh.png",
+    "V0.1-001-json-formatted-zh.png",
+    "V0.1-001-json-history-formatted-zh.png",
+    "V0.1-001-json-invalid-fallback-zh.png",
+    "V0.1-001-compact-800x600-dark-zh.png",
+    "V0.1-001-compact-800x600-dark-en.png",
+    "V0.1-001-compact-800x600-light-en.png",
+    "V0.1-001-compact-800x600-light-zh.png"
+  ],
+  "checks": [
+    {
+      "name": "real desktop WebView2 + Tauri IPC",
+      "pass": true,
+      "detail": "true"
+    },
+    {
+      "name": "initial viewport 1080x740",
+      "pass": true,
+      "detail": "{\"width\":1080,\"height\":740,\"dpr\":1.25}"
+    },
+    {
+      "name": "method GET color class",
+      "pass": true,
+      "detail": "method-select method-get"
+    },
+    {
+      "name": "method GET echoed by server",
+      "pass": true,
+      "detail": "{\"body\":\"\",\"bodyLength\":0,\"headers\":[[\"accept\",\"application/json\"],[\"host\",\"127.0.0.1:8790\"]],\"method\":\"GET\",\"path\":\"/echo\"}"
+    },
+    {
+      "name": "method POST color class",
+      "pass": true,
+      "detail": "method-select method-post"
+    },
+    {
+      "name": "method POST echoed by server",
+      "pass": true,
+      "detail": "{\"body\":\"\",\"bodyLength\":0,\"headers\":[[\"accept\",\"application/json\"],[\"host\",\"127.0.0.1:8790\"]],\"method\":\"POST\",\"path\":\"/echo\"}"
+    },
+    {
+      "name": "method PUT color class",
+      "pass": true,
+      "detail": "method-select method-put"
+    },
+    {
+      "name": "method PUT echoed by server",
+      "pass": true,
+      "detail": "{\"body\":\"\",\"bodyLength\":0,\"headers\":[[\"accept\",\"application/json\"],[\"host\",\"127.0.0.1:8790\"]],\"method\":\"PUT\",\"path\":\"/echo\"}"
+    },
+    {
+      "name": "method DELETE color class",
+      "pass": true,
+      "detail": "method-select method-delete"
+    },
+    {
+      "name": "method DELETE echoed by server",
+      "pass": true,
+      "detail": "{\"body\":\"\",\"bodyLength\":0,\"headers\":[[\"accept\",\"application/json\"],[\"host\",\"127.0.0.1:8790\"]],\"method\":\"DELETE\",\"path\":\"/echo\"}"
+    },
+    {
+      "name": "method PATCH color class",
+      "pass": true,
+      "detail": "method-select method-patch"
+    },
+    {
+      "name": "method PATCH echoed by server",
+      "pass": true,
+      "detail": "{\"body\":\"\",\"bodyLength\":0,\"headers\":[[\"accept\",\"application/json\"],[\"host\",\"127.0.0.1:8790\"]],\"method\":\"PATCH\",\"path\":\"/echo\"}"
+    },
+    {
+      "name": "method HEAD color class",
+      "pass": true,
+      "detail": "method-select method-head"
+    },
+    {
+      "name": "method HEAD accepted by server",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "method OPTIONS color class",
+      "pass": true,
+      "detail": "method-select method-options"
+    },
+    {
+      "name": "method OPTIONS echoed by server",
+      "pass": true,
+      "detail": "{\"body\":\"\",\"bodyLength\":0,\"headers\":[[\"accept\",\"application/json\"],[\"host\",\"127.0.0.1:8790\"]],\"method\":\"OPTIONS\",\"path\":\"/echo\"}"
+    },
+    {
+      "name": "form method normalized POST",
+      "pass": true,
+      "detail": "{\"contentType\":\"application/x-www-form-urlencoded\",\"fields\":[[\"field name&=+%\",\"a b&c=d中文+%\"],[\"tag\",\"one\"],[\"tag\",\"two\"]],\"method\":\"POST\",\"path\":\"/form-echo\",\"rawBody\":\"field+name%26%3D%2B%25=a+b%26c%3Dd%E4%B8%AD%E6%96%87%2B%25&tag=one&tag=two\"}"
+    },
+    {
+      "name": "form content-type auto-set",
+      "pass": true,
+      "detail": "application/x-www-form-urlencoded"
+    },
+    {
+      "name": "form raw body encoded",
+      "pass": true,
+      "detail": "field+name%26%3D%2B%25=a+b%26c%3Dd%E4%B8%AD%E6%96%87%2B%25&tag=one&tag=two"
+    },
+    {
+      "name": "form decoded fields exact (special chars, duplicates, disabled excluded)",
+      "pass": true,
+      "detail": "[[\"field name&=+%\",\"a b&c=d中文+%\"],[\"tag\",\"one\"],[\"tag\",\"two\"]]"
+    },
+    {
+      "name": "server log contains decoded form fields",
+      "pass": true,
+      "detail": "[apix-test-server] form-echo decodedFields=[[\"field name&=+%\",\"a b&c=d中文+%\"],[\"tag\",\"one\"],[\"tag\",\"two\"]] contentType=application/x-www-form-urlencoded"
+    },
+    {
+      "name": "JSON raw body shown by default",
+      "pass": true,
+      "detail": "{\"ok\":true,\"service\":\"apix-test-server\"}"
+    },
+    {
+      "name": "default view toggle is raw",
+      "pass": true,
+      "detail": "原文"
+    },
+    {
+      "name": "default data-response-view raw",
+      "pass": true,
+      "detail": "raw"
+    },
+    {
+      "name": "formatted JSON uses two-space JSON.stringify",
+      "pass": true,
+      "detail": "{\n  \"ok\": true,\n  \"service\": \"apix-test-server\"\n}"
+    },
+    {
+      "name": "raw data restored after toggle",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "history JSON formats loaded slice only",
+      "pass": true,
+      "detail": "{\n  \"ok\": true,\n  \"service\": \"apix-test-server\"\n}"
+    },
+    {
+      "name": "invalid JSON falls back to raw text",
+      "pass": true,
+      "detail": "{\"broken\":"
+    },
+    {
+      "name": "invalid JSON toast is error role=alert with localized prefix",
+      "pass": true,
+      "detail": "{\"tone\":\"error\",\"role\":\"alert\",\"text\":\"JSON 格式化失败，已回退原文: Unexpected end of JSON input\"}"
+    },
+    {
+      "name": "invalid JSON view stays raw",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "native compact viewport is 800x600 CSS px",
+      "pass": true,
+      "detail": "{\"width\":800,\"height\":600,\"dpr\":1.25}"
+    },
+    {
+      "name": "native DPR is 1.25",
+      "pass": true,
+      "detail": "1.25"
+    },
+    {
+      "name": "compact dark zh: viewport 800x600",
+      "pass": true,
+      "detail": "{\"width\":800,\"height\":600,\"dpr\":1.25}"
+    },
+    {
+      "name": "compact dark zh: no page overflow",
+      "pass": true,
+      "detail": "{\"docScrollWidth\":800,\"bodyScrollWidth\":800,\"innerWidth\":800,\"docScrollHeight\":600,\"bodyScrollHeight\":600,\"innerHeight\":600,\"ok\":true}"
+    },
+    {
+      "name": "compact dark zh: key elements present",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "compact dark zh: key elements fully visible (no clipping)",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "compact dark zh: no control overlaps",
+      "pass": true,
+      "detail": "{\"methodUrl\":false,\"urlSend\":false,\"methodSend\":false,\"responseTabsToggle\":false}"
+    },
+    {
+      "name": "compact dark zh: contrast >= 4.5",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "compact dark zh: JSON view toggle visible",
+      "pass": true,
+      "detail": "[{\"text\":\"原文\",\"pressed\":\"true\",\"rect\":{\"left\":684.8,\"top\":426.85,\"right\":726.4,\"bottom\":454.85,\"width\":41.6,\"height\":28},\"inViewport\":true},{\"text\":\"格式化\",\"pressed\":\"false\",\"rect\":{\"left\":730.4,\"top\":426.85,\"right\":784,\"bottom\":454.85,\"width\":53.6,\"height\":28},\"inViewport\":true}]"
+    },
+    {
+      "name": "compact dark en: viewport 800x600",
+      "pass": true,
+      "detail": "{\"width\":800,\"height\":600,\"dpr\":1.25}"
+    },
+    {
+      "name": "compact dark en: no page overflow",
+      "pass": true,
+      "detail": "{\"docScrollWidth\":800,\"bodyScrollWidth\":800,\"innerWidth\":800,\"docScrollHeight\":600,\"bodyScrollHeight\":600,\"innerHeight\":600,\"ok\":true}"
+    },
+    {
+      "name": "compact dark en: key elements present",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "compact dark en: key elements fully visible (no clipping)",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "compact dark en: no control overlaps",
+      "pass": true,
+      "detail": "{\"methodUrl\":false,\"urlSend\":false,\"methodSend\":false,\"responseTabsToggle\":false}"
+    },
+    {
+      "name": "compact dark en: contrast >= 4.5",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "compact dark en: JSON view toggle visible",
+      "pass": true,
+      "detail": "[{\"text\":\"Raw\",\"pressed\":\"true\",\"rect\":{\"left\":665.25,\"top\":426.85,\"right\":705.66,\"bottom\":454.85,\"width\":40.41,\"height\":28},\"inViewport\":true},{\"text\":\"Formatted\",\"pressed\":\"false\",\"rect\":{\"left\":709.66,\"top\":426.85,\"right\":784,\"bottom\":454.85,\"width\":74.34,\"height\":28},\"inViewport\":true}]"
+    },
+    {
+      "name": "compact light en: viewport 800x600",
+      "pass": true,
+      "detail": "{\"width\":800,\"height\":600,\"dpr\":1.25}"
+    },
+    {
+      "name": "compact light en: no page overflow",
+      "pass": true,
+      "detail": "{\"docScrollWidth\":800,\"bodyScrollWidth\":800,\"innerWidth\":800,\"docScrollHeight\":600,\"bodyScrollHeight\":600,\"innerHeight\":600,\"ok\":true}"
+    },
+    {
+      "name": "compact light en: key elements present",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "compact light en: key elements fully visible (no clipping)",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "compact light en: no control overlaps",
+      "pass": true,
+      "detail": "{\"methodUrl\":false,\"urlSend\":false,\"methodSend\":false,\"responseTabsToggle\":false}"
+    },
+    {
+      "name": "compact light en: contrast >= 4.5",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "compact light en: JSON view toggle visible",
+      "pass": true,
+      "detail": "[{\"text\":\"Raw\",\"pressed\":\"true\",\"rect\":{\"left\":665.25,\"top\":426.85,\"right\":705.66,\"bottom\":454.85,\"width\":40.41,\"height\":28},\"inViewport\":true},{\"text\":\"Formatted\",\"pressed\":\"false\",\"rect\":{\"left\":709.66,\"top\":426.85,\"right\":784,\"bottom\":454.85,\"width\":74.34,\"height\":28},\"inViewport\":true}]"
+    },
+    {
+      "name": "compact light zh: viewport 800x600",
+      "pass": true,
+      "detail": "{\"width\":800,\"height\":600,\"dpr\":1.25}"
+    },
+    {
+      "name": "compact light zh: no page overflow",
+      "pass": true,
+      "detail": "{\"docScrollWidth\":800,\"bodyScrollWidth\":800,\"innerWidth\":800,\"docScrollHeight\":600,\"bodyScrollHeight\":600,\"innerHeight\":600,\"ok\":true}"
+    },
+    {
+      "name": "compact light zh: key elements present",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "compact light zh: key elements fully visible (no clipping)",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "compact light zh: no control overlaps",
+      "pass": true,
+      "detail": "{\"methodUrl\":false,\"urlSend\":false,\"methodSend\":false,\"responseTabsToggle\":false}"
+    },
+    {
+      "name": "compact light zh: contrast >= 4.5",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "compact light zh: JSON view toggle visible",
+      "pass": true,
+      "detail": "[{\"text\":\"原文\",\"pressed\":\"true\",\"rect\":{\"left\":684.8,\"top\":426.85,\"right\":726.4,\"bottom\":454.85,\"width\":41.6,\"height\":28},\"inViewport\":true},{\"text\":\"格式化\",\"pressed\":\"false\",\"rect\":{\"left\":730.4,\"top\":426.85,\"right\":784,\"bottom\":454.85,\"width\":53.6,\"height\":28},\"inViewport\":true}]"
+    },
+    {
+      "name": "no console errors",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "no failed requests",
+      "pass": true,
+      "detail": "[]"
+    }
+  ]
+}

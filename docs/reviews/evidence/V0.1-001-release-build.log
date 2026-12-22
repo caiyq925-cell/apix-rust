@@ -1,0 +1,179 @@
+# APIX V0.1-001 isolated release build
+# cwd: /d/Users/AI/apix-rust
+# date: 2026-12-22T12:43:13+08:00
+# config: src-tauri/tauri.v01001release.conf.json (identifier=dev.apix.desktop.v01001release, frontendDist=../dist-m0, bundle.active=false)
+===== pnpm exec tauri build --config src-tauri/tauri.v01001release.conf.json =====
+        Info Looking up installed tauri packages to check mismatched versions...
+   Compiling windows-sys v0.61.2
+   Compiling smallvec v1.16.7
+   Compiling syn v3.0.10
+   Compiling futures-core v0.3.34
+   Compiling form_urlencoded v1.2.3
+   Compiling ring v0.17.14
+   Compiling getrandom v0.4.4
+   Compiling once_cell v1.21.4
+   Compiling futures-task v0.3.34
+   Compiling slab v0.4.12
+   Compiling tracing-core v0.1.37
+   Compiling zeroize v1.9.2
+   Compiling vswhom-sys v0.1.3
+   Compiling http-body v1.1.0
+   Compiling getrandom v0.2.17
+   Compiling zerocopy v0.8.66
+   Compiling untrusted v0.9.0
+   Compiling httparse v1.10.1
+   Compiling sync_wrapper v1.0.3
+   Compiling ahash v0.8.17
+   Compiling futures-util v0.3.34
+   Compiling uuid v1.29.3
+   Compiling rustls-pki-types v1.16.0
+   Compiling tower-service v0.3.3
+   Compiling rustls v0.23.49
+   Compiling try-lock v0.2.5
+   Compiling atomic-waker v1.1.2
+   Compiling subtle v2.6.1
+   Compiling want v0.3.2
+   Compiling pkg-config v0.3.34
+   Compiling vcpkg v0.2.15
+   Compiling parking_lot_core v0.9.12
+   Compiling tracing v0.1.45
+   Compiling cfb v0.14.0
+   Compiling futures-channel v0.3.34
+   Compiling base64 v0.23.1
+   Compiling ipnet v2.12.3
+   Compiling libsqlite3-sys v0.30.1
+   Compiling ryu v1.0.23
+   Compiling vswhom v0.1.0
+   Compiling embed-resource v3.0.12
+   Compiling tower-layer v0.3.3
+   Compiling parking_lot v0.12.5
+   Compiling webpki-roots v1.0.12
+   Compiling tauri-winres v0.3.7
+   Compiling futures-sink v0.3.34
+   Compiling serde_urlencoded v0.7.1
+   Compiling infer v0.22.0
+   Compiling http-body-util v0.1.5
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling unsafe-libyaml v0.2.11
+   Compiling fallible-iterator v0.3.0
+   Compiling serde_yaml_ng v0.10.0
+   Compiling synstructure v0.14.0
+   Compiling darling_core v0.24.1
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling thiserror-impl v2.0.21
+   Compiling cssparser-macros v0.7.1
+   Compiling tokio-macros v2.7.2
+   Compiling async-trait v0.1.92
+   Compiling serde_repr v0.1.21
+   Compiling socket2 v0.6.7
+   Compiling mio v1.2.6
+   Compiling winapi-util v0.1.11
+   Compiling cssparser v0.38.0
+   Compiling same-file v1.0.6
+   Compiling hashbrown v0.14.5
+   Compiling softbuffer v0.4.8
+   Compiling walkdir v2.5.1
+   Compiling window-vibrancy v0.8.1
+   Compiling tokio v1.55.0
+   Compiling selectors v0.41.0
+   Compiling rustls-webpki v0.103.17
+   Compiling hashlink v0.9.1
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling thiserror v2.0.21
+   Compiling json-patch v5.0.0
+   Compiling cargo_metadata v0.23.1
+   Compiling darling_macro v0.24.1
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling dom_query v0.30.1
+   Compiling webview2-com-sys v0.39.1
+   Compiling ts-rs v12.0.1
+   Compiling muda v0.22.3
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_locale_core v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling darling v0.24.1
+   Compiling serde_with_macros v3.25.0
+   Compiling icu_provider v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling serde_with v3.25.0
+   Compiling hyper v1.13.1
+   Compiling tower v0.5.3
+   Compiling tokio-util v0.7.20
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling url v2.5.9
+   Compiling tokio-rustls v0.26.6
+   Compiling hyper-util v0.1.22
+   Compiling schemars v0.8.22
+   Compiling urlpattern v0.6.0
+   Compiling webview2-com v0.39.1
+   Compiling tao v0.38.0
+   Compiling tower-http v0.6.11
+   Compiling tauri-utils v2.11.1
+   Compiling hyper-rustls v0.27.11
+   Compiling apix-core v0.1.0 (D:\Users\AI\apix-rust\crates\apix-core)
+   Compiling reqwest v0.12.28
+   Compiling wry v0.58.2
+   Compiling rusqlite v0.32.1
+   Compiling apix-adapters v0.1.0 (D:\Users\AI\apix-rust\crates\apix-adapters)
+error[E0432]: unresolved import `apix_core::domain::DEFAULT_ENVIRONMENT_ID`
+  --> crates\apix-adapters\src\workspace.rs:15:31
+   |
+15 |     RequestId, WorkspaceView, DEFAULT_ENVIRONMENT_ID,
+   |                               ^^^^^^^^^^^^^^^^^^^^^^ no `DEFAULT_ENVIRONMENT_ID` in `domain`
+
+warning: unused import: `EnvironmentDraft`
+  --> crates\apix-adapters\src\workspace.rs:13:80
+   |
+13 |     validate_environment_content, AppError, BodyKind, Collection, Environment, EnvironmentDraft,
+   |                                                                                ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+error[E0046]: not all trait items implemented, missing: `list_environments`, `create_environment`, `update_environment`, `delete_environment`, `set_active_environment`, `active_environment_variables`
+    --> crates\apix-adapters\src\workspace.rs:1152:1
+     |
+1152 | impl WorkspaceRepository for FileWorkspaceRepository {
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ missing `list_environments`, `create_environment`, `update_environment`, `delete_environment`, `set_active_environment`, `active_environment_variables` in implementation
+     |
+     = help: implement the missing item: `fn list_environments<'life0: 'async_trait, 'async_trait>(&'life0 self) -> Pin<Box<(dyn futures_util::Future<Output = std::result::Result<EnvironmentList, AppError>> + Send + 'async_trait)>> { todo!() }`
+     = help: implement the missing item: `fn create_environment<'life0: 'async_trait, 'async_trait>(&'life0 self, _: std::string::String) -> Pin<Box<(dyn futures_util::Future<Output = std::result::Result<EnvironmentList, AppError>> + Send + 'async_trait)>> { todo!() }`
+     = help: implement the missing item: `fn update_environment<'life0: 'async_trait, 'async_trait>(&'life0 self, _: EnvironmentDraft) -> Pin<Box<(dyn futures_util::Future<Output = std::result::Result<EnvironmentList, AppError>> + Send + 'async_trait)>> { todo!() }`
+     = help: implement the missing item: `fn delete_environment<'life0: 'async_trait, 'life1: 'async_trait, 'async_trait>(&'life0 self, _: &'life1 EnvironmentId) -> Pin<Box<(dyn futures_util::Future<Output = std::result::Result<EnvironmentList, AppError>> + Send + 'async_trait)>> { todo!() }`
+     = help: implement the missing item: `fn set_active_environment<'life0: 'async_trait, 'life1: 'async_trait, 'async_trait>(&'life0 self, _: &'life1 EnvironmentId) -> Pin<Box<(dyn futures_util::Future<Output = std::result::Result<EnvironmentList, AppError>> + Send + 'async_trait)>> { todo!() }`
+     = help: implement the missing item: `fn active_environment_variables<'life0: 'async_trait, 'async_trait>(&'life0 self) -> Pin<Box<(dyn futures_util::Future<Output = std::result::Result<Vec<apix_core::domain::KeyValue>, AppError>> + Send + 'async_trait)>> { todo!() }`
+
+Some errors have detailed explanations: E0046, E0432.
+For more information about an error, try `rustc --explain E0046`.
+warning: `apix-adapters` (lib) generated 1 warning
+error: could not compile `apix-adapters` (lib) due to 2 previous errors; 1 warning emitted
+warning: build failed, waiting for other jobs to finish...
+failed to build app: failed to build app
+       Error failed to build app: failed to build app
+
+EXIT=1
+
+===== retry after concurrent workspace stabilized (2026-12-22T12:48:04+08:00) =====
+# note: first attempt failed while another session was mid-edit on V0.1-002 files (workspace.rs/domain.rs); not a V0.1-001 defect
+===== pnpm exec tauri build --config src-tauri/tauri.v01001release.conf.json =====
+        Info Looking up installed tauri packages to check mismatched versions...
+   Compiling tauri v2.13.0
+   Compiling tauri-runtime v2.13.1
+   Compiling tauri-codegen v2.8.1
+   Compiling tauri-build v2.8.1
+   Compiling apix-core v0.1.0 (D:\Users\AI\apix-rust\crates\apix-core)
+   Compiling tauri-runtime-wry v2.13.0
+   Compiling apix-desktop v0.1.0 (D:\Users\AI\apix-rust\src-tauri)
+   Compiling tauri-macros v2.8.1
+   Compiling apix-adapters v0.1.0 (D:\Users\AI\apix-rust\crates\apix-adapters)
+    Finished `release` profile [optimized] target(s) in 1m 19s
+       Built application at: D:\Users\AI\apix-rust\target\release\apix-desktop.exe
+
+EXIT=0

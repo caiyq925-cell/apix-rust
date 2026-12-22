@@ -1,0 +1,589 @@
+{
+  "task": "V0.1-004",
+  "status": "PASS",
+  "generatedAt": "2026-12-22T09:28:27.739Z",
+  "environment": {
+    "platform": "Windows 11 + WebView2",
+    "isolatedIdentifier": "dev.apix.desktop.v01004smoke",
+    "testServer": "http://127.0.0.1:8796",
+    "webPort": 1430,
+    "cdpPort": 9342,
+    "viewport": "1080x740 main; 800x600 compact (dpr 1.25)"
+  },
+  "checks": [
+    {
+      "name": "isolate and initial state",
+      "ok": true,
+      "section": true
+    },
+    {
+      "name": "app shell loaded",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "main viewport 1080x740",
+      "ok": true,
+      "detail": "1080x740x1.25"
+    },
+    {
+      "name": "real desktop connected",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no pre-existing apix credential entries",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "environment secret variable setup",
+      "ok": true,
+      "section": true
+    },
+    {
+      "name": "secret row uses password input",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "secret row initial status not configured",
+      "ok": true,
+      "detail": "未设置"
+    },
+    {
+      "name": "secret row has lock badge",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "secret save/clear disabled before secret entry",
+      "ok": true,
+      "detail": "{\"passwordType\":\"password\",\"status\":\"未设置\",\"lock\":true,\"clearDisabled\":true,\"saveDisabled\":true,\"dirty\":\"环境未保存\"}"
+    },
+    {
+      "name": "draft dirty before save",
+      "ok": true,
+      "detail": "环境未保存"
+    },
+    {
+      "name": "active environment id parsed from workspace",
+      "ok": true,
+      "detail": "formatVersion: 1 | id: ws-5984dd24c09a4901842a0ab71e795b12 | name: Local Workspace | collections: | - col-default | environments: | - env-default | - env-83d25f8abb2248ee84229b3bd06bddc1"
+    },
+    {
+      "name": "environment YAML stores secret reference only",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "secret YAML entry has no value key",
+      "ok": true,
+      "detail": "key: api_token |   enabled: true |   valueKind: secret |   secretRef: keychain://apix-rust/env/env-83d25f8abb2248ee84229b3bd06bddc1/api_token | "
+    },
+    {
+      "name": "plain YAML entry keeps value",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "write secret without echo",
+      "ok": true,
+      "section": true
+    },
+    {
+      "name": "secret configured status shown",
+      "ok": true,
+      "detail": "已设置"
+    },
+    {
+      "name": "secret input cleared after save",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "clear enabled after save",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no synthetic value in visible text or DOM after write",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "windows credential store contains env account",
+      "ok": true,
+      "detail": "    Ŀ��: LegacyGeneric:target=env/env-83d25f8abb2248ee84229b3bd06bddc1/api_token.apix-rust |     �û�: env/env-83d25f8abb2248ee84229b3bd06bddc1/api_token"
+    },
+    {
+      "name": "workspace contains no synthetic value while configured",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no synthetic value in DOM for V0.1-004-secret-configured-zh.png",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "resolve secret in url query header body and execute",
+      "ok": true,
+      "section": true
+    },
+    {
+      "name": "saved request keeps template placeholders",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "request completed with HTTP 200",
+      "ok": true,
+      "detail": "已完成状态码 200耗时 196ms大小 70 字节"
+    },
+    {
+      "name": "verification server received resolved value in url/query/header/body",
+      "ok": true,
+      "detail": "{\"method\":\"GET\",\"urlMatched\":true,\"queryMatched\":true,\"headerMatched\":true,\"bodyMatched\":true}"
+    },
+    {
+      "name": "response body shows boolean verification only",
+      "ok": true,
+      "detail": "{\"route\":\"echo-var\",\"url\":true,\"query\":true,\"header\":true,\"body\":true}"
+    },
+    {
+      "name": "synthetic value not visible after execution",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "server recorded exactly one request",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "no synthetic value in DOM for V0.1-004-exec-resolved-zh.png",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "history redaction",
+      "ok": true,
+      "section": true
+    },
+    {
+      "name": "history URL redacted",
+      "ok": true,
+      "detail": "redacted=true"
+    },
+    {
+      "name": "history view leaks no synthetic value",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no synthetic value in DOM for V0.1-004-history-redacted-zh.png",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "missing secret blocks save and execute",
+      "ok": true,
+      "section": true
+    },
+    {
+      "name": "secret clear resets status and input",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "windows credential store entry removed after clear",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "missing secret execution blocked before send",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "missing secret execution adds no history",
+      "ok": true,
+      "detail": "1->1"
+    },
+    {
+      "name": "missing secret save blocked before send",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "no synthetic value in DOM for V0.1-004-secret-missing-blocked-zh.png",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "environment delete cascades keychain cleanup",
+      "ok": true,
+      "section": true
+    },
+    {
+      "name": "credential recreated before delete",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "delete confirm is alertdialog with keychain-aware prompt",
+      "ok": true,
+      "detail": "删除环境会移除其全部变量，并清理系统 Keychain 中该环境的密钥，是否继续？Secret Smoke取消删除确认删除环境"
+    },
+    {
+      "name": "delete confirm safe default focus",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no synthetic value in DOM for V0.1-004-env-delete-confirm-zh.png",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "escape cancels delete and keeps credential",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "deleted environment credential removed from store",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "deleted environment file removed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "workspace contains no synthetic value after delete",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "compact 800x600 visual regression",
+      "ok": true,
+      "section": true
+    },
+    {
+      "name": "compact dark-zh viewport 800x600",
+      "ok": true,
+      "detail": "800x600"
+    },
+    {
+      "name": "compact dark-zh no page overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "compact dark-zh panel fits without horizontal scroll",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "compact dark-zh panel fits without vertical scroll",
+      "ok": true,
+      "detail": "438/438"
+    },
+    {
+      "name": "compact dark-zh secret row controls inside panel",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "compact dark-zh no overlapping controls",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "compact dark-zh localized status/badge color",
+      "ok": true,
+      "detail": "已设置 / rgb(80, 250, 123)"
+    },
+    {
+      "name": "compact dark-zh lock uses accent token",
+      "ok": true,
+      "detail": "rgb(189, 147, 249)"
+    },
+    {
+      "name": "compact dark-zh kind labels localized",
+      "ok": true,
+      "detail": "明文|密钥"
+    },
+    {
+      "name": "no synthetic value in DOM for V0.1-004-compact-800x600-dark-zh.png",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "compact dark-en viewport 800x600",
+      "ok": true,
+      "detail": "800x600"
+    },
+    {
+      "name": "compact dark-en no page overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "compact dark-en panel fits without horizontal scroll",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "compact dark-en panel fits without vertical scroll",
+      "ok": true,
+      "detail": "508/508"
+    },
+    {
+      "name": "compact dark-en secret row controls inside panel",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "compact dark-en no overlapping controls",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "compact dark-en localized status/badge color",
+      "ok": true,
+      "detail": "Configured / rgb(80, 250, 123)"
+    },
+    {
+      "name": "compact dark-en lock uses accent token",
+      "ok": true,
+      "detail": "rgb(189, 147, 249)"
+    },
+    {
+      "name": "compact dark-en kind labels localized",
+      "ok": true,
+      "detail": "Plain|Secret"
+    },
+    {
+      "name": "no synthetic value in DOM for V0.1-004-compact-800x600-dark-en.png",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "compact light-en viewport 800x600",
+      "ok": true,
+      "detail": "800x600"
+    },
+    {
+      "name": "compact light-en no page overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "compact light-en panel fits without horizontal scroll",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "compact light-en panel fits without vertical scroll",
+      "ok": true,
+      "detail": "508/508"
+    },
+    {
+      "name": "compact light-en secret row controls inside panel",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "compact light-en no overlapping controls",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "compact light-en localized status/badge color",
+      "ok": true,
+      "detail": "Configured / rgb(22, 121, 90)"
+    },
+    {
+      "name": "compact light-en lock uses accent token",
+      "ok": true,
+      "detail": "rgb(71, 93, 207)"
+    },
+    {
+      "name": "compact light-en kind labels localized",
+      "ok": true,
+      "detail": "Plain|Secret"
+    },
+    {
+      "name": "no synthetic value in DOM for V0.1-004-compact-800x600-light-en.png",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "compact light-zh viewport 800x600",
+      "ok": true,
+      "detail": "800x600"
+    },
+    {
+      "name": "compact light-zh no page overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "compact light-zh panel fits without horizontal scroll",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "compact light-zh panel fits without vertical scroll",
+      "ok": true,
+      "detail": "438/438"
+    },
+    {
+      "name": "compact light-zh secret row controls inside panel",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "compact light-zh no overlapping controls",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "compact light-zh localized status/badge color",
+      "ok": true,
+      "detail": "已设置 / rgb(22, 121, 90)"
+    },
+    {
+      "name": "compact light-zh lock uses accent token",
+      "ok": true,
+      "detail": "rgb(71, 93, 207)"
+    },
+    {
+      "name": "compact light-zh kind labels localized",
+      "ok": true,
+      "detail": "明文|密钥"
+    },
+    {
+      "name": "no synthetic value in DOM for V0.1-004-compact-800x600-light-zh.png",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "visual environment credential cleaned",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "final credential store has no apix-rust entries",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "final workspace scan has no synthetic value",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "checkCount": 87,
+  "sectionCount": 8,
+  "screenshots": [
+    "V0.1-004-secret-configured-zh.png",
+    "V0.1-004-exec-resolved-zh.png",
+    "V0.1-004-history-redacted-zh.png",
+    "V0.1-004-secret-missing-blocked-zh.png",
+    "V0.1-004-env-delete-confirm-zh.png",
+    "V0.1-004-compact-800x600-dark-zh.png",
+    "V0.1-004-compact-800x600-dark-en.png",
+    "V0.1-004-compact-800x600-light-en.png",
+    "V0.1-004-compact-800x600-light-zh.png"
+  ],
+  "compactSurveys": [
+    {
+      "combo": "dark-zh",
+      "ok": true
+    },
+    {
+      "combo": "dark-en",
+      "ok": true
+    },
+    {
+      "combo": "light-en",
+      "ok": true
+    },
+    {
+      "combo": "light-zh",
+      "ok": true
+    }
+  ],
+  "serverEvidence": 1,
+  "echoCount": 1,
+  "lastEcho": {
+    "method": "GET",
+    "urlMatched": true,
+    "queryMatched": true,
+    "headerMatched": true,
+    "bodyMatched": true
+  },
+  "credentialStore": {
+    "baseline": 0,
+    "final": 0
+  },
+  "redaction": {
+    "visibleChecks": [
+      {
+        "file": "V0.1-004-secret-configured-zh.png",
+        "textHit": false,
+        "htmlHit": false
+      },
+      {
+        "file": "V0.1-004-exec-resolved-zh.png",
+        "textHit": false,
+        "htmlHit": false
+      },
+      {
+        "file": "V0.1-004-history-redacted-zh.png",
+        "textHit": false,
+        "htmlHit": false
+      },
+      {
+        "file": "V0.1-004-secret-missing-blocked-zh.png",
+        "textHit": false,
+        "htmlHit": false
+      },
+      {
+        "file": "V0.1-004-env-delete-confirm-zh.png",
+        "textHit": false,
+        "htmlHit": false
+      },
+      {
+        "file": "V0.1-004-compact-800x600-dark-zh.png",
+        "textHit": false,
+        "htmlHit": false
+      },
+      {
+        "file": "V0.1-004-compact-800x600-dark-en.png",
+        "textHit": false,
+        "htmlHit": false
+      },
+      {
+        "file": "V0.1-004-compact-800x600-light-en.png",
+        "textHit": false,
+        "htmlHit": false
+      },
+      {
+        "file": "V0.1-004-compact-800x600-light-zh.png",
+        "textHit": false,
+        "htmlHit": false
+      }
+    ],
+    "workspaceScanWhileConfigured": 0,
+    "workspaceScanAfterDelete": 0,
+    "workspaceScanFinal": 0,
+    "serializedHits": 0
+  },
+  "consoleErrors": [],
+  "exceptions": []
+}

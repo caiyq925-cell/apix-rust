@@ -1,0 +1,141 @@
+== pnpm format:check ==
+
+> apix@0.1.0 format:check D:\Users\AI\apix-rust
+> biome format .
+
+Checked 51 files in 797ms. No fixes applied.
+EXIT:0
+
+== pnpm lint ==
+
+> apix@0.1.0 lint D:\Users\AI\apix-rust
+> biome lint .
+
+Checked 52 files in 780ms. No fixes applied.
+EXIT:0
+
+== pnpm typecheck ==
+
+> apix@0.1.0 typecheck D:\Users\AI\apix-rust
+> cargo run -p apix-core --bin generate-contract -- --check && tsc --noEmit
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.85s
+     Running `target\debug\generate-contract.exe --check`
+Contract current: D:\Users\AI\apix-rust\crates\apix-core\../../src/contract/generated.ts
+EXIT:0
+
+== pnpm typecheck:m0 ==
+
+> apix@0.1.0 typecheck:m0 D:\Users\AI\apix-rust
+> cargo run -p apix-core --bin generate-contract -- --check && tsc --noEmit -p tsconfig.m0.json
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.94s
+     Running `target\debug\generate-contract.exe --check`
+Contract current: D:\Users\AI\apix-rust\crates\apix-core\../../src/contract/generated.ts
+EXIT:0
+
+== pnpm contract:check ==
+
+> apix@0.1.0 contract:check D:\Users\AI\apix-rust
+> cargo run -p apix-core --bin generate-contract -- --check
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.76s
+     Running `target\debug\generate-contract.exe --check`
+Contract current: D:\Users\AI\apix-rust\crates\apix-core\../../src/contract/generated.ts
+EXIT:0
+
+== pnpm test ==
+
+> apix@0.1.0 test D:\Users\AI\apix-rust
+> vitest run
+
+
+[1m[46m RUN [49m[22m [36mv4.0.18 [39m[90mD:/Users/AI/apix-rust[39m
+
+ [32m✓[39m src/styles.guard.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m src/responseFormat.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m src/toast.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+ [32m✓[39m src/contract/client.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32m✓[39m src/workbench.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m src/presentation.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m src/App.test.tsx [2m([22m[2m65 tests[22m[2m)[22m[33m 32106[2mms[22m[39m
+     [33m[2m✓[22m[39m loads workspace and saved request, then marks edits dirty and saves with baseRevision [33m 1121[2mms[22m[39m
+     [33m[2m✓[22m[39m creates a new request draft and saves it with null id and baseRevision [33m 525[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps the draft dirty and shows a conflict, requiring explicit confirmation to reload [33m 758[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps edits made while a save is pending and advances baseRevision for the next save [33m 423[2mms[22m[39m
+     [33m[2m✓[22m[39m ignores a slow request load that resolves after a newer selection [33m 437[2mms[22m[39m
+     [33m[2m✓[22m[39m streams response events, shows metadata/headers/preview flags and cancel state [33m 747[2mms[22m[39m
+     [33m[2m✓[22m[39m cancels a running execution and reflects the cancelled terminal state [33m 540[2mms[22m[39m
+     [33m[2m✓[22m[39m shows transport failure and non-2xx completion states distinctly [33m 438[2mms[22m[39m
+     [33m[2m✓[22m[39m handles Started before execute resolves, keeps terminal before resolve, and gates new Send [33m 603[2mms[22m[39m
+     [33m[2m✓[22m[39m queues a cancel requested before execute resolves and only transitions on real outcomes [33m 623[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps running on alreadyFinished cancel and follows the terminal event [33m 581[2mms[22m[39m
+     [33m[2m✓[22m[39m loads history items and reads a bounded body slice for the selected history entry [33m 377[2mms[22m[39m
+     [33m[2m✓[22m[39m rejects incompatible contract versions and recovers on retry [33m 305[2mms[22m[39m
+     [33m[2m✓[22m[39m opens the conflict confirmation on the safe option, traps focus, and restores focus on close [33m 850[2mms[22m[39m
+     [33m[2m✓[22m[39m does not surface a stale save failure on a request selected while the save was pending [33m 461[2mms[22m[39m
+     [33m[2m✓[22m[39m ignores a stale workspace refresh result and keeps loading until the latest refresh settles [33m 359[2mms[22m[39m
+     [33m[2m✓[22m[39m shows a distinguishable TLS failure message and TLS chips instead of a generic network failure [33m 640[2mms[22m[39m
+     [33m[2m✓[22m[39m shows a green save success toast that auto-dismisses and keeps the saved badge [33m 303[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps the interactive confirm toast persistent and pinned while timers advance [33m 422[2mms[22m[39m
+     [33m[2m✓[22m[39m replaces repeated same-key toasts instead of stacking [33m 426[2mms[22m[39m
+     [33m[2m✓[22m[39m re-translates visible save-failure and field-error toasts when the language changes [33m 495[2mms[22m[39m
+     [33m[2m✓[22m[39m re-translates the open confirm toast when the language changes [33m 480[2mms[22m[39m
+     [33m[2m✓[22m[39m shows a single field-error toast for INVALID_INPUT from send and save [33m 572[2mms[22m[39m
+     [33m[2m✓[22m[39m maps completed 3xx/4xx/5xx, cancelled and timeout chips to tones without success toasts [33m 988[2mms[22m[39m
+     [33m[2m✓[22m[39m switches sidebar modules from the rail by mouse and keyboard while preserving draft and history state [33m 1147[2mms[22m[39m
+     [33m[2m✓[22m[39m updates the sidebar summary after a conflict reload from disk (R-015) [33m 930[2mms[22m[39m
+     [33m[2m✓[22m[39m announces history paging, binary, truncation and header notes once per entry and clears them on a new selection [33m 710[2mms[22m[39m
+     [33m[2m✓[22m[39m reports history detail failures as error toasts and keeps only an empty state in the response [33m 599[2mms[22m[39m
+     [33m[2m✓[22m[39m shows history list failures as an error toast and replaces it with a success toast on explicit refresh [33m 303[2mms[22m[39m
+     [33m[2m✓[22m[39m shows a health recovery toast only for an explicit retry from a non-ready state [33m 322[2mms[22m[39m
+     [33m[2m✓[22m[39m does not show success toasts for theme/language switches, request selection or a successful HTTP response [33m 567[2mms[22m[39m
+     [33m[2m✓[22m[39m shows a send-rejection toast and clears it when a new execution starts [33m 344[2mms[22m[39m
+     [33m[2m✓[22m[39m edits, disables and deletes form-urlencoded fields and preserves them in save/execute drafts [33m 1027[2mms[22m[39m
+     [33m[2m✓[22m[39m toggles raw/formatted JSON for JSON responses without mutating execution preview data [33m 371[2mms[22m[39m
+     [33m[2m✓[22m[39m hides the format toggle for non-JSON content types even when the body parses as JSON [33m 338[2mms[22m[39m
+     [33m[2m✓[22m[39m falls back to raw text and surfaces the parse error when JSON formatting fails [33m 845[2mms[22m[39m
+     [33m[2m✓[22m[39m formats a loaded history slice without issuing another body read [33m 583[2mms[22m[39m
+     [33m[2m✓[22m[39m loads environments, switches from the selector, and shows active variables in the panel [33m 351[2mms[22m[39m
+     [33m[2m✓[22m[39m shows empty state, creates, renames, edits variables and saves the active environment [33m 1018[2mms[22m[39m
+     [33m[2m✓[22m[39m blocks switching and creation while dirty and reverts edits [33m 396[2mms[22m[39m
+     [33m[2m✓[22m[39m confirms deletion on the safe option, supports Escape/Tab, deletes and applies fallback [33m 690[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps edits dirty on SAVE_CONFLICT and refreshes the saved baseline list [33m 399[2mms[22m[39m
+     [33m[2m✓[22m[39m shows only unresolved variable names in field toasts for save and execute [33m 337[2mms[22m[39m
+     [33m[2m✓[22m[39m lists auth configs in the request dropdown, sends authRef, and localizes in English [33m 308[2mms[22m[39m
+     [33m[2m✓[22m[39m opens the auth panel, creates bearer/basic/apiKey configs, and closes with Escape [33m 769[2mms[22m[39m
+     [33m[2m✓[22m[39m renames with baseRevision, confirms deletion through a focus-trapped Toast, and clears selection [33m 908[2mms[22m[39m
+     [33m[2m✓[22m[39m saves, updates and clears secrets while showing only configured status and never the plaintext [33m 690[2mms[22m[39m
+     [33m[2m✓[22m[39m shows localized auth header conflict and secret error mappings [33m 690[2mms[22m[39m
+     [33m[2m✓[22m[39m localizes the auth panel and delete confirmation in English [33m 387[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m7 passed[39m[22m[90m (7)[39m
+[2m      Tests [22m [1m[32m104 passed[39m[22m[90m (104)[39m
+[2m   Start at [22m 15:57:32
+[2m   Duration [22m 41.58s[2m (transform 5.49s, setup 6.41s, import 6.58s, tests 32.27s, environment 31.87s)[22m
+
+EXIT:0
+
+== pnpm build:m0 ==
+
+> apix@0.1.0 build:m0 D:\Users\AI\apix-rust
+> pnpm typecheck:m0 && vite build --config vite.m0.config.ts
+
+
+> apix@0.1.0 typecheck:m0 D:\Users\AI\apix-rust
+> cargo run -p apix-core --bin generate-contract -- --check && tsc --noEmit -p tsconfig.m0.json
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.58s
+     Running `target\debug\generate-contract.exe --check`
+Contract current: D:\Users\AI\apix-rust\crates\apix-core\../../src/contract/generated.ts
+[36mvite v7.3.1 [32mbuilding client environment for production...[36m[39m
+transforming...
+[32m✓[39m 40 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist-m0/[22m[32mindex.html                [39m[1m[2m  0.77 kB[22m[1m[22m[2m │ gzip:  0.49 kB[22m
+[2mdist-m0/[22m[35massets/main-BMN6oSd9.css  [39m[1m[2m 55.28 kB[22m[1m[22m[2m │ gzip:  7.58 kB[22m
+[2mdist-m0/[22m[36massets/main-1Q1dnroc.js   [39m[1m[2m274.15 kB[22m[1m[22m[2m │ gzip: 81.70 kB[22m
+[32m✓ built in 3.32s[39m
+EXIT:0
+

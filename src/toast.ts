@@ -19,7 +19,12 @@ export type ToastKey =
   | 'response-truncated'
   | 'response-binary'
   | 'response-cancelled'
-  | 'health';
+  | 'response-format'
+  | 'health'
+  | 'environment'
+  | 'env-confirm'
+  | 'auth'
+  | 'auth-confirm';
 
 export type ToastTone = 'success' | 'error' | 'info' | 'warning';
 
@@ -32,7 +37,9 @@ export type ToastMessage =
   | { kind: 'api'; key?: MessageKey; error: ApiError; showCode?: boolean }
   | { kind: 'fields'; error: ApiError }
   | { kind: 'historyPage'; returned: string; total: string }
-  | { kind: 'confirm' };
+  | { kind: 'confirm' }
+  | { kind: 'envDeleteConfirm'; name: string; hasSecrets?: boolean }
+  | { kind: 'authDeleteConfirm'; name: string };
 
 export interface ToastItem {
   key: ToastKey;
@@ -61,9 +68,15 @@ export function toastLifetime(tone: ToastTone): number | null {
   return TOAST_DURATION[tone];
 }
 
+const INTERACTIVE_KEYS: readonly ToastKey[] = ['confirm', 'env-confirm', 'auth-confirm'];
+
+function isInteractiveToast(toast: ToastItem): boolean {
+  return toast.interactive === true || INTERACTIVE_KEYS.includes(toast.key);
+}
+
 export function orderToasts(list: ToastItem[]): ToastItem[] {
-  const confirm = list.filter((toast) => toast.key === 'confirm');
-  const rest = list.filter((toast) => toast.key !== 'confirm');
+  const confirm = list.filter((toast) => INTERACTIVE_KEYS.includes(toast.key));
+  const rest = list.filter((toast) => !INTERACTIVE_KEYS.includes(toast.key));
   return [...confirm, ...rest];
 }
 
@@ -88,12 +101,9 @@ export function upsertToast(list: ToastItem[], next: ToastItem): ToastItem[] {
   while (result.length > MAX_TOASTS) {
     const ephemeral = oldestKey(
       result,
-      (toast) =>
-        toast.key !== 'confirm' && toast.interactive !== true && toast.autoDismissMs !== null,
+      (toast) => !isInteractiveToast(toast) && toast.autoDismissMs !== null,
     );
-    const persistent =
-      ephemeral ??
-      oldestKey(result, (toast) => toast.key !== 'confirm' && toast.interactive !== true);
+    const persistent = ephemeral ?? oldestKey(result, (toast) => !isInteractiveToast(toast));
     if (persistent === null) break;
     result = result.filter((toast) => toast.key !== persistent);
   }

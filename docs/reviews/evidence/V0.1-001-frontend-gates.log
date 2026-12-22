@@ -1,0 +1,98 @@
+
+===== pnpm format:check =====
+
+> apix@0.1.0 format:check D:\Users\AI\apix-rust
+> biome format .
+
+Checked 49 files in 152ms. No fixes applied.
+EXIT 0
+
+===== pnpm lint =====
+
+> apix@0.1.0 lint D:\Users\AI\apix-rust
+> biome lint .
+
+Checked 50 files in 147ms. No fixes applied.
+EXIT 0
+
+===== pnpm typecheck =====
+
+> apix@0.1.0 typecheck D:\Users\AI\apix-rust
+> cargo run -p apix-core --bin generate-contract -- --check && tsc --noEmit
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.23s
+     Running `target\debug\generate-contract.exe --check`
+Contract current: D:\Users\AI\apix-rust\crates\apix-core\../../src/contract/generated.ts
+EXIT 0
+
+===== pnpm typecheck:m0 =====
+
+> apix@0.1.0 typecheck:m0 D:\Users\AI\apix-rust
+> cargo run -p apix-core --bin generate-contract -- --check && tsc --noEmit -p tsconfig.m0.json
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.21s
+     Running `target\debug\generate-contract.exe --check`
+Contract current: D:\Users\AI\apix-rust\crates\apix-core\../../src/contract/generated.ts
+EXIT 0
+
+===== pnpm contract:check =====
+
+> apix@0.1.0 contract:check D:\Users\AI\apix-rust
+> cargo run -p apix-core --bin generate-contract -- --check
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.25s
+     Running `target\debug\generate-contract.exe --check`
+Contract current: D:\Users\AI\apix-rust\crates\apix-core\../../src/contract/generated.ts
+EXIT 0
+
+===== pnpm test =====
+
+> apix@0.1.0 test D:\Users\AI\apix-rust
+> vitest run
+
+
+[1m[46m RUN [49m[22m [36mv4.0.18 [39m[90mD:/Users/AI/apix-rust[39m
+
+ [32m✓[39m src/styles.guard.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m src/responseFormat.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/toast.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m src/contract/client.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m src/presentation.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/workbench.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m src/App.test.tsx [2m([22m[2m49 tests[22m[2m)[22m[33m 8523[2mms[22m[39m
+     [33m[2m✓[22m[39m loads workspace and saved request, then marks edits dirty and saves with baseRevision [33m 355[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps the draft dirty and shows a conflict, requiring explicit confirmation to reload [33m 301[2mms[22m[39m
+     [33m[2m✓[22m[39m opens the conflict confirmation on the safe option, traps focus, and restores focus on close [33m 341[2mms[22m[39m
+     [33m[2m✓[22m[39m maps completed 3xx/4xx/5xx, cancelled and timeout chips to tones without success toasts [33m 357[2mms[22m[39m
+     [33m[2m✓[22m[39m switches sidebar modules from the rail by mouse and keyboard while preserving draft and history state [33m 363[2mms[22m[39m
+     [33m[2m✓[22m[39m edits, disables and deletes form-urlencoded fields and preserves them in save/execute drafts [33m 369[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m7 passed[39m[22m[90m (7)[39m
+[2m      Tests [22m [1m[32m82 passed[39m[22m[90m (82)[39m
+[2m   Start at [22m 12:08:40
+[2m   Duration [22m 28.59s[2m (transform 1.99s, setup 27.17s, import 2.13s, tests 8.58s, environment 102.92s)[22m
+
+EXIT 0
+
+===== pnpm build:m0 =====
+
+> apix@0.1.0 build:m0 D:\Users\AI\apix-rust
+> pnpm typecheck:m0 && vite build --config vite.m0.config.ts
+
+
+> apix@0.1.0 typecheck:m0 D:\Users\AI\apix-rust
+> cargo run -p apix-core --bin generate-contract -- --check && tsc --noEmit -p tsconfig.m0.json
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.26s
+     Running `target\debug\generate-contract.exe --check`
+Contract current: D:\Users\AI\apix-rust\crates\apix-core\../../src/contract/generated.ts
+[36mvite v7.3.1 [32mbuilding client environment for production...[36m[39m
+transforming...
+[32m✓[39m 40 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist-m0/[22m[32mindex.html                [39m[1m[2m  0.77 kB[22m[1m[22m[2m │ gzip:  0.49 kB[22m
+[2mdist-m0/[22m[35massets/main-BZ3yk8zr.css  [39m[1m[2m 43.43 kB[22m[1m[22m[2m │ gzip:  6.30 kB[22m
+[2mdist-m0/[22m[36massets/main-BaIBdMkU.js   [39m[1m[2m243.20 kB[22m[1m[22m[2m │ gzip: 75.02 kB[22m
+[32m✓ built in 799ms[39m
+EXIT 0

@@ -16,10 +16,12 @@ export function blankDraft(): RequestDraft {
     headers: [],
     bodyKind: 'none',
     body: '',
+    formFields: [],
     preRequestScript: null,
     postResponseScript: null,
     timeoutMs: '30000',
     baseRevision: null,
+    authRef: null,
   };
 }
 
@@ -32,10 +34,12 @@ export function draftFromDefinition(definition: RequestDefinition): RequestDraft
     headers: definition.headers.map((row) => ({ ...row })),
     bodyKind: definition.bodyKind,
     body: definition.body,
+    formFields: definition.formFields.map((row) => ({ ...row })),
     preRequestScript: definition.preRequestScript,
     postResponseScript: definition.postResponseScript,
     timeoutMs: definition.timeoutMs,
     baseRevision: definition.revision,
+    authRef: definition.authRef,
   };
 }
 

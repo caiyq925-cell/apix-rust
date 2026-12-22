@@ -96,6 +96,55 @@ describe('M0-004 toast lifecycle model', () => {
     expect(orderToasts(toasts)[0].key).toBe('confirm');
   });
 
+  it('protects and pins the environment delete confirmation like the conflict confirm', () => {
+    let toasts = [
+      makeToast('workspace', 'error', 1),
+      makeToast('save', 'error', 2),
+      makeToast('execute', 'error', 3),
+      makeToast('history', 'error', 4),
+    ];
+    const envConfirm = makeToast('env-confirm', 'warning', 5, {
+      interactive: true,
+      autoDismissMs: null,
+      message: { kind: 'envDeleteConfirm', name: 'Default' },
+    });
+    toasts = upsertToast(toasts, envConfirm);
+    expect(toasts).toHaveLength(MAX_TOASTS);
+    expect(toasts[0].key).toBe('env-confirm');
+    expect(toasts.find((toast) => toast.key === 'workspace')).toBeUndefined();
+
+    toasts = upsertToast(toasts, makeToast('request', 'error', 6));
+    toasts = upsertToast(toasts, makeToast('health', 'error', 7));
+    expect(toasts).toHaveLength(MAX_TOASTS);
+    expect(toasts.filter((toast) => toast.key === 'env-confirm')).toHaveLength(1);
+    expect(toasts[0].key).toBe('env-confirm');
+  });
+
+  it('protects and pins the auth delete confirmation like the environment confirm', () => {
+    let toasts = [
+      makeToast('workspace', 'error', 1),
+      makeToast('save', 'error', 2),
+      makeToast('execute', 'error', 3),
+      makeToast('history', 'error', 4),
+    ];
+    const authConfirm = makeToast('auth-confirm', 'warning', 5, {
+      interactive: true,
+      autoDismissMs: null,
+      message: { kind: 'authDeleteConfirm', name: 'GitHub' },
+    });
+    toasts = upsertToast(toasts, authConfirm);
+    expect(toasts).toHaveLength(MAX_TOASTS);
+    expect(toasts[0].key).toBe('auth-confirm');
+    expect(toasts.find((toast) => toast.key === 'workspace')).toBeUndefined();
+
+    toasts = upsertToast(toasts, makeToast('request', 'error', 6));
+    toasts = upsertToast(toasts, makeToast('health', 'error', 7));
+    expect(toasts).toHaveLength(MAX_TOASTS);
+    expect(toasts.filter((toast) => toast.key === 'auth-confirm')).toHaveLength(1);
+    expect(toasts[0].key).toBe('auth-confirm');
+    expect(orderToasts(toasts)[0].key).toBe('auth-confirm');
+  });
+
   it('removes single keys and key groups', () => {
     const toasts = [
       makeToast('save', 'error', 1),

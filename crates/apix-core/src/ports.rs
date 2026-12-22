@@ -4,8 +4,10 @@ use async_trait::async_trait;
 use futures_util::stream::BoxStream;
 
 use crate::domain::{
-    AppError, BodySlice, ExecutionEvent, ExecutionId, ExecutionRecord, HistoryPage,
-    RequestDefinition, RequestDraft, RequestId, Timestamp, WorkspaceView,
+    AppError, AuthConfig, AuthConfigCreate, AuthConfigDraft, AuthId, BodySlice, Environment,
+    EnvironmentDraft, EnvironmentId, EnvironmentList, EnvironmentVariable, ExecutionEvent,
+    ExecutionId, ExecutionRecord, HistoryPage, KeychainPort, RequestDefinition, RequestDraft,
+    RequestId, SecretCleanupRecord, Timestamp, WorkspaceView,
 };
 
 pub trait Clock: Send + Sync {
@@ -21,6 +23,29 @@ pub trait WorkspaceRepository: Send + Sync {
     async fn open(&self) -> Result<WorkspaceView, AppError>;
     async fn load_request(&self, id: &RequestId) -> Result<RequestDefinition, AppError>;
     async fn save_request(&self, draft: RequestDraft) -> Result<RequestDefinition, AppError>;
+    async fn list_environments(&self) -> Result<EnvironmentList, AppError>;
+    async fn create_environment(&self, name: String) -> Result<EnvironmentList, AppError>;
+    async fn update_environment(
+        &self,
+        draft: EnvironmentDraft,
+    ) -> Result<EnvironmentList, AppError>;
+    async fn delete_environment(&self, id: &EnvironmentId) -> Result<EnvironmentList, AppError>;
+    async fn set_active_environment(&self, id: &EnvironmentId)
+        -> Result<EnvironmentList, AppError>;
+    /// Read-only lookup used by save validation and execution resolution. Missing workspace
+    /// files yield an empty variable list so the persistence path can still initialize.
+    async fn active_environment_variables(&self) -> Result<Vec<EnvironmentVariable>, AppError>;
+    /// Read-only lookup for one environment (used by secret set/clear and cascade cleanup).
+    async fn load_environment(&self, id: &EnvironmentId) -> Result<Environment, AppError>;
+
+    async fn list_auth_configs(&self) -> Result<Vec<AuthConfig>, AppError>;
+    async fn load_auth_config(&self, id: &AuthId) -> Result<AuthConfig, AppError>;
+    async fn create_auth_config(&self, create: AuthConfigCreate) -> Result<AuthConfig, AppError>;
+    async fn update_auth_config(&self, draft: AuthConfigDraft) -> Result<AuthConfig, AppError>;
+    /// Removes the configuration and returns it so the application can clean up its secrets.
+    async fn delete_auth_config(&self, id: &AuthId) -> Result<AuthConfig, AppError>;
+    async fn load_secret_cleanup(&self) -> Result<SecretCleanupRecord, AppError>;
+    async fn save_secret_cleanup(&self, record: &SecretCleanupRecord) -> Result<(), AppError>;
 }
 
 #[async_trait]
@@ -113,6 +138,7 @@ pub struct ApplicationDeps {
     pub history: std::sync::Arc<dyn HistoryRepository>,
     pub blobs: std::sync::Arc<dyn BlobStore>,
     pub transport: std::sync::Arc<dyn HttpTransport>,
+    pub keychain: std::sync::Arc<dyn KeychainPort>,
     pub lifecycle_guard: Option<std::sync::Arc<dyn LifecycleGuard>>,
 }
 

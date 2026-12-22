@@ -1,0 +1,101 @@
+{
+  "task": "DRACULA-rebaseline",
+  "status": "PASS",
+  "engine": "WebView2 (real Tauri desktop)",
+  "identifier": "dev.apix.desktop.draculasmoke",
+  "testServer": "http://127.0.0.1:8795",
+  "checks": [
+    {
+      "name": "dark canvas Dracula #21222c",
+      "ok": true,
+      "detail": "{'canvas': '#21222c', 'surface': '#282a36', 'accent': '#bd93f9', 'text': '#f8f8f2', 'success': '#50fa7b', 'danger': '#ff7a7a', 'patch': '#bd93f9', 'head': '#f1fa8c', 'boolean': '#ff79c6'}"
+    },
+    {
+      "name": "dark accent Dracula #bd93f9",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "dark success Dracula #50fa7b",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "GET /ok completed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "formatted JSON highlights keys",
+      "ok": true,
+      "detail": "{'view': 'formatted', 'keys': 2, 'strings': 1, 'bools': 1, 'keyColor': 'rgb(140, 233, 253)', 'text': '{\\n  \"ok\": true,\\n  \"service\": \"apix-test-server\"\\n}'}"
+    },
+    {
+      "name": "JSON textContent preserved",
+      "ok": true,
+      "detail": "{\n  \"ok\": true,\n  \"service\": \"apix-test-server\"\n}"
+    },
+    {
+      "name": "HEAD /ok completed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "HEAD shows empty-body terminal state",
+      "ok": true,
+      "detail": "请求完成，响应正文为空"
+    },
+    {
+      "name": "light stays Graphite #f4f6f9",
+      "ok": true,
+      "detail": "#f4f6f9"
+    },
+    {
+      "name": "no workbench horizontal overflow @800",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no console errors",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "shots": [
+    "D:\\Users\\AI\\apix-rust\\docs\\reviews\\evidence\\DRACULA-base-1080x740-dark-zh.png",
+    "D:\\Users\\AI\\apix-rust\\docs\\reviews\\evidence\\DRACULA-json-formatted-1080x740-dark-zh.png",
+    "D:\\Users\\AI\\apix-rust\\docs\\reviews\\evidence\\DRACULA-head-empty-1080x740-dark-zh.png",
+    "D:\\Users\\AI\\apix-rust\\docs\\reviews\\evidence\\DRACULA-methods-options-1080x740-dark-zh.png",
+    "D:\\Users\\AI\\apix-rust\\docs\\reviews\\evidence\\DRACULA-base-1080x740-light-zh.png",
+    "D:\\Users\\AI\\apix-rust\\docs\\reviews\\evidence\\DRACULA-compact-800x600-dark-zh.png",
+    "D:\\Users\\AI\\apix-rust\\docs\\reviews\\evidence\\DRACULA-compact-800x600-light-zh.png",
+    "D:\\Users\\AI\\apix-rust\\docs\\reviews\\evidence\\DRACULA-compact-800x600-dark-en.png"
+  ],
+  "consoleErrors": [],
+  "structuredLog": [
+    "starting test server / vite / tauri dev (isolated)",
+    "vite ready",
+    "running prebuilt dev exe (devUrl 1420, Dracula): D:\\Users\\AI\\apix-rust\\target\\debug\\apix-desktop.exe",
+    "CDP targets: ['about:blank']",
+    "CDP connected",
+    "OK  dark canvas Dracula #21222c {'canvas': '#21222c', 'surface': '#282a36', 'accent': '#bd93f9', 'text': '#f8f8f2', 'success': '#50fa7b', 'danger': '#ff7a7a', 'patch': '#bd93f9', 'head': '#f1fa8c', 'boolean': '#ff79c6'}",
+    "OK  dark accent Dracula #bd93f9 ",
+    "OK  dark success Dracula #50fa7b ",
+    "shot DRACULA-base-1080x740-dark-zh.png",
+    "OK  GET /ok completed ",
+    "OK  formatted JSON highlights keys {'view': 'formatted', 'keys': 2, 'strings': 1, 'bools': 1, 'keyColor': 'rgb(140, 233, 253)', 'text': '{\\n  \"ok\": true,\\n  \"service\": \"apix-test-server\"\\n}'}",
+    "OK  JSON textContent preserved {\n  \"ok\": true,\n  \"service\": \"apix-test-server\"\n}",
+    "shot DRACULA-json-formatted-1080x740-dark-zh.png",
+    "OK  HEAD /ok completed ",
+    "OK  HEAD shows empty-body terminal state 请求完成，响应正文为空",
+    "shot DRACULA-head-empty-1080x740-dark-zh.png",
+    "shot DRACULA-methods-options-1080x740-dark-zh.png",
+    "OK  light stays Graphite #f4f6f9 #f4f6f9",
+    "shot DRACULA-base-1080x740-light-zh.png",
+    "shot DRACULA-compact-800x600-dark-zh.png",
+    "shot DRACULA-compact-800x600-light-zh.png",
+    "shot DRACULA-compact-800x600-dark-en.png",
+    "OK  no workbench horizontal overflow @800 ",
+    "OK  no console errors []"
+  ]
+}

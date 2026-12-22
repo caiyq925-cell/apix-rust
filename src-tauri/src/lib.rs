@@ -3,9 +3,13 @@ use std::sync::Arc;
 use apix_adapters::compose_with_report;
 use apix_core::application::Application;
 use apix_core::contract::{
-    ApiError, BodySlice, CancelResponse, ExecuteResponse, ExecutionEvent as ExecutionEventDto,
-    HealthResponse, HistoryListParams, HistoryPage, ReadBodyParams, RequestCancelParams,
-    RequestExecuteParams, RequestLoadParams, RequestSaveParams, WorkspaceOpenResponse,
+    ApiError, AuthClearSecretParams, AuthCreateParams, AuthDeleteParams, AuthListResponse,
+    AuthSetSecretParams, AuthUpdateParams, BodySlice, CancelResponse, EnvironmentClearSecretParams,
+    EnvironmentCreateParams, EnvironmentDeleteParams, EnvironmentListResponse,
+    EnvironmentSetActiveParams, EnvironmentSetSecretParams, EnvironmentUpdateParams,
+    ExecuteResponse, ExecutionEvent as ExecutionEventDto, HealthResponse, HistoryListParams,
+    HistoryPage, ReadBodyParams, RequestCancelParams, RequestExecuteParams, RequestLoadParams,
+    RequestSaveParams, WorkspaceOpenResponse,
 };
 use apix_core::domain::{self, ExecutionId};
 use apix_core::ports::EventSink;
@@ -88,6 +92,106 @@ async fn execution_read_body(
     execution_read_body_inner(&state.app, params).await
 }
 
+#[tauri::command]
+async fn environment_list(
+    state: State<'_, DesktopState>,
+) -> Result<EnvironmentListResponse, ApiError> {
+    environment_list_inner(&state.app).await
+}
+
+#[tauri::command]
+async fn environment_create(
+    state: State<'_, DesktopState>,
+    params: EnvironmentCreateParams,
+) -> Result<EnvironmentListResponse, ApiError> {
+    environment_create_inner(&state.app, params).await
+}
+
+#[tauri::command]
+async fn environment_update(
+    state: State<'_, DesktopState>,
+    params: EnvironmentUpdateParams,
+) -> Result<EnvironmentListResponse, ApiError> {
+    environment_update_inner(&state.app, params).await
+}
+
+#[tauri::command]
+async fn environment_delete(
+    state: State<'_, DesktopState>,
+    params: EnvironmentDeleteParams,
+) -> Result<EnvironmentListResponse, ApiError> {
+    environment_delete_inner(&state.app, params).await
+}
+
+#[tauri::command]
+async fn environment_set_active(
+    state: State<'_, DesktopState>,
+    params: EnvironmentSetActiveParams,
+) -> Result<EnvironmentListResponse, ApiError> {
+    environment_set_active_inner(&state.app, params).await
+}
+
+#[tauri::command]
+async fn environment_set_secret(
+    state: State<'_, DesktopState>,
+    params: EnvironmentSetSecretParams,
+) -> Result<EnvironmentListResponse, ApiError> {
+    environment_set_secret_inner(&state.app, params).await
+}
+
+#[tauri::command]
+async fn environment_clear_secret(
+    state: State<'_, DesktopState>,
+    params: EnvironmentClearSecretParams,
+) -> Result<EnvironmentListResponse, ApiError> {
+    environment_clear_secret_inner(&state.app, params).await
+}
+
+#[tauri::command]
+async fn auth_list(state: State<'_, DesktopState>) -> Result<AuthListResponse, ApiError> {
+    auth_list_inner(&state.app).await
+}
+
+#[tauri::command]
+async fn auth_create(
+    state: State<'_, DesktopState>,
+    params: AuthCreateParams,
+) -> Result<AuthListResponse, ApiError> {
+    auth_create_inner(&state.app, params).await
+}
+
+#[tauri::command]
+async fn auth_update(
+    state: State<'_, DesktopState>,
+    params: AuthUpdateParams,
+) -> Result<AuthListResponse, ApiError> {
+    auth_update_inner(&state.app, params).await
+}
+
+#[tauri::command]
+async fn auth_delete(
+    state: State<'_, DesktopState>,
+    params: AuthDeleteParams,
+) -> Result<AuthListResponse, ApiError> {
+    auth_delete_inner(&state.app, params).await
+}
+
+#[tauri::command]
+async fn auth_set_secret(
+    state: State<'_, DesktopState>,
+    params: AuthSetSecretParams,
+) -> Result<AuthListResponse, ApiError> {
+    auth_set_secret_inner(&state.app, params).await
+}
+
+#[tauri::command]
+async fn auth_clear_secret(
+    state: State<'_, DesktopState>,
+    params: AuthClearSecretParams,
+) -> Result<AuthListResponse, ApiError> {
+    auth_clear_secret_inner(&state.app, params).await
+}
+
 async fn workspace_open_inner(app: &Application) -> Result<WorkspaceOpenResponse, ApiError> {
     app.workspace_open()
         .await
@@ -162,6 +266,139 @@ async fn execution_read_body_inner(
         .map_err(Into::into)
 }
 
+async fn environment_list_inner(app: &Application) -> Result<EnvironmentListResponse, ApiError> {
+    app.environment_list()
+        .await
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+async fn environment_create_inner(
+    app: &Application,
+    params: EnvironmentCreateParams,
+) -> Result<EnvironmentListResponse, ApiError> {
+    app.environment_create(params.name)
+        .await
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+async fn environment_update_inner(
+    app: &Application,
+    params: EnvironmentUpdateParams,
+) -> Result<EnvironmentListResponse, ApiError> {
+    let draft: domain::EnvironmentDraft = params.try_into().map_err(|issues| {
+        ApiError::from(domain::AppError::validation(
+            "Environment validation failed",
+            issues,
+        ))
+    })?;
+    app.environment_update(draft)
+        .await
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+async fn environment_delete_inner(
+    app: &Application,
+    params: EnvironmentDeleteParams,
+) -> Result<EnvironmentListResponse, ApiError> {
+    let environment_id = domain::EnvironmentId(params.environment_id);
+    app.environment_delete(&environment_id)
+        .await
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+async fn environment_set_active_inner(
+    app: &Application,
+    params: EnvironmentSetActiveParams,
+) -> Result<EnvironmentListResponse, ApiError> {
+    let environment_id = domain::EnvironmentId(params.environment_id);
+    app.environment_set_active(&environment_id)
+        .await
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+async fn environment_set_secret_inner(
+    app: &Application,
+    params: EnvironmentSetSecretParams,
+) -> Result<EnvironmentListResponse, ApiError> {
+    app.environment_set_secret(
+        &domain::EnvironmentId(params.environment_id),
+        &params.key,
+        &params.value,
+    )
+    .await
+    .map(Into::into)
+    .map_err(Into::into)
+}
+
+async fn environment_clear_secret_inner(
+    app: &Application,
+    params: EnvironmentClearSecretParams,
+) -> Result<EnvironmentListResponse, ApiError> {
+    app.environment_clear_secret(&domain::EnvironmentId(params.environment_id), &params.key)
+        .await
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+async fn auth_list_inner(app: &Application) -> Result<AuthListResponse, ApiError> {
+    app.auth_list().await.map(Into::into).map_err(Into::into)
+}
+
+async fn auth_create_inner(
+    app: &Application,
+    params: AuthCreateParams,
+) -> Result<AuthListResponse, ApiError> {
+    app.auth_create(params.into())
+        .await
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+async fn auth_update_inner(
+    app: &Application,
+    params: AuthUpdateParams,
+) -> Result<AuthListResponse, ApiError> {
+    app.auth_update(params.into())
+        .await
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+async fn auth_delete_inner(
+    app: &Application,
+    params: AuthDeleteParams,
+) -> Result<AuthListResponse, ApiError> {
+    app.auth_delete(&domain::AuthId(params.auth_id))
+        .await
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+async fn auth_set_secret_inner(
+    app: &Application,
+    params: AuthSetSecretParams,
+) -> Result<AuthListResponse, ApiError> {
+    app.auth_set_secret(&domain::AuthId(params.auth_id), &params.value)
+        .await
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+async fn auth_clear_secret_inner(
+    app: &Application,
+    params: AuthClearSecretParams,
+) -> Result<AuthListResponse, ApiError> {
+    app.auth_clear_secret(&domain::AuthId(params.auth_id))
+        .await
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
@@ -188,7 +425,20 @@ pub fn run() {
             request_execute,
             request_cancel,
             history_list,
-            execution_read_body
+            execution_read_body,
+            environment_list,
+            environment_create,
+            environment_update,
+            environment_delete,
+            environment_set_active,
+            environment_set_secret,
+            environment_clear_secret,
+            auth_list,
+            auth_create,
+            auth_update,
+            auth_delete,
+            auth_set_secret,
+            auth_clear_secret
         ])
         .run(tauri::generate_context!())
         .expect("APIX desktop failed to start");
@@ -201,13 +451,14 @@ mod tests {
     use tokio::sync::mpsc;
 
     use apix_core::contract::{
-        BodyKind, DecimalU64, ExecutionId as ExecutionIdDto, KeyValue as KeyValueDto,
-        RequestDraft as RequestDraftDto,
+        BodyKind, DecimalU64, EnvironmentVariable as EnvironmentVariableDto,
+        EnvironmentVariableKind as EnvironmentVariableKindDto, ExecutionId as ExecutionIdDto,
+        KeyValue as KeyValueDto, RequestDraft as RequestDraftDto,
     };
     use apix_core::{contract, domain};
     use tempfile::TempDir;
 
-    const ALL_COMMAND_CONSTANTS: [&str; 8] = [
+    const ALL_COMMAND_CONSTANTS: [&str; 21] = [
         contract::HEALTH_CHECK_COMMAND,
         contract::WORKSPACE_OPEN_COMMAND,
         contract::REQUEST_LOAD_COMMAND,
@@ -216,6 +467,19 @@ mod tests {
         contract::REQUEST_CANCEL_COMMAND,
         contract::HISTORY_LIST_COMMAND,
         contract::EXECUTION_READ_BODY_COMMAND,
+        contract::ENVIRONMENT_LIST_COMMAND,
+        contract::ENVIRONMENT_CREATE_COMMAND,
+        contract::ENVIRONMENT_UPDATE_COMMAND,
+        contract::ENVIRONMENT_DELETE_COMMAND,
+        contract::ENVIRONMENT_SET_ACTIVE_COMMAND,
+        contract::ENVIRONMENT_SET_SECRET_COMMAND,
+        contract::ENVIRONMENT_CLEAR_SECRET_COMMAND,
+        contract::AUTH_LIST_COMMAND,
+        contract::AUTH_CREATE_COMMAND,
+        contract::AUTH_UPDATE_COMMAND,
+        contract::AUTH_DELETE_COMMAND,
+        contract::AUTH_SET_SECRET_COMMAND,
+        contract::AUTH_CLEAR_SECRET_COMMAND,
     ];
 
     struct CollectSink {
@@ -237,10 +501,12 @@ mod tests {
             headers: vec![],
             body_kind: BodyKind::None,
             body: String::new(),
+            form_fields: vec![],
             pre_request_script: None,
             post_response_script: None,
             timeout_ms: DecimalU64(5_000),
             base_revision: None,
+            auth_ref: None,
         }
     }
 
@@ -284,10 +550,62 @@ mod tests {
             apix_core::contract::EXECUTION_READ_BODY_COMMAND,
             stringify!(execution_read_body)
         );
-        assert_eq!(ALL_COMMAND_CONSTANTS.len(), 8);
+        assert_eq!(
+            apix_core::contract::ENVIRONMENT_LIST_COMMAND,
+            stringify!(environment_list)
+        );
+        assert_eq!(
+            apix_core::contract::ENVIRONMENT_CREATE_COMMAND,
+            stringify!(environment_create)
+        );
+        assert_eq!(
+            apix_core::contract::ENVIRONMENT_UPDATE_COMMAND,
+            stringify!(environment_update)
+        );
+        assert_eq!(
+            apix_core::contract::ENVIRONMENT_DELETE_COMMAND,
+            stringify!(environment_delete)
+        );
+        assert_eq!(
+            apix_core::contract::ENVIRONMENT_SET_ACTIVE_COMMAND,
+            stringify!(environment_set_active)
+        );
+        assert_eq!(
+            apix_core::contract::ENVIRONMENT_SET_SECRET_COMMAND,
+            stringify!(environment_set_secret)
+        );
+        assert_eq!(
+            apix_core::contract::ENVIRONMENT_CLEAR_SECRET_COMMAND,
+            stringify!(environment_clear_secret)
+        );
+        assert_eq!(
+            apix_core::contract::AUTH_LIST_COMMAND,
+            stringify!(auth_list)
+        );
+        assert_eq!(
+            apix_core::contract::AUTH_CREATE_COMMAND,
+            stringify!(auth_create)
+        );
+        assert_eq!(
+            apix_core::contract::AUTH_UPDATE_COMMAND,
+            stringify!(auth_update)
+        );
+        assert_eq!(
+            apix_core::contract::AUTH_DELETE_COMMAND,
+            stringify!(auth_delete)
+        );
+        assert_eq!(
+            apix_core::contract::AUTH_SET_SECRET_COMMAND,
+            stringify!(auth_set_secret)
+        );
+        assert_eq!(
+            apix_core::contract::AUTH_CLEAR_SECRET_COMMAND,
+            stringify!(auth_clear_secret)
+        );
+        assert_eq!(ALL_COMMAND_CONSTANTS.len(), 21);
         assert_eq!(
             std::collections::BTreeSet::from(ALL_COMMAND_CONSTANTS).len(),
-            8
+            21
         );
     }
 
@@ -354,7 +672,7 @@ mod tests {
         .unwrap_err();
         assert_eq!(missing_load.code, domain::error_codes::REQUEST_NOT_FOUND);
 
-        let mut invalid_draft = draft("post", "ftp://bad.test");
+        let mut invalid_draft = draft("TRACE", "ftp://bad.test");
         invalid_draft.body_kind = BodyKind::Json;
         invalid_draft.body = "{bad".into();
         let invalid_save = request_save_inner(
@@ -584,5 +902,700 @@ mod tests {
         .unwrap_err();
         assert_eq!(bad_offset.code, domain::error_codes::INVALID_INPUT);
         assert_eq!(bad_offset.field_errors[0].field, "length");
+    }
+
+    #[tokio::test]
+    async fn environment_commands_map_params_results_conflicts_and_errors() {
+        let (_temp, app) = temp_app();
+        let opened = workspace_open_inner(&app).await.unwrap();
+        assert_eq!(opened.requests.len(), 1);
+        let list = environment_list_inner(&app).await.unwrap();
+        assert_eq!(list.environments.len(), 1);
+        assert_eq!(list.active_environment_id.as_deref(), Some("env-default"));
+        assert_eq!(list.environments[0].name, "Default");
+
+        let invalid_create =
+            environment_create_inner(&app, EnvironmentCreateParams { name: "  ".into() })
+                .await
+                .unwrap_err();
+        assert_eq!(invalid_create.code, domain::error_codes::INVALID_INPUT);
+        assert_eq!(invalid_create.field_errors[0].field, "name");
+
+        let created = environment_create_inner(
+            &app,
+            EnvironmentCreateParams {
+                name: "Staging".into(),
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(created.environments.len(), 2);
+        let staging = created
+            .environments
+            .iter()
+            .find(|env| env.name == "Staging")
+            .unwrap()
+            .clone();
+        assert!(staging.id.starts_with("env-"));
+        assert_eq!(
+            created.active_environment_id.as_deref(),
+            Some(staging.id.as_str())
+        );
+
+        let updated = environment_update_inner(
+            &app,
+            EnvironmentUpdateParams {
+                environment_id: staging.id.clone(),
+                name: "Staging EU".into(),
+                variables: vec![EnvironmentVariableDto {
+                    key: "region".into(),
+                    enabled: true,
+                    value_kind: EnvironmentVariableKindDto::Plain,
+                    value: Some("eu-west".into()),
+                    secret_ref: None,
+                    secret_configured: false,
+                }],
+                base_revision: Some(staging.revision.clone()),
+            },
+        )
+        .await
+        .unwrap();
+        let updated_env = updated
+            .environments
+            .iter()
+            .find(|env| env.id == staging.id)
+            .unwrap();
+        assert_eq!(updated_env.name, "Staging EU");
+        assert_ne!(updated_env.revision, staging.revision);
+        assert_eq!(updated_env.variables[0].value.as_deref(), Some("eu-west"));
+
+        let conflict = environment_update_inner(
+            &app,
+            EnvironmentUpdateParams {
+                environment_id: staging.id.clone(),
+                name: "Stale".into(),
+                variables: vec![],
+                base_revision: Some(staging.revision.clone()),
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(conflict.code, domain::error_codes::SAVE_CONFLICT);
+        assert_eq!(
+            conflict
+                .details
+                .as_ref()
+                .and_then(|details| details.get("currentRevision")),
+            Some(&updated_env.revision)
+        );
+
+        let active = environment_set_active_inner(
+            &app,
+            EnvironmentSetActiveParams {
+                environment_id: "env-default".into(),
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(active.active_environment_id.as_deref(), Some("env-default"));
+
+        let not_found = environment_delete_inner(
+            &app,
+            EnvironmentDeleteParams {
+                environment_id: "env-missing".into(),
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(not_found.code, domain::error_codes::ENVIRONMENT_NOT_FOUND);
+
+        let bad_id = environment_set_active_inner(
+            &app,
+            EnvironmentSetActiveParams {
+                environment_id: "../escape".into(),
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(bad_id.code, domain::error_codes::INVALID_INPUT);
+        assert_eq!(bad_id.field_errors[0].field, "environmentId");
+
+        let deleted = environment_delete_inner(
+            &app,
+            EnvironmentDeleteParams {
+                environment_id: staging.id.clone(),
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(deleted.environments.len(), 1);
+        assert_eq!(
+            deleted.active_environment_id.as_deref(),
+            Some("env-default")
+        );
+    }
+
+    #[tokio::test]
+    async fn execute_and_save_reject_unresolved_variables_without_sending() {
+        let (_temp, app) = temp_app();
+        workspace_open_inner(&app).await.unwrap();
+        let mut bad = draft("GET", "http://127.0.0.1:8787/{{missing}}");
+        let save_error = request_save_inner(&app, RequestSaveParams { draft: bad.clone() })
+            .await
+            .unwrap_err();
+        assert_eq!(save_error.code, domain::error_codes::VARIABLE_UNRESOLVED);
+        assert!(!save_error.retryable);
+        assert_eq!(save_error.field_errors[0].field, "url");
+        assert!(save_error.field_errors[0].message.contains("missing"));
+
+        let sink: Arc<dyn EventSink> = Arc::new(CollectSink {
+            sender: mpsc::unbounded_channel().0,
+        });
+        let exec_error =
+            request_execute_inner(&app, RequestExecuteParams { draft: bad.clone() }, sink)
+                .await
+                .unwrap_err();
+        assert_eq!(exec_error.code, domain::error_codes::VARIABLE_UNRESOLVED);
+
+        let list = environment_list_inner(&app).await.unwrap();
+        let env = &list.environments[0];
+        environment_update_inner(
+            &app,
+            EnvironmentUpdateParams {
+                environment_id: env.id.clone(),
+                name: env.name.clone(),
+                variables: vec![EnvironmentVariableDto {
+                    key: "missing".into(),
+                    enabled: true,
+                    value_kind: EnvironmentVariableKindDto::Plain,
+                    value: Some("127.0.0.1".into()),
+                    secret_ref: None,
+                    secret_configured: false,
+                }],
+                base_revision: Some(env.revision.clone()),
+            },
+        )
+        .await
+        .unwrap();
+        bad.url = "http://{{missing}}/ok".into();
+        let saved = request_save_inner(&app, RequestSaveParams { draft: bad })
+            .await
+            .unwrap();
+        assert_eq!(saved.url, "http://{{missing}}/ok");
+    }
+
+    #[tokio::test]
+    async fn auth_commands_map_params_results_conflicts_and_errors() {
+        use apix_core::domain::KeychainPort as _;
+
+        let temp = TempDir::new().unwrap();
+        let keychain = Arc::new(apix_adapters::keychain::MemoryKeychain::new());
+        let app =
+            apix_adapters::compose_with_keychain(temp.path().join("workspace"), keychain.clone())
+                .unwrap();
+        workspace_open_inner(&app).await.unwrap();
+
+        assert!(auth_list_inner(&app).await.unwrap().auth_configs.is_empty());
+
+        let invalid_create = auth_create_inner(
+            &app,
+            AuthCreateParams {
+                name: " ".into(),
+                auth_type: contract::AuthType::Bearer,
+                username: None,
+                api_key_name: None,
+                api_key_location: None,
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(invalid_create.code, domain::error_codes::INVALID_INPUT);
+        assert_eq!(invalid_create.field_errors[0].field, "name");
+
+        let created = auth_create_inner(
+            &app,
+            AuthCreateParams {
+                name: "Bearer".into(),
+                auth_type: contract::AuthType::Bearer,
+                username: None,
+                api_key_name: None,
+                api_key_location: None,
+            },
+        )
+        .await
+        .unwrap();
+        let bearer = created.auth_configs[0].clone();
+        assert_eq!(bearer.name, "Bearer");
+        assert_eq!(bearer.auth_type, contract::AuthType::Bearer);
+        assert!(!bearer.secret_configured);
+        let wire = serde_json::to_value(&created).unwrap();
+        assert_eq!(wire["authConfigs"][0]["type"], "bearer");
+        assert_eq!(
+            wire["authConfigs"][0]["tokenSecretRef"],
+            format!("keychain://apix-rust/auth/{}/token", bearer.id)
+        );
+
+        let basic = auth_create_inner(
+            &app,
+            AuthCreateParams {
+                name: "Basic".into(),
+                auth_type: contract::AuthType::Basic,
+                username: Some("alice".into()),
+                api_key_name: None,
+                api_key_location: None,
+            },
+        )
+        .await
+        .unwrap()
+        .auth_configs
+        .into_iter()
+        .find(|config| config.name == "Basic")
+        .unwrap();
+
+        let api_key = auth_create_inner(
+            &app,
+            AuthCreateParams {
+                name: "API Key".into(),
+                auth_type: contract::AuthType::ApiKey,
+                username: None,
+                api_key_name: Some("api_key".into()),
+                api_key_location: Some(contract::ApiKeyLocation::Query),
+            },
+        )
+        .await
+        .unwrap()
+        .auth_configs
+        .into_iter()
+        .find(|config| config.name == "API Key")
+        .unwrap();
+        assert_eq!(api_key.api_key_name.as_deref(), Some("api_key"));
+        assert_eq!(
+            api_key.api_key_location,
+            Some(contract::ApiKeyLocation::Query)
+        );
+
+        let conflict = auth_update_inner(
+            &app,
+            AuthUpdateParams {
+                auth_id: bearer.id.clone(),
+                name: "Stale".into(),
+                auth_type: contract::AuthType::Bearer,
+                username: None,
+                api_key_name: None,
+                api_key_location: None,
+                base_revision: Some("rev-stale".into()),
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(conflict.code, domain::error_codes::SAVE_CONFLICT);
+        assert_eq!(
+            conflict
+                .details
+                .as_ref()
+                .and_then(|details| details.get("currentRevision")),
+            Some(&bearer.revision)
+        );
+
+        let renamed = auth_update_inner(
+            &app,
+            AuthUpdateParams {
+                auth_id: bearer.id.clone(),
+                name: "Renamed".into(),
+                auth_type: contract::AuthType::Bearer,
+                username: None,
+                api_key_name: None,
+                api_key_location: None,
+                base_revision: Some(bearer.revision.clone()),
+            },
+        )
+        .await
+        .unwrap();
+        let renamed_bearer = renamed
+            .auth_configs
+            .iter()
+            .find(|config| config.id == bearer.id)
+            .unwrap()
+            .clone();
+        assert_eq!(renamed_bearer.name, "Renamed");
+
+        let type_change = auth_update_inner(
+            &app,
+            AuthUpdateParams {
+                auth_id: bearer.id.clone(),
+                name: "Renamed".into(),
+                auth_type: contract::AuthType::Basic,
+                username: Some("alice".into()),
+                api_key_name: None,
+                api_key_location: None,
+                base_revision: Some(renamed_bearer.revision.clone()),
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(type_change.code, domain::error_codes::INVALID_INPUT);
+        assert_eq!(type_change.field_errors[0].field, "type");
+
+        let bad_secret = auth_set_secret_inner(
+            &app,
+            AuthSetSecretParams {
+                auth_id: bearer.id.clone(),
+                value: "line\nbreak".into(),
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(bad_secret.code, domain::error_codes::INVALID_INPUT);
+        assert_eq!(bad_secret.field_errors[0].field, "value");
+
+        let synthetic_secret = "synthetic-tauri-secret-value";
+        let after_set = auth_set_secret_inner(
+            &app,
+            AuthSetSecretParams {
+                auth_id: bearer.id.clone(),
+                value: synthetic_secret.into(),
+            },
+        )
+        .await
+        .unwrap();
+        let set_wire = serde_json::to_value(&after_set).unwrap();
+        assert_eq!(set_wire["authConfigs"][0]["secretConfigured"], true);
+        assert!(!set_wire.to_string().contains(synthetic_secret));
+        assert!(!format!("{after_set:?}").contains(synthetic_secret));
+        assert_eq!(
+            keychain
+                .get_secret(&format!("auth/{}/token", bearer.id))
+                .unwrap(),
+            synthetic_secret
+        );
+
+        let after_clear = auth_clear_secret_inner(
+            &app,
+            AuthClearSecretParams {
+                auth_id: bearer.id.clone(),
+            },
+        )
+        .await
+        .unwrap();
+        assert!(after_clear
+            .auth_configs
+            .iter()
+            .all(|config| !config.secret_configured));
+        auth_clear_secret_inner(
+            &app,
+            AuthClearSecretParams {
+                auth_id: bearer.id.clone(),
+            },
+        )
+        .await
+        .unwrap();
+
+        keychain.set_unavailable(true);
+        let unavailable = auth_set_secret_inner(
+            &app,
+            AuthSetSecretParams {
+                auth_id: basic.id.clone(),
+                value: "synthetic-unavailable-value".into(),
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(unavailable.code, domain::error_codes::KEYCHAIN_UNAVAILABLE);
+        assert!(!unavailable.retryable);
+        keychain.set_unavailable(false);
+
+        // Request DTO authRef maps through save/execute validation and execution errors.
+        let mut conflicting = draft("GET", "http://127.0.0.1:8787/echo");
+        conflicting.auth_ref = Some(bearer.id.clone());
+        conflicting.headers = vec![KeyValueDto {
+            key: "Authorization".into(),
+            value: "Bearer manual".into(),
+            enabled: true,
+        }];
+        let save_conflict = request_save_inner(&app, RequestSaveParams { draft: conflicting })
+            .await
+            .unwrap_err();
+        assert_eq!(save_conflict.code, domain::error_codes::INVALID_INPUT);
+        assert_eq!(save_conflict.field_errors[0].field, "headers[0].value");
+
+        let mut dangling = draft("GET", "http://127.0.0.1:8787/echo");
+        dangling.auth_ref = Some("auth-ffffffffffffffffffffffffffffffff".into());
+        let dangling_error = request_save_inner(
+            &app,
+            RequestSaveParams {
+                draft: dangling.clone(),
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(dangling_error.code, domain::error_codes::AUTH_NOT_FOUND);
+
+        let sink: Arc<dyn EventSink> = Arc::new(CollectSink {
+            sender: mpsc::unbounded_channel().0,
+        });
+        let execute_error =
+            request_execute_inner(&app, RequestExecuteParams { draft: dangling }, sink)
+                .await
+                .unwrap_err();
+        assert_eq!(execute_error.code, domain::error_codes::AUTH_NOT_FOUND);
+
+        let mut no_secret = draft("GET", "http://127.0.0.1:8787/echo");
+        no_secret.auth_ref = Some(bearer.id.clone());
+        let sink: Arc<dyn EventSink> = Arc::new(CollectSink {
+            sender: mpsc::unbounded_channel().0,
+        });
+        let missing_secret =
+            request_execute_inner(&app, RequestExecuteParams { draft: no_secret }, sink)
+                .await
+                .unwrap_err();
+        assert_eq!(missing_secret.code, domain::error_codes::SECRET_NOT_FOUND);
+
+        let deleted = auth_delete_inner(
+            &app,
+            AuthDeleteParams {
+                auth_id: basic.id.clone(),
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(deleted.auth_configs.len(), 2);
+        let missing_delete = auth_delete_inner(
+            &app,
+            AuthDeleteParams {
+                auth_id: basic.id.clone(),
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(missing_delete.code, domain::error_codes::AUTH_NOT_FOUND);
+        let bad_delete = auth_delete_inner(
+            &app,
+            AuthDeleteParams {
+                auth_id: "../escape".into(),
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(bad_delete.code, domain::error_codes::INVALID_INPUT);
+        assert_eq!(bad_delete.field_errors[0].field, "authId");
+    }
+
+    #[tokio::test]
+    async fn environment_secret_commands_map_params_statuses_and_errors() {
+        use apix_core::domain::KeychainPort as _;
+
+        let temp = TempDir::new().unwrap();
+        let keychain = Arc::new(apix_adapters::keychain::MemoryKeychain::new());
+        let app =
+            apix_adapters::compose_with_keychain(temp.path().join("workspace"), keychain.clone())
+                .unwrap();
+        workspace_open_inner(&app).await.unwrap();
+        let list = environment_list_inner(&app).await.unwrap();
+        let env = list.environments[0].clone();
+
+        let saved = environment_update_inner(
+            &app,
+            EnvironmentUpdateParams {
+                environment_id: env.id.clone(),
+                name: env.name.clone(),
+                variables: vec![
+                    EnvironmentVariableDto {
+                        key: "api_token".into(),
+                        enabled: true,
+                        value_kind: EnvironmentVariableKindDto::Secret,
+                        value: None,
+                        secret_ref: None,
+                        secret_configured: false,
+                    },
+                    EnvironmentVariableDto {
+                        key: "host".into(),
+                        enabled: true,
+                        value_kind: EnvironmentVariableKindDto::Plain,
+                        value: Some("127.0.0.1".into()),
+                        secret_ref: None,
+                        secret_configured: false,
+                    },
+                ],
+                base_revision: Some(env.revision.clone()),
+            },
+        )
+        .await
+        .unwrap();
+        let wire = serde_json::to_value(&saved).unwrap();
+        assert_eq!(
+            wire["environments"][0]["variables"][0]["valueKind"],
+            "secret"
+        );
+        assert_eq!(
+            wire["environments"][0]["variables"][0]["value"],
+            serde_json::Value::Null
+        );
+        assert_eq!(
+            wire["environments"][0]["variables"][0]["secretConfigured"],
+            false
+        );
+        assert_eq!(
+            wire["environments"][0]["variables"][0]["secretRef"],
+            format!("keychain://apix-rust/env/{}/api_token", env.id)
+        );
+        let revision = saved.environments[0].revision.clone();
+
+        // Caller-supplied secretRef / plaintext rejected by the command mapping.
+        for (bad_variable, expected_field) in [
+            (
+                EnvironmentVariableDto {
+                    key: "x".into(),
+                    enabled: true,
+                    value_kind: EnvironmentVariableKindDto::Secret,
+                    value: None,
+                    secret_ref: Some(format!("keychain://apix-rust/env/{}/x", env.id)),
+                    secret_configured: false,
+                },
+                "variables[0].secretRef",
+            ),
+            (
+                EnvironmentVariableDto {
+                    key: "x".into(),
+                    enabled: true,
+                    value_kind: EnvironmentVariableKindDto::Secret,
+                    value: Some("plaintext".into()),
+                    secret_ref: None,
+                    secret_configured: false,
+                },
+                "variables[0].value",
+            ),
+        ] {
+            let error = environment_update_inner(
+                &app,
+                EnvironmentUpdateParams {
+                    environment_id: env.id.clone(),
+                    name: env.name.clone(),
+                    variables: vec![bad_variable],
+                    base_revision: Some(revision.clone()),
+                },
+            )
+            .await
+            .unwrap_err();
+            assert_eq!(error.code, domain::error_codes::INVALID_INPUT);
+            assert_eq!(error.field_errors[0].field, expected_field);
+        }
+
+        let bad_value = environment_set_secret_inner(
+            &app,
+            EnvironmentSetSecretParams {
+                environment_id: env.id.clone(),
+                key: "api_token".into(),
+                value: "line\nbreak".into(),
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(bad_value.code, domain::error_codes::INVALID_INPUT);
+        assert_eq!(bad_value.field_errors[0].field, "value");
+        let bad_key = environment_set_secret_inner(
+            &app,
+            EnvironmentSetSecretParams {
+                environment_id: env.id.clone(),
+                key: "host".into(),
+                value: "synthetic-value".into(),
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(bad_key.code, domain::error_codes::INVALID_INPUT);
+        assert_eq!(bad_key.field_errors[0].field, "key");
+        let missing_env = environment_set_secret_inner(
+            &app,
+            EnvironmentSetSecretParams {
+                environment_id: "env-missing".into(),
+                key: "api_token".into(),
+                value: "synthetic-value".into(),
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(missing_env.code, domain::error_codes::ENVIRONMENT_NOT_FOUND);
+
+        let synthetic_secret = "synthetic-tauri-env-secret-value";
+        let configured = environment_set_secret_inner(
+            &app,
+            EnvironmentSetSecretParams {
+                environment_id: env.id.clone(),
+                key: "api_token".into(),
+                value: synthetic_secret.into(),
+            },
+        )
+        .await
+        .unwrap();
+        let configured_wire = serde_json::to_value(&configured).unwrap();
+        assert_eq!(
+            configured_wire["environments"][0]["variables"][0]["secretConfigured"],
+            true
+        );
+        assert!(!configured_wire.to_string().contains(synthetic_secret));
+        assert!(!format!("{configured:?}").contains(synthetic_secret));
+        let account = format!("env/{}/api_token", env.id);
+        assert_eq!(keychain.get_secret(&account).unwrap(), synthetic_secret);
+
+        let cleared = environment_clear_secret_inner(
+            &app,
+            EnvironmentClearSecretParams {
+                environment_id: env.id.clone(),
+                key: "api_token".into(),
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            serde_json::to_value(&cleared).unwrap()["environments"][0]["variables"][0]
+                ["secretConfigured"],
+            false
+        );
+        environment_clear_secret_inner(
+            &app,
+            EnvironmentClearSecretParams {
+                environment_id: env.id.clone(),
+                key: "api_token".into(),
+            },
+        )
+        .await
+        .unwrap();
+
+        keychain.set_unavailable(true);
+        let unavailable = environment_set_secret_inner(
+            &app,
+            EnvironmentSetSecretParams {
+                environment_id: env.id.clone(),
+                key: "api_token".into(),
+                value: "synthetic-unavailable".into(),
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(unavailable.code, domain::error_codes::KEYCHAIN_UNAVAILABLE);
+        assert!(!unavailable.retryable);
+        keychain.set_unavailable(false);
+
+        environment_set_secret_inner(
+            &app,
+            EnvironmentSetSecretParams {
+                environment_id: env.id.clone(),
+                key: "api_token".into(),
+                value: synthetic_secret.into(),
+            },
+        )
+        .await
+        .unwrap();
+        assert!(keychain.contains(&account));
+        let deleted = environment_delete_inner(
+            &app,
+            EnvironmentDeleteParams {
+                environment_id: env.id.clone(),
+            },
+        )
+        .await
+        .unwrap();
+        assert!(deleted.environments.is_empty());
+        assert!(!keychain.contains(&account));
     }
 }

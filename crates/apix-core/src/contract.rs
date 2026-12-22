@@ -13,6 +13,7 @@ use ts_rs::{Config, TS};
 use crate::application::Health;
 use crate::domain;
 use crate::domain::limits;
+use crate::domain::FieldIssue;
 
 pub const IPC_CONTRACT_VERSION: &str = "2";
 pub use crate::domain::limits::WORKSPACE_FORMAT_VERSION;
@@ -25,6 +26,19 @@ pub const REQUEST_EXECUTE_COMMAND: &str = "request_execute";
 pub const REQUEST_CANCEL_COMMAND: &str = "request_cancel";
 pub const HISTORY_LIST_COMMAND: &str = "history_list";
 pub const EXECUTION_READ_BODY_COMMAND: &str = "execution_read_body";
+pub const ENVIRONMENT_LIST_COMMAND: &str = "environment_list";
+pub const ENVIRONMENT_CREATE_COMMAND: &str = "environment_create";
+pub const ENVIRONMENT_UPDATE_COMMAND: &str = "environment_update";
+pub const ENVIRONMENT_DELETE_COMMAND: &str = "environment_delete";
+pub const ENVIRONMENT_SET_ACTIVE_COMMAND: &str = "environment_set_active";
+pub const ENVIRONMENT_SET_SECRET_COMMAND: &str = "environment_set_secret";
+pub const ENVIRONMENT_CLEAR_SECRET_COMMAND: &str = "environment_clear_secret";
+pub const AUTH_LIST_COMMAND: &str = "auth_list";
+pub const AUTH_CREATE_COMMAND: &str = "auth_create";
+pub const AUTH_UPDATE_COMMAND: &str = "auth_update";
+pub const AUTH_DELETE_COMMAND: &str = "auth_delete";
+pub const AUTH_SET_SECRET_COMMAND: &str = "auth_set_secret";
+pub const AUTH_CLEAR_SECRET_COMMAND: &str = "auth_clear_secret";
 
 pub const PREVIEW_LIMIT_BYTES: u64 = limits::PREVIEW_LIMIT_BYTES as u64;
 pub const PREVIEW_EVENT_MAX_BYTES: u64 = limits::PREVIEW_EVENT_MAX_BYTES as u64;
@@ -34,6 +48,11 @@ pub const BODY_PAGE_MAX_BYTES: u64 = limits::BODY_PAGE_MAX_BYTES;
 /// carried in `ApiError.code` (a plain string) and do not alter the frozen DTO shape.
 pub const WORKSPACE_LOCKED_ERROR_CODE: &str = domain::error_codes::WORKSPACE_LOCKED;
 pub const TLS_ERROR_CODE: &str = domain::error_codes::TLS_ERROR;
+pub const VARIABLE_UNRESOLVED_ERROR_CODE: &str = domain::error_codes::VARIABLE_UNRESOLVED;
+pub const ENVIRONMENT_NOT_FOUND_ERROR_CODE: &str = domain::error_codes::ENVIRONMENT_NOT_FOUND;
+pub const AUTH_NOT_FOUND_ERROR_CODE: &str = domain::error_codes::AUTH_NOT_FOUND;
+pub const KEYCHAIN_UNAVAILABLE_ERROR_CODE: &str = domain::error_codes::KEYCHAIN_UNAVAILABLE;
+pub const SECRET_NOT_FOUND_ERROR_CODE: &str = domain::error_codes::SECRET_NOT_FOUND;
 
 /// Rust u64 encoded as a canonical decimal string; rejects overflow, signs, floats and integers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, TS)]
@@ -191,6 +210,7 @@ pub enum BodyKind {
     None,
     Json,
     Raw,
+    FormUrlEncoded,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -203,10 +223,14 @@ pub struct RequestDraft {
     pub headers: Vec<KeyValue>,
     pub body_kind: BodyKind,
     pub body: String,
+    #[serde(default)]
+    pub form_fields: Vec<KeyValue>,
     pub pre_request_script: Option<String>,
     pub post_response_script: Option<String>,
     pub timeout_ms: DecimalU64,
     pub base_revision: Option<String>,
+    #[serde(default)]
+    pub auth_ref: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -221,9 +245,13 @@ pub struct RequestDefinition {
     pub headers: Vec<KeyValue>,
     pub body_kind: BodyKind,
     pub body: String,
+    #[serde(default)]
+    pub form_fields: Vec<KeyValue>,
     pub pre_request_script: Option<String>,
     pub post_response_script: Option<String>,
     pub timeout_ms: DecimalU64,
+    #[serde(default)]
+    pub auth_ref: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -251,6 +279,179 @@ pub struct WorkspaceOpenResponse {
     pub format_version: u32,
     pub collections: Vec<CollectionSummary>,
     pub requests: Vec<RequestSummary>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum EnvironmentVariableKind {
+    #[default]
+    Plain,
+    Secret,
+}
+
+/// Environment variable row on the wire. `plain` rows carry `value`; `secret` rows carry only
+/// `secretRef` and the non-sensitive `secretConfigured` flag (never plaintext).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct EnvironmentVariable {
+    pub key: String,
+    pub enabled: bool,
+    #[serde(default)]
+    pub value_kind: EnvironmentVariableKind,
+    #[serde(default)]
+    pub value: Option<String>,
+    #[serde(default)]
+    pub secret_ref: Option<String>,
+    #[serde(default)]
+    pub secret_configured: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct Environment {
+    pub id: String,
+    pub name: String,
+    pub revision: String,
+    pub variables: Vec<EnvironmentVariable>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct EnvironmentListResponse {
+    pub environments: Vec<Environment>,
+    pub active_environment_id: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct EnvironmentCreateParams {
+    pub name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct EnvironmentUpdateParams {
+    pub environment_id: String,
+    pub name: String,
+    pub variables: Vec<EnvironmentVariable>,
+    pub base_revision: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct EnvironmentDeleteParams {
+    pub environment_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct EnvironmentSetActiveParams {
+    pub environment_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct EnvironmentSetSecretParams {
+    pub environment_id: String,
+    pub key: String,
+    pub value: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct EnvironmentClearSecretParams {
+    pub environment_id: String,
+    pub key: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum AuthType {
+    Bearer,
+    Basic,
+    ApiKey,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum ApiKeyLocation {
+    Header,
+    Query,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct AuthConfig {
+    pub id: String,
+    pub name: String,
+    #[serde(rename = "type")]
+    #[ts(rename = "type")]
+    pub auth_type: AuthType,
+    pub revision: String,
+    pub token_secret_ref: Option<String>,
+    pub username: Option<String>,
+    pub password_secret_ref: Option<String>,
+    pub api_key_name: Option<String>,
+    pub api_key_location: Option<ApiKeyLocation>,
+    pub api_key_value_secret_ref: Option<String>,
+    pub secret_configured: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct AuthListResponse {
+    pub auth_configs: Vec<AuthConfig>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct AuthCreateParams {
+    pub name: String,
+    #[serde(rename = "type")]
+    #[ts(rename = "type")]
+    pub auth_type: AuthType,
+    #[serde(default)]
+    pub username: Option<String>,
+    #[serde(default)]
+    pub api_key_name: Option<String>,
+    #[serde(default)]
+    pub api_key_location: Option<ApiKeyLocation>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct AuthUpdateParams {
+    pub auth_id: String,
+    pub name: String,
+    #[serde(rename = "type")]
+    #[ts(rename = "type")]
+    pub auth_type: AuthType,
+    #[serde(default)]
+    pub username: Option<String>,
+    #[serde(default)]
+    pub api_key_name: Option<String>,
+    #[serde(default)]
+    pub api_key_location: Option<ApiKeyLocation>,
+    pub base_revision: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct AuthDeleteParams {
+    pub auth_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct AuthSetSecretParams {
+    pub auth_id: String,
+    pub value: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct AuthClearSecretParams {
+    pub auth_id: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -491,6 +692,7 @@ impl From<domain::BodyKind> for BodyKind {
             domain::BodyKind::None => Self::None,
             domain::BodyKind::Json => Self::Json,
             domain::BodyKind::Raw => Self::Raw,
+            domain::BodyKind::FormUrlEncoded => Self::FormUrlEncoded,
         }
     }
 }
@@ -501,6 +703,7 @@ impl From<BodyKind> for domain::BodyKind {
             BodyKind::None => Self::None,
             BodyKind::Json => Self::Json,
             BodyKind::Raw => Self::Raw,
+            BodyKind::FormUrlEncoded => Self::FormUrlEncoded,
         }
     }
 }
@@ -515,12 +718,14 @@ impl From<RequestDraft> for domain::RequestDraft {
             headers: value.headers.into_iter().map(Into::into).collect(),
             body_kind: value.body_kind.into(),
             body: value.body,
+            form_fields: value.form_fields.into_iter().map(Into::into).collect(),
             hooks: domain::RequestHooks {
                 pre_request: value.pre_request_script,
                 post_response: value.post_response_script,
             },
             timeout_ms: value.timeout_ms.get(),
             base_revision: value.base_revision,
+            auth_ref: value.auth_ref,
         }
     }
 }
@@ -535,10 +740,12 @@ impl From<domain::RequestDraft> for RequestDraft {
             headers: value.headers.into_iter().map(Into::into).collect(),
             body_kind: value.body_kind.into(),
             body: value.body,
+            form_fields: value.form_fields.into_iter().map(Into::into).collect(),
             pre_request_script: value.hooks.pre_request,
             post_response_script: value.hooks.post_response,
             timeout_ms: DecimalU64(value.timeout_ms),
             base_revision: value.base_revision,
+            auth_ref: value.auth_ref,
         }
     }
 }
@@ -555,9 +762,11 @@ impl From<domain::RequestDefinition> for RequestDefinition {
             headers: value.headers.into_iter().map(Into::into).collect(),
             body_kind: value.body_kind.into(),
             body: value.body,
+            form_fields: value.form_fields.into_iter().map(Into::into).collect(),
             pre_request_script: value.hooks.pre_request,
             post_response_script: value.hooks.post_response,
             timeout_ms: DecimalU64(value.timeout_ms),
+            auth_ref: value.auth_ref,
         }
     }
 }
@@ -591,6 +800,438 @@ impl From<domain::WorkspaceView> for WorkspaceOpenResponse {
             format_version: value.format_version,
             collections: value.collections.into_iter().map(Into::into).collect(),
             requests: value.requests.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+impl From<domain::EnvironmentVariableKind> for EnvironmentVariableKind {
+    fn from(value: domain::EnvironmentVariableKind) -> Self {
+        match value {
+            domain::EnvironmentVariableKind::Plain => Self::Plain,
+            domain::EnvironmentVariableKind::Secret => Self::Secret,
+        }
+    }
+}
+
+impl From<EnvironmentVariableKind> for domain::EnvironmentVariableKind {
+    fn from(value: EnvironmentVariableKind) -> Self {
+        match value {
+            EnvironmentVariableKind::Plain => Self::Plain,
+            EnvironmentVariableKind::Secret => Self::Secret,
+        }
+    }
+}
+
+impl From<domain::EnvironmentVariableView> for EnvironmentVariable {
+    fn from(value: domain::EnvironmentVariableView) -> Self {
+        let variable = value.variable;
+        Self {
+            key: variable.key,
+            enabled: variable.enabled,
+            value_kind: variable.value_kind.into(),
+            value: variable.value,
+            secret_ref: variable.secret_ref.map(|secret_ref| secret_ref.to_uri()),
+            secret_configured: value.secret_configured,
+        }
+    }
+}
+
+fn domain_variable_from_dto(
+    value: EnvironmentVariable,
+    field_prefix: &str,
+) -> Result<domain::EnvironmentVariable, Vec<FieldIssue>> {
+    let mut issues = Vec::new();
+    let secret_ref = match value.secret_ref.as_deref() {
+        None => None,
+        Some(raw) => match domain::SecretRef::parse(raw) {
+            Ok(parsed) => Some(parsed),
+            Err(_) => {
+                issues.push(FieldIssue::new(
+                    format!("{field_prefix}secretRef"),
+                    "secretRef must be a valid keychain://apix-rust/<account> reference",
+                ));
+                None
+            }
+        },
+    };
+    if !issues.is_empty() {
+        return Err(issues);
+    }
+    Ok(domain::EnvironmentVariable {
+        key: value.key,
+        enabled: value.enabled,
+        value_kind: value.value_kind.into(),
+        value: value.value,
+        secret_ref,
+    })
+}
+
+impl TryFrom<EnvironmentVariable> for domain::EnvironmentVariable {
+    type Error = Vec<FieldIssue>;
+
+    fn try_from(value: EnvironmentVariable) -> Result<Self, Self::Error> {
+        domain_variable_from_dto(value, "")
+    }
+}
+
+impl From<domain::EnvironmentView> for Environment {
+    fn from(value: domain::EnvironmentView) -> Self {
+        Self {
+            id: value.id.0,
+            name: value.name,
+            revision: value.revision,
+            variables: value.variables.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+impl TryFrom<Environment> for domain::Environment {
+    type Error = Vec<FieldIssue>;
+
+    fn try_from(value: Environment) -> Result<Self, Self::Error> {
+        let mut issues = Vec::new();
+        let mut variables = Vec::with_capacity(value.variables.len());
+        for (index, variable) in value.variables.into_iter().enumerate() {
+            let prefix = format!("variables[{index}].");
+            match domain_variable_from_dto(variable, &prefix) {
+                Ok(parsed) => variables.push(parsed),
+                Err(mut variable_issues) => issues.append(&mut variable_issues),
+            }
+        }
+        if !issues.is_empty() {
+            return Err(issues);
+        }
+        Ok(domain::Environment {
+            id: domain::EnvironmentId(value.id),
+            name: value.name,
+            revision: value.revision,
+            variables,
+        })
+    }
+}
+
+impl TryFrom<Environment> for domain::EnvironmentView {
+    type Error = Vec<FieldIssue>;
+
+    fn try_from(value: Environment) -> Result<Self, Self::Error> {
+        let mut issues = Vec::new();
+        let mut variables = Vec::with_capacity(value.variables.len());
+        for (index, variable) in value.variables.into_iter().enumerate() {
+            let prefix = format!("variables[{index}].");
+            let secret_configured = variable.secret_configured;
+            match domain_variable_from_dto(variable, &prefix) {
+                Ok(parsed) => variables.push(domain::EnvironmentVariableView {
+                    variable: parsed,
+                    secret_configured,
+                }),
+                Err(mut variable_issues) => issues.append(&mut variable_issues),
+            }
+        }
+        if !issues.is_empty() {
+            return Err(issues);
+        }
+        Ok(domain::EnvironmentView {
+            id: domain::EnvironmentId(value.id),
+            name: value.name,
+            revision: value.revision,
+            variables,
+        })
+    }
+}
+
+impl From<domain::EnvironmentListView> for EnvironmentListResponse {
+    fn from(value: domain::EnvironmentListView) -> Self {
+        Self {
+            environments: value.environments.into_iter().map(Into::into).collect(),
+            active_environment_id: value.active_environment_id.map(|id| id.0),
+        }
+    }
+}
+
+impl TryFrom<EnvironmentListResponse> for domain::EnvironmentListView {
+    type Error = Vec<FieldIssue>;
+
+    fn try_from(value: EnvironmentListResponse) -> Result<Self, Self::Error> {
+        let mut issues = Vec::new();
+        let mut environments = Vec::with_capacity(value.environments.len());
+        for (environment_index, environment) in value.environments.into_iter().enumerate() {
+            let mut variables = Vec::with_capacity(environment.variables.len());
+            for (index, variable) in environment.variables.into_iter().enumerate() {
+                let prefix = format!("environments[{environment_index}].variables[{index}].");
+                let secret_configured = variable.secret_configured;
+                match domain_variable_from_dto(variable, &prefix) {
+                    Ok(parsed) => variables.push(domain::EnvironmentVariableView {
+                        variable: parsed,
+                        secret_configured,
+                    }),
+                    Err(mut variable_issues) => issues.append(&mut variable_issues),
+                }
+            }
+            environments.push(domain::EnvironmentView {
+                id: domain::EnvironmentId(environment.id),
+                name: environment.name,
+                revision: environment.revision,
+                variables,
+            });
+        }
+        if !issues.is_empty() {
+            return Err(issues);
+        }
+        Ok(domain::EnvironmentListView {
+            environments,
+            active_environment_id: value.active_environment_id.map(domain::EnvironmentId),
+        })
+    }
+}
+
+impl TryFrom<EnvironmentUpdateParams> for domain::EnvironmentDraft {
+    type Error = Vec<FieldIssue>;
+
+    fn try_from(value: EnvironmentUpdateParams) -> Result<Self, Self::Error> {
+        let mut issues = Vec::new();
+        let mut variables = Vec::with_capacity(value.variables.len());
+        for (index, variable) in value.variables.into_iter().enumerate() {
+            let prefix = format!("variables[{index}].");
+            match domain_variable_from_dto(variable, &prefix) {
+                Ok(parsed) => variables.push(parsed),
+                Err(mut variable_issues) => issues.append(&mut variable_issues),
+            }
+        }
+        if !issues.is_empty() {
+            return Err(issues);
+        }
+        Ok(domain::EnvironmentDraft {
+            id: domain::EnvironmentId(value.environment_id),
+            name: value.name,
+            variables,
+            base_revision: value.base_revision,
+        })
+    }
+}
+
+impl From<domain::AuthType> for AuthType {
+    fn from(value: domain::AuthType) -> Self {
+        match value {
+            domain::AuthType::Bearer => Self::Bearer,
+            domain::AuthType::Basic => Self::Basic,
+            domain::AuthType::ApiKey => Self::ApiKey,
+        }
+    }
+}
+
+impl From<AuthType> for domain::AuthType {
+    fn from(value: AuthType) -> Self {
+        match value {
+            AuthType::Bearer => Self::Bearer,
+            AuthType::Basic => Self::Basic,
+            AuthType::ApiKey => Self::ApiKey,
+        }
+    }
+}
+
+impl From<domain::ApiKeyLocation> for ApiKeyLocation {
+    fn from(value: domain::ApiKeyLocation) -> Self {
+        match value {
+            domain::ApiKeyLocation::Header => Self::Header,
+            domain::ApiKeyLocation::Query => Self::Query,
+        }
+    }
+}
+
+impl From<ApiKeyLocation> for domain::ApiKeyLocation {
+    fn from(value: ApiKeyLocation) -> Self {
+        match value {
+            ApiKeyLocation::Header => Self::Header,
+            ApiKeyLocation::Query => Self::Query,
+        }
+    }
+}
+
+impl From<domain::AuthConfigView> for AuthConfig {
+    fn from(value: domain::AuthConfigView) -> Self {
+        let config = value.config;
+        let mut dto = Self {
+            id: config.id.0,
+            name: config.name,
+            auth_type: config.params.auth_type().into(),
+            revision: config.revision,
+            token_secret_ref: None,
+            username: None,
+            password_secret_ref: None,
+            api_key_name: None,
+            api_key_location: None,
+            api_key_value_secret_ref: None,
+            secret_configured: value.secret_configured,
+        };
+        match config.params {
+            domain::AuthParams::Bearer { token_secret_ref } => {
+                dto.token_secret_ref = Some(token_secret_ref.to_uri());
+            }
+            domain::AuthParams::Basic {
+                username,
+                password_secret_ref,
+            } => {
+                dto.username = Some(username);
+                dto.password_secret_ref = Some(password_secret_ref.to_uri());
+            }
+            domain::AuthParams::ApiKey {
+                api_key_name,
+                api_key_location,
+                api_key_value_secret_ref,
+            } => {
+                dto.api_key_name = Some(api_key_name);
+                dto.api_key_location = Some(api_key_location.into());
+                dto.api_key_value_secret_ref = Some(api_key_value_secret_ref.to_uri());
+            }
+        }
+        dto
+    }
+}
+
+/// Converts an auth configuration DTO back to the domain model while enforcing type/field
+/// mutual exclusion and canonical SecretRef ownership.
+impl TryFrom<AuthConfig> for domain::AuthConfigView {
+    type Error = domain::AppError;
+
+    fn try_from(value: AuthConfig) -> Result<Self, Self::Error> {
+        let AuthConfig {
+            id,
+            name,
+            auth_type,
+            revision,
+            token_secret_ref,
+            username,
+            password_secret_ref,
+            api_key_name,
+            api_key_location,
+            api_key_value_secret_ref,
+            secret_configured,
+        } = value;
+        let id = domain::AuthId(id);
+        let auth_type: domain::AuthType = auth_type.into();
+        let parse_ref = |raw: Option<String>| -> Result<domain::SecretRef, domain::AppError> {
+            match raw {
+                Some(raw) => domain::SecretRef::parse(&raw).map_err(|_| {
+                    domain::AppError::validation(
+                        "Authentication validation failed",
+                        vec![domain::FieldIssue::new(
+                            "secretRef",
+                            "Invalid secret reference",
+                        )],
+                    )
+                }),
+                None => Err(domain::AppError::validation(
+                    "Authentication validation failed",
+                    vec![domain::FieldIssue::new(
+                        "secretRef",
+                        "Secret reference is required",
+                    )],
+                )),
+            }
+        };
+        let extra_field = match auth_type {
+            domain::AuthType::Bearer => {
+                username.is_some()
+                    || password_secret_ref.is_some()
+                    || api_key_name.is_some()
+                    || api_key_location.is_some()
+                    || api_key_value_secret_ref.is_some()
+            }
+            domain::AuthType::Basic => {
+                token_secret_ref.is_some()
+                    || api_key_name.is_some()
+                    || api_key_location.is_some()
+                    || api_key_value_secret_ref.is_some()
+            }
+            domain::AuthType::ApiKey => {
+                token_secret_ref.is_some() || username.is_some() || password_secret_ref.is_some()
+            }
+        };
+        let params = match auth_type {
+            domain::AuthType::Bearer => domain::AuthParams::Bearer {
+                token_secret_ref: parse_ref(token_secret_ref)?,
+            },
+            domain::AuthType::Basic => domain::AuthParams::Basic {
+                username: username.unwrap_or_default(),
+                password_secret_ref: parse_ref(password_secret_ref)?,
+            },
+            domain::AuthType::ApiKey => {
+                let location = api_key_location.ok_or_else(|| {
+                    domain::AppError::validation(
+                        "Authentication validation failed",
+                        vec![domain::FieldIssue::new(
+                            "apiKeyLocation",
+                            "apiKeyLocation is required for apiKey authentication",
+                        )],
+                    )
+                })?;
+                domain::AuthParams::ApiKey {
+                    api_key_name: api_key_name.unwrap_or_default(),
+                    api_key_location: location.into(),
+                    api_key_value_secret_ref: parse_ref(api_key_value_secret_ref)?,
+                }
+            }
+        };
+        let config = domain::AuthConfig {
+            id,
+            name,
+            revision,
+            params,
+        };
+        let mut issues = domain::validate_auth_config(&config);
+        if extra_field {
+            issues.push(domain::FieldIssue::new(
+                "type",
+                "Authentication type and fields are mutually exclusive",
+            ));
+        }
+        if !issues.is_empty() {
+            return Err(domain::AppError::validation(
+                "Authentication validation failed",
+                issues,
+            ));
+        }
+        Ok(domain::AuthConfigView {
+            config,
+            secret_configured,
+        })
+    }
+}
+
+impl From<domain::AuthConfigList> for AuthListResponse {
+    fn from(value: domain::AuthConfigList) -> Self {
+        Self {
+            auth_configs: value.auth_configs.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+impl From<AuthCreateParams> for domain::AuthConfigCreate {
+    fn from(value: AuthCreateParams) -> Self {
+        Self {
+            name: value.name,
+            spec: domain::AuthConfigSpec {
+                auth_type: value.auth_type.into(),
+                username: value.username,
+                api_key_name: value.api_key_name,
+                api_key_location: value.api_key_location.map(Into::into),
+            },
+        }
+    }
+}
+
+impl From<AuthUpdateParams> for domain::AuthConfigDraft {
+    fn from(value: AuthUpdateParams) -> Self {
+        Self {
+            id: domain::AuthId(value.auth_id),
+            name: value.name,
+            spec: domain::AuthConfigSpec {
+                auth_type: value.auth_type.into(),
+                username: value.username,
+                api_key_name: value.api_key_name,
+                api_key_location: value.api_key_location.map(Into::into),
+            },
+            base_revision: value.base_revision,
         }
     }
 }
@@ -928,6 +1569,25 @@ pub fn typescript_bindings() -> String {
         RequestSummary::decl(&config),
         CollectionSummary::decl(&config),
         WorkspaceOpenResponse::decl(&config),
+        EnvironmentVariableKind::decl(&config),
+        EnvironmentVariable::decl(&config),
+        Environment::decl(&config),
+        EnvironmentListResponse::decl(&config),
+        EnvironmentCreateParams::decl(&config),
+        EnvironmentUpdateParams::decl(&config),
+        EnvironmentDeleteParams::decl(&config),
+        EnvironmentSetActiveParams::decl(&config),
+        EnvironmentSetSecretParams::decl(&config),
+        EnvironmentClearSecretParams::decl(&config),
+        AuthType::decl(&config),
+        ApiKeyLocation::decl(&config),
+        AuthConfig::decl(&config),
+        AuthListResponse::decl(&config),
+        AuthCreateParams::decl(&config),
+        AuthUpdateParams::decl(&config),
+        AuthDeleteParams::decl(&config),
+        AuthSetSecretParams::decl(&config),
+        AuthClearSecretParams::decl(&config),
         RequestLoadParams::decl(&config),
         RequestSaveParams::decl(&config),
         RequestExecuteParams::decl(&config),
@@ -966,6 +1626,28 @@ pub fn typescript_bindings() -> String {
         ("REQUEST_CANCEL_COMMAND", REQUEST_CANCEL_COMMAND),
         ("HISTORY_LIST_COMMAND", HISTORY_LIST_COMMAND),
         ("EXECUTION_READ_BODY_COMMAND", EXECUTION_READ_BODY_COMMAND),
+        ("ENVIRONMENT_LIST_COMMAND", ENVIRONMENT_LIST_COMMAND),
+        ("ENVIRONMENT_CREATE_COMMAND", ENVIRONMENT_CREATE_COMMAND),
+        ("ENVIRONMENT_UPDATE_COMMAND", ENVIRONMENT_UPDATE_COMMAND),
+        ("ENVIRONMENT_DELETE_COMMAND", ENVIRONMENT_DELETE_COMMAND),
+        (
+            "ENVIRONMENT_SET_ACTIVE_COMMAND",
+            ENVIRONMENT_SET_ACTIVE_COMMAND,
+        ),
+        (
+            "ENVIRONMENT_SET_SECRET_COMMAND",
+            ENVIRONMENT_SET_SECRET_COMMAND,
+        ),
+        (
+            "ENVIRONMENT_CLEAR_SECRET_COMMAND",
+            ENVIRONMENT_CLEAR_SECRET_COMMAND,
+        ),
+        ("AUTH_LIST_COMMAND", AUTH_LIST_COMMAND),
+        ("AUTH_CREATE_COMMAND", AUTH_CREATE_COMMAND),
+        ("AUTH_UPDATE_COMMAND", AUTH_UPDATE_COMMAND),
+        ("AUTH_DELETE_COMMAND", AUTH_DELETE_COMMAND),
+        ("AUTH_SET_SECRET_COMMAND", AUTH_SET_SECRET_COMMAND),
+        ("AUTH_CLEAR_SECRET_COMMAND", AUTH_CLEAR_SECRET_COMMAND),
         ("IPC_CONTRACT_VERSION", IPC_CONTRACT_VERSION),
     ] {
         output.push_str(&format!("export const {name} = '{value}' as const;\n"));
@@ -1213,14 +1895,22 @@ mod tests {
             ],
             body_kind: BodyKind::Json,
             body: "{\"a\": 1}".into(),
+            form_fields: vec![KeyValue {
+                key: "field".into(),
+                value: "kept".into(),
+                enabled: false,
+            }],
             pre_request_script: Some("pre".into()),
             post_response_script: Some("post".into()),
             timeout_ms: DecimalU64(12_345),
             base_revision: None,
+            auth_ref: None,
         };
         let domain_draft: domain::RequestDraft = dto.clone().into();
         assert_eq!(domain_draft.headers.len(), 2);
         assert!(!domain_draft.headers[1].enabled);
+        assert_eq!(domain_draft.form_fields.len(), 1);
+        assert!(!domain_draft.form_fields[0].enabled);
         assert_eq!(domain_draft.hooks.pre_request.as_deref(), Some("pre"));
         assert_eq!(domain_draft.timeout_ms, 12_345);
         let roundtrip: RequestDraft = domain_draft.into();
@@ -1235,12 +1925,75 @@ mod tests {
             headers: vec![],
             body_kind: domain::BodyKind::None,
             body: String::new(),
+            form_fields: vec![],
             hooks: domain::RequestHooks::default(),
             timeout_ms: 30_000,
+            auth_ref: None,
         };
         let definition_dto: RequestDefinition = definition.into();
         assert_eq!(definition_dto.format_version, WORKSPACE_FORMAT_VERSION);
         assert_eq!(to_value(&definition_dto).unwrap()["timeoutMs"], "30000");
+    }
+
+    #[test]
+    fn form_url_encoded_body_kind_and_form_fields_roundtrip_and_default_for_legacy_payloads() {
+        let wire = to_value(BodyKind::FormUrlEncoded).unwrap();
+        assert_eq!(wire, json!("formUrlEncoded"));
+        assert_eq!(
+            from_value::<BodyKind>(json!("formUrlEncoded")).unwrap(),
+            BodyKind::FormUrlEncoded
+        );
+        assert_eq!(to_value(BodyKind::None).unwrap(), json!("none"));
+        assert_eq!(to_value(BodyKind::Json).unwrap(), json!("json"));
+        assert_eq!(to_value(BodyKind::Raw).unwrap(), json!("raw"));
+
+        let dto = RequestDraft {
+            id: None,
+            method: "PATCH".into(),
+            url: "http://example.test/form".into(),
+            query: vec![],
+            headers: vec![],
+            body_kind: BodyKind::FormUrlEncoded,
+            body: String::new(),
+            form_fields: vec![
+                KeyValue {
+                    key: "na me&=".into(),
+                    value: "a b中文+%".into(),
+                    enabled: true,
+                },
+                KeyValue {
+                    key: "dup".into(),
+                    value: "1".into(),
+                    enabled: true,
+                },
+                KeyValue {
+                    key: "dup".into(),
+                    value: "2".into(),
+                    enabled: false,
+                },
+            ],
+            pre_request_script: None,
+            post_response_script: None,
+            timeout_ms: DecimalU64(30_000),
+            base_revision: None,
+            auth_ref: None,
+        };
+        let wire = to_value(&dto).unwrap();
+        assert_eq!(wire["bodyKind"], "formUrlEncoded");
+        assert_eq!(wire["formFields"].as_array().unwrap().len(), 3);
+        let domain_draft: domain::RequestDraft = dto.clone().into();
+        assert_eq!(domain_draft.body_kind, domain::BodyKind::FormUrlEncoded);
+        assert_eq!(domain_draft.form_fields.len(), 3);
+        assert!(!domain_draft.form_fields[2].enabled);
+        let roundtrip: RequestDraft = domain_draft.into();
+        assert_eq!(roundtrip, dto);
+
+        // Old DTO payloads without formFields still deserialize with an empty list.
+        let mut legacy = wire;
+        legacy.as_object_mut().unwrap().remove("formFields");
+        let parsed: RequestDraft = from_value(legacy).unwrap();
+        assert!(parsed.form_fields.is_empty());
+        assert_eq!(parsed.body_kind, BodyKind::FormUrlEncoded);
     }
 
     #[test]
@@ -1312,6 +2065,8 @@ mod tests {
         assert!(generated.contains("export const HEALTH_CHECK_COMMAND = 'health_check'"));
         assert!(generated.contains("export const WORKSPACE_OPEN_COMMAND = 'workspace_open'"));
         assert!(generated.contains("export const REQUEST_SAVE_COMMAND = 'request_save'"));
+        assert!(generated.contains("\"formUrlEncoded\""));
+        assert!(generated.contains("formFields: Array<KeyValue>"));
         assert!(generated.contains("export const PREVIEW_LIMIT_BYTES = 65536"));
         assert!(generated.contains("export const BODY_PAGE_MAX_BYTES = 65536"));
         assert!(!generated.contains("ExecutionEventType"));
@@ -1362,5 +2117,688 @@ mod tests {
         let generated = typescript_bindings();
         assert!(!generated.contains("WORKSPACE_LOCKED"));
         assert!(!generated.contains("TLS_ERROR"));
+    }
+
+    #[test]
+    fn environment_contract_roundtrips_domain_lists_and_keeps_legacy_open_shape() {
+        let env_id = domain::EnvironmentId("env-0123456789abcdef0123456789abcdef".into());
+        let secret_ref = domain::build_secret_ref(&env_id, "api_token").unwrap();
+        let environment = domain::EnvironmentView {
+            id: env_id.clone(),
+            name: "Staging".into(),
+            revision: "rev-1".into(),
+            variables: vec![
+                domain::EnvironmentVariableView {
+                    variable: domain::EnvironmentVariable::plain("region", "eu-west", true),
+                    secret_configured: false,
+                },
+                domain::EnvironmentVariableView {
+                    variable: domain::EnvironmentVariable::plain(
+                        "region",
+                        "duplicate-disabled",
+                        false,
+                    ),
+                    secret_configured: false,
+                },
+                domain::EnvironmentVariableView {
+                    variable: domain::EnvironmentVariable::secret(
+                        "api_token",
+                        secret_ref.clone(),
+                        true,
+                    ),
+                    secret_configured: true,
+                },
+            ],
+        };
+        let dto: Environment = environment.clone().into();
+        let wire = to_value(&dto).unwrap();
+        assert_eq!(wire["id"], "env-0123456789abcdef0123456789abcdef");
+        assert_eq!(wire["name"], "Staging");
+        assert_eq!(wire["revision"], "rev-1");
+        assert_eq!(wire["variables"][0]["key"], "region");
+        assert_eq!(wire["variables"][0]["value"], "eu-west");
+        assert_eq!(wire["variables"][0]["valueKind"], "plain");
+        assert_eq!(wire["variables"][0]["secretRef"], serde_json::Value::Null);
+        assert_eq!(wire["variables"][0]["secretConfigured"], false);
+        assert_eq!(wire["variables"][1]["enabled"], false);
+        assert_eq!(wire["variables"][2]["valueKind"], "secret");
+        assert_eq!(wire["variables"][2]["value"], serde_json::Value::Null);
+        assert_eq!(
+            wire["variables"][2]["secretRef"],
+            secret_ref.to_uri().as_str()
+        );
+        assert_eq!(wire["variables"][2]["secretConfigured"], true);
+        let back: domain::EnvironmentView =
+            from_value::<Environment>(wire).unwrap().try_into().unwrap();
+        assert_eq!(back, environment);
+
+        // Legacy variable JSON without valueKind defaults to plain.
+        let legacy_variable: EnvironmentVariable = from_value(json!({
+            "key": "host", "value": "127.0.0.1", "enabled": true
+        }))
+        .unwrap();
+        assert_eq!(legacy_variable.value_kind, EnvironmentVariableKind::Plain);
+        assert_eq!(legacy_variable.value.as_deref(), Some("127.0.0.1"));
+        assert_eq!(legacy_variable.secret_ref, None);
+        assert!(!legacy_variable.secret_configured);
+
+        let list = domain::EnvironmentListView {
+            environments: vec![environment],
+            active_environment_id: Some(env_id),
+        };
+        let list_dto: EnvironmentListResponse = list.clone().into();
+        let list_wire = to_value(&list_dto).unwrap();
+        assert_eq!(
+            list_wire["activeEnvironmentId"],
+            "env-0123456789abcdef0123456789abcdef"
+        );
+        assert_eq!(
+            list_wire["environments"][0]["variables"]
+                .as_array()
+                .unwrap()
+                .len(),
+            3
+        );
+        let list_back: domain::EnvironmentListView =
+            from_value::<EnvironmentListResponse>(list_wire)
+                .unwrap()
+                .try_into()
+                .unwrap();
+        assert_eq!(list_back, list);
+
+        let params: EnvironmentUpdateParams = from_value(json!({
+            "environmentId": "env-1",
+            "name": "Local",
+            "variables": [{"key": "host", "value": "127.0.0.1", "enabled": true}],
+            "baseRevision": "rev-1"
+        }))
+        .unwrap();
+        let draft: domain::EnvironmentDraft = params.try_into().unwrap();
+        assert_eq!(draft.id.0, "env-1");
+        assert_eq!(draft.base_revision.as_deref(), Some("rev-1"));
+        assert_eq!(draft.variables[0].value.as_deref(), Some("127.0.0.1"));
+        assert_eq!(
+            draft.variables[0].value_kind,
+            domain::EnvironmentVariableKind::Plain
+        );
+
+        // Secret update params keep null secretRef/value until the server derives the ref.
+        let secret_params: EnvironmentUpdateParams = from_value(json!({
+            "environmentId": "env-1",
+            "name": "Local",
+            "variables": [{"key": "api_token", "valueKind": "secret", "enabled": true}],
+            "baseRevision": "rev-1"
+        }))
+        .unwrap();
+        let secret_draft: domain::EnvironmentDraft = secret_params.try_into().unwrap();
+        assert_eq!(
+            secret_draft.variables[0].value_kind,
+            domain::EnvironmentVariableKind::Secret
+        );
+        assert_eq!(secret_draft.variables[0].secret_ref, None);
+
+        // Existing workspace_open response shape stays frozen (no environment fields added).
+        let open: WorkspaceOpenResponse = domain::WorkspaceView {
+            workspace_id: "ws-1".into(),
+            workspace_name: "Local".into(),
+            format_version: 1,
+            collections: vec![],
+            requests: vec![],
+        }
+        .into();
+        let open_wire = to_value(open).unwrap();
+        let keys: std::collections::BTreeSet<&str> = open_wire
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            keys,
+            std::collections::BTreeSet::from([
+                "workspaceId",
+                "workspaceName",
+                "formatVersion",
+                "collections",
+                "requests"
+            ])
+        );
+    }
+
+    #[test]
+    fn variable_unresolved_error_keeps_frozen_shape_and_names_only() {
+        let error: ApiError = domain::AppError::variable_unresolved(vec![
+            domain::FieldIssue::new("url", "Unresolved variable: host"),
+            domain::FieldIssue::new("headers[0].value", "Unclosed variable reference"),
+        ])
+        .into();
+        assert_eq!(error.code, VARIABLE_UNRESOLVED_ERROR_CODE);
+        assert_eq!(error.code, "VARIABLE_UNRESOLVED");
+        assert!(!error.retryable);
+        assert_eq!(error.message, "Unresolved variable references");
+        assert_eq!(error.field_errors[0].field, "url");
+        assert_eq!(error.field_errors[0].message, "Unresolved variable: host");
+        assert!(error.details.is_none());
+        let wire = to_value(&error).unwrap();
+        let keys: std::collections::BTreeSet<&str> = wire
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            keys,
+            std::collections::BTreeSet::from([
+                "code",
+                "message",
+                "retryable",
+                "fieldErrors",
+                "details"
+            ])
+        );
+        assert_eq!(
+            environment_not_found_for_contract().code,
+            ENVIRONMENT_NOT_FOUND_ERROR_CODE
+        );
+    }
+
+    fn environment_not_found_for_contract() -> ApiError {
+        domain::AppError::environment_not_found().into()
+    }
+
+    #[test]
+    fn generated_contract_includes_environment_types_and_command_constants() {
+        let generated = typescript_bindings();
+        for name in [
+            "Environment",
+            "EnvironmentListResponse",
+            "EnvironmentCreateParams",
+            "EnvironmentUpdateParams",
+            "EnvironmentDeleteParams",
+            "EnvironmentSetActiveParams",
+        ] {
+            assert!(
+                generated.contains(&format!("export type {name}")),
+                "missing {name}"
+            );
+        }
+        for command in [
+            "environment_list",
+            "environment_create",
+            "environment_update",
+            "environment_delete",
+            "environment_set_active",
+        ] {
+            assert!(generated.contains(command), "missing command {command}");
+        }
+        assert!(generated.contains("activeEnvironmentId: string | null"));
+        assert!(generated.contains("baseRevision: string | null"));
+        // Environment CRUD uses new Commands; existing command constants unchanged.
+        assert!(generated.contains("export const WORKSPACE_OPEN_COMMAND = 'workspace_open'"));
+        assert!(generated.contains("export const REQUEST_SAVE_COMMAND = 'request_save'"));
+        assert!(!generated.contains("VARIABLE_UNRESOLVED"));
+    }
+
+    fn auth_view(
+        id: &str,
+        spec: domain::AuthConfigSpec,
+        secret_configured: bool,
+    ) -> domain::AuthConfigView {
+        let config = domain::build_auth_config(
+            domain::AuthId(id.into()),
+            "Config".into(),
+            "rev-1".into(),
+            &spec,
+        )
+        .unwrap();
+        domain::AuthConfigView {
+            config,
+            secret_configured,
+        }
+    }
+
+    #[test]
+    fn auth_config_dto_roundtrips_all_types_with_type_wire_field_and_secret_refs_only() {
+        let bearer_id = "auth-0123456789abcdef0123456789abcdef";
+        let bearer = auth_view(bearer_id, domain::AuthConfigSpec::bearer(), true);
+        let dto: AuthConfig = bearer.clone().into();
+        let wire = to_value(&dto).unwrap();
+        assert_eq!(wire["id"], bearer_id);
+        assert_eq!(wire["name"], "Config");
+        assert_eq!(wire["type"], "bearer");
+        assert_eq!(wire["revision"], "rev-1");
+        assert_eq!(
+            wire["tokenSecretRef"],
+            format!("keychain://apix-rust/auth/{bearer_id}/token")
+        );
+        assert_eq!(wire["secretConfigured"], true);
+        assert!(wire.get("authType").is_none());
+        assert!(wire["username"].is_null());
+        assert!(wire["passwordSecretRef"].is_null());
+        assert!(wire["apiKeyName"].is_null());
+        assert!(wire["apiKeyLocation"].is_null());
+        assert!(wire["apiKeyValueSecretRef"].is_null());
+        let keys: std::collections::BTreeSet<&str> = wire
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            keys,
+            std::collections::BTreeSet::from([
+                "id",
+                "name",
+                "type",
+                "revision",
+                "tokenSecretRef",
+                "username",
+                "passwordSecretRef",
+                "apiKeyName",
+                "apiKeyLocation",
+                "apiKeyValueSecretRef",
+                "secretConfigured",
+            ])
+        );
+        let back: domain::AuthConfigView =
+            from_value::<AuthConfig>(wire).unwrap().try_into().unwrap();
+        assert_eq!(back, bearer);
+
+        let basic_id = "auth-11111111111111111111111111111111";
+        let basic = auth_view(
+            basic_id,
+            domain::AuthConfigSpec {
+                auth_type: domain::AuthType::Basic,
+                username: Some("alice".into()),
+                api_key_name: None,
+                api_key_location: None,
+            },
+            false,
+        );
+        let wire = to_value(AuthConfig::from(basic.clone())).unwrap();
+        assert_eq!(wire["type"], "basic");
+        assert_eq!(wire["username"], "alice");
+        assert_eq!(
+            wire["passwordSecretRef"],
+            format!("keychain://apix-rust/auth/{basic_id}/password")
+        );
+        assert!(wire["tokenSecretRef"].is_null());
+        let back: domain::AuthConfigView =
+            from_value::<AuthConfig>(wire).unwrap().try_into().unwrap();
+        assert_eq!(back, basic);
+
+        for (location, wire_location, id, secret_name) in [
+            (
+                domain::ApiKeyLocation::Header,
+                "header",
+                "auth-22222222222222222222222222222222",
+                "X-Api-Key",
+            ),
+            (
+                domain::ApiKeyLocation::Query,
+                "query",
+                "auth-33333333333333333333333333333333",
+                "api_key",
+            ),
+        ] {
+            let view = auth_view(
+                id,
+                domain::AuthConfigSpec {
+                    auth_type: domain::AuthType::ApiKey,
+                    username: None,
+                    api_key_name: Some(secret_name.into()),
+                    api_key_location: Some(location),
+                },
+                true,
+            );
+            let wire = to_value(AuthConfig::from(view.clone())).unwrap();
+            assert_eq!(wire["type"], "apiKey");
+            assert_eq!(wire["apiKeyName"], secret_name);
+            assert_eq!(wire["apiKeyLocation"], wire_location);
+            assert_eq!(
+                wire["apiKeyValueSecretRef"],
+                format!("keychain://apix-rust/auth/{id}/apiKey")
+            );
+            assert!(wire["username"].is_null());
+            assert!(wire["passwordSecretRef"].is_null());
+            let back: domain::AuthConfigView =
+                from_value::<AuthConfig>(wire).unwrap().try_into().unwrap();
+            assert_eq!(back, view);
+        }
+
+        let list: AuthListResponse = domain::AuthConfigList {
+            auth_configs: vec![bearer],
+        }
+        .into();
+        assert_eq!(to_value(&list).unwrap()["authConfigs"][0]["type"], "bearer");
+    }
+
+    #[test]
+    fn auth_config_dto_back_conversion_rejects_type_field_mixups_and_foreign_refs() {
+        let id = "auth-0123456789abcdef0123456789abcdef";
+        let valid_bearer = serde_json::json!({
+            "id": id,
+            "name": "Config",
+            "type": "bearer",
+            "revision": "rev-1",
+            "tokenSecretRef": format!("keychain://apix-rust/auth/{id}/token"),
+            "username": null,
+            "passwordSecretRef": null,
+            "apiKeyName": null,
+            "apiKeyLocation": null,
+            "apiKeyValueSecretRef": null,
+            "secretConfigured": false
+        });
+
+        let mut with_extra = valid_bearer.clone();
+        with_extra["username"] = json!("alice");
+        let error =
+            <domain::AuthConfigView>::try_from(from_value::<AuthConfig>(with_extra).unwrap())
+                .unwrap_err();
+        assert_eq!(error.code, domain::error_codes::INVALID_INPUT);
+        assert!(error.field_errors.iter().any(|issue| issue.field == "type"));
+
+        let mut missing_ref = valid_bearer.clone();
+        missing_ref["tokenSecretRef"] = json!(null);
+        let error =
+            <domain::AuthConfigView>::try_from(from_value::<AuthConfig>(missing_ref).unwrap())
+                .unwrap_err();
+        assert_eq!(error.field_errors[0].field, "secretRef");
+
+        let mut foreign_ref = valid_bearer.clone();
+        foreign_ref["tokenSecretRef"] =
+            json!("keychain://apix-rust/auth/auth-ffffffffffffffffffffffffffffffff/token");
+        let error =
+            <domain::AuthConfigView>::try_from(from_value::<AuthConfig>(foreign_ref).unwrap())
+                .unwrap_err();
+        assert_eq!(error.code, domain::error_codes::INVALID_INPUT);
+        assert!(error
+            .field_errors
+            .iter()
+            .any(|issue| issue.field == "tokenSecretRef"));
+
+        let mut malformed_ref = valid_bearer.clone();
+        malformed_ref["tokenSecretRef"] = json!("keychain://other/auth/token");
+        let error =
+            <domain::AuthConfigView>::try_from(from_value::<AuthConfig>(malformed_ref).unwrap())
+                .unwrap_err();
+        assert_eq!(error.field_errors[0].field, "secretRef");
+
+        let api_key_without_location = serde_json::json!({
+            "id": id,
+            "name": "Config",
+            "type": "apiKey",
+            "revision": "rev-1",
+            "tokenSecretRef": null,
+            "username": null,
+            "passwordSecretRef": null,
+            "apiKeyName": "X-Api-Key",
+            "apiKeyLocation": null,
+            "apiKeyValueSecretRef": format!("keychain://apix-rust/auth/{id}/apiKey"),
+            "secretConfigured": false
+        });
+        let error = <domain::AuthConfigView>::try_from(
+            from_value::<AuthConfig>(api_key_without_location).unwrap(),
+        )
+        .unwrap_err();
+        assert_eq!(error.field_errors[0].field, "apiKeyLocation");
+
+        let basic_with_token_ref = serde_json::json!({
+            "id": id,
+            "name": "Config",
+            "type": "basic",
+            "revision": "rev-1",
+            "tokenSecretRef": format!("keychain://apix-rust/auth/{id}/token"),
+            "username": "alice",
+            "passwordSecretRef": format!("keychain://apix-rust/auth/{id}/password"),
+            "apiKeyName": null,
+            "apiKeyLocation": null,
+            "apiKeyValueSecretRef": null,
+            "secretConfigured": false
+        });
+        let error = <domain::AuthConfigView>::try_from(
+            from_value::<AuthConfig>(basic_with_token_ref).unwrap(),
+        )
+        .unwrap_err();
+        assert!(error.field_errors.iter().any(|issue| issue.field == "type"));
+    }
+
+    #[test]
+    fn auth_params_convert_to_domain_and_request_auth_ref_is_optional_on_the_wire() {
+        let create: AuthCreateParams = from_value(json!({
+            "name": "Basic auth",
+            "type": "basic",
+            "username": "alice"
+        }))
+        .unwrap();
+        let create_domain: domain::AuthConfigCreate = create.into();
+        assert_eq!(create_domain.name, "Basic auth");
+        assert_eq!(create_domain.spec.auth_type, domain::AuthType::Basic);
+        assert_eq!(create_domain.spec.username.as_deref(), Some("alice"));
+
+        let update: AuthUpdateParams = from_value(json!({
+            "authId": "auth-0123456789abcdef0123456789abcdef",
+            "name": "API key",
+            "type": "apiKey",
+            "apiKeyName": "X-Api-Key",
+            "apiKeyLocation": "header",
+            "baseRevision": "rev-1"
+        }))
+        .unwrap();
+        let update_domain: domain::AuthConfigDraft = update.into();
+        assert_eq!(update_domain.id.0, "auth-0123456789abcdef0123456789abcdef");
+        assert_eq!(update_domain.spec.auth_type, domain::AuthType::ApiKey);
+        assert_eq!(
+            update_domain.spec.api_key_name.as_deref(),
+            Some("X-Api-Key")
+        );
+        assert_eq!(
+            update_domain.spec.api_key_location,
+            Some(domain::ApiKeyLocation::Header)
+        );
+        assert_eq!(update_domain.base_revision.as_deref(), Some("rev-1"));
+
+        let delete: AuthDeleteParams = from_value(json!({
+            "authId": "auth-0123456789abcdef0123456789abcdef"
+        }))
+        .unwrap();
+        assert_eq!(delete.auth_id, "auth-0123456789abcdef0123456789abcdef");
+        let set: AuthSetSecretParams = from_value(json!({
+            "authId": "auth-0123456789abcdef0123456789abcdef",
+            "value": "synthetic-value"
+        }))
+        .unwrap();
+        assert_eq!(set.value, "synthetic-value");
+        let clear: AuthClearSecretParams = from_value(json!({
+            "authId": "auth-0123456789abcdef0123456789abcdef"
+        }))
+        .unwrap();
+        assert_eq!(clear.auth_id, "auth-0123456789abcdef0123456789abcdef");
+
+        let legacy = json!({
+            "id": null,
+            "method": "GET",
+            "url": "http://example.test/",
+            "query": [],
+            "headers": [],
+            "bodyKind": "none",
+            "body": "",
+            "preRequestScript": null,
+            "postResponseScript": null,
+            "timeoutMs": "30000",
+            "baseRevision": null
+        });
+        let legacy_draft: RequestDraft = from_value(legacy.clone()).unwrap();
+        assert_eq!(legacy_draft.auth_ref, None);
+        let mut with_auth = legacy;
+        with_auth["authRef"] = json!("auth-0123456789abcdef0123456789abcdef");
+        let auth_draft: RequestDraft = from_value(with_auth).unwrap();
+        assert_eq!(
+            auth_draft.auth_ref.as_deref(),
+            Some("auth-0123456789abcdef0123456789abcdef")
+        );
+        let domain_draft: domain::RequestDraft = auth_draft.into();
+        assert_eq!(
+            domain_draft.auth_ref.as_deref(),
+            Some("auth-0123456789abcdef0123456789abcdef")
+        );
+        let roundtrip: RequestDraft = domain_draft.into();
+        assert_eq!(
+            to_value(&roundtrip).unwrap()["authRef"],
+            "auth-0123456789abcdef0123456789abcdef"
+        );
+
+        let legacy_definition = json!({
+            "formatVersion": 1,
+            "id": "req-1",
+            "revision": "rev-1",
+            "method": "GET",
+            "url": "http://example.test/",
+            "query": [],
+            "headers": [],
+            "bodyKind": "none",
+            "body": "",
+            "preRequestScript": null,
+            "postResponseScript": null,
+            "timeoutMs": "30000"
+        });
+        let definition: RequestDefinition = from_value(legacy_definition).unwrap();
+        assert_eq!(definition.auth_ref, None);
+    }
+
+    #[test]
+    fn generated_contract_includes_auth_types_commands_and_error_codes() {
+        let generated = typescript_bindings();
+        for name in [
+            "AuthType",
+            "ApiKeyLocation",
+            "AuthConfig",
+            "AuthListResponse",
+            "AuthCreateParams",
+            "AuthUpdateParams",
+            "AuthDeleteParams",
+            "AuthSetSecretParams",
+            "AuthClearSecretParams",
+        ] {
+            assert!(
+                generated.contains(&format!("export type {name}")),
+                "missing {name}"
+            );
+        }
+        for command in [
+            "auth_list",
+            "auth_create",
+            "auth_update",
+            "auth_delete",
+            "auth_set_secret",
+            "auth_clear_secret",
+        ] {
+            assert!(generated.contains(command), "missing command {command}");
+        }
+        assert!(generated.contains("export type AuthType = \"bearer\" | \"basic\" | \"apiKey\";"));
+        assert!(generated.contains("export type ApiKeyLocation = \"header\" | \"query\";"));
+        assert!(generated.contains("authRef: string | null"));
+        assert!(generated.contains("type: AuthType"));
+        // Error codes stay in Rust constants (they are dynamic code strings on the wire).
+        assert_eq!(AUTH_NOT_FOUND_ERROR_CODE, "AUTH_NOT_FOUND");
+        assert_eq!(KEYCHAIN_UNAVAILABLE_ERROR_CODE, "KEYCHAIN_UNAVAILABLE");
+        assert_eq!(SECRET_NOT_FOUND_ERROR_CODE, "SECRET_NOT_FOUND");
+        let error: ApiError = domain::AppError::keychain_unavailable().into();
+        assert_eq!(error.code, KEYCHAIN_UNAVAILABLE_ERROR_CODE);
+        assert!(!error.retryable);
+        let error: ApiError = domain::AppError::secret_not_found().into();
+        assert_eq!(error.code, SECRET_NOT_FOUND_ERROR_CODE);
+        assert!(!error.retryable);
+        let error: ApiError = domain::AppError::auth_not_found().into();
+        assert_eq!(error.code, AUTH_NOT_FOUND_ERROR_CODE);
+        assert!(!error.retryable);
+        // Existing constants and versions are unchanged.
+        assert_eq!(IPC_CONTRACT_VERSION, "2");
+        assert_eq!(WORKSPACE_FORMAT_VERSION, 1);
+    }
+
+    #[test]
+    fn environment_secret_contract_exposes_command_params_types_and_rejects_bad_refs() {
+        let generated = typescript_bindings();
+        for needle in [
+            "export type EnvironmentVariableKind = \"plain\" | \"secret\";",
+            "valueKind: EnvironmentVariableKind",
+            "value: string | null",
+            "secretRef: string | null",
+            "secretConfigured: boolean",
+            "export type EnvironmentSetSecretParams = { environmentId: string, key: string, value: string, };",
+            "export type EnvironmentClearSecretParams = { environmentId: string, key: string, };",
+            "ENVIRONMENT_SET_SECRET_COMMAND = 'environment_set_secret'",
+            "ENVIRONMENT_CLEAR_SECRET_COMMAND = 'environment_clear_secret'",
+        ] {
+            assert!(generated.contains(needle), "missing: {needle}");
+        }
+
+        let set_params: EnvironmentSetSecretParams = from_value(json!({
+            "environmentId": "env-1",
+            "key": "api_token",
+            "value": "synthetic-value"
+        }))
+        .unwrap();
+        assert_eq!(set_params.key, "api_token");
+        let set_wire = to_value(&set_params).unwrap();
+        assert_eq!(set_wire["environmentId"], "env-1");
+        assert_eq!(set_wire["key"], "api_token");
+        let clear_params: EnvironmentClearSecretParams = from_value(json!({
+            "environmentId": "env-1",
+            "key": "api_token"
+        }))
+        .unwrap();
+        assert_eq!(clear_params.environment_id, "env-1");
+
+        let vars = vec![
+            EnvironmentVariable {
+                key: "api_token".into(),
+                enabled: true,
+                value_kind: EnvironmentVariableKind::Secret,
+                value: None,
+                secret_ref: None,
+                secret_configured: false,
+            },
+            EnvironmentVariable {
+                key: "plain".into(),
+                enabled: true,
+                value_kind: EnvironmentVariableKind::Plain,
+                value: Some("x".into()),
+                secret_ref: None,
+                secret_configured: false,
+            },
+        ];
+        let params = EnvironmentUpdateParams {
+            environment_id: "env-1".into(),
+            name: "S".into(),
+            variables: vars,
+            base_revision: Some("rev-1".into()),
+        };
+        let draft: domain::EnvironmentDraft = params.try_into().unwrap();
+        assert_eq!(
+            draft.variables[0].value_kind,
+            domain::EnvironmentVariableKind::Secret
+        );
+        assert_eq!(draft.variables[0].value, None);
+        assert_eq!(draft.variables[0].secret_ref, None);
+        assert_eq!(draft.variables[1].value.as_deref(), Some("x"));
+
+        let bad_params: EnvironmentUpdateParams = from_value(json!({
+            "environmentId": "env-1",
+            "name": "S",
+            "variables": [{
+                "key": "api_token",
+                "enabled": true,
+                "valueKind": "secret",
+                "secretRef": "keychain://other/evil"
+            }],
+            "baseRevision": "rev-1"
+        }))
+        .unwrap();
+        let result: Result<domain::EnvironmentDraft, Vec<domain::FieldIssue>> =
+            bad_params.try_into();
+        let issues = result.unwrap_err();
+        assert_eq!(issues[0].field, "variables[0].secretRef");
     }
 }

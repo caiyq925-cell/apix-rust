@@ -4,7 +4,10 @@ import { App } from './App';
 import { desktopClient } from './contract/client';
 import {
   type ApiError,
+  type AuthConfig,
+  type AuthListResponse,
   type CancelResponse,
+  type EnvironmentListResponse,
   type ExecuteResponse,
   type ExecutionEvent,
   type HistoryItem,
@@ -24,6 +27,19 @@ vi.mock('./contract/client', () => ({
     requestCancel: vi.fn(),
     historyList: vi.fn(),
     executionReadBody: vi.fn(),
+    environmentList: vi.fn(),
+    environmentCreate: vi.fn(),
+    environmentUpdate: vi.fn(),
+    environmentDelete: vi.fn(),
+    environmentSetActive: vi.fn(),
+    environmentSetSecret: vi.fn(),
+    environmentClearSecret: vi.fn(),
+    authList: vi.fn(),
+    authCreate: vi.fn(),
+    authUpdate: vi.fn(),
+    authDelete: vi.fn(),
+    authSetSecret: vi.fn(),
+    authClearSecret: vi.fn(),
   },
   createEventChannel: vi.fn(),
 }));
@@ -44,9 +60,11 @@ const baseDefinition: RequestDefinition = {
   headers: [{ key: 'Accept', value: 'application/json', enabled: true }],
   bodyKind: 'none',
   body: '',
+  formFields: [],
   preRequestScript: null,
   postResponseScript: null,
   timeoutMs: '30000',
+  authRef: null,
 };
 
 const baseWorkspace: WorkspaceOpenResponse = {
@@ -56,6 +74,29 @@ const baseWorkspace: WorkspaceOpenResponse = {
   collections: [{ id: 'col-default', name: 'Default', requestIds: ['req-1'] }],
   requests: [{ id: 'req-1', method: 'GET', url: 'http://127.0.0.1:8787/ok', revision: 'rev-1' }],
 };
+
+const baseEnvironmentList: EnvironmentListResponse = {
+  environments: [
+    {
+      id: 'env-default',
+      name: 'Default',
+      revision: 'env-rev-1',
+      variables: [
+        {
+          key: 'host',
+          enabled: true,
+          valueKind: 'plain' as const,
+          value: '127.0.0.1',
+          secretRef: null,
+          secretConfigured: false,
+        },
+      ],
+    },
+  ],
+  activeEnvironmentId: 'env-default',
+};
+
+const baseAuthList: AuthListResponse = { authConfigs: [] };
 
 function apiError(code: string, message = 'error'): ApiError {
   return { code, message, retryable: false, fieldErrors: [], details: null };
@@ -209,6 +250,25 @@ describe('M0-002 workbench', () => {
       .mockReset()
       .mockResolvedValue({ items: [], nextCursor: null });
     vi.mocked(desktopClient.executionReadBody).mockReset();
+    vi.mocked(desktopClient.environmentList).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentCreate).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentUpdate).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentDelete).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentSetActive)
+      .mockReset()
+      .mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentSetSecret)
+      .mockReset()
+      .mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentClearSecret)
+      .mockReset()
+      .mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.authList).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authCreate).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authUpdate).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authDelete).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authSetSecret).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authClearSecret).mockReset().mockResolvedValue(baseAuthList);
     Object.defineProperty(window, '__TAURI_INTERNALS__', {
       configurable: true,
       value: {},
@@ -1238,6 +1298,25 @@ describe('M0-004 visual migration and unified toast', () => {
       .mockReset()
       .mockResolvedValue({ items: [], nextCursor: null });
     vi.mocked(desktopClient.executionReadBody).mockReset();
+    vi.mocked(desktopClient.environmentList).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentCreate).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentUpdate).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentDelete).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentSetActive)
+      .mockReset()
+      .mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentSetSecret)
+      .mockReset()
+      .mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentClearSecret)
+      .mockReset()
+      .mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.authList).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authCreate).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authUpdate).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authDelete).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authSetSecret).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authClearSecret).mockReset().mockResolvedValue(baseAuthList);
     Object.defineProperty(window, '__TAURI_INTERNALS__', {
       configurable: true,
       value: {},
@@ -2128,5 +2207,1484 @@ describe('M0-004 visual migration and unified toast', () => {
     );
     expect(desktopClient.requestLoad).toHaveBeenCalledTimes(1);
     expect(hasInlinePromptElement()).toBe(false);
+  });
+});
+
+describe('V0.1-001 request editor enhancements', () => {
+  beforeEach(() => {
+    vi.mocked(desktopClient.healthCheck).mockReset().mockResolvedValue(healthOk);
+    vi.mocked(desktopClient.workspaceOpen).mockReset().mockResolvedValue(baseWorkspace);
+    vi.mocked(desktopClient.requestLoad).mockReset().mockResolvedValue(baseDefinition);
+    vi.mocked(desktopClient.requestSave).mockReset().mockResolvedValue(baseDefinition);
+    vi.mocked(desktopClient.requestExecute).mockReset().mockResolvedValue({
+      executionId: 'exec-1',
+    });
+    vi.mocked(desktopClient.requestCancel).mockReset().mockResolvedValue({
+      executionId: 'exec-1',
+      outcome: 'requested',
+    });
+    vi.mocked(desktopClient.historyList)
+      .mockReset()
+      .mockResolvedValue({ items: [], nextCursor: null });
+    vi.mocked(desktopClient.executionReadBody).mockReset();
+    vi.mocked(desktopClient.environmentList).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentCreate).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentUpdate).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentDelete).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentSetActive)
+      .mockReset()
+      .mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentSetSecret)
+      .mockReset()
+      .mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentClearSecret)
+      .mockReset()
+      .mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.authList).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authCreate).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authUpdate).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authDelete).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authSetSecret).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authClearSecret).mockReset().mockResolvedValue(baseAuthList);
+    Object.defineProperty(window, '__TAURI_INTERNALS__', {
+      configurable: true,
+      value: {},
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    Reflect.deleteProperty(window, '__TAURI_INTERNALS__');
+  });
+
+  it('offers all seven HTTP methods and sends the selected method with its color class', async () => {
+    const capture: { draft: RequestDraft | null } = { draft: null };
+    vi.mocked(desktopClient.requestExecute).mockImplementation(async (params) => {
+      capture.draft = params.draft;
+      return { executionId: 'exec-method' };
+    });
+    await renderLoaded();
+    const methodSelect = screen.getByLabelText('方法') as HTMLSelectElement;
+    expect(Array.from(methodSelect.options).map((option) => option.value)).toEqual([
+      'GET',
+      'POST',
+      'PUT',
+      'DELETE',
+      'PATCH',
+      'HEAD',
+      'OPTIONS',
+    ]);
+    fireEvent.change(methodSelect, { target: { value: 'PATCH' } });
+    expect(methodSelect.value).toBe('PATCH');
+    expect(methodSelect.className).toContain('method-patch');
+    fireEvent.change(methodSelect, { target: { value: 'OPTIONS' } });
+    expect(methodSelect.className).toContain('method-options');
+    fireEvent.change(methodSelect, { target: { value: 'PATCH' } });
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    await waitFor(() => expect(capture.draft?.method).toBe('PATCH'));
+    expect(capture.draft?.bodyKind).toBe('none');
+  });
+
+  it('edits, disables and deletes form-urlencoded fields and preserves them in save/execute drafts', async () => {
+    const capture: {
+      saved: RequestDraft | null;
+      executed: RequestDraft | null;
+    } = { saved: null, executed: null };
+    vi.mocked(desktopClient.requestSave).mockImplementation(async (params) => {
+      capture.saved = params.draft;
+      return {
+        formatVersion: 1,
+        id: 'req-2',
+        revision: 'rev-2',
+        method: params.draft.method,
+        url: params.draft.url,
+        query: params.draft.query,
+        headers: params.draft.headers,
+        bodyKind: params.draft.bodyKind,
+        body: params.draft.body,
+        formFields: params.draft.formFields,
+        preRequestScript: params.draft.preRequestScript,
+        postResponseScript: params.draft.postResponseScript,
+        timeoutMs: params.draft.timeoutMs,
+        authRef: params.draft.authRef,
+      };
+    });
+    vi.mocked(desktopClient.requestExecute).mockImplementation(async (params) => {
+      capture.executed = params.draft;
+      return { executionId: 'exec-form' };
+    });
+    await renderLoaded();
+    fireEvent.click(screen.getByRole('tab', { name: '请求正文' }));
+    const bodyType = screen.getByLabelText('正文类型') as HTMLSelectElement;
+    expect(Array.from(bodyType.options).map((option) => option.value)).toEqual([
+      'none',
+      'json',
+      'raw',
+      'formUrlEncoded',
+    ]);
+    fireEvent.change(bodyType, { target: { value: 'formUrlEncoded' } });
+    expect(screen.queryByLabelText('正文内容')).toBeNull();
+
+    const addField = screen.getByRole('button', { name: '添加字段' });
+    fireEvent.click(addField);
+    fireEvent.click(addField);
+    fireEvent.click(addField);
+    fireEvent.click(addField);
+
+    const keys = () => screen.getAllByLabelText(/字段名 \d+/) as HTMLInputElement[];
+    const values = () => screen.getAllByLabelText(/字段值 \d+/) as HTMLInputElement[];
+    const enabled = () => screen.getAllByLabelText(/启用 \d+/) as HTMLInputElement[];
+
+    fireEvent.change(keys()[0], { target: { value: 'na me&=' } });
+    fireEvent.change(values()[0], { target: { value: 'a b中文+%' } });
+    fireEvent.change(keys()[1], { target: { value: 'off' } });
+    fireEvent.change(values()[1], { target: { value: 'skip' } });
+    fireEvent.click(enabled()[1]);
+    expect(enabled()[1].checked).toBe(false);
+    fireEvent.change(keys()[2], { target: { value: 'tag' } });
+    fireEvent.change(values()[2], { target: { value: '1' } });
+    fireEvent.change(keys()[3], { target: { value: 'delete-me' } });
+    fireEvent.change(values()[3], { target: { value: 'gone' } });
+    fireEvent.click(screen.getByRole('button', { name: '删除 4' }));
+    expect(keys()).toHaveLength(3);
+
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await waitFor(() => expect(capture.saved).not.toBeNull());
+    expect(capture.saved?.bodyKind).toBe('formUrlEncoded');
+    expect(capture.saved?.formFields).toEqual([
+      { key: 'na me&=', value: 'a b中文+%', enabled: true },
+      { key: 'off', value: 'skip', enabled: false },
+      { key: 'tag', value: '1', enabled: true },
+    ]);
+
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    await waitFor(() => expect(capture.executed).not.toBeNull());
+    expect(capture.executed?.formFields).toEqual(capture.saved?.formFields);
+
+    fireEvent.change(screen.getByLabelText('语言'), { target: { value: 'en' } });
+    expect((screen.getByLabelText('Body type') as HTMLSelectElement).value).toBe('formUrlEncoded');
+    expect(screen.getByText('Form')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add field' })).toBeTruthy();
+    expect(screen.getByLabelText('Field name 1')).toBeTruthy();
+    expect(screen.getByLabelText('Field value 1')).toBeTruthy();
+    expect(screen.getByLabelText('Enabled 1')).toBeTruthy();
+  });
+
+  it('toggles raw/formatted JSON for JSON responses without mutating execution preview data', async () => {
+    const capture: { emit: ((event: ExecutionEvent) => void) | null } = { emit: null };
+    vi.mocked(desktopClient.requestExecute).mockImplementation(async (_params, onEvent) => {
+      capture.emit = onEvent;
+      return { executionId: 'exec-json' };
+    });
+    await renderLoaded();
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    const compact = '{"ok":true,"nested":{"items":[1,2]}}';
+    await waitFor(() => expect(capture.emit).not.toBeNull());
+    act(() => {
+      capture.emit?.(startedEvent('exec-json', 1));
+      capture.emit?.({
+        type: 'responseMetadata',
+        executionId: 'exec-json',
+        sequence: '2',
+        timestamp,
+        statusCode: 200,
+        headers: [{ key: 'Content-Type', value: 'application/json; charset=utf-8', enabled: true }],
+      });
+      capture.emit?.(previewEvent('exec-json', 3, compact));
+      capture.emit?.(completedEvent('exec-json', 4, 200));
+    });
+    await waitFor(() => expect(screen.getByText('已完成')).toBeTruthy());
+
+    const rawButton = screen.getByRole('button', { name: '原文' });
+    const formattedButton = screen.getByRole('button', { name: '格式化' });
+    expect(rawButton.getAttribute('aria-pressed')).toBe('true');
+    expect(formattedButton.getAttribute('aria-pressed')).toBe('false');
+    const pre = () => document.querySelector('.response-body') as HTMLElement;
+    expect(pre().textContent).toBe(compact);
+    expect(pre().dataset.responseView).toBe('raw');
+
+    fireEvent.click(formattedButton);
+    expect(formattedButton.getAttribute('aria-pressed')).toBe('true');
+    expect(rawButton.getAttribute('aria-pressed')).toBe('false');
+    expect(pre().textContent).toBe(JSON.stringify(JSON.parse(compact), null, 2));
+    expect(pre().dataset.responseView).toBe('formatted');
+
+    fireEvent.click(rawButton);
+    expect(pre().textContent).toBe(compact);
+    expect(pre().dataset.responseView).toBe('raw');
+    expect(toastElement('response-format')).toBeNull();
+  });
+
+  it('hides the format toggle for non-JSON content types even when the body parses as JSON', async () => {
+    const capture: { emit: ((event: ExecutionEvent) => void) | null } = { emit: null };
+    vi.mocked(desktopClient.requestExecute).mockImplementation(async (_params, onEvent) => {
+      capture.emit = onEvent;
+      return { executionId: 'exec-text' };
+    });
+    await renderLoaded();
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    await waitFor(() => expect(capture.emit).not.toBeNull());
+    act(() => {
+      capture.emit?.(startedEvent('exec-text', 1));
+      capture.emit?.({
+        type: 'responseMetadata',
+        executionId: 'exec-text',
+        sequence: '2',
+        timestamp,
+        statusCode: 200,
+        headers: [{ key: 'Content-Type', value: 'text/plain', enabled: true }],
+      });
+      capture.emit?.(previewEvent('exec-text', 3, '{"looks":"json"}'));
+      capture.emit?.(completedEvent('exec-text', 4, 200));
+    });
+    await waitFor(() => expect(screen.getByText('已完成')).toBeTruthy());
+    expect(screen.queryByRole('button', { name: '原文' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '格式化' })).toBeNull();
+    expect(document.querySelector('.response-body')?.textContent).toBe('{"looks":"json"}');
+  });
+
+  it('falls back to raw text and surfaces the parse error when JSON formatting fails', async () => {
+    const capture: { emit: ((event: ExecutionEvent) => void) | null } = { emit: null };
+    vi.mocked(desktopClient.requestExecute).mockImplementation(async (_params, onEvent) => {
+      capture.emit = onEvent;
+      return { executionId: 'exec-invalid-json' };
+    });
+    await renderLoaded();
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    await waitFor(() => expect(capture.emit).not.toBeNull());
+    act(() => {
+      capture.emit?.(startedEvent('exec-invalid-json', 1));
+      capture.emit?.({
+        type: 'responseMetadata',
+        executionId: 'exec-invalid-json',
+        sequence: '2',
+        timestamp,
+        statusCode: 200,
+        headers: [{ key: 'Content-Type', value: 'application/json', enabled: true }],
+      });
+      capture.emit?.(previewEvent('exec-invalid-json', 3, '{"broken":'));
+      capture.emit?.(completedEvent('exec-invalid-json', 4, 200));
+    });
+    await waitFor(() => expect(screen.getByText('已完成')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: '格式化' }));
+    expect(screen.getByRole('button', { name: '原文' }).getAttribute('aria-pressed')).toBe('true');
+    expect(document.querySelector('.response-body')?.textContent).toBe('{"broken":');
+    const toast = toastElement('response-format');
+    expect(toast?.getAttribute('data-toast-tone')).toBe('error');
+    expect(toast?.textContent).toContain('JSON 格式化失败，已回退原文');
+    expect((toast?.textContent ?? '').length).toBeGreaterThan(
+      'JSON 格式化失败，已回退原文: '.length,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '原文' }));
+    expect(toastElement('response-format')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '格式化' }));
+    await waitFor(() => expect(toastElement('response-format')).not.toBeNull());
+    fireEvent.change(screen.getByLabelText('语言'), { target: { value: 'en' } });
+    expect(screen.getByRole('button', { name: 'Raw' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Formatted' })).toBeTruthy();
+    expect(toastElement('response-format')?.textContent).toContain(
+      'JSON formatting failed; showing raw text',
+    );
+  });
+
+  it('formats a loaded history slice without issuing another body read', async () => {
+    const compact = '{"ok":true,"items":[1,2]}';
+    vi.mocked(desktopClient.historyList).mockResolvedValue({
+      items: [historyEntry('exec-history-json', 'http://127.0.0.1:8787/ok')],
+      nextCursor: null,
+    });
+    vi.mocked(desktopClient.executionReadBody).mockResolvedValue({
+      executionId: 'exec-history-json',
+      offset: '0',
+      returnedBytes: String(compact.length),
+      totalBytes: String(compact.length),
+      eof: true,
+      utf8Valid: true,
+      dataBase64: btoa(compact),
+    });
+    await renderLoaded();
+    fireEvent.click(screen.getByRole('button', { name: '历史' }));
+    fireEvent.click(await screen.findByRole('button', { name: /8787\/ok/ }));
+    await waitFor(() =>
+      expect(document.querySelector('.response-body')?.textContent).toBe(compact),
+    );
+    expect(desktopClient.executionReadBody).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: '格式化' }));
+    expect(document.querySelector('.response-body')?.textContent).toBe(
+      JSON.stringify(JSON.parse(compact), null, 2),
+    );
+    expect(desktopClient.executionReadBody).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: '原文' }));
+    expect(document.querySelector('.response-body')?.textContent).toBe(compact);
+    expect(desktopClient.executionReadBody).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('V0.1-002 environments and variables', () => {
+  beforeEach(() => {
+    vi.mocked(desktopClient.healthCheck).mockReset().mockResolvedValue(healthOk);
+    vi.mocked(desktopClient.workspaceOpen).mockReset().mockResolvedValue(baseWorkspace);
+    vi.mocked(desktopClient.requestLoad).mockReset().mockResolvedValue(baseDefinition);
+    vi.mocked(desktopClient.requestSave).mockReset().mockResolvedValue(baseDefinition);
+    vi.mocked(desktopClient.requestExecute).mockReset().mockResolvedValue({
+      executionId: 'exec-1',
+    });
+    vi.mocked(desktopClient.requestCancel).mockReset().mockResolvedValue({
+      executionId: 'exec-1',
+      outcome: 'requested',
+    });
+    vi.mocked(desktopClient.historyList)
+      .mockReset()
+      .mockResolvedValue({ items: [], nextCursor: null });
+    vi.mocked(desktopClient.executionReadBody).mockReset();
+    vi.mocked(desktopClient.environmentList).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentCreate).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentUpdate).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentDelete).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentSetActive)
+      .mockReset()
+      .mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentSetSecret)
+      .mockReset()
+      .mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentClearSecret)
+      .mockReset()
+      .mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.authList).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authCreate).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authUpdate).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authDelete).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authSetSecret).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authClearSecret).mockReset().mockResolvedValue(baseAuthList);
+    Object.defineProperty(window, '__TAURI_INTERNALS__', {
+      configurable: true,
+      value: {},
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    Reflect.deleteProperty(window, '__TAURI_INTERNALS__');
+  });
+
+  it('loads environments, switches from the selector, and shows active variables in the panel', async () => {
+    const staging = {
+      id: 'env-staging',
+      name: 'Staging',
+      revision: 'env-rev-2',
+      variables: [
+        {
+          key: 'host',
+          enabled: true,
+          valueKind: 'plain' as const,
+          value: 'staging.local',
+          secretRef: null,
+          secretConfigured: false,
+        },
+        {
+          key: 'disabledFlag',
+          enabled: false,
+          valueKind: 'plain' as const,
+          value: 'off',
+          secretRef: null,
+          secretConfigured: false,
+        },
+      ],
+    };
+    const twoEnvironments: EnvironmentListResponse = {
+      environments: [baseEnvironmentList.environments[0], staging],
+      activeEnvironmentId: 'env-default',
+    };
+    const switched: EnvironmentListResponse = {
+      ...twoEnvironments,
+      activeEnvironmentId: 'env-staging',
+    };
+    vi.mocked(desktopClient.environmentList).mockResolvedValue(twoEnvironments);
+    vi.mocked(desktopClient.environmentSetActive).mockResolvedValue(switched);
+    await renderLoaded();
+    const select = (await screen.findByLabelText('环境')) as HTMLSelectElement;
+    expect(Array.from(select.options).map((option) => option.textContent)).toEqual([
+      'Default',
+      'Staging',
+    ]);
+    expect(select.value).toBe('env-default');
+
+    fireEvent.change(select, { target: { value: 'env-staging' } });
+    await waitFor(() =>
+      expect(desktopClient.environmentSetActive).toHaveBeenCalledWith({
+        environmentId: 'env-staging',
+      }),
+    );
+    await waitFor(() => expect(select.value).toBe('env-staging'));
+    fireEvent.click(screen.getByRole('button', { name: '管理环境' }));
+    expect(screen.getByRole('dialog', { name: '环境与变量' })).toBeTruthy();
+    expect((screen.getByLabelText('环境名称') as HTMLInputElement).value).toBe('Staging');
+    expect((screen.getByLabelText('变量名 1') as HTMLInputElement).value).toBe('host');
+    expect((screen.getByLabelText('变量值 1') as HTMLInputElement).value).toBe('staging.local');
+    expect((screen.getByLabelText('启用 2') as HTMLInputElement).checked).toBe(false);
+  });
+
+  it('shows empty state, creates, renames, edits variables and saves the active environment', async () => {
+    const emptyList: EnvironmentListResponse = { environments: [], activeEnvironmentId: null };
+    const created: EnvironmentListResponse = {
+      environments: [{ id: 'env-new', name: 'QA', revision: 'env-rev-9', variables: [] }],
+      activeEnvironmentId: 'env-new',
+    };
+    const saved: EnvironmentListResponse = {
+      environments: [
+        {
+          id: 'env-new',
+          name: 'QA Plus',
+          revision: 'env-rev-10',
+          variables: [
+            {
+              key: 'base_url',
+              enabled: true,
+              valueKind: 'plain' as const,
+              value: 'https://qa.example',
+              secretRef: null,
+              secretConfigured: false,
+            },
+          ],
+        },
+      ],
+      activeEnvironmentId: 'env-new',
+    };
+    vi.mocked(desktopClient.environmentList).mockResolvedValue(emptyList);
+    vi.mocked(desktopClient.environmentCreate).mockResolvedValue(created);
+    vi.mocked(desktopClient.environmentUpdate).mockResolvedValue(saved);
+    await renderLoaded();
+    const select = (await screen.findByLabelText('环境')) as HTMLSelectElement;
+    expect(select.disabled).toBe(true);
+    expect(select.selectedOptions[0].textContent).toBe('无环境');
+    fireEvent.click(screen.getByRole('button', { name: '新建环境' }));
+    const createInput = screen.getByLabelText('新环境名称') as HTMLInputElement;
+    await waitFor(() => expect(document.activeElement).toBe(createInput));
+    expect(screen.getByText('尚无环境')).toBeTruthy();
+
+    fireEvent.change(createInput, { target: { value: '  QA  ' } });
+    fireEvent.click(screen.getByRole('button', { name: '创建环境' }));
+    await waitFor(() =>
+      expect(desktopClient.environmentCreate).toHaveBeenCalledWith({ name: 'QA' }),
+    );
+    await waitFor(() =>
+      expect((screen.getByLabelText('环境名称') as HTMLInputElement).value).toBe('QA'),
+    );
+    expect(select.disabled).toBe(false);
+    expect(select.value).toBe('env-new');
+    expect(toastElement('environment')?.textContent).toContain('环境已创建');
+
+    fireEvent.change(screen.getByLabelText('环境名称'), { target: { value: 'QA Plus' } });
+    expect(screen.getByText('环境未保存')).toBeTruthy();
+    expect((screen.getByRole('button', { name: '保存环境' }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
+    fireEvent.click(screen.getByRole('button', { name: '添加变量' }));
+    fireEvent.change(screen.getByLabelText('变量名 1'), {
+      target: { value: 'base_url' },
+    });
+    fireEvent.change(screen.getByLabelText('变量值 1'), {
+      target: { value: 'https://qa.example' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '保存环境' }));
+    await waitFor(() =>
+      expect(desktopClient.environmentUpdate).toHaveBeenCalledWith({
+        environmentId: 'env-new',
+        name: 'QA Plus',
+        variables: [
+          {
+            key: 'base_url',
+            enabled: true,
+            valueKind: 'plain' as const,
+            value: 'https://qa.example',
+            secretRef: null,
+            secretConfigured: false,
+          },
+        ],
+        baseRevision: 'env-rev-9',
+      }),
+    );
+    await waitFor(() =>
+      expect(document.querySelector('.environment-dirty-badge')?.textContent).toBe('环境已保存'),
+    );
+    expect((screen.getByRole('button', { name: '保存环境' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    expect((screen.getByLabelText('环境名称') as HTMLInputElement).value).toBe('QA Plus');
+  });
+
+  it('blocks switching and creation while dirty and reverts edits', async () => {
+    const staging = {
+      id: 'env-staging',
+      name: 'Staging',
+      revision: 'env-rev-2',
+      variables: [],
+    };
+    const twoEnvironments: EnvironmentListResponse = {
+      environments: [baseEnvironmentList.environments[0], staging],
+      activeEnvironmentId: 'env-default',
+    };
+    vi.mocked(desktopClient.environmentList).mockResolvedValue(twoEnvironments);
+    await renderLoaded();
+    const select = (await screen.findByLabelText('环境')) as HTMLSelectElement;
+    fireEvent.click(screen.getByRole('button', { name: '管理环境' }));
+    fireEvent.change(screen.getByLabelText('环境名称'), { target: { value: 'Changed' } });
+    expect(screen.getByText('环境未保存')).toBeTruthy();
+
+    fireEvent.change(select, { target: { value: 'env-staging' } });
+    expect(desktopClient.environmentSetActive).not.toHaveBeenCalled();
+    expect(toastElement('environment')?.textContent).toContain('请先保存或还原环境编辑再切换');
+    expect(select.value).toBe('env-default');
+    expect((screen.getByLabelText('新环境名称') as HTMLInputElement).disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: '还原' }));
+    expect((screen.getByLabelText('环境名称') as HTMLInputElement).value).toBe('Default');
+    expect(screen.getByText('环境已保存')).toBeTruthy();
+    expect((screen.getByLabelText('新环境名称') as HTMLInputElement).disabled).toBe(false);
+  });
+
+  it('confirms deletion on the safe option, supports Escape/Tab, deletes and applies fallback', async () => {
+    const staging = {
+      id: 'env-staging',
+      name: 'Staging',
+      revision: 'env-rev-2',
+      variables: [],
+    };
+    const twoEnvironments: EnvironmentListResponse = {
+      environments: [baseEnvironmentList.environments[0], staging],
+      activeEnvironmentId: 'env-default',
+    };
+    const afterDelete: EnvironmentListResponse = {
+      environments: [staging],
+      activeEnvironmentId: 'env-staging',
+    };
+    vi.mocked(desktopClient.environmentList).mockResolvedValue(twoEnvironments);
+    vi.mocked(desktopClient.environmentDelete).mockResolvedValue(afterDelete);
+    await renderLoaded();
+    fireEvent.click(await screen.findByRole('button', { name: '管理环境' }));
+    const deleteButton = screen.getByRole('button', { name: '删除环境' }) as HTMLButtonElement;
+    fireEvent.click(deleteButton);
+    const dialog = await screen.findByRole('alertdialog', { name: /删除环境会移除/ });
+    const cancel = within(dialog).getByRole('button', { name: '取消删除' });
+    const confirm = within(dialog).getByRole('button', { name: '确认删除环境' });
+    await waitFor(() => expect(document.activeElement).toBe(cancel));
+    expect(dialog.textContent).toContain('Default');
+    fireEvent.keyDown(dialog, { key: 'Tab' });
+    expect(document.activeElement).toBe(confirm);
+    fireEvent.keyDown(dialog, { key: 'Tab' });
+    expect(document.activeElement).toBe(cancel);
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(toastElement('env-confirm')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(deleteButton));
+    expect(desktopClient.environmentDelete).not.toHaveBeenCalled();
+
+    fireEvent.click(deleteButton);
+    const reopened = await screen.findByRole('alertdialog', { name: /删除环境会移除/ });
+    fireEvent.click(within(reopened).getByRole('button', { name: '确认删除环境' }));
+    await waitFor(() =>
+      expect(desktopClient.environmentDelete).toHaveBeenCalledWith({
+        environmentId: 'env-default',
+      }),
+    );
+    await waitFor(() =>
+      expect((screen.getByLabelText('环境') as HTMLSelectElement).value).toBe('env-staging'),
+    );
+    await waitFor(() =>
+      expect((screen.getByLabelText('环境名称') as HTMLInputElement).value).toBe('Staging'),
+    );
+    expect(toastElement('env-confirm')).toBeNull();
+    expect(toastElement('environment')?.textContent).toContain('环境已删除');
+  });
+
+  it('keeps edits dirty on SAVE_CONFLICT and refreshes the saved baseline list', async () => {
+    const latest: EnvironmentListResponse = {
+      environments: [
+        {
+          id: 'env-default',
+          name: 'Default Remote',
+          revision: 'env-rev-2',
+          variables: [],
+        },
+      ],
+      activeEnvironmentId: 'env-default',
+    };
+    vi.mocked(desktopClient.environmentList)
+      .mockResolvedValueOnce(baseEnvironmentList)
+      .mockResolvedValueOnce(latest);
+    vi.mocked(desktopClient.environmentUpdate).mockRejectedValue(
+      apiError('SAVE_CONFLICT', 'conflict'),
+    );
+    await renderLoaded();
+    fireEvent.click(await screen.findByRole('button', { name: '管理环境' }));
+    fireEvent.change(screen.getByLabelText('环境名称'), { target: { value: 'Renamed' } });
+    fireEvent.click(screen.getByRole('button', { name: '保存环境' }));
+    await waitFor(() => expect(toastElement('environment')?.textContent).toContain('保存冲突'));
+    expect(screen.getByText('环境未保存')).toBeTruthy();
+    expect((screen.getByLabelText('环境名称') as HTMLInputElement).value).toBe('Renamed');
+    await waitFor(() => expect(desktopClient.environmentList).toHaveBeenCalledTimes(2));
+  });
+
+  it('shows only unresolved variable names in field toasts for save and execute', async () => {
+    const unresolved: ApiError = {
+      code: 'VARIABLE_UNRESOLVED',
+      message: 'Unresolved variable: host',
+      retryable: false,
+      fieldErrors: [{ field: 'url', message: 'Unresolved variable: host' }],
+      details: null,
+    };
+    vi.mocked(desktopClient.requestSave).mockRejectedValueOnce(unresolved);
+    await renderLoaded();
+    fireEvent.change(screen.getByLabelText('请求 URL'), {
+      target: { value: 'http://{{host}}/{{missing}}' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await waitFor(() => expect(toastElement('field')).not.toBeNull());
+    const saveToast = toastElement('field') as HTMLElement;
+    expect(saveToast.textContent).toContain('存在未解析的变量');
+    expect(saveToast.textContent).toContain('url: Unresolved variable: host');
+    expect(saveToast.textContent).not.toContain('http://');
+    expect(saveToast.textContent).not.toContain('missing');
+
+    vi.mocked(desktopClient.requestExecute).mockRejectedValueOnce(unresolved);
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    await waitFor(() => expect(desktopClient.requestExecute).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(toastElement('field')?.textContent).toContain('存在未解析的变量'));
+    expect(toastElement('field')?.textContent).toContain('url: Unresolved variable: host');
+  });
+
+  it('reports switching failure and keeps the previous active environment', async () => {
+    const staging = {
+      id: 'env-staging',
+      name: 'Staging',
+      revision: 'env-rev-2',
+      variables: [],
+    };
+    const twoEnvironments: EnvironmentListResponse = {
+      environments: [baseEnvironmentList.environments[0], staging],
+      activeEnvironmentId: 'env-default',
+    };
+    vi.mocked(desktopClient.environmentList).mockResolvedValue(twoEnvironments);
+    vi.mocked(desktopClient.environmentSetActive).mockRejectedValue(
+      apiError('ENVIRONMENT_NOT_FOUND', 'environment missing'),
+    );
+    await renderLoaded();
+    const select = (await screen.findByLabelText('环境')) as HTMLSelectElement;
+    fireEvent.change(select, { target: { value: 'env-staging' } });
+    await waitFor(() => expect(toastElement('environment')?.textContent).toContain('切换环境失败'));
+    expect(toastElement('environment')?.textContent).toContain('环境不存在或已被删除');
+    expect(select.value).toBe('env-default');
+  });
+
+  it('keeps the workspace usable when environments fail and localizes the empty state in English', async () => {
+    vi.mocked(desktopClient.environmentList).mockRejectedValueOnce(apiError('INTERNAL', 'boom'));
+    await renderLoaded();
+    expect(toastElement('environment')?.textContent).toContain('环境加载失败');
+    fireEvent.change(screen.getByLabelText('语言'), { target: { value: 'en' } });
+    expect(toastElement('environment')?.textContent).toContain('Failed to load environments');
+    expect(screen.getByLabelText('Environment')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'New environment' }));
+    const dialog = screen.getByRole('dialog', { name: 'Environments & variables' });
+    expect(within(dialog).getByText('No environments yet')).toBeTruthy();
+    expect(within(dialog).getByLabelText('New environment name')).toBeTruthy();
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Environments & variables' })).toBeNull();
+  });
+
+  it('localizes the active environment editor and variable editor in English', async () => {
+    await renderLoaded();
+    fireEvent.change(screen.getByLabelText('语言'), { target: { value: 'en' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Manage environments' }));
+    const dialog = screen.getByRole('dialog', { name: 'Environments & variables' });
+    expect(within(dialog).getByText('Environment variables')).toBeTruthy();
+    expect((within(dialog).getByLabelText('Environment name') as HTMLInputElement).value).toBe(
+      'Default',
+    );
+    expect((within(dialog).getByLabelText('Variable name 1') as HTMLInputElement).value).toBe(
+      'host',
+    );
+    expect(within(dialog).getByRole('button', { name: 'Save environment' })).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: 'Delete environment' })).toBeTruthy();
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Environments & variables' })).toBeNull();
+  });
+});
+
+describe('V0.1-003 authentication and keychain', () => {
+  const bearerAuth: AuthConfig = {
+    id: 'auth-0123456789abcdef0123456789abcdef',
+    name: 'GitHub',
+    type: 'bearer',
+    revision: 'auth-rev-1',
+    tokenSecretRef: 'keychain://apix-rust/auth/auth-0123456789abcdef0123456789abcdef/token',
+    username: null,
+    passwordSecretRef: null,
+    apiKeyName: null,
+    apiKeyLocation: null,
+    apiKeyValueSecretRef: null,
+    secretConfigured: false,
+  };
+  const basicAuth: AuthConfig = {
+    id: 'auth-11111111111111111111111111111111',
+    name: 'Basic auth',
+    type: 'basic',
+    revision: 'auth-rev-1',
+    tokenSecretRef: null,
+    username: 'alice',
+    passwordSecretRef: 'keychain://apix-rust/auth/auth-11111111111111111111111111111111/password',
+    apiKeyName: null,
+    apiKeyLocation: null,
+    apiKeyValueSecretRef: null,
+    secretConfigured: false,
+  };
+  const apiKeyAuth: AuthConfig = {
+    id: 'auth-22222222222222222222222222222222',
+    name: 'Header key',
+    type: 'apiKey',
+    revision: 'auth-rev-1',
+    tokenSecretRef: null,
+    username: null,
+    passwordSecretRef: null,
+    apiKeyName: 'X-Api-Key',
+    apiKeyLocation: 'header',
+    apiKeyValueSecretRef: 'keychain://apix-rust/auth/auth-22222222222222222222222222222222/apiKey',
+    secretConfigured: false,
+  };
+
+  function authListOf(...configs: AuthConfig[]): AuthListResponse {
+    return { authConfigs: configs };
+  }
+
+  function authRow(authId: string): HTMLElement {
+    const row = document.querySelector(`.auth-item[data-auth-id="${authId}"]`);
+    if (!(row instanceof HTMLElement)) throw new Error(`missing auth row ${authId}`);
+    return row;
+  }
+
+  beforeEach(() => {
+    vi.mocked(desktopClient.healthCheck).mockReset().mockResolvedValue(healthOk);
+    vi.mocked(desktopClient.workspaceOpen).mockReset().mockResolvedValue(baseWorkspace);
+    vi.mocked(desktopClient.requestLoad).mockReset().mockResolvedValue(baseDefinition);
+    vi.mocked(desktopClient.requestSave).mockReset().mockResolvedValue(baseDefinition);
+    vi.mocked(desktopClient.requestExecute).mockReset().mockResolvedValue({
+      executionId: 'exec-1',
+    });
+    vi.mocked(desktopClient.requestCancel).mockReset().mockResolvedValue({
+      executionId: 'exec-1',
+      outcome: 'requested',
+    });
+    vi.mocked(desktopClient.historyList)
+      .mockReset()
+      .mockResolvedValue({ items: [], nextCursor: null });
+    vi.mocked(desktopClient.executionReadBody).mockReset();
+    vi.mocked(desktopClient.environmentList).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentCreate).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentUpdate).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentDelete).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentSetActive)
+      .mockReset()
+      .mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentSetSecret)
+      .mockReset()
+      .mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentClearSecret)
+      .mockReset()
+      .mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.authList).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authCreate).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authUpdate).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authDelete).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authSetSecret).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authClearSecret).mockReset().mockResolvedValue(baseAuthList);
+    Object.defineProperty(window, '__TAURI_INTERNALS__', {
+      configurable: true,
+      value: {},
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    Reflect.deleteProperty(window, '__TAURI_INTERNALS__');
+  });
+
+  it('lists auth configs in the request dropdown, sends authRef, and localizes in English', async () => {
+    vi.mocked(desktopClient.authList).mockResolvedValue(authListOf(bearerAuth));
+    const capture: { executed: RequestDraft | null } = { executed: null };
+    vi.mocked(desktopClient.requestExecute).mockImplementation(async (params) => {
+      capture.executed = params.draft;
+      return { executionId: 'exec-auth' };
+    });
+    await renderLoaded();
+    expect(desktopClient.authList).toHaveBeenCalledTimes(1);
+    const select = screen.getByLabelText('请求认证') as HTMLSelectElement;
+    expect(Array.from(select.options).map((option) => [option.value, option.textContent])).toEqual([
+      ['', '无认证'],
+      [bearerAuth.id, 'GitHub'],
+    ]);
+    expect(select.value).toBe('');
+    fireEvent.change(select, { target: { value: bearerAuth.id } });
+    expect(select.value).toBe(bearerAuth.id);
+    expect(screen.getByText('未保存')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    await waitFor(() => expect(capture.executed?.authRef).toBe(bearerAuth.id));
+
+    fireEvent.change(screen.getByLabelText('语言'), { target: { value: 'en' } });
+    const englishSelect = screen.getByLabelText('Request auth') as HTMLSelectElement;
+    expect(englishSelect.value).toBe(bearerAuth.id);
+    expect(Array.from(englishSelect.options).map((option) => option.textContent)).toEqual([
+      'No auth',
+      'GitHub',
+    ]);
+    expect(screen.getByRole('button', { name: 'Manage auth' })).toBeTruthy();
+  });
+
+  it('opens the auth panel, creates bearer/basic/apiKey configs, and closes with Escape', async () => {
+    vi.mocked(desktopClient.authCreate).mockResolvedValueOnce(authListOf(bearerAuth));
+    await renderLoaded();
+    fireEvent.click(screen.getByRole('button', { name: '管理认证' }));
+    const dialog = screen.getByRole('dialog', { name: '认证配置' });
+    expect(within(dialog).getByText('尚无认证配置')).toBeTruthy();
+    expect(document.activeElement).toBe(within(dialog).getByLabelText('认证名称'));
+
+    fireEvent.change(within(dialog).getByLabelText('认证名称'), {
+      target: { value: 'GitHub' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: '创建认证' }));
+    await waitFor(() =>
+      expect(desktopClient.authCreate).toHaveBeenCalledWith({
+        name: 'GitHub',
+        type: 'bearer',
+        username: null,
+        apiKeyName: null,
+        apiKeyLocation: null,
+      }),
+    );
+    await waitFor(() => expect(toastElement('auth')?.textContent).toContain('认证已创建'));
+    const bearerRow = authRow(bearerAuth.id);
+    expect(within(bearerRow).getByText('GitHub')).toBeTruthy();
+    expect(within(bearerRow).getByText('Bearer')).toBeTruthy();
+    expect(within(bearerRow).getByText('未设置')).toBeTruthy();
+
+    vi.mocked(desktopClient.authCreate).mockResolvedValueOnce(authListOf(bearerAuth, basicAuth));
+    fireEvent.change(within(dialog).getByLabelText('认证类型'), { target: { value: 'basic' } });
+    fireEvent.change(within(dialog).getByLabelText('认证名称'), {
+      target: { value: 'Basic auth' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('用户名'), { target: { value: 'alice' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: '创建认证' }));
+    await waitFor(() =>
+      expect(desktopClient.authCreate).toHaveBeenLastCalledWith({
+        name: 'Basic auth',
+        type: 'basic',
+        username: 'alice',
+        apiKeyName: null,
+        apiKeyLocation: null,
+      }),
+    );
+    await waitFor(() => expect(authRow(basicAuth.id)).not.toBeNull());
+
+    vi.mocked(desktopClient.authCreate).mockResolvedValueOnce(
+      authListOf(bearerAuth, basicAuth, apiKeyAuth),
+    );
+    fireEvent.change(within(dialog).getByLabelText('认证类型'), { target: { value: 'apiKey' } });
+    fireEvent.change(within(dialog).getByLabelText('认证名称'), {
+      target: { value: 'Header key' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('API Key 名称'), {
+      target: { value: 'X-Api-Key' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('注入位置'), { target: { value: 'query' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: '创建认证' }));
+    await waitFor(() =>
+      expect(desktopClient.authCreate).toHaveBeenLastCalledWith({
+        name: 'Header key',
+        type: 'apiKey',
+        username: null,
+        apiKeyName: 'X-Api-Key',
+        apiKeyLocation: 'query',
+      }),
+    );
+    await waitFor(() => expect(authRow(apiKeyAuth.id)).not.toBeNull());
+    expect(within(authRow(apiKeyAuth.id)).getByText('API Key')).toBeTruthy();
+
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: '认证配置' })).toBeNull();
+  });
+
+  it('renames with baseRevision, confirms deletion through a focus-trapped Toast, and clears selection', async () => {
+    const renamed: AuthConfig = {
+      ...bearerAuth,
+      name: 'GitHub Prod',
+      revision: 'auth-rev-2',
+      secretConfigured: true,
+    };
+    vi.mocked(desktopClient.authList).mockResolvedValue(authListOf(bearerAuth, basicAuth));
+    vi.mocked(desktopClient.authUpdate).mockResolvedValue(authListOf(renamed, basicAuth));
+    vi.mocked(desktopClient.authDelete).mockResolvedValue(authListOf(renamed));
+    await renderLoaded();
+
+    const select = screen.getByLabelText('请求认证') as HTMLSelectElement;
+    fireEvent.change(select, { target: { value: basicAuth.id } });
+    fireEvent.click(screen.getByRole('button', { name: '管理认证' }));
+    const dialog = screen.getByRole('dialog', { name: '认证配置' });
+    const bearerRow = authRow(bearerAuth.id);
+    fireEvent.click(within(bearerRow).getByRole('button', { name: '编辑' }));
+    fireEvent.change(within(bearerRow).getByLabelText('认证名称'), {
+      target: { value: 'GitHub Prod' },
+    });
+    fireEvent.click(within(bearerRow).getByRole('button', { name: '保存' }));
+    await waitFor(() =>
+      expect(desktopClient.authUpdate).toHaveBeenCalledWith({
+        authId: bearerAuth.id,
+        name: 'GitHub Prod',
+        type: 'bearer',
+        username: null,
+        apiKeyName: null,
+        apiKeyLocation: null,
+        baseRevision: 'auth-rev-1',
+      }),
+    );
+    await waitFor(() => expect(toastElement('auth')?.textContent).toContain('认证已保存'));
+    expect(within(authRow(bearerAuth.id)).getByText('GitHub Prod')).toBeTruthy();
+    expect(within(authRow(bearerAuth.id)).getByText('已设置')).toBeTruthy();
+
+    const deleteButton = within(authRow(basicAuth.id)).getByRole('button', {
+      name: '删除',
+    }) as HTMLButtonElement;
+    deleteButton.focus();
+    fireEvent.click(deleteButton);
+    const confirmToast = toastElement('auth-confirm') as HTMLElement;
+    expect(confirmToast).not.toBeNull();
+    expect(confirmToast.getAttribute('role')).toBe('alertdialog');
+    expect(confirmToast.textContent).toContain('删除认证会同时清理');
+    expect(confirmToast.textContent).toContain('Basic auth');
+    const cancelButton = within(confirmToast).getByRole('button', { name: '取消删除' });
+    expect(document.activeElement).toBe(cancelButton);
+    fireEvent.keyDown(confirmToast, { key: 'Tab' });
+    expect(document.activeElement).toBe(
+      within(confirmToast).getByRole('button', { name: '确认删除认证' }),
+    );
+    fireEvent.keyDown(confirmToast, { key: 'Tab' });
+    expect(document.activeElement).toBe(cancelButton);
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(toastElement('auth-confirm')).toBeNull());
+    expect(desktopClient.authDelete).not.toHaveBeenCalled();
+    await waitFor(() => expect(document.activeElement).toBe(deleteButton));
+
+    fireEvent.click(deleteButton);
+    fireEvent.click(
+      within(toastElement('auth-confirm') as HTMLElement).getByRole('button', {
+        name: '确认删除认证',
+      }),
+    );
+    await waitFor(() =>
+      expect(desktopClient.authDelete).toHaveBeenCalledWith({ authId: basicAuth.id }),
+    );
+    await waitFor(() => expect(toastElement('auth')?.textContent).toContain('认证已删除'));
+    expect(document.querySelector(`.auth-item[data-auth-id="${basicAuth.id}"]`)).toBeNull();
+    await waitFor(() =>
+      expect((screen.getByLabelText('请求认证') as HTMLSelectElement).value).toBe(''),
+    );
+    expect(dialog).toBeTruthy();
+  });
+
+  it('saves, updates and clears secrets while showing only configured status and never the plaintext', async () => {
+    const configured: AuthConfig = { ...bearerAuth, secretConfigured: true };
+    vi.mocked(desktopClient.authList).mockResolvedValue(authListOf(bearerAuth));
+    await renderLoaded();
+    fireEvent.click(screen.getByRole('button', { name: '管理认证' }));
+    const dialog = screen.getByRole('dialog', { name: '认证配置' });
+    expect(dialog).toBeTruthy();
+
+    let row = authRow(bearerAuth.id);
+    expect(within(row).getByText('未设置')).toBeTruthy();
+    expect(
+      (within(row).getByRole('button', { name: '清除密钥' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    const secretInput = within(row).getByLabelText('密钥 GitHub') as HTMLInputElement;
+    expect(secretInput.type).toBe('password');
+
+    const firstSecret = 'synthetic-ui-secret-one';
+    fireEvent.change(secretInput, { target: { value: firstSecret } });
+    vi.mocked(desktopClient.authSetSecret).mockResolvedValueOnce(authListOf(configured));
+    fireEvent.click(within(row).getByRole('button', { name: '保存密钥' }));
+    await waitFor(() =>
+      expect(desktopClient.authSetSecret).toHaveBeenCalledWith({
+        authId: bearerAuth.id,
+        value: firstSecret,
+      }),
+    );
+    await waitFor(() => expect(toastElement('auth')?.textContent).toContain('密钥已保存'));
+    expect(document.body.textContent).not.toContain(firstSecret);
+    expect(document.body.innerHTML).not.toContain(firstSecret);
+    row = authRow(bearerAuth.id);
+    expect(within(row).getByText('已设置')).toBeTruthy();
+    const clearedInput = within(row).getByLabelText('密钥 GitHub') as HTMLInputElement;
+    expect(clearedInput.value).toBe('');
+    expect(
+      (within(row).getByRole('button', { name: '清除密钥' }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+
+    const secondSecret = 'synthetic-ui-secret-two';
+    fireEvent.change(clearedInput, { target: { value: secondSecret } });
+    vi.mocked(desktopClient.authSetSecret).mockResolvedValueOnce(authListOf(configured));
+    fireEvent.click(within(row).getByRole('button', { name: '保存密钥' }));
+    await waitFor(() =>
+      expect(desktopClient.authSetSecret).toHaveBeenLastCalledWith({
+        authId: bearerAuth.id,
+        value: secondSecret,
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        (within(authRow(bearerAuth.id)).getByLabelText('密钥 GitHub') as HTMLInputElement).value,
+      ).toBe(''),
+    );
+    expect(document.body.innerHTML).not.toContain(secondSecret);
+
+    row = authRow(bearerAuth.id);
+    vi.mocked(desktopClient.authClearSecret).mockResolvedValueOnce(authListOf(bearerAuth));
+    fireEvent.click(within(row).getByRole('button', { name: '清除密钥' }));
+    await waitFor(() =>
+      expect(desktopClient.authClearSecret).toHaveBeenCalledWith({ authId: bearerAuth.id }),
+    );
+    await waitFor(() => expect(toastElement('auth')?.textContent).toContain('密钥已清除'));
+    expect(within(authRow(bearerAuth.id)).getByText('未设置')).toBeTruthy();
+
+    vi.mocked(desktopClient.authSetSecret).mockRejectedValueOnce(
+      apiError('KEYCHAIN_UNAVAILABLE', 'OS keychain is unavailable'),
+    );
+    row = authRow(bearerAuth.id);
+    const thirdSecret = 'synthetic-ui-secret-three';
+    fireEvent.change(within(row).getByLabelText('密钥 GitHub'), {
+      target: { value: thirdSecret },
+    });
+    fireEvent.click(within(row).getByRole('button', { name: '保存密钥' }));
+    await waitFor(() =>
+      expect(toastElement('auth')?.textContent).toContain('系统 Keychain 不可用，密钥未写入'),
+    );
+    expect(toastElement('auth')?.textContent).not.toContain(thirdSecret);
+    expect(document.body.textContent).not.toContain(thirdSecret);
+    // A failed save keeps the user's typed value only inside the masked password input.
+    const failedInput = within(authRow(bearerAuth.id)).getByLabelText(
+      '密钥 GitHub',
+    ) as HTMLInputElement;
+    expect(failedInput.type).toBe('password');
+  });
+
+  it('shows localized auth header conflict and secret error mappings', async () => {
+    const conflict: ApiError = {
+      code: 'INVALID_INPUT',
+      message: 'Request validation failed',
+      retryable: false,
+      fieldErrors: [{ field: 'headers[1].value', message: 'Header conflicts with authentication' }],
+      details: null,
+    };
+    vi.mocked(desktopClient.authList).mockResolvedValue(authListOf(bearerAuth));
+    vi.mocked(desktopClient.requestLoad).mockResolvedValue({
+      ...baseDefinition,
+      headers: [
+        { key: 'Accept', value: 'application/json', enabled: true },
+        { key: 'Authorization', value: 'Bearer manual', enabled: true },
+      ],
+    });
+    vi.mocked(desktopClient.requestSave).mockRejectedValueOnce(conflict);
+    vi.mocked(desktopClient.requestExecute).mockRejectedValueOnce(conflict);
+    await renderLoaded();
+    fireEvent.change(screen.getByLabelText('请求认证'), { target: { value: bearerAuth.id } });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await waitFor(() => expect(toastElement('field')).not.toBeNull());
+    expect(toastElement('field')?.textContent).toContain('请求头与认证注入冲突');
+    expect(toastElement('field')?.textContent).toContain('headers[1].value: 请求头与认证注入冲突');
+
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    await waitFor(() => expect(desktopClient.requestExecute).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(toastElement('field')?.textContent).toContain('请求头与认证注入冲突'),
+    );
+
+    vi.mocked(desktopClient.requestExecute).mockRejectedValueOnce(
+      apiError('SECRET_NOT_FOUND', 'Secret was not found'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    await waitFor(() =>
+      expect(toastElement('request')?.textContent).toContain('未找到密钥，请先写入密钥'),
+    );
+
+    vi.mocked(desktopClient.requestExecute).mockRejectedValueOnce(
+      apiError('AUTH_NOT_FOUND', 'Authentication configuration was not found'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    await waitFor(() =>
+      expect(toastElement('request')?.textContent).toContain('认证配置不存在或已被删除'),
+    );
+  });
+
+  it('localizes the auth panel and delete confirmation in English', async () => {
+    vi.mocked(desktopClient.authList).mockResolvedValue(
+      authListOf({ ...bearerAuth, secretConfigured: true }),
+    );
+    await renderLoaded();
+    fireEvent.change(screen.getByLabelText('语言'), { target: { value: 'en' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Manage auth' }));
+    const dialog = screen.getByRole('dialog', { name: 'Authentication' });
+    expect(within(dialog).getByRole('button', { name: 'Create auth' })).toBeTruthy();
+    const row = authRow(bearerAuth.id);
+    expect(within(row).getByText('Configured')).toBeTruthy();
+    expect(within(row).getByLabelText('Secret GitHub')).toBeTruthy();
+    fireEvent.click(within(row).getByRole('button', { name: 'Delete' }));
+    const confirmToast = toastElement('auth-confirm') as HTMLElement;
+    expect(confirmToast.textContent).toContain(
+      'Deleting this auth config also removes its secret from the OS keychain',
+    );
+    expect(within(confirmToast).getByRole('button', { name: 'Cancel' })).toBeTruthy();
+    expect(within(confirmToast).getByRole('button', { name: 'Delete auth' })).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close authentication panel' }));
+    expect(screen.queryByRole('dialog', { name: 'Authentication' })).toBeNull();
+  });
+
+  it('closes the auth panel when the environment panel opens', async () => {
+    await renderLoaded();
+    fireEvent.click(screen.getByRole('button', { name: '管理认证' }));
+    expect(screen.getByRole('dialog', { name: '认证配置' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '管理环境' }));
+    expect(screen.queryByRole('dialog', { name: '认证配置' })).toBeNull();
+    expect(screen.getByRole('dialog', { name: '环境与变量' })).toBeTruthy();
+  });
+});
+
+describe('V0.1-004 secret environment variables', () => {
+  const secretRefUri = 'keychain://apix-rust/env/env-default/api_token';
+  const plainHost = {
+    key: 'host',
+    enabled: true,
+    valueKind: 'plain' as const,
+    value: '127.0.0.1',
+    secretRef: null,
+    secretConfigured: false,
+  };
+  const secretToken = {
+    key: 'api_token',
+    enabled: true,
+    valueKind: 'secret' as const,
+    value: null,
+    secretRef: secretRefUri,
+    secretConfigured: false,
+  };
+
+  function listWith(
+    revision: string,
+    variables: EnvironmentListResponse['environments'][number]['variables'],
+  ): EnvironmentListResponse {
+    return {
+      environments: [{ id: 'env-default', name: 'Default', revision, variables }],
+      activeEnvironmentId: 'env-default',
+    };
+  }
+
+  beforeEach(() => {
+    vi.mocked(desktopClient.healthCheck).mockReset().mockResolvedValue(healthOk);
+    vi.mocked(desktopClient.workspaceOpen).mockReset().mockResolvedValue(baseWorkspace);
+    vi.mocked(desktopClient.requestLoad).mockReset().mockResolvedValue(baseDefinition);
+    vi.mocked(desktopClient.requestSave).mockReset().mockResolvedValue(baseDefinition);
+    vi.mocked(desktopClient.requestExecute).mockReset().mockResolvedValue({
+      executionId: 'exec-1',
+    });
+    vi.mocked(desktopClient.requestCancel).mockReset().mockResolvedValue({
+      executionId: 'exec-1',
+      outcome: 'requested',
+    });
+    vi.mocked(desktopClient.historyList)
+      .mockReset()
+      .mockResolvedValue({ items: [], nextCursor: null });
+    vi.mocked(desktopClient.executionReadBody).mockReset();
+    vi.mocked(desktopClient.environmentList).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentCreate).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentUpdate).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentDelete).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentSetActive)
+      .mockReset()
+      .mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentSetSecret)
+      .mockReset()
+      .mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentClearSecret)
+      .mockReset()
+      .mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.authList).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authCreate).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authUpdate).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authDelete).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authSetSecret).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authClearSecret).mockReset().mockResolvedValue(baseAuthList);
+    Object.defineProperty(window, '__TAURI_INTERNALS__', {
+      configurable: true,
+      value: {},
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    Reflect.deleteProperty(window, '__TAURI_INTERNALS__');
+  });
+
+  it('toggles plain/secret rows, never echoes secrets and writes/updates/clears through IPC', async () => {
+    const savedList = listWith('env-rev-2', [plainHost, secretToken]);
+    const configuredList = listWith('env-rev-3', [
+      plainHost,
+      { ...secretToken, secretConfigured: true },
+    ]);
+    vi.mocked(desktopClient.environmentUpdate).mockResolvedValueOnce(savedList);
+    await renderLoaded();
+    fireEvent.click(await screen.findByRole('button', { name: '管理环境' }));
+    const dialog = screen.getByRole('dialog', { name: '环境与变量' });
+
+    fireEvent.click(within(dialog).getByRole('button', { name: '添加变量' }));
+    fireEvent.change(within(dialog).getByLabelText('变量名 2'), {
+      target: { value: 'api_token' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('变量类型 2'), {
+      target: { value: 'secret' },
+    });
+    expect(within(dialog).queryByLabelText('变量值 2')).toBeNull();
+    const passwordInput = within(dialog).getByLabelText('密钥值 api_token') as HTMLInputElement;
+    expect(passwordInput.type).toBe('password');
+    expect(within(dialog).getByText('未设置')).toBeTruthy();
+    expect(dialog.querySelector('.env-var-lock')).not.toBeNull();
+    expect(
+      (within(dialog).getByRole('button', { name: '保存密钥' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(
+      (within(dialog).getByRole('button', { name: '清除密钥' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+
+    // Switching back to plain restores the plaintext value editor; switching to secret again.
+    fireEvent.change(within(dialog).getByLabelText('变量类型 2'), {
+      target: { value: 'plain' },
+    });
+    expect(within(dialog).getByLabelText('变量值 2')).toBeTruthy();
+    expect(within(dialog).queryByLabelText('密钥值 api_token')).toBeNull();
+    fireEvent.change(within(dialog).getByLabelText('变量类型 2'), {
+      target: { value: 'secret' },
+    });
+    expect(within(dialog).getByLabelText('密钥值 api_token')).toBeTruthy();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: '保存环境' }));
+    await waitFor(() =>
+      expect(desktopClient.environmentUpdate).toHaveBeenCalledWith({
+        environmentId: 'env-default',
+        name: 'Default',
+        variables: [
+          {
+            key: 'host',
+            enabled: true,
+            valueKind: 'plain',
+            value: '127.0.0.1',
+            secretRef: null,
+            secretConfigured: false,
+          },
+          {
+            key: 'api_token',
+            enabled: true,
+            valueKind: 'secret',
+            value: null,
+            secretRef: null,
+            secretConfigured: false,
+          },
+        ],
+        baseRevision: 'env-rev-1',
+      }),
+    );
+    await waitFor(() => expect(within(dialog).getByText('环境已保存')).toBeTruthy());
+    const secretInput = within(dialog).getByLabelText('密钥值 api_token') as HTMLInputElement;
+    expect(secretInput.value).toBe('');
+    expect(
+      (within(dialog).getByRole('button', { name: '清除密钥' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+
+    const firstSecret = 'synthetic-ui-env-secret-one';
+    fireEvent.change(secretInput, { target: { value: firstSecret } });
+    expect(
+      (within(dialog).getByRole('button', { name: '保存密钥' }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+    vi.mocked(desktopClient.environmentSetSecret).mockResolvedValueOnce(configuredList);
+    fireEvent.click(within(dialog).getByRole('button', { name: '保存密钥' }));
+    await waitFor(() =>
+      expect(desktopClient.environmentSetSecret).toHaveBeenCalledWith({
+        environmentId: 'env-default',
+        key: 'api_token',
+        value: firstSecret,
+      }),
+    );
+    await waitFor(() => expect(toastElement('environment')?.textContent).toContain('密钥已保存'));
+    expect(document.body.textContent).not.toContain(firstSecret);
+    expect(document.body.innerHTML).not.toContain(firstSecret);
+    expect(within(dialog).getByText('已设置')).toBeTruthy();
+    const clearedInput = within(dialog).getByLabelText('密钥值 api_token') as HTMLInputElement;
+    expect(clearedInput.value).toBe('');
+    expect(
+      (within(dialog).getByRole('button', { name: '清除密钥' }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+
+    const secondSecret = 'synthetic-ui-env-secret-two';
+    fireEvent.change(clearedInput, { target: { value: secondSecret } });
+    vi.mocked(desktopClient.environmentSetSecret).mockResolvedValueOnce(configuredList);
+    fireEvent.click(within(dialog).getByRole('button', { name: '保存密钥' }));
+    await waitFor(() =>
+      expect(desktopClient.environmentSetSecret).toHaveBeenLastCalledWith({
+        environmentId: 'env-default',
+        key: 'api_token',
+        value: secondSecret,
+      }),
+    );
+    await waitFor(() =>
+      expect((within(dialog).getByLabelText('密钥值 api_token') as HTMLInputElement).value).toBe(
+        '',
+      ),
+    );
+    expect(document.body.innerHTML).not.toContain(secondSecret);
+
+    vi.mocked(desktopClient.environmentClearSecret).mockResolvedValueOnce(savedList);
+    fireEvent.click(within(dialog).getByRole('button', { name: '清除密钥' }));
+    await waitFor(() =>
+      expect(desktopClient.environmentClearSecret).toHaveBeenCalledWith({
+        environmentId: 'env-default',
+        key: 'api_token',
+      }),
+    );
+    await waitFor(() => expect(toastElement('environment')?.textContent).toContain('密钥已清除'));
+    expect(within(dialog).getByText('未设置')).toBeTruthy();
+
+    vi.mocked(desktopClient.environmentSetSecret).mockRejectedValueOnce(
+      apiError('KEYCHAIN_UNAVAILABLE', 'OS keychain is unavailable'),
+    );
+    const thirdSecret = 'synthetic-ui-env-secret-three';
+    fireEvent.change(within(dialog).getByLabelText('密钥值 api_token'), {
+      target: { value: thirdSecret },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: '保存密钥' }));
+    await waitFor(() =>
+      expect(toastElement('environment')?.textContent).toContain(
+        '系统 Keychain 不可用，密钥未写入',
+      ),
+    );
+    expect(toastElement('environment')?.textContent).not.toContain(thirdSecret);
+    expect(document.body.textContent).not.toContain(thirdSecret);
+    const failedInput = within(dialog).getByLabelText('密钥值 api_token') as HTMLInputElement;
+    expect(failedInput.type).toBe('password');
+    expect(failedInput.value).toBe(thirdSecret);
+  });
+
+  it('uses a keychain-aware confirm toast when deleting an environment with secrets', async () => {
+    const withSecret = listWith('env-rev-2', [
+      plainHost,
+      { ...secretToken, secretConfigured: true },
+    ]);
+    const afterDelete: EnvironmentListResponse = {
+      environments: [],
+      activeEnvironmentId: null,
+    };
+    vi.mocked(desktopClient.environmentList).mockResolvedValue(withSecret);
+    vi.mocked(desktopClient.environmentDelete).mockResolvedValue(afterDelete);
+    await renderLoaded();
+    fireEvent.click(await screen.findByRole('button', { name: '管理环境' }));
+    const deleteButton = screen.getByRole('button', { name: '删除环境' }) as HTMLButtonElement;
+    fireEvent.click(deleteButton);
+    const confirmToast = toastElement('env-confirm') as HTMLElement;
+    expect(confirmToast).not.toBeNull();
+    expect(confirmToast.getAttribute('role')).toBe('alertdialog');
+    expect(confirmToast.textContent).toContain('清理系统 Keychain 中该环境的密钥');
+    expect(confirmToast.textContent).toContain('Default');
+    const cancel = within(confirmToast).getByRole('button', { name: '取消删除' });
+    const accept = within(confirmToast).getByRole('button', { name: '确认删除环境' });
+    expect(document.activeElement).toBe(cancel);
+    fireEvent.keyDown(confirmToast, { key: 'Tab' });
+    expect(document.activeElement).toBe(accept);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(toastElement('env-confirm')).toBeNull());
+    expect(desktopClient.environmentDelete).not.toHaveBeenCalled();
+    await waitFor(() => expect(document.activeElement).toBe(deleteButton));
+
+    fireEvent.click(deleteButton);
+    fireEvent.click(
+      within(toastElement('env-confirm') as HTMLElement).getByRole('button', {
+        name: '确认删除环境',
+      }),
+    );
+    await waitFor(() =>
+      expect(desktopClient.environmentDelete).toHaveBeenCalledWith({
+        environmentId: 'env-default',
+      }),
+    );
+    await waitFor(() => expect(toastElement('environment')?.textContent).toContain('环境已删除'));
+  });
+
+  it('localizes secret variable controls and secret errors in English', async () => {
+    const withSecret = listWith('env-rev-2', [plainHost, secretToken]);
+    vi.mocked(desktopClient.environmentList).mockResolvedValue(withSecret);
+    await renderLoaded();
+    fireEvent.change(screen.getByLabelText('语言'), { target: { value: 'en' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Manage environments' }));
+    const dialog = screen.getByRole('dialog', { name: 'Environments & variables' });
+    expect(within(dialog).getByLabelText('Variable type 2')).toBeTruthy();
+    expect((within(dialog).getByLabelText('Secret value api_token') as HTMLInputElement).type).toBe(
+      'password',
+    );
+    expect(within(dialog).getByText('Not set')).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: 'Save secret' })).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: 'Clear secret' })).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete environment' }));
+    const confirmToast = toastElement('env-confirm') as HTMLElement;
+    expect(confirmToast.textContent).toContain('clears its secrets from the OS keychain');
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    vi.mocked(desktopClient.requestExecute).mockRejectedValueOnce(
+      apiError('SECRET_NOT_FOUND', 'Secret was not found'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() =>
+      expect(toastElement('request')?.textContent).toContain(
+        'Secret was not found; set it in the OS keychain first',
+      ),
+    );
+
+    vi.mocked(desktopClient.environmentSetSecret).mockRejectedValueOnce(
+      apiError('KEYCHAIN_UNAVAILABLE', 'OS keychain is unavailable'),
+    );
+    fireEvent.change(within(dialog).getByLabelText('Secret value api_token'), {
+      target: { value: 'synthetic-english-secret' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save secret' }));
+    await waitFor(() =>
+      expect(toastElement('environment')?.textContent).toContain(
+        'OS keychain is unavailable; the secret was not stored',
+      ),
+    );
+    expect(document.body.textContent).not.toContain('synthetic-english-secret');
+  });
+
+  it('maps secret failures on save and execute to localized warnings', async () => {
+    await renderLoaded();
+    vi.mocked(desktopClient.requestExecute).mockRejectedValueOnce(
+      apiError('SECRET_NOT_FOUND', 'Secret was not found'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    await waitFor(() =>
+      expect(toastElement('request')?.textContent).toContain('未找到密钥，请先写入密钥'),
+    );
+    expect(toastElement('request')?.textContent).not.toContain('Secret was not found');
+
+    vi.mocked(desktopClient.requestSave).mockRejectedValueOnce(
+      apiError('KEYCHAIN_UNAVAILABLE', 'OS keychain is unavailable'),
+    );
+    fireEvent.change(screen.getByLabelText('请求 URL'), {
+      target: { value: 'http://127.0.0.1:8787/ok?token={{api_token}}' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await waitFor(() =>
+      expect(toastElement('save')?.textContent).toContain('系统 Keychain 不可用，密钥未写入'),
+    );
   });
 });

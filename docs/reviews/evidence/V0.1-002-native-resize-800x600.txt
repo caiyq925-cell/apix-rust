@@ -1,0 +1,1 @@
+hwnd=0x1A09F8 ok=True beforeWindow=1094x778 beforeClient=1080x740 afterWindow=814x637 afterClient=800x599 frame=14x38

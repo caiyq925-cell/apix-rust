@@ -19,9 +19,19 @@ interface ToastsProps {
   onConfirmKeep: () => void;
   onConfirmAccept: () => void;
   onConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
+  onEnvConfirmCancel: () => void;
+  onEnvConfirmAccept: () => void;
+  onEnvConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
+  onAuthConfirmCancel: () => void;
+  onAuthConfirmAccept: () => void;
+  onAuthConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
   reloadButtonRef: RefObject<HTMLButtonElement | null>;
   keepButtonRef: RefObject<HTMLButtonElement | null>;
   acceptButtonRef: RefObject<HTMLButtonElement | null>;
+  envCancelButtonRef: RefObject<HTMLButtonElement | null>;
+  envAcceptButtonRef: RefObject<HTMLButtonElement | null>;
+  authCancelButtonRef: RefObject<HTMLButtonElement | null>;
+  authAcceptButtonRef: RefObject<HTMLButtonElement | null>;
   reloadActionVisible: boolean;
 }
 
@@ -55,8 +65,20 @@ function messageText(
       return `${t('historyPagePrefix')} ${message.returned}/${message.total} ${t('bytes')}`;
     case 'fields':
     case 'confirm':
+    case 'envDeleteConfirm':
+    case 'authDeleteConfirm':
       return '';
   }
+}
+
+const FIELD_ERROR_KEYS: Record<string, MessageKey> = {
+  'Header conflicts with authentication': 'authHeaderConflict',
+  'Secret variable was not found in this environment': 'environmentSecretVariableNotFound',
+};
+
+function fieldErrorText(message: string, t: (key: MessageKey) => string): string {
+  const key = FIELD_ERROR_KEYS[message];
+  return key === undefined ? message : t(key);
 }
 
 interface ToastCardProps {
@@ -68,9 +90,19 @@ interface ToastCardProps {
   onConfirmKeep: () => void;
   onConfirmAccept: () => void;
   onConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
+  onEnvConfirmCancel: () => void;
+  onEnvConfirmAccept: () => void;
+  onEnvConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
+  onAuthConfirmCancel: () => void;
+  onAuthConfirmAccept: () => void;
+  onAuthConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
   reloadButtonRef: RefObject<HTMLButtonElement | null>;
   keepButtonRef: RefObject<HTMLButtonElement | null>;
   acceptButtonRef: RefObject<HTMLButtonElement | null>;
+  envCancelButtonRef: RefObject<HTMLButtonElement | null>;
+  envAcceptButtonRef: RefObject<HTMLButtonElement | null>;
+  authCancelButtonRef: RefObject<HTMLButtonElement | null>;
+  authAcceptButtonRef: RefObject<HTMLButtonElement | null>;
   reloadActionVisible: boolean;
 }
 
@@ -83,14 +115,70 @@ function ToastCard({
   onConfirmKeep,
   onConfirmAccept,
   onConfirmKeyDown,
+  onEnvConfirmCancel,
+  onEnvConfirmAccept,
+  onEnvConfirmKeyDown,
+  onAuthConfirmCancel,
+  onAuthConfirmAccept,
+  onAuthConfirmKeyDown,
   reloadButtonRef,
   keepButtonRef,
   acceptButtonRef,
+  envCancelButtonRef,
+  envAcceptButtonRef,
+  authCancelButtonRef,
+  authAcceptButtonRef,
   reloadActionVisible,
 }: ToastCardProps) {
   const [paused, setPaused] = useState(false);
   const cardRef = useRef<HTMLDivElement | null>(null);
-  const interactive = toast.key === 'confirm';
+  const envConfirm = toast.key === 'env-confirm';
+  const authConfirm = toast.key === 'auth-confirm';
+  const interactive = toast.key === 'confirm' || envConfirm || authConfirm;
+  const keepRef = authConfirm
+    ? authCancelButtonRef
+    : envConfirm
+      ? envCancelButtonRef
+      : keepButtonRef;
+  const acceptRef = authConfirm
+    ? authAcceptButtonRef
+    : envConfirm
+      ? envAcceptButtonRef
+      : acceptButtonRef;
+  const handleKeep = authConfirm
+    ? onAuthConfirmCancel
+    : envConfirm
+      ? onEnvConfirmCancel
+      : onConfirmKeep;
+  const handleAccept = authConfirm
+    ? onAuthConfirmAccept
+    : envConfirm
+      ? onEnvConfirmAccept
+      : onConfirmAccept;
+  const handleKeyDown = authConfirm
+    ? onAuthConfirmKeyDown
+    : envConfirm
+      ? onEnvConfirmKeyDown
+      : onConfirmKeyDown;
+  const keepLabel = authConfirm
+    ? t('authDeleteCancel')
+    : envConfirm
+      ? t('environmentDeleteCancel')
+      : t('conflictKeepDraft');
+  const acceptLabel = authConfirm
+    ? t('authDeleteConfirm')
+    : envConfirm
+      ? t('environmentDeleteConfirm')
+      : t('conflictConfirmReload');
+  const envDeletePromptKey =
+    toast.message.kind === 'envDeleteConfirm' && toast.message.hasSecrets === true
+      ? 'environmentDeleteSecretPrompt'
+      : 'environmentDeletePrompt';
+  const dialogLabel = authConfirm
+    ? t('authDeletePrompt')
+    : envConfirm
+      ? t(envDeletePromptKey)
+      : t('conflictConfirmPrompt');
 
   // Auto-dismiss is driven by timers only (no polling); hover/focus inside the toast pauses it.
   useEffect(() => {
@@ -133,17 +221,37 @@ function ToastCard({
         <div className="toast-scroll">
           {message.kind === 'fields' ? (
             <>
-              <p className="toast-message">{t('requestInvalidFields')}</p>
+              <p className="toast-message">
+                {t(
+                  message.error.code === 'VARIABLE_UNRESOLVED'
+                    ? 'variableUnresolved'
+                    : message.error.fieldErrors.some(
+                          (issue) => issue.message === 'Header conflicts with authentication',
+                        )
+                      ? 'authHeaderConflict'
+                      : 'requestInvalidFields',
+                )}
+              </p>
               <ul className="toast-field-list">
                 {message.error.fieldErrors.map((issue) => (
                   <li key={`${issue.field}-${issue.message}`}>
-                    {issue.field}: {issue.message}
+                    {issue.field}: {fieldErrorText(issue.message, t)}
                   </li>
                 ))}
               </ul>
             </>
           ) : message.kind === 'confirm' ? (
             <p className="toast-message">{t('conflictConfirmPrompt')}</p>
+          ) : message.kind === 'envDeleteConfirm' ? (
+            <>
+              <p className="toast-message">{t(envDeletePromptKey)}</p>
+              <p className="toast-field-list">{message.name}</p>
+            </>
+          ) : message.kind === 'authDeleteConfirm' ? (
+            <>
+              <p className="toast-message">{t('authDeletePrompt')}</p>
+              <p className="toast-field-list">{message.name}</p>
+            </>
           ) : (
             <p className="toast-message">{messageText(message, t, errorText)}</p>
           )}
@@ -153,18 +261,18 @@ function ToastCard({
             <button
               type="button"
               className="outline-button small-button toast-confirm-keep"
-              ref={keepButtonRef}
-              onClick={onConfirmKeep}
+              ref={keepRef}
+              onClick={handleKeep}
             >
-              {t('conflictKeepDraft')}
+              {keepLabel}
             </button>
             <button
               type="button"
               className="outline-button small-button toast-danger-action toast-confirm-accept"
-              ref={acceptButtonRef}
-              onClick={onConfirmAccept}
+              ref={acceptRef}
+              onClick={handleAccept}
             >
-              {t('conflictConfirmReload')}
+              {acceptLabel}
             </button>
           </div>
         ) : null}
@@ -202,10 +310,10 @@ function ToastCard({
         className={className}
         role="alertdialog"
         aria-modal="true"
-        aria-label={t('conflictConfirmPrompt')}
+        aria-label={dialogLabel}
         data-toast-key={toast.key}
         data-toast-tone={toast.tone}
-        onKeyDown={onConfirmKeyDown}
+        onKeyDown={handleKeyDown}
       >
         {content}
       </div>
@@ -234,9 +342,19 @@ export function Toasts({
   onConfirmKeep,
   onConfirmAccept,
   onConfirmKeyDown,
+  onEnvConfirmCancel,
+  onEnvConfirmAccept,
+  onEnvConfirmKeyDown,
+  onAuthConfirmCancel,
+  onAuthConfirmAccept,
+  onAuthConfirmKeyDown,
   reloadButtonRef,
   keepButtonRef,
   acceptButtonRef,
+  envCancelButtonRef,
+  envAcceptButtonRef,
+  authCancelButtonRef,
+  authAcceptButtonRef,
   reloadActionVisible,
 }: ToastsProps) {
   return (
@@ -252,9 +370,19 @@ export function Toasts({
           onConfirmKeep={onConfirmKeep}
           onConfirmAccept={onConfirmAccept}
           onConfirmKeyDown={onConfirmKeyDown}
+          onEnvConfirmCancel={onEnvConfirmCancel}
+          onEnvConfirmAccept={onEnvConfirmAccept}
+          onEnvConfirmKeyDown={onEnvConfirmKeyDown}
+          onAuthConfirmCancel={onAuthConfirmCancel}
+          onAuthConfirmAccept={onAuthConfirmAccept}
+          onAuthConfirmKeyDown={onAuthConfirmKeyDown}
           reloadButtonRef={reloadButtonRef}
           keepButtonRef={keepButtonRef}
           acceptButtonRef={acceptButtonRef}
+          envCancelButtonRef={envCancelButtonRef}
+          envAcceptButtonRef={envAcceptButtonRef}
+          authCancelButtonRef={authCancelButtonRef}
+          authAcceptButtonRef={authAcceptButtonRef}
           reloadActionVisible={reloadActionVisible}
         />
       ))}

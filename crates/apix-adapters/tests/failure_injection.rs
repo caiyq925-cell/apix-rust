@@ -44,9 +44,11 @@ fn draft(method: &str, url: &str) -> RequestDraft {
         headers: vec![],
         body_kind: BodyKind::None,
         body: String::new(),
+        form_fields: vec![],
         hooks: RequestHooks::default(),
         timeout_ms: 5_000,
         base_revision: None,
+        auth_ref: None,
     }
 }
 
@@ -240,6 +242,7 @@ fn build_app(
         history,
         blobs,
         transport: Arc::new(ReqwestTransport::new().unwrap()),
+        keychain: Arc::new(apix_adapters::keychain::MemoryKeychain::new()),
         lifecycle_guard: None,
     })
 }
@@ -447,6 +450,7 @@ async fn real_file_blob_store_create_failure_when_target_path_is_a_directory() {
         history,
         blobs,
         transport: Arc::new(ReqwestTransport::new().unwrap()),
+        keychain: Arc::new(apix_adapters::keychain::MemoryKeychain::new()),
         lifecycle_guard: None,
     });
     app.workspace_open().await.unwrap();

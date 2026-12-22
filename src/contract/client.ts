@@ -1,7 +1,33 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
 import {
+  AUTH_CLEAR_SECRET_COMMAND,
+  AUTH_CREATE_COMMAND,
+  AUTH_DELETE_COMMAND,
+  AUTH_LIST_COMMAND,
+  AUTH_SET_SECRET_COMMAND,
+  AUTH_UPDATE_COMMAND,
+  type AuthClearSecretParams,
+  type AuthCreateParams,
+  type AuthDeleteParams,
+  type AuthListResponse,
+  type AuthSetSecretParams,
+  type AuthUpdateParams,
   type BodySlice,
   type CancelResponse,
+  type EnvironmentClearSecretParams,
+  type EnvironmentCreateParams,
+  type EnvironmentDeleteParams,
+  type EnvironmentListResponse,
+  type EnvironmentSetActiveParams,
+  type EnvironmentSetSecretParams,
+  type EnvironmentUpdateParams,
+  ENVIRONMENT_CLEAR_SECRET_COMMAND,
+  ENVIRONMENT_CREATE_COMMAND,
+  ENVIRONMENT_DELETE_COMMAND,
+  ENVIRONMENT_LIST_COMMAND,
+  ENVIRONMENT_SET_ACTIVE_COMMAND,
+  ENVIRONMENT_SET_SECRET_COMMAND,
+  ENVIRONMENT_UPDATE_COMMAND,
   type ExecuteResponse,
   type ExecutionEvent,
   EXECUTION_READ_BODY_COMMAND,
@@ -63,6 +89,45 @@ export const desktopClient = {
   },
   executionReadBody(params: ReadBodyParams): Promise<BodySlice> {
     return invoke<BodySlice>(EXECUTION_READ_BODY_COMMAND, { params });
+  },
+  environmentList(): Promise<EnvironmentListResponse> {
+    return invoke<EnvironmentListResponse>(ENVIRONMENT_LIST_COMMAND);
+  },
+  environmentCreate(params: EnvironmentCreateParams): Promise<EnvironmentListResponse> {
+    return invoke<EnvironmentListResponse>(ENVIRONMENT_CREATE_COMMAND, { params });
+  },
+  environmentUpdate(params: EnvironmentUpdateParams): Promise<EnvironmentListResponse> {
+    return invoke<EnvironmentListResponse>(ENVIRONMENT_UPDATE_COMMAND, { params });
+  },
+  environmentDelete(params: EnvironmentDeleteParams): Promise<EnvironmentListResponse> {
+    return invoke<EnvironmentListResponse>(ENVIRONMENT_DELETE_COMMAND, { params });
+  },
+  environmentSetActive(params: EnvironmentSetActiveParams): Promise<EnvironmentListResponse> {
+    return invoke<EnvironmentListResponse>(ENVIRONMENT_SET_ACTIVE_COMMAND, { params });
+  },
+  environmentSetSecret(params: EnvironmentSetSecretParams): Promise<EnvironmentListResponse> {
+    return invoke<EnvironmentListResponse>(ENVIRONMENT_SET_SECRET_COMMAND, { params });
+  },
+  environmentClearSecret(params: EnvironmentClearSecretParams): Promise<EnvironmentListResponse> {
+    return invoke<EnvironmentListResponse>(ENVIRONMENT_CLEAR_SECRET_COMMAND, { params });
+  },
+  authList(): Promise<AuthListResponse> {
+    return invoke<AuthListResponse>(AUTH_LIST_COMMAND);
+  },
+  authCreate(params: AuthCreateParams): Promise<AuthListResponse> {
+    return invoke<AuthListResponse>(AUTH_CREATE_COMMAND, { params });
+  },
+  authUpdate(params: AuthUpdateParams): Promise<AuthListResponse> {
+    return invoke<AuthListResponse>(AUTH_UPDATE_COMMAND, { params });
+  },
+  authDelete(params: AuthDeleteParams): Promise<AuthListResponse> {
+    return invoke<AuthListResponse>(AUTH_DELETE_COMMAND, { params });
+  },
+  authSetSecret(params: AuthSetSecretParams): Promise<AuthListResponse> {
+    return invoke<AuthListResponse>(AUTH_SET_SECRET_COMMAND, { params });
+  },
+  authClearSecret(params: AuthClearSecretParams): Promise<AuthListResponse> {
+    return invoke<AuthListResponse>(AUTH_CLEAR_SECRET_COMMAND, { params });
   },
 };
 

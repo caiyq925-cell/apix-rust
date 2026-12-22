@@ -1,12 +1,12 @@
 # APIX 项目交接文档
 
-- 交接日期：2026-12-21
+- 交接日期：2026-12-22（上一版 2026-12-21）
 - 项目根目录：`D:\Users\AI\apix-rust`
 - 当前分支：`main`（最新提交以 `git log -1` 为准；远程 `origin https://github.com/caiyq925-cell/apix-rust`）
 - 验收基线提交：`2795d524036b248b601d545a0a5177fca58d55b4`
 - 基线内容：`feat: establish accepted M0-004 visual and toast baseline`（M0-004，62 个文件：前端视觉/Toast 实现、证据、总结与复核）
 - 上一基线：`b12909e0f28565f85f0fb36c620c36ef885bae27`（`feat: establish accepted M0-003 hardening baseline`）；再上 `799f6812540e7d00f35499fdc8c7b9286b2024a2`（M0-002）、`f660c88f6395f14d2843c358fa85731efc1625e6`（M0-001）
-- 当前真实阶段：**M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已 accepted 并提交基线、推送至 GitHub `caiyq925-cell/apix-rust`（main）**；v0.1 规划待永哥决策
+- 当前真实阶段：**M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已 accepted 并提交基线、推送至 GitHub `caiyq925-cell/apix-rust`（main）**；**2026-12-22 永哥确认 D-014–D-063（架构/产品/路线决策基线，见 `docs/governance/07-decision-register.md`）**；当前进入“TDD V0.2 设计与阶段 0 剩余验证”阶段，v0.1 待 TDD/工程规范/接口草案/PoC 后下发（D-062）
 - 文档目的：让另一位 AI 不依赖聊天记录，也能以相同角色和标准继续跟进
 
 > 本文件是当前状态快照。后续实际状态以最新评审、`docs/governance/04-roadmap-and-status.md` 和 Git 状态为准；不得把历史快照当成新完成证据。
@@ -431,4 +431,75 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 
 ## 13. 当前一句话交接
 
-**M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已 accepted 并提交基线（依次 `f660c88`、`799f681`、`b12909e`、`2795d52`），并已推送至 GitHub `caiyq925-cell/apix-rust`（main）。方案 01 石墨工作台 v1.0（05）已全量落地，D-013 统一右下角 Toast（06）与 R-015 均已实现并验收；v0.1 规划待永哥决策后由总监另行设计下发。未跟踪的 `docs/design-system/`、`design-demos/`、`src/design-*`、`output/`、`docs/proposals/` 保持原状不触碰。**
+**M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已 accepted 并提交基线（依次 `f660c88`、`799f681`、`b12909e`、`2795d52`），并已推送至 GitHub `caiyq925-cell/apix-rust`（main）。v0.1 已由总监推动完成 4 个任务——V0.1-001 请求编辑器补强、V0.1-002 环境与变量、V0.1-003 密钥管理与认证、V0.1-004 敏感变量——全部 accepted（改动均未提交、在工作树）。视觉基线已推进至 05 §12 v1.1 增补 + §13 v2.0 Dracula 深色 re-baseline（深色 Dracula、浅色 Graphite）。当前进度、下一步与边界见 §15。未跟踪的 `docs/design-system/`、`design-demos/`、`src/design-*`、`output/`、`docs/proposals/` 保持原状不触碰。**
+
+---
+
+## 14. 2026-12-22 架构决策确认与下一步（最新，优先于上文历史快照）
+
+### 14.1 已确认的决策基线（D-014–D-063）
+
+- 永哥 2026-12-22 正式采纳 D1–D50 全部决策（13 项带 ★ 全部选 A），锁定：项目代号 **API Studio** / 显示名 **apix-rust**；Rust + Tauri 2 + React；v0.1 HTTP 优先、Windows + macOS；macOS CI Runner 优先、**正式发布前必须有真实 Mac 环境验收**，Linux 暂缓但架构不设限；自研 Harness + OpenAI Compatible API 优先（不绑 ChatGPT 账号/内置模型）；MCP 共用 Core 业务服务层（v0.1 附着已运行 Core）；压测 Native + JMeter 分级兼容并评估 k6；项目文件 YAML 内核 + 项目目录 + `project.json` 元数据；插件预留完整生态（原则前置、API 后冻结）；推进顺序 TDD V0.2 → 工程规范 → 接口草案 → PoC → 开发。
+- 完整条款与 D1–D50 ↔ D-014–D-063 映射：`docs/governance/07-decision-register.md`；摘要已同步 `01-architecture-baseline.md` §11、`02-product-ui-baseline.md` §9、`00-project-charter.md`、`04-roadmap-and-status.md` §9（路线）与 §4.1（风险 R-016–R-063）。
+- 提案原文保留在 `docs/proposals/2026-12-22-*.md`（11 份提案 + 决策总表）；PRD V0.2 与 TDD V0.1 的评审意见在 `2026-12-22-prd-v02-and-tdd-v01-review.md`。
+
+### 14.2 按确认决策落地的文档（2026-12-22 新建）
+
+| 文档 | 说明 |
+| --- | --- |
+| `docs/product/PRD.md` | 产品需求基线 v1.0（长期全景，D-053）；含目标用户/NFR/阶段退出条件/术语表/决策索引/13 项待技术验证 |
+| `docs/tdd/01`–`14` | TDD V0.2：01 系统架构、02 核心数据模型、03 API 执行引擎、04 AI Harness、05 MCP、06 插件、07 安全、08 事件与任务、09 测试与质量、10 指标与报告、11 测试引擎、12 Mock 引擎、13 导入管线、14 压测引擎（03/04/05/06 已按评审修订；11–14 新增待评审） |
+| `docs/engineering/standards.md` | 工程实施规范 V1.0（引用 `03-delivery-governance.md`；Git 工作流/代码规范/测试规范/许可证制度/ADR 流程；不新建仓库） |
+| `docs/tdd/drafts/` | 3 份接口草案：ToolSpec/能力点、任务状态表+`tool_operations`、请求模型 v2 信封 |
+| `docs/governance/license-inventory.md` | 许可证清单（未登记不得引入） |
+| `docs/proposals/2026-12-22-*.md` | 11 份提案 + 决策总表（已确认记录，保留作依据） |
+
+### 14.3 下一步（无进行中开发任务）
+
+1. **TDD V0.2**：03/04/05/06 核心四份已按评审修订（D-064–D-071，永哥拍板 T1–T8 全部按总监建议）；下一步评审新增 11–14 四份（测试/Mock/导入/压测）。
+2. **工程实施规范 V1.0** 定稿。
+3. **3 份接口草案**定稿。
+4. **阶段 0 剩余 PoC**（Timebox，决策记录/ADR，代码不留仓库）：MCP STDIO → JS Runtime → JMX → Harness → WASM 插件 → 多协议 → Performance Worker → Keychain → macOS 验证。
+5. 之后才进入 v0.1 开发；每轮 1–2 目标，按 `03-delivery-governance.md`，accepted 后才提交。
+
+### 14.4 边界与注意事项
+
+- 现有仓库 `D://Users//AI//apix-rust` 即 apix-rust 仓库，**不新建仓库、不重排目录**（D-058）；现有 crate 边界保留；新增 `apix-agent`/`apix-mcp` 等到设计定稿后再建。
+- **未提交/未跟踪**：`docs/proposals/`、`docs/product/`、`docs/tdd/`、`docs/engineering/`、`docs/governance/07-decision-register.md`、`license-inventory.md` 等 2026-12-22 新增/修改文档尚未提交（等永哥明确要求）；`M vite.config.ts` 与旧未跟踪原型/`docs/design-system/`/`.workbuddy/` 继续不触碰。
+- 既有 M0 基线（`f660c88`/`799f681`/`b12909e`/`2795d52`）已推送远端；本轮只改文档，未提交未 push。
+
+
+---
+
+## 15. v0.1 开发进度（2026-12-22 总监推动，最新，优先于 §14 的「下一步」）
+
+### 15.1 两处路线修正（已登记 07 §2.8，D-072 / D-073）
+
+- **D-072 提前启动 v0.1**：不再等待 TDD 11–14 评审、工程规范定稿、3 份接口草案与全部 PoC；v0.1 第一个开发目标已下发并完成。**修正 D-062** 的「v0.1 未完成前置不得开工」门禁。
+- **D-073 v0.1 不做请求模型 v2 信封迁移**：在现有 v1 请求模型（`formatVersion: 1`）上做最小向后兼容扩展；v2 信封（协议判别 + 扩展体 + `assertions` 分离）推迟到 v0.2 引入多协议/断言时单独立项。**修正 D-064** 的「v0.1 直接采用 v2 格式」。
+
+依据：总监 2026-12-22 对「设计过度前置、交付不足」的评审结论；永哥随后逐任务转交开发并确认。§14.3 所列「TDD 11–14 → 工程规范 → 接口草案 → PoC → 开发」已不再阻塞 v0.1（11–14 四份 TDD 标 `provisional` 搁置，待对应模块临近开发再评审）。
+
+### 15.2 已完成并 accepted（均未提交，改动在工作树）
+
+| 任务 | 内容 | 提示词 | 复核 | 净增测试 |
+| --- | --- | --- | --- | --- |
+| V0.1-001 | 请求编辑器补强：7 方法白名单、Form-urlencoded Body、响应 JSON 格式化 | `docs/prompts/V0.1-001-request-editor.md` | `docs/reviews/V0.1-001-review.md` | Rust +12 / 前端 +9 |
+| V0.1-002 | 环境与变量：多环境 CRUD、环境级变量、`{{var}}` 引用解析、未解析报错 | `docs/prompts/V0.1-002-environments-variables.md` | `docs/reviews/V0.1-002-review.md` | Rust +21 / 前端 +10 |
+| V0.1-003 | 密钥管理与认证：OS Keychain（keyring 3.6.3）、SecretRef、Bearer/Basic/API Key | `docs/prompts/V0.1-003-auth-and-keychain.md` | `docs/reviews/V0.1-003-review.md` | Rust +36 / 前端 +8 |
+| V0.1-004 | 敏感变量：环境变量 secret 类型、SecretRef 解析、敏感值集合脱敏 | `docs/prompts/V0.1-004-secret-variables.md` | `docs/reviews/V0.1-004-review.md` | Rust +11 / 前端 +4 |
+
+- **当前门禁基线**：Rust 169 passed + 1 ignored；前端 7 文件 108 passed；真实桌面均 PASS（V0.1-001/002/003/004 依次 62/69/91/87 项检查）。
+- **当前能力闭环**：能建请求（方法/参数/Header/Body/Form 全）→ 配环境（含敏感变量）→ 配认证 → 执行 HTTP → 看响应（JSON 高亮/格式化/空态）→ 看历史；安全体系（Keychain + SecretRef + 三铁律 + 敏感值脱敏）已完整落地。
+- **视觉基线现状**：`05-visual-style-baseline.md` §12 v1.1 增补 + §13 v2.0 Dracula 深色 re-baseline（深色 Dracula `#21222c`/`#bd93f9`/`#50fa7b`、浅色保留 Graphite，受控偏差经永哥授权）；`src/tokens.css`/`styles.css` 已落地，**后续一切 UI 一律按此消费 `var(--apix-*)` Token**。落地审查见 `docs/reviews/APIX-视觉提案合规审查与落地报告.md`。
+
+### 15.3 下一步（总监建议，待永哥确认）
+
+1. **Collection 集合树**（PRD 阶段 1 核心交付物，当前最大短板，请求仍平铺在默认集合）：建议拆两个子任务——先「文件夹 + 树 + 排序」数据结构与 CRUD，再「多标签 + 拖拽」交互增强。
+2. 后续候选（按价值）：请求历史增强（大响应分页）、JSON 编辑器（CodeMirror 6）、项目导出备份（本项目格式 / cURL）、OAuth2、动态变量 `{{$dynamic.*}}`、集合/全局变量作用域。
+
+### 15.4 边界与当前事实（承接 §14.4）
+
+- V0.1-001~004 与视觉基线（§12/§13）的全部改动**未提交、未推送**，均在工作树；`git log -1` 仍为 `e13c037`（M0-004 accepted 文档提交）。提交时机与范围由永哥决定。
+- 受保护路径不变：`design-demos/`、`output/`、`src/design-*`、`docs/design-system/`、`.workbuddy/`、`vite.config.ts` 的 design 入口、`src-tauri/tauri.v01001release.conf.json` 等不触碰；既有 M0 基线与 2026-12-22 治理文档均保留。
+- 每个任务的提示词 / 开发总结 / 复核 / 证据均落在 `docs/prompts/` 与 `docs/reviews/`，新 AI 按 §12 索引 + 本表即可续接，无需重读全部历史。

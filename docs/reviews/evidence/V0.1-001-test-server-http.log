@@ -1,0 +1,86 @@
+APIX test server listening on http://127.0.0.1:8790
+[apix-test-server] GET /ok
+[apix-test-server] GET /echo
+[apix-test-server] POST /echo
+[apix-test-server] PUT /echo
+[apix-test-server] DELETE /echo
+[apix-test-server] PATCH /echo
+[apix-test-server] HEAD /echo
+[apix-test-server] OPTIONS /echo
+[apix-test-server] POST /form-echo
+[apix-test-server] form-echo decodedFields=[["field name&=+%","a b&c=d中文+%"],["tag","one"],["tag","two"]] contentType=application/x-www-form-urlencoded
+[apix-test-server] GET /ok
+[apix-test-server] GET /invalid-json
+[apix-test-server] POST /ok
+[apix-test-server] GET /echo
+[apix-test-server] POST /echo
+[apix-test-server] PUT /echo
+[apix-test-server] DELETE /echo
+[apix-test-server] PATCH /echo
+[apix-test-server] HEAD /echo
+[apix-test-server] OPTIONS /echo
+[apix-test-server] POST /form-echo
+[apix-test-server] form-echo decodedFields=[["field name&=+%","a b&c=d中文+%"],["tag","one"],["tag","two"]] contentType=application/x-www-form-urlencoded
+[apix-test-server] GET /ok
+[apix-test-server] GET /invalid-json
+[apix-test-server] POST /ok
+[apix-test-server] GET /echo
+[apix-test-server] POST /echo
+[apix-test-server] PUT /echo
+[apix-test-server] DELETE /echo
+[apix-test-server] PATCH /echo
+[apix-test-server] HEAD /echo
+[apix-test-server] OPTIONS /echo
+[apix-test-server] POST /form-echo
+[apix-test-server] form-echo decodedFields=[["field name&=+%","a b&c=d中文+%"],["tag","one"],["tag","two"]] contentType=application/x-www-form-urlencoded
+[apix-test-server] GET /ok
+[apix-test-server] GET /invalid-json
+[apix-test-server] POST /ok
+[apix-test-server] GET /echo
+[apix-test-server] POST /echo
+[apix-test-server] PUT /echo
+[apix-test-server] DELETE /echo
+[apix-test-server] PATCH /echo
+[apix-test-server] HEAD /echo
+[apix-test-server] OPTIONS /echo
+[apix-test-server] POST /form-echo
+[apix-test-server] form-echo decodedFields=[["field name&=+%","a b&c=d中文+%"],["tag","one"],["tag","two"]] contentType=application/x-www-form-urlencoded
+[apix-test-server] GET /ok
+[apix-test-server] GET /invalid-json
+[apix-test-server] POST /ok
+[apix-test-server] GET /echo
+[apix-test-server] POST /echo
+[apix-test-server] PUT /echo
+[apix-test-server] DELETE /echo
+[apix-test-server] PATCH /echo
+[apix-test-server] HEAD /echo
+[apix-test-server] OPTIONS /echo
+[apix-test-server] POST /form-echo
+[apix-test-server] form-echo decodedFields=[["field name&=+%","a b&c=d中文+%"],["tag","one"],["tag","two"]] contentType=application/x-www-form-urlencoded
+[apix-test-server] GET /ok
+[apix-test-server] GET /invalid-json
+[apix-test-server] POST /ok
+[apix-test-server] GET /echo
+[apix-test-server] POST /echo
+[apix-test-server] PUT /echo
+[apix-test-server] DELETE /echo
+[apix-test-server] PATCH /echo
+[apix-test-server] HEAD /echo
+[apix-test-server] OPTIONS /echo
+[apix-test-server] POST /form-echo
+[apix-test-server] form-echo decodedFields=[["field name&=+%","a b&c=d中文+%"],["tag","one"],["tag","two"]] contentType=application/x-www-form-urlencoded
+[apix-test-server] GET /ok
+[apix-test-server] GET /invalid-json
+[apix-test-server] POST /ok
+[apix-test-server] GET /echo
+[apix-test-server] POST /echo
+[apix-test-server] PUT /echo
+[apix-test-server] DELETE /echo
+[apix-test-server] PATCH /echo
+[apix-test-server] HEAD /echo
+[apix-test-server] OPTIONS /echo
+[apix-test-server] POST /form-echo
+[apix-test-server] form-echo decodedFields=[["field name&=+%","a b&c=d中文+%"],["tag","one"],["tag","two"]] contentType=application/x-www-form-urlencoded
+[apix-test-server] GET /ok
+[apix-test-server] GET /invalid-json
+[apix-test-server] POST /ok

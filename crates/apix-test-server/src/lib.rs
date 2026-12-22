@@ -124,7 +124,17 @@ where
     let Some(request) = read_request(&mut stream).await? else {
         return Ok(());
     };
+    println!("[apix-test-server] {} {}", request.method, request.path);
     let route = request.path.as_str();
+    if route == "/form-echo" {
+        return write_form_echo(&mut stream, &request).await;
+    }
+    if route == "/variables-echo" {
+        return write_variables_echo(&mut stream, &request).await;
+    }
+    if route == "/invalid-json" {
+        return write_simple(&mut stream, "200 OK", "application/json", br#"{"broken":"#).await;
+    }
     if route == "/ok" {
         return write_simple(
             &mut stream,
@@ -240,6 +250,91 @@ fn find_head_end(buffer: &[u8]) -> Option<usize> {
     buffer.windows(4).position(|window| window == b"\r\n\r\n")
 }
 
+fn decode_form_component(raw: &str) -> String {
+    fn hex(byte: u8) -> Option<u8> {
+        match byte {
+            b'0'..=b'9' => Some(byte - b'0'),
+            b'a'..=b'f' => Some(byte - b'a' + 10),
+            b'A'..=b'F' => Some(byte - b'A' + 10),
+            _ => None,
+        }
+    }
+    let bytes = raw.as_bytes();
+    let mut decoded = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        match bytes[index] {
+            b'+' => {
+                decoded.push(b' ');
+                index += 1;
+            }
+            b'%' if index + 2 < bytes.len() => {
+                match (hex(bytes[index + 1]), hex(bytes[index + 2])) {
+                    (Some(high), Some(low)) => {
+                        decoded.push((high << 4) | low);
+                        index += 3;
+                    }
+                    _ => {
+                        decoded.push(b'%');
+                        index += 1;
+                    }
+                }
+            }
+            byte => {
+                decoded.push(byte);
+                index += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&decoded).into_owned()
+}
+
+fn parse_form_body(body: &[u8]) -> Vec<(String, String)> {
+    let text = String::from_utf8_lossy(body);
+    if text.is_empty() {
+        return Vec::new();
+    }
+    text.split('&')
+        .filter(|pair| !pair.is_empty())
+        .map(|pair| {
+            let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
+            (decode_form_component(key), decode_form_component(value))
+        })
+        .collect()
+}
+
+async fn write_form_echo<S>(stream: &mut S, request: &ParsedRequest) -> io::Result<()>
+where
+    S: AsyncWrite + Unpin,
+{
+    let content_type = request
+        .headers
+        .iter()
+        .find(|(key, _)| key.eq_ignore_ascii_case("content-type"))
+        .map(|(_, value)| value.clone())
+        .unwrap_or_default();
+    let fields = parse_form_body(&request.body);
+    if let Ok(encoded_fields) = serde_json::to_string(&fields) {
+        println!(
+            "[apix-test-server] form-echo decodedFields={encoded_fields} contentType={content_type}"
+        );
+    }
+    let body = json!({
+        "method": request.method,
+        "path": request.path,
+        "contentType": content_type,
+        "rawBody": String::from_utf8_lossy(&request.body),
+        "fields": fields,
+    });
+    write_simple(
+        stream,
+        "200 OK",
+        "application/json",
+        body.to_string().as_bytes(),
+    )
+    .await
+}
+
 async fn write_echo<S>(stream: &mut S, request: &ParsedRequest) -> io::Result<()>
 where
     S: AsyncWrite + Unpin,
@@ -252,6 +347,7 @@ where
     let body = json!({
         "method": request.method,
         "path": request.path,
+        "query": request.query,
         "headers": headers,
         "body": String::from_utf8_lossy(&request.body),
         "bodyLength": request.body.len(),
@@ -261,6 +357,43 @@ where
         "200 OK",
         "application/json",
         body.to_string().as_bytes(),
+    )
+    .await
+}
+
+async fn write_variables_echo<S>(stream: &mut S, request: &ParsedRequest) -> io::Result<()>
+where
+    S: AsyncWrite + Unpin,
+{
+    let headers: Vec<Vec<String>> = request
+        .headers
+        .iter()
+        .map(|(key, value)| vec![key.clone(), value.clone()])
+        .collect();
+    let body = String::from_utf8_lossy(&request.body).into_owned();
+    let env_header = request
+        .headers
+        .iter()
+        .find(|(key, _)| key.eq_ignore_ascii_case("x-env-header"))
+        .map(|(_, value)| value.clone())
+        .unwrap_or_default();
+    println!(
+        "[apix-test-server] variables-echo query={} xEnvHeader={} body={}",
+        request.query, env_header, body
+    );
+    let response = json!({
+        "method": request.method,
+        "path": request.path,
+        "query": request.query,
+        "headers": headers,
+        "body": body,
+        "bodyLength": request.body.len(),
+    });
+    write_simple(
+        stream,
+        "200 OK",
+        "application/json",
+        response.to_string().as_bytes(),
     )
     .await
 }

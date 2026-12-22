@@ -40,9 +40,11 @@ fn draft(id: Option<RequestId>, base_revision: Option<String>, url: &str) -> Req
         headers: vec![],
         body_kind: BodyKind::None,
         body: String::new(),
+        form_fields: vec![],
         hooks: RequestHooks::default(),
         timeout_ms: 5_000,
         base_revision,
+        auth_ref: None,
     }
 }
 

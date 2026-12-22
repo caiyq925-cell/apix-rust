@@ -1,0 +1,3 @@
+hwnd=0xA0086C ok=True beforeWindow=1368x972 beforeClient=1350x925 afterWindow=1368x972 afterClient=1350x925 frame=18x47
+compact=hwnd=0xA0086C ok=True beforeWindow=1368x972 beforeClient=1350x925 afterWindow=1018x797 afterClient=1000x750 frame=18x47
+viewport=800x600 dpr=1.25

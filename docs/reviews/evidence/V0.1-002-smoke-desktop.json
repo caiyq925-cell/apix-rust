@@ -1,0 +1,799 @@
+{
+  "task": "V0.1-002",
+  "status": "PASS",
+  "generatedAt": "2026-12-22T06:00:31.666Z",
+  "environment": {
+    "platform": "win32",
+    "isolatedIdentifier": "dev.apix.desktop.v01002smoke",
+    "testServer": "http://127.0.0.1:8791",
+    "webPort": 1426,
+    "cdpPort": 9338,
+    "resizeOutput": "hwnd=0x1A09F8 ok=True beforeWindow=1094x778 beforeClient=1080x740 afterWindow=814x637 afterClient=800x599 frame=14x38"
+  },
+  "stagingVariables": [
+    ["host_base", "http://127.0.0.1:8791"],
+    ["region", "eu-west"],
+    ["q_name", "fromEnv"],
+    ["header_name", "X-Env-Header"],
+    ["header_value", "eu-west"],
+    ["body_text", "hello-eu"]
+  ],
+  "prodVariables": [
+    ["host_base", "http://127.0.0.1:8791"],
+    ["region", "us-east"],
+    ["q_name", "fromEnv"],
+    ["header_name", "X-Env-Header"],
+    ["header_value", "us-east"],
+    ["body_text", "hello-us"]
+  ],
+  "serverEvidence": [
+    "[apix-test-server] variables-echo query=fromUrl=eu-west&escaped=%7B%7Bregion%7D%7D&fromEnv=eu-west xEnvHeader=eu-west body=env=hello-eu literal={{region}}",
+    "[apix-test-server] variables-echo query=fromUrl=us-east&escaped=%7B%7Bregion%7D%7D&fromEnv=us-east xEnvHeader=us-east body=env=hello-us literal={{region}}",
+    "[apix-test-server] variables-echo query=fromUrl=eu-west&escaped=%7B%7Bregion%7D%7D&fromEnv=eu-west xEnvHeader=eu-west body=env=hello-eu literal={{region}}",
+    "[apix-test-server] variables-echo query=fromUrl=us-east&escaped=%7B%7Bregion%7D%7D&fromEnv=us-east xEnvHeader=us-east body=env=hello-us literal={{region}}"
+  ],
+  "unresolvedToast": "存在未解析的变量url: Unresolved variable: missing_var",
+  "checkCount": 69,
+  "checks": [
+    {
+      "name": "initial workspace seeded with active Default environment",
+      "pass": true
+    },
+    {
+      "name": "workspace loaded via real Tauri IPC",
+      "pass": true
+    },
+    {
+      "name": "Staging environment saved with six variables in KeyValueEditor",
+      "pass": true
+    },
+    {
+      "name": "visible text redaction at V0.1-002-env-editor-zh",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "saved request keeps the unresolved template text",
+      "pass": true
+    },
+    {
+      "name": "test server received interpolated Staging values (escaped braces literal)",
+      "pass": true,
+      "details": "[apix-test-server] variables-echo query=fromUrl=eu-west&escaped=%7B%7Bregion%7D%7D&fromEnv=eu-west xEnvHeader=eu-west body=env=hello-eu literal={{region}}"
+    },
+    {
+      "name": "response preview shows escaped literal braces and substituted body",
+      "pass": true
+    },
+    {
+      "name": "visible text redaction at V0.1-002-resolve-eu-zh",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "test server received interpolated Prod values",
+      "pass": true,
+      "details": "[apix-test-server] variables-echo query=fromUrl=us-east&escaped=%7B%7Bregion%7D%7D&fromEnv=us-east xEnvHeader=us-east body=env=hello-us literal={{region}}"
+    },
+    {
+      "name": "visible text redaction at V0.1-002-resolve-us-zh",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "switching environment changes resolved values",
+      "pass": true,
+      "details": "[apix-test-server] variables-echo query=fromUrl=eu-west&escaped=%7B%7Bregion%7D%7D&fromEnv=eu-west xEnvHeader=eu-west body=env=hello-eu literal={{region}}"
+    },
+    {
+      "name": "visible text redaction at V0.1-002-env-switch-zh",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "unresolved send did not reach test server",
+      "pass": true,
+      "details": {
+        "before": 3,
+        "after": 3
+      }
+    },
+    {
+      "name": "visible text redaction at V0.1-002-unresolved-zh",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "unresolved save did not reach test server",
+      "pass": true
+    },
+    {
+      "name": "delete confirmation focuses safe cancel option",
+      "pass": true
+    },
+    {
+      "name": "visible text redaction at V0.1-002-env-delete-confirm-zh",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "fallback environment draft loaded with Default (empty variables)",
+      "pass": true
+    },
+    {
+      "name": "visible text redaction at V0.1-002-env-fallback-zh",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "selected environment resolves values",
+      "pass": true,
+      "details": "[apix-test-server] variables-echo query=fromUrl=us-east&escaped=%7B%7Bregion%7D%7D&fromEnv=us-east xEnvHeader=us-east body=env=hello-us literal={{region}}"
+    },
+    {
+      "name": "native viewport is 800x600 CSS pixels",
+      "pass": true,
+      "details": {
+        "width": 800,
+        "height": 600,
+        "dpr": 1.25
+      }
+    },
+    {
+      "name": "compact dark-zh viewport 800x600",
+      "pass": true,
+      "details": {
+        "width": 800,
+        "height": 600,
+        "dpr": 1.25
+      }
+    },
+    {
+      "name": "compact dark-zh no page overflow",
+      "pass": true,
+      "details": {
+        "docScrollWidth": 800,
+        "docScrollHeight": 600,
+        "bodyScrollWidth": 800,
+        "bodyScrollHeight": 600,
+        "overflowX": false,
+        "overflowY": false
+      }
+    },
+    {
+      "name": "compact dark-zh topbar blocks inside viewport",
+      "pass": true
+    },
+    {
+      "name": "compact dark-zh topbar blocks do not overlap",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "compact dark-zh environment controls visible",
+      "pass": true
+    },
+    {
+      "name": "compact dark-zh panel inside viewport without panel scroll",
+      "pass": true,
+      "details": {
+        "panelRect": {
+          "left": 110.4,
+          "top": 43.2,
+          "right": 542.4,
+          "bottom": 480,
+          "width": 432,
+          "height": 436.8
+        },
+        "panelInside": true,
+        "panelNoScroll": true
+      }
+    },
+    {
+      "name": "compact dark-zh panel controls visible and unclipped",
+      "pass": true
+    },
+    {
+      "name": "compact dark-zh panel controls do not overlap",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "compact dark-zh localized heading",
+      "pass": true,
+      "details": "环境与变量"
+    },
+    {
+      "name": "compact dark-zh localized save label",
+      "pass": true,
+      "details": "保存环境"
+    },
+    {
+      "name": "visible text redaction at V0.1-002-compact-800x600-dark-zh",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "compact dark-en viewport 800x600",
+      "pass": true,
+      "details": {
+        "width": 800,
+        "height": 600,
+        "dpr": 1.25
+      }
+    },
+    {
+      "name": "compact dark-en no page overflow",
+      "pass": true,
+      "details": {
+        "docScrollWidth": 800,
+        "docScrollHeight": 600,
+        "bodyScrollWidth": 800,
+        "bodyScrollHeight": 600,
+        "overflowX": false,
+        "overflowY": false
+      }
+    },
+    {
+      "name": "compact dark-en topbar blocks inside viewport",
+      "pass": true
+    },
+    {
+      "name": "compact dark-en topbar blocks do not overlap",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "compact dark-en environment controls visible",
+      "pass": true
+    },
+    {
+      "name": "compact dark-en panel inside viewport without panel scroll",
+      "pass": true,
+      "details": {
+        "panelRect": {
+          "left": 80.97,
+          "top": 43.2,
+          "right": 512.97,
+          "bottom": 506,
+          "width": 432,
+          "height": 462.8
+        },
+        "panelInside": true,
+        "panelNoScroll": true
+      }
+    },
+    {
+      "name": "compact dark-en panel controls visible and unclipped",
+      "pass": true
+    },
+    {
+      "name": "compact dark-en panel controls do not overlap",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "compact dark-en localized heading",
+      "pass": true,
+      "details": "Environments & variables"
+    },
+    {
+      "name": "compact dark-en localized save label",
+      "pass": true,
+      "details": "Save environment"
+    },
+    {
+      "name": "visible text redaction at V0.1-002-compact-800x600-dark-en",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "compact light-en viewport 800x600",
+      "pass": true,
+      "details": {
+        "width": 800,
+        "height": 600,
+        "dpr": 1.25
+      }
+    },
+    {
+      "name": "compact light-en no page overflow",
+      "pass": true,
+      "details": {
+        "docScrollWidth": 800,
+        "docScrollHeight": 600,
+        "bodyScrollWidth": 800,
+        "bodyScrollHeight": 600,
+        "overflowX": false,
+        "overflowY": false
+      }
+    },
+    {
+      "name": "compact light-en topbar blocks inside viewport",
+      "pass": true
+    },
+    {
+      "name": "compact light-en topbar blocks do not overlap",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "compact light-en environment controls visible",
+      "pass": true
+    },
+    {
+      "name": "compact light-en panel inside viewport without panel scroll",
+      "pass": true,
+      "details": {
+        "panelRect": {
+          "left": 80.97,
+          "top": 43.2,
+          "right": 512.97,
+          "bottom": 506,
+          "width": 432,
+          "height": 462.8
+        },
+        "panelInside": true,
+        "panelNoScroll": true
+      }
+    },
+    {
+      "name": "compact light-en panel controls visible and unclipped",
+      "pass": true
+    },
+    {
+      "name": "compact light-en panel controls do not overlap",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "compact light-en localized heading",
+      "pass": true,
+      "details": "Environments & variables"
+    },
+    {
+      "name": "compact light-en localized save label",
+      "pass": true,
+      "details": "Save environment"
+    },
+    {
+      "name": "visible text redaction at V0.1-002-compact-800x600-light-en",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "compact light-zh viewport 800x600",
+      "pass": true,
+      "details": {
+        "width": 800,
+        "height": 600,
+        "dpr": 1.25
+      }
+    },
+    {
+      "name": "compact light-zh no page overflow",
+      "pass": true,
+      "details": {
+        "docScrollWidth": 800,
+        "docScrollHeight": 600,
+        "bodyScrollWidth": 800,
+        "bodyScrollHeight": 600,
+        "overflowX": false,
+        "overflowY": false
+      }
+    },
+    {
+      "name": "compact light-zh topbar blocks inside viewport",
+      "pass": true
+    },
+    {
+      "name": "compact light-zh topbar blocks do not overlap",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "compact light-zh environment controls visible",
+      "pass": true
+    },
+    {
+      "name": "compact light-zh panel inside viewport without panel scroll",
+      "pass": true,
+      "details": {
+        "panelRect": {
+          "left": 110.4,
+          "top": 43.2,
+          "right": 542.4,
+          "bottom": 480,
+          "width": 432,
+          "height": 436.8
+        },
+        "panelInside": true,
+        "panelNoScroll": true
+      }
+    },
+    {
+      "name": "compact light-zh panel controls visible and unclipped",
+      "pass": true
+    },
+    {
+      "name": "compact light-zh panel controls do not overlap",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "compact light-zh localized heading",
+      "pass": true,
+      "details": "环境与变量"
+    },
+    {
+      "name": "compact light-zh localized save label",
+      "pass": true,
+      "details": "保存环境"
+    },
+    {
+      "name": "visible text redaction at V0.1-002-compact-800x600-light-zh",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "no console errors",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "no uncaught exceptions",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "evidence text files contain no credential literals",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "result JSON contains no credential literals",
+      "pass": true,
+      "details": []
+    }
+  ],
+  "compact": [
+    {
+      "viewport": {
+        "width": 800,
+        "height": 600,
+        "dpr": 1.25
+      },
+      "theme": "dark",
+      "language": "zh",
+      "pageOverflow": {
+        "docScrollWidth": 800,
+        "docScrollHeight": 600,
+        "bodyScrollWidth": 800,
+        "bodyScrollHeight": 600,
+        "overflowX": false,
+        "overflowY": false
+      },
+      "heading": "环境与变量",
+      "topbarHeight": 48,
+      "topInside": true,
+      "topOverlaps": [],
+      "envSelectVisible": true,
+      "envToggleVisible": true,
+      "envSelect": {
+        "left": 388.8,
+        "top": 7.6,
+        "right": 464.8,
+        "bottom": 39.6,
+        "width": 76,
+        "height": 32
+      },
+      "envToggle": {
+        "left": 472.8,
+        "top": 7.6,
+        "right": 542.4,
+        "bottom": 39.6,
+        "width": 69.6,
+        "height": 32
+      },
+      "panelRect": {
+        "left": 110.4,
+        "top": 43.2,
+        "right": 542.4,
+        "bottom": 480,
+        "width": 432,
+        "height": 436.8
+      },
+      "panelInside": true,
+      "panelNoScroll": true,
+      "panelItemsVisible": true,
+      "panelOverlaps": [],
+      "kvScroll": {
+        "clientHeight": 208,
+        "scrollHeight": 208,
+        "rowsScrollHeight": 192,
+        "rowsClientHeight": 128
+      },
+      "labels": {
+        "env": "环境",
+        "toggle": "管理环境",
+        "save": "保存环境",
+        "delete": "删除环境",
+        "addVariable": "添加变量"
+      }
+    },
+    {
+      "viewport": {
+        "width": 800,
+        "height": 600,
+        "dpr": 1.25
+      },
+      "theme": "dark",
+      "language": "en",
+      "pageOverflow": {
+        "docScrollWidth": 800,
+        "docScrollHeight": 600,
+        "bodyScrollWidth": 800,
+        "bodyScrollHeight": 600,
+        "overflowX": false,
+        "overflowY": false
+      },
+      "heading": "Environments & variables",
+      "topbarHeight": 48,
+      "topInside": true,
+      "topOverlaps": [],
+      "envSelectVisible": true,
+      "envToggleVisible": true,
+      "envSelect": {
+        "left": 279.05,
+        "top": 7.6,
+        "right": 355.05,
+        "bottom": 39.6,
+        "width": 76,
+        "height": 32
+      },
+      "envToggle": {
+        "left": 363.05,
+        "top": 7.6,
+        "right": 512.98,
+        "bottom": 39.6,
+        "width": 149.93,
+        "height": 32
+      },
+      "panelRect": {
+        "left": 80.97,
+        "top": 43.2,
+        "right": 512.97,
+        "bottom": 506,
+        "width": 432,
+        "height": 462.8
+      },
+      "panelInside": true,
+      "panelNoScroll": true,
+      "panelItemsVisible": true,
+      "panelOverlaps": [],
+      "kvScroll": {
+        "clientHeight": 208,
+        "scrollHeight": 208,
+        "rowsScrollHeight": 192,
+        "rowsClientHeight": 128
+      },
+      "labels": {
+        "env": "Environment",
+        "toggle": "Manage environments",
+        "save": "Save environment",
+        "delete": "Delete environment",
+        "addVariable": "Add variable"
+      }
+    },
+    {
+      "viewport": {
+        "width": 800,
+        "height": 600,
+        "dpr": 1.25
+      },
+      "theme": "light",
+      "language": "en",
+      "pageOverflow": {
+        "docScrollWidth": 800,
+        "docScrollHeight": 600,
+        "bodyScrollWidth": 800,
+        "bodyScrollHeight": 600,
+        "overflowX": false,
+        "overflowY": false
+      },
+      "heading": "Environments & variables",
+      "topbarHeight": 48,
+      "topInside": true,
+      "topOverlaps": [],
+      "envSelectVisible": true,
+      "envToggleVisible": true,
+      "envSelect": {
+        "left": 279.05,
+        "top": 7.6,
+        "right": 355.05,
+        "bottom": 39.6,
+        "width": 76,
+        "height": 32
+      },
+      "envToggle": {
+        "left": 363.05,
+        "top": 7.6,
+        "right": 512.98,
+        "bottom": 39.6,
+        "width": 149.93,
+        "height": 32
+      },
+      "panelRect": {
+        "left": 80.97,
+        "top": 43.2,
+        "right": 512.97,
+        "bottom": 506,
+        "width": 432,
+        "height": 462.8
+      },
+      "panelInside": true,
+      "panelNoScroll": true,
+      "panelItemsVisible": true,
+      "panelOverlaps": [],
+      "kvScroll": {
+        "clientHeight": 208,
+        "scrollHeight": 208,
+        "rowsScrollHeight": 192,
+        "rowsClientHeight": 128
+      },
+      "labels": {
+        "env": "Environment",
+        "toggle": "Manage environments",
+        "save": "Save environment",
+        "delete": "Delete environment",
+        "addVariable": "Add variable"
+      }
+    },
+    {
+      "viewport": {
+        "width": 800,
+        "height": 600,
+        "dpr": 1.25
+      },
+      "theme": "light",
+      "language": "zh",
+      "pageOverflow": {
+        "docScrollWidth": 800,
+        "docScrollHeight": 600,
+        "bodyScrollWidth": 800,
+        "bodyScrollHeight": 600,
+        "overflowX": false,
+        "overflowY": false
+      },
+      "heading": "环境与变量",
+      "topbarHeight": 48,
+      "topInside": true,
+      "topOverlaps": [],
+      "envSelectVisible": true,
+      "envToggleVisible": true,
+      "envSelect": {
+        "left": 388.8,
+        "top": 7.6,
+        "right": 464.8,
+        "bottom": 39.6,
+        "width": 76,
+        "height": 32
+      },
+      "envToggle": {
+        "left": 472.8,
+        "top": 7.6,
+        "right": 542.4,
+        "bottom": 39.6,
+        "width": 69.6,
+        "height": 32
+      },
+      "panelRect": {
+        "left": 110.4,
+        "top": 43.2,
+        "right": 542.4,
+        "bottom": 480,
+        "width": 432,
+        "height": 436.8
+      },
+      "panelInside": true,
+      "panelNoScroll": true,
+      "panelItemsVisible": true,
+      "panelOverlaps": [],
+      "kvScroll": {
+        "clientHeight": 208,
+        "scrollHeight": 208,
+        "rowsScrollHeight": 192,
+        "rowsClientHeight": 128
+      },
+      "labels": {
+        "env": "环境",
+        "toggle": "管理环境",
+        "save": "保存环境",
+        "delete": "删除环境",
+        "addVariable": "添加变量"
+      }
+    }
+  ],
+  "redaction": {
+    "visibleChecks": [
+      {
+        "label": "V0.1-002-env-editor-zh",
+        "patterns": 5,
+        "hits": []
+      },
+      {
+        "label": "V0.1-002-resolve-eu-zh",
+        "patterns": 5,
+        "hits": []
+      },
+      {
+        "label": "V0.1-002-resolve-us-zh",
+        "patterns": 5,
+        "hits": []
+      },
+      {
+        "label": "V0.1-002-env-switch-zh",
+        "patterns": 5,
+        "hits": []
+      },
+      {
+        "label": "V0.1-002-unresolved-zh",
+        "patterns": 5,
+        "hits": []
+      },
+      {
+        "label": "V0.1-002-env-delete-confirm-zh",
+        "patterns": 5,
+        "hits": []
+      },
+      {
+        "label": "V0.1-002-env-fallback-zh",
+        "patterns": 5,
+        "hits": []
+      },
+      {
+        "label": "V0.1-002-compact-800x600-dark-zh",
+        "patterns": 5,
+        "hits": []
+      },
+      {
+        "label": "V0.1-002-compact-800x600-dark-en",
+        "patterns": 5,
+        "hits": []
+      },
+      {
+        "label": "V0.1-002-compact-800x600-light-en",
+        "patterns": 5,
+        "hits": []
+      },
+      {
+        "label": "V0.1-002-compact-800x600-light-zh",
+        "patterns": 5,
+        "hits": []
+      }
+    ],
+    "evidenceTextFiles": [
+      "docs/reviews/evidence/V0.1-002-test-server-http.log",
+      "docs/reviews/evidence/V0.1-002-static-1426.log",
+      "docs/reviews/evidence/V0.1-002-tauri-dev.log",
+      "docs/reviews/evidence/V0.1-002-native-resize-800x600.txt"
+    ],
+    "hits": [],
+    "serializedHits": []
+  },
+  "screenshots": [
+    "V0.1-002-env-editor-zh.png",
+    "V0.1-002-resolve-eu-zh.png",
+    "V0.1-002-resolve-us-zh.png",
+    "V0.1-002-env-switch-zh.png",
+    "V0.1-002-unresolved-zh.png",
+    "V0.1-002-env-delete-confirm-zh.png",
+    "V0.1-002-env-fallback-zh.png",
+    "V0.1-002-compact-800x600-dark-zh.png",
+    "V0.1-002-compact-800x600-dark-en.png",
+    "V0.1-002-compact-800x600-light-en.png",
+    "V0.1-002-compact-800x600-light-zh.png"
+  ],
+  "consoleErrors": [],
+  "exceptions": []
+}

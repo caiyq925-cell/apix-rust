@@ -37,26 +37,41 @@ describe('M0-004 visual token guard', () => {
       tokensCss.indexOf('§9.4 暗色主题 Token — 背景、文字'),
     );
     expect(darkBlock).toContain('color-scheme: dark;');
-    expect(darkBlock).toContain('--apix-color-bg-canvas: #111419;');
-    expect(darkBlock).toContain('--apix-color-text-primary: #edf1f7;');
+    // v2.0 Dracula dark re-baseline (05 §13); light/system below remain Graphite v1.0.
+    expect(darkBlock).toContain('--apix-color-bg-canvas: #21222c;');
+    expect(darkBlock).toContain('--apix-color-bg-surface: #282a36;');
+    expect(darkBlock).toContain('--apix-color-text-primary: #f8f8f2;');
+    expect(darkBlock).toContain('--apix-color-text-muted: #a8b0cc;');
 
     const darkAccent = blockAfter(
       tokensCss,
       '.apix-app,\n.apix-app[data-theme="dark"]',
       tokensCss.indexOf('§9.4 暗色主题 Token — 边框、强调、焦点环、阴影'),
     );
-    expect(darkAccent).toContain('--apix-color-accent-default: #8091f4;');
-    expect(darkAccent).toContain('--apix-color-border-focus: #a9b8ff;');
+    expect(darkAccent).toContain('--apix-color-accent-default: #bd93f9;');
+    expect(darkAccent).toContain('--apix-color-border-focus: #bd93f9;');
+    expect(darkAccent).toContain('--apix-color-border-control: #8291bd;');
+    expect(darkAccent).toContain('--apix-color-focus-ring: rgba(189, 147, 249, 0.28);');
 
     const darkStatus = blockAfter(
       tokensCss,
       '.apix-app,\n.apix-app[data-theme="dark"]',
       tokensCss.indexOf('§9.4 暗色主题 Token — 状态、方法、代码'),
     );
-    expect(darkStatus).toContain('--apix-color-status-success: #68c995;');
-    expect(darkStatus).toContain('--apix-color-status-danger: #eb858b;');
-    expect(darkStatus).toContain('--apix-color-status-danger-solid: #c24752;');
-    expect(darkStatus).toContain('--apix-color-method-get: #75cda3;');
+    expect(darkStatus).toContain('--apix-color-status-success: #50fa7b;');
+    expect(darkStatus).toContain('--apix-color-status-danger: #ff7a7a;');
+    expect(darkStatus).toContain('--apix-color-status-danger-solid: #c93f50;');
+    expect(darkStatus).toContain('--apix-color-status-info: #8ce9fd;');
+    expect(darkStatus).toContain('--apix-color-method-get: #50fa7b;');
+    // v2.0 Dracula (05 §13): PATCH purple / HEAD yellow / OPTIONS comment; JSON cyan/yellow/purple/pink.
+    expect(darkStatus).toContain('--apix-color-method-patch: #bd93f9;');
+    expect(darkStatus).toContain('--apix-color-method-head: #f1fa8c;');
+    expect(darkStatus).toContain('--apix-color-method-options: #a8b0cc;');
+    expect(darkStatus).toContain('--apix-color-code-key: #8ce9fd;');
+    expect(darkStatus).toContain('--apix-color-code-string: #f1fa8c;');
+    expect(darkStatus).toContain('--apix-color-code-number: #bd93f9;');
+    expect(darkStatus).toContain('--apix-color-code-boolean: #ff79c6;');
+    expect(darkStatus).toContain('--apix-color-code-null: #a8b0cc;');
 
     const lightIndex = tokensCss.indexOf('§9.5 明色主题 Token — 背景、文字');
     const lightBlock = blockAfter(tokensCss, '.apix-app[data-theme="light"]', lightIndex);
@@ -80,6 +95,11 @@ describe('M0-004 visual token guard', () => {
     expect(lightStatus).toContain('--apix-color-status-success: #16795a;');
     expect(lightStatus).toContain('--apix-color-status-danger: #b43c4a;');
     expect(lightStatus).toContain('--apix-color-method-get: #16795a;');
+    expect(lightStatus).toContain('--apix-color-method-patch: #7a3dbb;');
+    expect(lightStatus).toContain('--apix-color-method-head: #37697b;');
+    expect(lightStatus).toContain('--apix-color-method-options: #5b6575;');
+    expect(lightStatus).toContain('--apix-color-code-boolean: #7a3dbb;');
+    expect(lightStatus).toContain('--apix-color-code-null: #647184;');
 
     const mediaIndex = tokensCss.indexOf('@media (prefers-color-scheme: light)');
     expect(mediaIndex).toBeGreaterThan(-1);
@@ -92,6 +112,10 @@ describe('M0-004 visual token guard', () => {
     expect(systemBlock).toContain('--apix-color-status-success: #16795a;');
     expect(systemBlock).toContain('--apix-color-status-danger: #b43c4a;');
     expect(systemBlock).toContain('--apix-color-focus-ring: rgba(71, 93, 207, 0.22);');
+    expect(systemBlock).toContain('--apix-color-method-patch: #7a3dbb;');
+    expect(systemBlock).toContain('--apix-color-code-null: #647184;');
+    expect(tokensCss).toContain('--apix-size-control-xs: 24px;');
+    expect(tokensCss).toContain('--apix-color-code-punctuation: var(--apix-color-text-muted);');
   });
 
   it('imports tokens.css and consumes key shell and status tokens in styles.css', () => {
@@ -116,6 +140,12 @@ describe('M0-004 visual token guard', () => {
       '--apix-color-status-danger',
       '--apix-color-border-focus',
       '--apix-color-focus-ring',
+      '--apix-color-method-patch',
+      '--apix-color-method-head',
+      '--apix-color-method-options',
+      '--apix-color-code-null',
+      '--apix-color-code-punctuation',
+      '--apix-size-control-xs',
     ]) {
       expect(stylesCss).toContain(`var(${token})`);
     }

@@ -1,0 +1,4 @@
+[static] listening http://127.0.0.1:1429 root=D:\Users\AI\apix-rust\dist-m0
+[static] GET /index.html 200 767
+[static] GET /assets/main-D4lga7CM.css 200 55295
+[static] GET /assets/main-7wA8K1ng.js 200 274152

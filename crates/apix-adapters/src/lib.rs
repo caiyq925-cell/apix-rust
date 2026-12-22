@@ -4,6 +4,7 @@ pub mod blob;
 pub mod cleanup;
 pub mod http;
 pub mod ids;
+pub mod keychain;
 pub mod sqlite;
 pub mod workspace;
 
@@ -12,13 +13,14 @@ use std::sync::Arc;
 
 use apix_core::adapters::SystemClock;
 use apix_core::application::Application;
-use apix_core::domain::AppError;
+use apix_core::domain::{AppError, KeychainPort};
 use apix_core::ports::{ApplicationDeps, LifecycleGuard};
 
 use crate::blob::FileBlobStore;
 use crate::cleanup::{run_startup_cleanup, CleanupReport};
 use crate::http::ReqwestTransport;
 use crate::ids::UuidGenerator;
+use crate::keychain::KeyringKeychain;
 use crate::sqlite::SqliteHistoryRepository;
 use crate::workspace::FileWorkspaceRepository;
 
@@ -33,6 +35,14 @@ pub struct ComposedApplication {
 /// Startup cleanup failures are reported, never fatal; the instance lock (when acquired) is kept
 /// alive for the lifetime of the returned application.
 pub fn compose_with_report(workspace_root: PathBuf) -> Result<ComposedApplication, AppError> {
+    compose_with_report_and_keychain(workspace_root, Arc::new(KeyringKeychain::new()))
+}
+
+/// Compose the application with an injected keychain port (used by tests and alternative hosts).
+pub fn compose_with_report_and_keychain(
+    workspace_root: PathBuf,
+    keychain: Arc<dyn KeychainPort>,
+) -> Result<ComposedApplication, AppError> {
     let ids = Arc::new(UuidGenerator);
     let state_root = workspace_root.join(".apix");
     let workspace = Arc::new(FileWorkspaceRepository::new(
@@ -55,6 +65,7 @@ pub fn compose_with_report(workspace_root: PathBuf) -> Result<ComposedApplicatio
         history,
         blobs,
         transport,
+        keychain,
         lifecycle_guard,
     });
     Ok(ComposedApplication {
@@ -66,6 +77,14 @@ pub fn compose_with_report(workspace_root: PathBuf) -> Result<ComposedApplicatio
 /// Compose the application service for one local workspace root, discarding the cleanup report.
 pub fn compose(workspace_root: PathBuf) -> Result<Application, AppError> {
     Ok(compose_with_report(workspace_root)?.application)
+}
+
+/// Compose the application with an injected keychain port, discarding the cleanup report.
+pub fn compose_with_keychain(
+    workspace_root: PathBuf,
+    keychain: Arc<dyn KeychainPort>,
+) -> Result<Application, AppError> {
+    Ok(compose_with_report_and_keychain(workspace_root, keychain)?.application)
 }
 
 #[cfg(test)]

@@ -350,3 +350,128 @@ TL;DR（源规范）：
 ## 附：与源文档的关系
 
 本文件忠于源 docx v1.0 的规则与取值；任何 token 取值以 `docs/governance/assets/apix-style-v1.0-tokens.css` 与归档 docx 为准。若本文件摘要与源文档表述冲突，以归档 docx 原文为准并修正本文件；若需要调整规范本身（新增页面/组件、调整 token），必须走全局视觉基线变更（说明影响页面、迁移方式、双主题截图与回归范围），不得在单个需求中悄悄修改。
+
+---
+
+## 12. v1.1 视觉增补（2026-12-22，角色 B 合规审查落地）
+
+> 依据：`docs/reviews/APIX-视觉诊断与样式提案.md`（Kimi，角色 A）经角色 B 设计系统合规审查后落地。
+> 本节是 v1.0 冻结基线的**受控增补**：v1.0 §1–§11 的取值与规则除本节明确列出者外保持不变；
+> 新增/修订令牌已同步 `src/tokens.css` 与 `src/styles.guard.test.ts`。源归档
+> `docs/governance/assets/apix-style-v1.0-tokens.css` 与 docx 保持 v1.0 原样，不改写。
+> 审查全文见 `docs/reviews/APIX-视觉提案合规审查与落地报告.md`。
+
+### 12.1 新增令牌（先列清单后使用；hex 与现有文件格式一致，避免 oklch() 的 WebView 版本风险）
+
+| 令牌 | Dark | Light | 用途 | 对比度（实测计算） |
+| --- | --- | --- | --- | --- |
+| `--apix-color-method-patch` | `#c79bf2` | `#7a3dbb` | PATCH 方法名 | control 上 7.41 / 6.54；所有表面 ≥4.5 |
+| `--apix-color-method-head` | `#8eb8c7` | `#37697b` | HEAD 方法名 | control 上 7.75 / 6.05 |
+| `--apix-color-method-options` | `#a8b0bf` | `#5b6575` | OPTIONS 方法名 | control 上 7.59 / 5.89 |
+| `--apix-color-code-null` | `#9aa6b8` | `#647184` | JSON null | bg-code 上 7.37 / 4.74 |
+| `--apix-color-code-punctuation` | `var(--apix-color-text-muted)` | 同左 | JSON 括号/冒号/逗号降权 | bg-code 上 5.69 / 4.98 |
+| `--apix-size-control-xs` | `24px` | `24px` | 分段控件紧凑档（24+2×2 padding+2×1 border≈30px） | — |
+
+Kimi 原提案以 OKLCH 给出方法色/null 色；角色 B 按 OKLCH→sRGB 换算为等值 hex 落地（数值一致，
+对比度经 WCAG 公式复核），保持令牌文件单一格式与 WebView2/WKWebView 兼容。方法名文字始终渲染，
+语义不只靠颜色（§4）。三处主题块（dark / light / system-light media）已同步。
+
+### 12.2 修订的 v1.0 冻结取值（明确登记，非静默修改）
+
+| 令牌 | v1.0 | v1.1 | 理由 |
+| --- | --- | --- | --- |
+| `--apix-color-code-boolean` | 与 number 同值（`#e2b76d`/`#8a5a00`） | 与 PATCH 同紫（`#c79bf2`/`#7a3dbb`） | JSON 布尔与数字需可区分；紫在 bg-code 上 8.13 / 6.25 ≥4.5 |
+| `--apix-font-family-ui` | `"Geist","Segoe UI","Microsoft YaHei",sans-serif` | Geist 后插入 `-apple-system` | macOS 回退到 SF 而非 Helvetica；Windows 命中顺序不变 |
+| `--apix-font-family-mono` | `"Geist Mono","Cascadia Code",Consolas,monospace` | Cascadia Code 后插入 `"SF Mono",Menlo` | macOS 等宽回退稳定；Windows 不变 |
+
+不打包 Geist WOFF2（避免新增字体资产与许可评估）；保留 Geist 优先的品牌意图（§5）。
+
+### 12.3 行为-视觉调整（用户本轮明确指示的可读性/密度改进；登记影响与回归）
+
+| 编号 | 调整 | 影响面 | 边界保护 |
+| --- | --- | --- | --- |
+| V-01 | `.response-body` 改 `white-space:pre` + `min-width:max-content`，13px/22px（行高 1.69，落在 §5 代码 1.6–1.75 带内），由 `.response-scroll` 横滚 | 响应正文（执行+历史） | 面板内横滚，`overscroll-behavior:contain`；工作台整体不横滚（`.apix-app overflow:hidden`）；不改事件/状态机 |
+| V-02 | formatted 视图接入 JSON 语义高亮（`jsonSegments` 无损分段→React span，`useMemo` 缓存） | 响应正文 formatted 视图 | 仅已校验 JSON；raw 保持纯文本；textContent 逐字不变；预览有界 64KB；无 dangerouslySetInnerHTML |
+| V-03 | 终态空正文显示明确空态（completed→「请求完成，响应正文为空」；failed/cancelled→「该执行没有正文」） | 响应正文空态 | 保留状态码/耗时摘要；不改 history 路径；§4 空响应映射 |
+| V-04 | `.request-pane .editor-area > .kv-editor .kv-rows{flex:0 1 auto}` | params/headers 键值表 | 收窄选择器，表单正文 fieldset 与环境面板不回归；多行仍收缩滚动 |
+| V-05 | ≤900px 隐藏 `.preferences` 可见标签、顶栏 select 28px | 窄窗顶栏 | 两 select 保留 aria-label；control-sm 档位（§3） |
+| V-08 | small-button 28px/12px；原文/格式化统一分段容器 | 次级按钮、响应视图切换 | 选中段保留 accent 边框（≥3:1，WCAG 1.4.11）；focus ring 不裁切 |
+| V-10 | 交互控件 120ms 仅色彩过渡；Toast 160ms 淡入+4px 位移 | hover/选中/Toast | 无布局属性过渡；Toast 淡入由 06 §动效已允许；reduce-motion 全局禁用 |
+| V-14 | `.toast-region` 视口 max-height + 内部滚动；≤720px 单条正文 96px | Toast 栈 | pointer-events 保持 none（空隙穿透，06 §3.1）；confirm 置顶（orderToasts）；不遮状态栏/标题栏 |
+| V-08b | 状态码字段按 `toneForHttpStatus` 着 HTTP 语义色 | 响应摘要 | 与 chip 同源映射；耗时/大小保持 muted；整段着色保持文本查询兼容 |
+
+### 12.4 驳回 / 缓议（不纳入 v1.1）
+
+- **驳回** `--apix-button-secondary-border` 降级为 border-default：控件边界对比度仅 ~1.3:1，违反 §4「控件边界 ≥3:1」；保留 border-control。
+- **驳回** `--apix-color-http-2xx/3xx/4xx/5xx` 别名：现有 `toneForHttpStatus` + status 令牌已足够，避免冗余语义层。
+- **缓议（需产品决策 + 明暗截图对照）** V-07 活动标签表面反转（默认 canvas/激活 surface）与深色 surface 提亮：与 §7.4 冻结规则（默认 surface/激活 canvas）及冻结 surface 取值冲突，本轮不改。
+- **缓议** 浅色 `text-disabled` 提亮：禁用态豁免 AA，收益低，不改冻结值。
+- **转交互任务** V-11 Tabs roving tabindex/方向键：属焦点顺序/事件绑定变更，超出视觉基线硬边界（§1），不得以视觉名义夹带。
+- **保持现状** V-12 原生标题栏（不启用 decorations:false/拖拽层）、V-13 请求/响应 52/48 上下分栏（§11.4 第 3 条）。
+
+### 12.5 回归范围与验收状态
+
+- 影响页面/组件：响应区（正文/摘要/视图切换/空态）、请求编辑区（params/headers 密度）、顶栏（窄窗）、侧栏/历史方法色、Toast 栈、全局 hover 动效。
+- 明暗主题：dark / light / system-light 三处令牌同步；新增色对比度经 WCAG 公式计算达标（见 12.1）。
+- 本轮验证：`vitest` 97 通过（含 5 项 jsonSegments 无损/分类新测试）；`biome lint` 0 错误；`vite build` 成功；契约 `--check` 通过。
+- **待补**：真实桌面明暗截图重截（800×600 / 1080×740，125% / 150% DPI，中英文）与 macOS WebKit 验收——本轮为代码级+单测验证，桌面视觉 QA 沿用 Kimi §6  caveats，列为下一步。
+- 并发说明：落地期间工作区另有 V0.1-003（auth）进程写入 App.tsx/Toasts.tsx/workbench.ts/i18n.ts/styles.css，引入 CRLF 行尾与 App.test.tsx authRef 夹具漂移；本增补为外科手术式插入，未覆盖该进程改动。format:check 的 CRLF 漂移与 typecheck 的 authRef 残留属并发工作，待其收口后统一 `biome format --write` 与夹具补齐。
+
+---
+
+## 13. v2.0 Dracula 深色 re-baseline（2026-12-22，产品负责人授权）
+
+> 决策：用户在角色 B 合规复审（报告 §9）后**明确选择「启动 Dracula 正式 re-baseline」**，授权将深色主题由
+> Scheme 01 Graphite 整体迁移到 Dracula。本节为深色视觉的**新权威基线**，取代 §2/§4 中深色（Dark）取值与
+> 「低饱和靛蓝」风格描述；§12 v1.1 的深色方法/代码取值同时被取代（浅色取值保留）。v1.0 归档资产保持原样。
+> 提案来源：`docs/reviews/APIX-视觉诊断与样式提案.md` §3/示例 A（Dracula 版）。
+
+### 13.1 风格方向（深色）
+
+深色改为 **Dracula**：紫灰背景（canvas `#21222c` / surface `#282a36`）、前景 `#f8f8f2`、Purple `#bd93f9`
+为唯一主要交互色，语义色 Green `#50fa7b` / Orange `#ffb86c` / Cyan `#8ce9fd` / 提亮 Red `#ff7a7a`，
+JSON 语法 Purple/Pink `#ff79c6`/Yellow `#f1fa8c`/Cyan。高饱和色仅用于文字与小面积状态，背景为同色系低亮度扩展。
+§2「不采用高饱和霓虹」对深色不再适用；浅色仍守 Graphite 克制原则。
+
+### 13.2 深色令牌取值（hex/rgba，等值于提案 OKLCH；已落 `src/tokens.css` §9.4）
+
+| 组 | 令牌 → 取值 |
+| --- | --- |
+| 背景 | canvas `#21222c` / panel `#242630` / surface `#282a36` / raised `#313341` / control `#2c2e3c` / code `#22232e` / hover `#343747` / selected `#44475a` / disabled `#282a36` / overlay `rgba(33,34,44,.72)` |
+| 文字 | primary `#f8f8f2` / secondary `#d6d7de` / muted `#a8b0cc` / disabled `#6272a4` / inverse `#21222c` / accent `#bd93f9` / on-accent `#21222c` |
+| 边框 | subtle `#323545` / default `#3d4154` / strong `#545975` / control `#8291bd` / control-hover `#a8b0cc` / focus `#bd93f9` |
+| 强调 | default `#bd93f9` / hover `#cfb0fa` / active `#a77de8` / subtle `rgba(189,147,249,.14)` / focus-ring `rgba(189,147,249,.28)` / focus-danger `rgba(255,122,122,.28)` |
+| 状态 | success `#50fa7b` / warning `#ffb86c` / danger `#ff7a7a` / danger-solid `#c93f50` / on-danger `#ffffff` / info `#8ce9fd` / neutral `#a8b0cc` / neutral-subtle `#313341`；各 subtle 为对应色 `.12` alpha |
+| 方法 | get=success / post=warning / put=info / delete=danger / patch `#bd93f9` / head `#f1fa8c` / options `#a8b0cc` |
+| 代码 | text `#f8f8f2` / key `#8ce9fd` / string `#f1fa8c` / number `#bd93f9` / boolean `#ff79c6` / null `#a8b0cc` / comment `#8f9bc2` / line-number `#6272a4` / selection `#44475a` |
+| 阴影 | 保持中性黑（menu/popover/modal 不变） |
+
+格式决策：以 **hex/rgba** 落地（非 oklch()），与令牌文件既有格式一致并规避 WebView 运行时版本风险；
+数值经 OKLCH→sRGB 换算与提案一致。`styles.guard.test.ts` 深色 canonical 断言已重写为本表取值。
+
+### 13.3 浅色与主题映射（受控偏差登记）
+
+浅色 §9.5 与 system-light media **保持 Graphite v1.0 不变**（提案明确「Light 保持现有」）；浅色方法/代码新令牌
+沿用 §12 v1.1 浅色值（patch `#7a3dbb` / head `#37697b` / options `#5b6575` / boolean `#7a3dbb` / null `#647184`）。
+**受控偏差**：Dracula 深色 + Graphite 浅色为两套视觉语言，§8「明暗同一设计语言/层级等价」对深色不再严格成立；
+经产品负责人授权接受。语义令牌名与明暗映射机制（data-theme + prefers-color-scheme）不变；后续如需浅色同步
+Dracula 另立变更。
+
+### 13.4 对比度验收（WCAG 公式实测，Dracula 新表面）
+
+accent/control 5.57、danger/control 5.32、method-head/control 12.02、text-muted/canvas 7.33、
+text-secondary/surface 9.92、border-control/control 4.31（≥3）、白字/danger-solid 4.87、主按钮文字 canvas/accent 6.55、
+code-key/code 11.27、code-string/code 13.94、code-number/code 6.46、code-boolean/code 6.53、code-comment/code 5.66、
+method-get/panel 10.97、method-options/panel 6.99。普通文字与控件边界均达标；分段选中 selected/control 1.47<3，
+**仍保留 accent 边框**保证状态可辨（WCAG 1.4.11）。
+
+### 13.5 迁移与回归
+
+- 已改：`src/tokens.css` §9.4 三块 + 头部；`src/styles.guard.test.ts` 深色断言。`styles.css`/组件无需改值（全部经
+  `var(--apix-*)` 消费，Dracula 自动生效）；v1.1 的布局/密度/高亮/动效/Toast 改动保留。
+- 门禁实测：vitest 104 通过（含并发 V0.1-003 auth 用例与 jsonSegments/守护）；biome lint 0 错误；tsc 0 错误；
+  vite build 成功；契约 --check 通过。
+- **待补**：Dracula 深色真实桌面截图重截（800×600/1080×740、125%/150% DPI、中英文）+ 浅色对照 + macOS WebKit；
+  桌面视觉 QA 沿用 §10 要求，本轮为代码级+单测验证。
+- 并发：V0.1-003 auth 进程同期写入 App.tsx/Toasts.tsx/styles.css/i18n.ts；本 re-baseline 仅改 tokens/guard/治理文档，
+  未触碰其代码；其 authRef 夹具漂移已自行收口（tsc 现 0 错误）。

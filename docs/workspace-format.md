@@ -1,4 +1,4 @@
-# APIX 工作区文件格式（M0-002 / M0-003）
+# APIX 工作区文件格式（M0-002 / M0-003 / V0.1-002 / V0.1-003）
 
 - 格式版本：`formatVersion: 1`（与 IPC 契约版本独立）
 - 真相源：工作区内的 YAML 文件。SQLite 与 Blob 只保存运行数据；删除 SQLite 不影响集合与请求主数据。
@@ -14,11 +14,16 @@
       collection.yaml
       requests/
         <requestId>.yaml
+  environments/
+    <environmentId>.yaml      # 环境名称与变量，逐环境一份 YAML（V0.1-002）
+  authConfigs/
+    <authId>.yaml             # 认证配置（仅 SecretRef，不含密钥明文）（V0.1-003）
   .apix/                       # 本地运行状态，Git 忽略，可删除重建
     apix.sqlite3               # SQLite 历史元数据（WAL 模式，附带 -wal/-shm）
     workspace.lock             # 跨进程工作区写锁（OS 级文件锁，进程退出/崩溃自动释放）
     instance.lock              # app-data 级实例锁（非阻塞独占，进程生命周期持有）
     pending-tx.json            # 多文件写入的恢复记录（仅在事务进行中存在）
+    keychain-cleanup.json      # 删除认证/环境后密钥清理失败的遗留记录（仅前缀/账号，无密钥值，V0.1-003/V0.1-004）
     blobs/
       executions/
         <executionId>.bin      # 每个执行一份响应正文原始字节
@@ -34,11 +39,20 @@ id: ws-2f5f4f0c4e7a4c0e9a0d5f0d3c6b7a11
 name: Local Workspace
 collections:
   - col-default
+environments:              # 可选（V0.1-002）；缺失表示旧工作区
+  - env-default
+activeEnvironment: env-default  # 可选；必须是 environments 成员或 null
+authConfigs:               # 可选（V0.1-003）；缺失表示旧工作区（默认空）
+  - auth-0123456789abcdef0123456789abcdef
 ```
 
 - `formatVersion` 必须为 `1`；其他值返回 `UNSUPPORTED_FORMAT`，不静默改写。
 - `id` 为稳定字符串，首次初始化生成；`collections` 为集合 id 的有序列表。
-- 首次打开不存在的工作区时自动创建 `col-default`、一个示例 GET 请求及上述文件。
+- `environments`（可选，V0.1-002）：环境 id 的有序列表，决定环境下拉顺序与删除后的回落顺序；id 必须为 `env-` 安全 ID 且不可重复。
+- `activeEnvironment`（可选）：当前激活环境 id，必须属于 `environments` 或为 `null`；悬空引用在读取时返回 `STORAGE_ERROR`。
+- `authConfigs`（可选，V0.1-003）：认证配置 id 的有序列表；id 必须为 `auth-` + 32 位小写十六进制且不可重复（否则 `STORAGE_ERROR`）。字段缺失时视为空列表且不会因环境/请求/认证的只读操作自动写回；首次创建或删除认证配置后写入该字段（显式空列表 `[]` 也保留）。
+- 首次打开不存在的工作区时自动创建 `col-default`、一个示例 GET 请求、默认环境 `env-default`（名称 `Default`，空变量）及上述文件，且 `activeEnvironment: env-default`。
+- **旧工作区兼容**：缺少 `environments` 字段的 `apix.yaml` 在首次 `open`/`save` 的 `prepare_workspace()` 中自动创建 `env-default` 并写入 `environments`/`activeEnvironment`，不修改既有 `id`/`name`/`collections` 与请求文件。若 `environments` 字段显式存在（包括 `[]`），视为用户已管理过环境，不再自动重建默认环境；因此删除最后一个环境后重启仍保持“无环境”。旧字段与文件字节内容以外的语义保持不变（详见第 10 节）。
 
 ## 3. `collections/<collectionId>/collection.yaml`
 
@@ -80,6 +94,11 @@ headers:
     enabled: false
 bodyKind: json
 body: '{ "kept": true }'
+# formFields 仅在有表单字段时写入；旧文件缺少该字段或缺少 bodyKind 时默认 none/空数组
+# formFields:
+#   - key: field
+#     value: value
+#     enabled: true
 preRequestScript: null
 postResponseScript: null
 timeoutMs: 30000
@@ -90,12 +109,14 @@ timeoutMs: 30000
 - `formatVersion`：必须等于 `1`。
 - `id`：稳定字符串 `req-<32 hex>`；文件名必须为 `<id>.yaml`。文件内 `id` 与文件名/`requestIds` 任一不一致都会拒绝加载。ID 只允许 ASCII 字母、数字、`-`、`_` 且必须以 `req-` 开头，防止路径穿越。
 - `revision`：每次成功保存生成新的 `rev-<32 hex>`，用于乐观并发。请求内容更新后 revision 必变。
-- `method`：M0 校验为 1–16 位大写 ASCII 字母（`GET`、`POST` 等）；UI 当前只提供 GET/POST。
+- `method`：固定白名单 `GET` / `POST` / `PUT` / `DELETE` / `PATCH` / `HEAD` / `OPTIONS` 七种；校验大小写不敏感，保存、读取与执行快照统一归一化为大写（例如 `patch` → `PATCH`）。空方法或白名单外方法（如 `TRACE`、`CONNECT`、含空格）返回 `INVALID_INPUT`（字段 `method`）；UI 下拉同步提供七项。
 - `url`：必须是带 host 的绝对 `http://` 或 `https://` URL，最长 8192 字节，不允许首尾空白。
 - `query`、`headers`：有序数组，保留重复项、空值和 `enabled`。禁用的 header/query 行原样保存，但执行时不发送/不合并。启用 header 必须满足 HTTP token 名称与值校验（禁止 CR/LF/NUL）。
-- `bodyKind`：`none` / `json` / `raw`。JSON 模式执行前校验 `body` 是合法 JSON，保留原始文本不重排；未显式提供首部 `Content-Type` 时执行快照补充 `Content-Type: application/json`。Raw 模式原样发送文本。
+- `bodyKind`：`none` / `json` / `raw` / `formUrlEncoded`。JSON 模式执行前校验 `body` 是合法 JSON，保留原始文本不重排；未显式提供首部 `Content-Type` 时执行快照补充 `Content-Type: application/json`。Raw 模式原样发送文本。`formUrlEncoded` 模式使用独立的 `formFields` 数组（`KeyValue` 语义：`key`/`value`/`enabled`），按 W3C `application/x-www-form-urlencoded` 编码（空格为 `+`，其他字节按 UTF-8 百分号编码；例如 `&`→`%26`、`=`→`%3D`、`+`→`%2B`、`%`→`%25`、中文按 UTF-8 百分号编码）；禁用行不参与编码，重复 key 按顺序保留，空表单（或无启用行）编码为空正文。`formFields` 在 YAML 中始终保留禁用行；字段为空时省略该键以保持旧文件简洁。旧文件缺少 `formFields` 或 `bodyKind` 时分别默认空数组 / `none`（向后兼容）。
+- `formUrlEncoded` 的 `Content-Type` 规则（保存校验与执行快照共用）：没有启用的 `Content-Type` 请求头时，执行快照自动补充 `Content-Type: application/x-www-form-urlencoded`；已有启用且媒体类型兼容（忽略大小写与 `; charset=...` 参数）的 `Content-Type` 时保留该头且不重复添加；已有启用但冲突的 `Content-Type`（如 `application/json`、`text/plain`）时返回 `INVALID_INPUT`（字段 `headers[i].value`），不静默覆盖；禁用的 `Content-Type` 行忽略。`body` 字段在 `formUrlEncoded` 模式下不参与执行，表单内容以 `formFields` 为准。
 - `preRequestScript` / `postResponseScript`：为 Postman 脚本兼容保留的文本。M0 执行快照中有禁用的 Hook 槽位，不包含任何 JavaScript 引擎，脚本文本永不执行。
 - `timeoutMs`：整数毫秒，范围 `1..=300000`，默认 `30000`。超时同时覆盖等待响应头与下载正文的总时长。
+- `authRef`（可选，V0.1-003）：认证配置 id（`auth-<32hex>`）或省略/空字符串表示无认证；旧请求文件缺少该字段时默认无认证。保存/执行校验 `authRef` 语法与存在性（不存在返回 `AUTH_NOT_FOUND`），并在认证会注入的 Header 与手写启用 Header 同名（忽略大小写）时返回 `INVALID_INPUT`（字段 `headers[i].value`）；认证配置的 SecretRef 仅保存在 `authConfigs/<authId>.yaml`，请求文件不包含任何密钥值或 SecretRef 明文。
 - URL Query 与独立 `query` 合并规则唯一：先保留 URL 解析出的查询对（顺序和重复不变），再按顺序追加启用的 `query` 行；禁用行忽略（`crates/apix-core/src/domain.rs::resolve_url` 有测试）。
 
 ## 5. 工作区 OS 锁与保存并发
@@ -136,7 +157,8 @@ timeoutMs: 30000
 }
 ```
 
-- `version` 必须为 `1`；`kind` 为 `createRequest` 或 `initWorkspace`；`requestId` 必须匹配 `req-` 安全 ID；`createRequest` 必须且只能带 `collectionId`（安全 ID），`initWorkspace` 必须且只能带 `workspaceId`（`ws-` 安全 ID）。
+- `version` 必须为 `1`；`kind` 为 `createRequest`、`initWorkspace`、`createEnvironment` 或 `deleteEnvironment`（V0.1-002 追加后两者）；旧记录 JSON 形状保持兼容（未使用字段不序列化，读取时允许缺省）。
+- `requestId` 必须匹配 `req-` 安全 ID；`createRequest` 必须且只能带 `collectionId`（安全 ID），`initWorkspace` 必须且只能带 `workspaceId`（`ws-` 安全 ID），`createEnvironment`/`deleteEnvironment` 必须且只能带 `environmentId`（`env-` 安全 ID）。
 - 记录损坏、版本不符、未知字段、字段缺失/冲突或 ID 非法时：返回 `STORAGE_ERROR`，消息固定 `Workspace recovery record is invalid`；**不触碰任何 YAML、不删除该记录**，保留现场等待人工检查；`open`/`save_request` 显式失败而不是静默覆盖用户数据。
 - 恢复在 `open`/`save_request` 持锁后的 `prepare_workspace()` 中执行（顺序：清理 `.tmp` → 恢复记录 → `ensure_initialized`）。
 
@@ -154,18 +176,29 @@ timeoutMs: 30000
 
 ### 6.2 首次初始化（`initWorkspace`）
 
-写入顺序：写恢复记录 → 写 seed 请求 → 写 `collection.yaml` → 写 `apix.yaml`（**提交点**）→ 删除恢复记录。
+写入顺序：写恢复记录 → 写 seed 请求 → 写 `collection.yaml` → 写默认环境 `environments/env-default.yaml` → 写 `apix.yaml`（**提交点**，含 `environments: [env-default]` 与 `activeEnvironment: env-default`）→ 删除恢复记录。
 
-- 同步失败（任一步）：返回 `STORAGE_ERROR`；尽力回滚删除本次 seed 请求与 `collection.yaml`（并清理空目录），回滚成功后删除恢复记录（下次 `open` 可干净重建）；回滚失败则保留恢复记录，由下次 `open` 用记录中的 ID 完成确定性初始化。
+- 同步失败（任一步）：返回 `STORAGE_ERROR`；尽力回滚删除本次 seed 请求、`collection.yaml` 与默认环境文件（并清理空目录），回滚成功后删除恢复记录（下次 `open` 可干净重建）；回滚失败则保留恢复记录，由下次 `open` 用记录中的 ID 完成确定性初始化。
 - 崩溃后恢复（记录存在时）：
   - `apix.yaml` 存在 → 初始化已提交：只删除陈旧记录，不重写任何 YAML。
-  - `apix.yaml` 缺失 → 用记录中的 `requestId`/`workspaceId` **确定性地完成初始化**：补写缺失的 seed 请求（已有则复用）、写 `collection.yaml`、写 `apix.yaml`、删除记录。任一步失败返回 `STORAGE_ERROR` 并保留记录供下次重试；因此半完成初始化不会以“引用缺失请求”或加载失败的形式出现。
+  - `apix.yaml` 缺失 → 用记录中的 `requestId`/`workspaceId` **确定性地完成初始化**：补写缺失的 seed 请求（已有则复用）、写 `collection.yaml`、补写缺失的默认环境文件（已有则复用）、写 `apix.yaml`、删除记录。任一步失败返回 `STORAGE_ERROR` 并保留记录供下次重试；因此半完成初始化不会以“引用缺失请求/缺失环境”或加载失败的形式出现。
 
 ### 6.3 陈旧临时文件
 
 - 本应用临时文件命名严格匹配 `.<base>.<32 位小写十六进制>.tmp`：`base` 非空、长度 ≤255、仅 ASCII 字母数字与 `.` `-` `_`，整体必须是单个文件名。不匹配的用户文件（如 `notes.tmp`、`.hidden.tmp`、`.foo.tmp`、大写 hex、`.tmp.txt`、无前导点等）永不删除。
 - `open`/`save_request` 在持工作区锁时递归清理工作区根下匹配的残留 `.tmp`（不跟随符号链接、不匹配目录）。
 - 清理只按文件名模式匹配，不解析/不覆盖任何用户 YAML；与恢复记录的交互顺序为先清理临时文件、再恢复事务。
+
+### 6.4 环境创建与删除（`createEnvironment` / `deleteEnvironment`）
+
+- 新建环境：写恢复记录 → 写 `environments/<envId>.yaml` → 更新 `apix.yaml` 的 `environments` 追加 id 且 `activeEnvironment = envId`（**提交点**）→ 删除恢复记录。
+  - 同步失败：尽力删除未提交的环境文件；删除成功则删除恢复记录，删除失败则保留记录由下次 `open` 重试。
+  - 崩溃恢复：`apix.yaml` 已引用且文件有效 → 已提交，仅删除记录；引用存在但文件缺失/损坏 → 从列表移除悬空引用并按回落规则修正 `activeEnvironment`，清理坏文件后删除记录；未引用 → 删除孤儿环境文件（失败则返回 `STORAGE_ERROR` 并保留记录），成功后删除记录。
+- 删除环境：先校验目标存在且文件有效 → 写恢复记录 → 更新 `apix.yaml` 移除 id（若为激活环境则回落为剩余列表第一个，否则 `null`；**提交点**）→ 删除环境文件 → 删除恢复记录。
+  - 提交点写入失败：删除恢复记录并返回错误（环境未变）。
+  - 提交点成功后环境文件删除失败：保留恢复记录并返回 `STORAGE_ERROR`；下次 `open` 看到列表已不引用该 id 时重试删除孤儿文件，成功后删除记录。
+  - 崩溃恢复：列表仍引用且文件有效 → 删除未提交，仅删除记录；引用存在但文件缺失/损坏 → 剔除引用并修正激活回落，删除坏文件后删除记录；已不引用 → 删除残留文件后删除记录。
+- 更新环境（改名/变量）与切换激活环境只原子替换单个文件（环境 YAML 或 `apix.yaml`），不需要恢复记录；所有环境写操作与请求保存共用同一 `.apix/workspace.lock` OS 锁与进程内互斥锁。
 
 ## 7. 启动清理：app-data 实例锁与孤儿 Blob 回收
 
@@ -204,3 +237,144 @@ timeoutMs: 30000
 - **字段/结构版本演进**：`formatVersion` 每次不兼容变更递增。加载器先读版本，低于当前版本走显式迁移（读入旧结构 → 校验 → 写临时文件 → 原子替换，并保留备份），高于当前版本返回 `UNSUPPORTED_FORMAT` 拒绝写入。当前只存在版本 `1`。
 - **逐请求布局已落地**：后续引入文件夹/多集合/拖拽排序时，继续以 `requestId` 为对象身份；`collection.yaml` 可扩展节点顺序或引入文件夹节点，但请求文件与 revision 语义不变，不需要把请求合并成单文件快照。
 - **`.apix/` 状态目录**：SQLite schema 由 `PRAGMA user_version` 版本化迁移（当前 `1`），Blob 以 `executionId` 文件引用；历史可按 `blob_ref` 重建索引或清理，删除 `.apix/apix.sqlite3*` 只丢失历史，不丢请求。`workspace.lock`/`instance.lock`/`pending-tx.json` 均为可重建的运行状态文件。
+- **环境与变量扩展点（V0.1-002/V0.1-004）**：环境文件为独立 YAML，`formatVersion: 1` 不递增；V0.1-004 以向后兼容方式扩展为 `plain`/`secret` 两类变量（secret 只存 `secretRef`，明文只在 OS Keychain；见 §10.4）。仍不改变既有单次插值、未解析错误与脱敏语义；集合级/请求级/全局变量作用域与动态变量不在当前范围。环境变量内容不进入 SQLite。
+
+## 10. 环境与变量（V0.1-002 + V0.1-004 敏感变量扩展）
+
+### 10.1 环境文件 `environments/<envId>.yaml`
+
+```yaml
+formatVersion: 1
+id: env-2b7d6f3a4c5e4b6a8d9c0e1f2a3b4c5d
+revision: rev-91c2d3e4f5a6478b9c0d1e2f3a4b5c6d
+name: Staging
+variables:
+  - key: host
+    enabled: true
+    value: staging.local          # plain：旧字段形状，缺省 valueKind 视为 plain
+  - key: api_token
+    enabled: true
+    valueKind: secret             # secret：只序列化 secretRef，绝不序列化 value
+    secretRef: keychain://apix-rust/env/env-2b7d6f3a4c5e4b6a8d9c0e1f2a3b4c5d/api_token
+```
+
+- 文件名必须为 `<id>.yaml`（`environments/<id>.yaml`），文件内 `id` 必须与文件名一致；`id` 使用安全 ID 语法：`env-` 前缀后仅 ASCII 字母、数字、`-`、`_`，长度 `> 4` 且 `<= 64`，禁止路径分隔符、`..` 等；新建时生成 `env-<32 hex>`。
+- `formatVersion` 必须为 `1`，否则 `UNSUPPORTED_FORMAT`；`revision` 每次成功更新生成新 `rev-<32 hex>`，用于乐观并发。
+- `name`：去除首尾空白后 1..=128 字节、单行、不含控制字符；应用层校验失败返回 `INVALID_INPUT`（字段 `name`）。
+- `variables`：有序数组，每项为 `EnvironmentVariable { key, enabled, valueKind?: plain|secret（缺省 plain）, value?, secretRef? }`，保留顺序、重复 key、禁用行与空值；不进入 SQLite。启用行的 `key` 必须匹配 `[A-Za-z_][A-Za-z0-9_]*` 且不超过 64 字节（`variables[i].key` 校验失败返回 `INVALID_INPUT`）；禁用行原样保留但不参与解析。
+- **plain / secret 互斥校验**（领域层 + 存储读取双重校验）：plain 必须有 `value` 且不得有 `secretRef`；secret 必须有规范 `secretRef` 且不得有 `value`。任何违反（含旧式 secret 条目夹带 `value`、plain 条目夹带 `secretRef`、未知字段 `deny_unknown_fields`、`secretRef` 非规范或与 key/envId 不匹配）均返回 `STORAGE_ERROR`，不静默改写。
+- **旧文件向后兼容**：缺 `valueKind`/`secretRef` 的旧条目按 plain 读取并保留原 `value`；plain 条目序列化时省略 `valueKind`/`secretRef`（保持旧形状）；secret 条目序列化为 `{key, enabled, valueKind: secret, secretRef}` 且省略 `value`。`formatVersion` 保持 `1`。
+- 读取时校验 `formatVersion`、安全 ID、文件名=id、`revision` 非空与内容合法性；损坏/不一致返回 `STORAGE_ERROR`，不静默改写。
+
+### 10.2 环境 CRUD 规则
+
+- 列表按 `apix.yaml` 的 `environments` 顺序返回，`activeEnvironmentId` 来自 `activeEnvironment`（可为 `null`）。
+- 新建环境总是追加到列表末尾并设为激活环境（`activeEnvironment = 新 id`）。
+- 更新环境要求 `baseRevision` 必填且等于当前 `revision`，否则 `SAVE_CONFLICT`，`details.currentRevision` 为当前 revision；更新只原子替换该环境文件。
+- 删除激活环境后，`activeEnvironment` 回落为剩余列表的第一个环境（按 `environments` 顺序）；无剩余环境时为 `null`（显式保留空列表，下次启动不会重建默认环境）。删除非激活环境不改变 `activeEnvironment`。
+- 切换激活环境要求目标存在且文件有效，仅原子写 `apix.yaml`。
+- 环境操作接口错误：不存在环境返回 `ENVIRONMENT_NOT_FOUND`（`retryable=false`），非法 id 返回 `INVALID_INPUT`（字段 `environmentId`），锁超时 `WORKSPACE_LOCKED`，I/O/格式/恢复记录问题 `STORAGE_ERROR`。
+- 只读读取激活环境变量（保存校验与执行快照使用）不获取工作区写锁：`apix.yaml` 缺失时视为空变量，激活引用悬空返回 `STORAGE_ERROR`；所有环境写操作均持锁并先执行 `prepare_workspace()`（临时文件清理→恢复记录→初始化→旧工作区默认环境迁移）。
+
+### 10.3 变量引用语法与解析（单次、非递归）
+
+- 语法：`{{name}}`，`name` 与启用变量名规则一致；仅当前激活环境参与解析，禁用变量行不参与；同名重复启用行以**第一个**为准。
+- 转义：`\{{` 输出字面 `{{`，`\}}` 输出字面 `}}`；未配对的 `}}` 原样保留；`{{` 未闭合、空名 `{{}}`、非法变量名均返回 `VARIABLE_UNRESOLVED`（`retryable=false`）。
+- 单次左到右扫描：替换值不会再被扫描（值内含 `{{other}}` 保持字面，不递归解析）。
+- 扫描字段：`url`；`query` 所有行的 `key`、`value`（含禁用行）；`headers` 所有行的 `key`、`value`（含禁用行）；`bodyKind` 为 `json`/`raw` 时的 `body` 文本；`bodyKind` 为 `formUrlEncoded` 时 `formFields` 所有行的 `key`、`value`。禁用的变量行不参与，禁用 query/header 行仍被扫描（保存时不能带未解析引用）。
+- 顺序唯一：保存（`request_save`）与执行（`request_execute`）先插值得到 resolved draft → 方法大写归一 → 对 resolved 内容做 `validate_request_content`（插值后的 URL 可能在替换后才合法/非法）→ 执行快照再调用 `resolve_url` 合并 URL query 与独立 query 并对最终 URL 重新校验。
+- 未解析/非法引用在保存校验与执行快照两处拦截，返回 `VARIABLE_UNRESOLVED`；`fieldErrors[].field` 为字段路径（如 `url`、`query[0].key`、`headers[1].value`、`body`、`formFields[0].value`），`message` 仅包含变量名或固定语法描述（如 `Unresolved variable: missing`、`Unclosed variable reference`），**不包含变量值、完整 URL 或 query 串**；被拦截的执行不发送任何网络请求、不产生历史记录。
+- 原请求模板按未插值文本保存（`request_save` 写入原 draft，不写入解析后的值）；历史/日志/错误进入前沿用既有脱敏：`finish_execution` 对解析后快照的 URL query 值与敏感 Header 做 `[REDACTED]`，错误/history 摘要不包含变量值。
+- 仅环境作用域；动态变量、集合/全局/请求级变量、导入导出、Mock/测试/压测变量、formatVersion 2/W0 布局不在当前范围。secret 变量解析与脱敏见 §10.4。
+
+### 10.4 敏感环境变量（secret）与 SecretRef（V0.1-004）
+
+- **唯一 SecretRef 格式**：沿用 `keychain://apix-rust/<account>`；环境 secret 变量账号由服务端确定性推导为 `env/<envId>/<normalizedKey>`，不接受调用方传入 `secretRef` 或明文（`environment_update` 对 secret 行的 `value`/`secretRef` 或 plain 行的 `secretRef` 返回 `INVALID_INPUT`）。
+- **normalizedKey 规则**：若变量名本身是合法账号段（ASCII 字母/数字/`-`/`_`，1..=64 字节）且不以保留前缀 `sha256-` 开头，则原样使用（可逆）；否则映射为 `sha256-<SHA-256(envId字节 ‖ 0x00 ‖ key UTF-8 字节) 前 32 位小写 hex>`。直接名与哈希名命名空间以 `sha256-` 前缀隔离，因此不会碰撞；哈希名不可逆但跨进程/平台稳定可重现。实现为 `apix-core::domain` 内纯标准库 SHA-256，不引入新依赖；启用变量名仍遵守 V0.1-002 `{{name}}` 的 ASCII 标识符规则（禁用行可保留任意 key 并同样获得稳定哈希引用）。
+- **写入/清除/状态**：`environment_set_secret` 值必须 1..=4096 字节且不含 NUL/CR/LF，写入/覆盖 `env/<envId>/<normalizedKey>`；`environment_clear_secret` 幂等；均返回最新环境列表且只含 `secretConfigured` 布尔状态，不回显明文；不提供读取明文出口。`environment_list` 探测每个 secret 行 `get_secret(...).is_ok()`，任何错误视为未设置。`environment_set_secret`/`environment_clear_secret` 要求目标环境存在且对应 key 是已保存的 secret 行（否则 `INVALID_INPUT` 字段 `key`；环境不存在 `ENVIRONMENT_NOT_FOUND`）。
+- **解析时机与失败**：`resolve_request_draft_variables` 只在实际引用 `{{name}}` 时经 `KeychainPort::get_secret` 取 secret 明文（仅内存；未引用的 secret 行不触发读取），明文不落盘。读取失败（不存在/不可用/IO）分别返回 `SECRET_NOT_FOUND`/`KEYCHAIN_UNAVAILABLE`/`STORAGE_ERROR`（`retryable=false`，固定消息，不含 secret 值/URL），在保存校验与执行快照两处拦截，不发送、不产生执行事件或历史。
+- **重命名/删除/改类型策略**：不静默迁移密钥。`environment_update` 对比更新前后的 secret 账号集合，被重命名、删除或改为 plain 的旧账号被 best-effort 删除；新 key 的 `secretConfigured` 显示为 `false`，需重新写入密钥（UI 状态徽标显示“未设置”，提示先保存环境再写入密钥）。删除失败写入清理账本 `accounts` 并在后续 `environment_list`/`auth_list` 重试。
+- **删除环境级联清理**：删除环境后 best-effort 删除其全部 secret 账号（规范账号 + `env/<envId>/` 前缀匹配；`list_accounts` 失败也记入账本），失败写入 `.apix/keychain-cleanup.json`（只含 auth/env 前缀与账号名，绝不含密钥值），账本前缀校验同时接受 `auth/<authId>/` 与 `env/<envId>/`；后续 `environment_list`/`auth_list` 开头重试，成功清空后删除文件。
+- **脱敏**：执行快照记录本次解析出的全部 secret 明文值（`sensitive_values`，含认证密钥）并手写 `Debug` 脱敏；`request_digest_with_redactions` 扩展接收敏感值集合，对 URL（含 percent-encoded 的 query/path/fragment）、Header key/value 做值替换，同时沿用 `sensitive_headers`/`sensitive_queries` 整值脱敏；请求正文不进入历史/SQLite。错误消息只含字段路径/变量名或固定描述。
+
+## 11. 认证配置与密钥（V0.1-003）
+
+### 11.1 认证文件 `authConfigs/<authId>.yaml`
+
+```yaml
+formatVersion: 1
+id: auth-0123456789abcdef0123456789abcdef
+revision: rev-91c2d3e4f5a6478b9c0d1e2f3a4b5c6d
+name: GitHub
+type: bearer           # bearer | basic | apiKey
+tokenSecretRef: keychain://apix-rust/auth/auth-0123456789abcdef0123456789abcdef/token
+```
+
+```yaml
+# basic
+formatVersion: 1
+id: auth-11111111111111111111111111111111
+revision: rev-2b7d6f3a4c5e4b6a8d9c0e1f2a3b4c5d
+name: Basic auth
+type: basic
+username: alice
+passwordSecretRef: keychain://apix-rust/auth/auth-11111111111111111111111111111111/password
+```
+
+```yaml
+# apiKey（apiKeyLocation: header | query）
+formatVersion: 1
+id: auth-22222222222222222222222222222222
+revision: rev-3c8e7a5b6d4f3e2a1b0c9d8e7f6a5b4c
+name: Header key
+type: apiKey
+apiKeyName: X-Api-Key
+apiKeyLocation: header
+apiKeyValueSecretRef: keychain://apix-rust/auth/auth-22222222222222222222222222222222/apiKey
+```
+
+- **SecretRef 唯一格式**：`keychain://apix-rust/<account>`；service 固定 `apix-rust`。`account` 为 `/` 分隔的 1..=8 个非空段（总长 ≤160 字节，每段 1..=64 字节，仅 ASCII 字母、数字、`-`、`_`），禁止空段、`.`/`..`、反斜杠、百分号编码、`?`/`#`、空白与控制字符。认证密钥账号由 id/type 确定性推导：`auth/<authId>/token`（bearer）、`auth/<authId>/password`（basic）、`auth/<authId>/apiKey`（apiKey）；删除清理前缀为 `auth/<authId>/`。
+- **密钥值三铁律（D-005）**：密钥明文只存在于 OS Keychain（Windows Credential Manager / macOS Keychain，service `apix-rust`，target username 为 `<account>.apix-rust`）；工作区 YAML、`apix.yaml`、SQLite、Blob、日志、历史、事件 payload、错误消息、导出与证据文件均不得出现密钥明文；文件只保存 SecretRef。`AuthConfigFile` 使用 `deny_unknown_fields`，出现未知字段（如 `token`/`password`）即拒绝加载。
+- `type` 与字段严格互斥：`bearer` 仅允许 `tokenSecretRef`；`basic` 仅允许 `username` + `passwordSecretRef`（`username` 1..=256 字节，不含 `:` 与控制字符）；`apiKey` 仅允许 `apiKeyName` + `apiKeyLocation` + `apiKeyValueSecretRef`（header 位置要求合法 HTTP token 头名；query 位置不允许空白/控制字符）。任一 `*SecretRef` 必须等于由 `id`/`type` 推导的规范引用，否则视为损坏（`STORAGE_ERROR`）。
+- `id` 必须为 `auth-` + 32 位小写十六进制；文件名必须为 `<id>.yaml`，读取时校验文件名与文件内 `id` 一致（不一致返回 `STORAGE_ERROR`），不含路径分隔符或 `..`；文件名/`authConfigs` 列表中的非法 id 不会触发任何路径访问。
+- `formatVersion` 必须为 `1`，否则 `UNSUPPORTED_FORMAT`；`revision` 每次成功更新生成新的 `rev-<32hex>`，用于乐观并发；`name` 1..=128 字节、不允许首尾空白或控制字符。
+- 密钥值独立于认证配置写入/清除（`auth_set_secret` / `auth_clear_secret`）：值长度 1..=4096 字节且不得包含 NUL/CR/LF；写入为覆盖式；清除对不存在密钥幂等成功；接口只返回最新列表（`secretConfigured: boolean`），不回显明文。`auth_list` 以只读探测 `get_secret` 的结果计算 `secretConfigured`，探测失败（NotFound/Unavailable/Io）均显示未设置；真正写入/清除/执行读取仍返回 `SECRET_NOT_FOUND` / `KEYCHAIN_UNAVAILABLE` / `STORAGE_ERROR`。
+- `formatVersion: 1` 不递增；后续扩展认证类型/敏感变量时复用上述 SecretRef 与 KeychainPort，不得改变既有文件语义。
+
+### 11.2 认证 CRUD 事务与崩溃恢复
+
+- 新建认证配置（`createAuthConfig`）：写恢复记录 → 写 `authConfigs/<authId>.yaml` → 更新 `apix.yaml` 的 `authConfigs` 追加 id（**提交点**，并写入该可选字段）→ 删除恢复记录。
+  - 同步失败：尽力删除未提交的认证文件；删除成功则删除恢复记录，删除失败则保留记录由下次 `open` 重试；`apix.yaml` 保持原样，不留下孤儿文件或悬空引用。
+  - 崩溃恢复：`apix.yaml` 已引用且文件有效 → 已提交，仅删除记录；引用存在但文件缺失/损坏 → 从列表移除悬空引用并删除坏文件/记录；未引用 → 删除孤儿文件（失败则返回 `STORAGE_ERROR` 并保留记录），成功后删除记录。
+- 更新认证配置（改名/basic username/apiKey 名称与位置）：要求目标存在、`baseRevision` 等于当前 revision（否则 `SAVE_CONFLICT`，`details.currentRevision` 为当前值）、`type` 不可变更（否则 `INVALID_INPUT` 字段 `type`）；仅原子替换单个认证文件，无需恢复记录。修改 basic username/apiKey 名称或位置不改变 SecretRef 账号，已有密钥继续生效。
+- 删除认证配置（`deleteAuthConfig`）：校验目标存在且文件有效 → 写恢复记录 → 更新 `apix.yaml` 移除 id（**提交点**）→ 删除认证文件 → 删除恢复记录。
+  - 提交点写入失败：删除恢复记录并返回错误（配置未变）。提交点成功后认证文件删除失败：保留恢复记录并返回 `STORAGE_ERROR`；下次 `open` 看到列表已不引用该 id 时重试删除孤儿文件，成功后删除记录。
+  - 崩溃恢复：列表仍引用且文件有效 → 删除未提交，仅删除记录；引用存在但文件缺失/损坏 → 剔除引用并删除坏文件/记录；已不引用 → 删除残留文件后删除记录。
+- 所有认证写操作与请求/环境保存共用同一 `.apix/workspace.lock` OS 锁与进程内互斥锁，并先执行 `prepare_workspace()`。旧工作区缺少 `authConfigs` 字段时自动兼容为空列表，不修改既有文件内容；`apix.yaml` 中 `authConfigs` 含非法 id 或重复 id 时返回 `STORAGE_ERROR`。
+
+### 11.3 密钥清理账本 `.apix/keychain-cleanup.json`
+
+```json
+{
+  "version": 1,
+  "prefixes": [
+    "auth/auth-22222222222222222222222222222222/",
+    "env/env-0123456789abcdef0123456789abcdef/"
+  ],
+  "accounts": [
+    "auth/auth-22222222222222222222222222222222/apiKey",
+    "env/env-0123456789abcdef0123456789abcdef/api_token"
+  ]
+}
+```
+
+- 删除认证配置或环境成功后，应用以 **best-effort** 方式清理其名下密钥：删除规范 SecretRef 账号，并尝试用 `KeychainPort::list_accounts` 列出并删除所有以 `auth/<authId>/` 或 `env/<envId>/` 为前缀的账号（NotFound 忽略）。`keyring` 在 Windows/macOS 上不提供平台级账号枚举，生产 `list_accounts` 是进程内 best-effort 注册表；规范账号始终会被直接删除。环境 secret 变量重命名/删除/改类型时被移除的旧账号也写入同一账本（`accounts`）。
+- 清理失败（例如 Keychain 暂时不可用）**不阻塞**删除；失败的前缀/账号写入 `.apix/keychain-cleanup.json`（只含前缀与账号名，绝不含密钥值）。后续 `auth_list` 与 `environment_list` 开头重试清理，成功后从账本移除；账本为空时删除该文件。账本损坏/含非法前缀（仅允许 `auth/<authId>/` 与 `env/<envId>/`）或账号/重复项返回 `STORAGE_ERROR`，不会被静默忽略。
+- 删除认证配置不会自动重写引用它的请求文件；请求保留原 `authRef`，下次保存/执行校验会返回 `AUTH_NOT_FOUND`（前端在删除后清除下拉选择并标记草稿未保存）。
+
+### 11.4 KeychainPort 端口与平台策略
+
+- `domain::KeychainPort`（`set_secret` / `get_secret` / `delete_secret` / `list_accounts`）与 `KeychainError`（`NotFound` / `Unavailable` / `Io`）定义在领域层；应用与执行仅依赖该 trait，不直接依赖 `keyring`，依赖方向为 domain ← adapters。
+- 生产适配器 `adapters::keychain::KeyringKeychain` 使用 `keyring = 3.6.3`（唯一新增直接依赖，`default-features = false`，启用 `windows-native` / `apple-native`，许可证 `MIT OR Apache-2.0` 已核验并追加至 `docs/governance/license-inventory.md`）：Windows 走 Credential Manager、macOS 走 Keychain。`keyring` 未在 Linux 编译；其他平台（含 Linux）所有操作直接返回 `KeychainError::Unavailable` → `KEYCHAIN_UNAVAILABLE`（`retryable=false`，消息 `OS keychain is unavailable`），**绝不静默降级**到 mock 凭据存储或明文文件。
+- 错误映射：`NotFound → SECRET_NOT_FOUND`（`Secret was not found`）、`Unavailable → KEYCHAIN_UNAVAILABLE`、`Io → STORAGE_ERROR`（`Keychain operation failed`）；消息与 `details` 均不含密钥值、账号以外的内部信息或底层错误串。
+- 测试使用内存 mock `MemoryKeychain`（无 `Debug` 实现，值只在进程内存），覆盖写入/覆盖/读取/删除/不存在/不可用/非法账号；Rust 集成测试还断言执行前后工作区所有文件（YAML/SQLite/Blob/账本）不含任何测试密钥明文。

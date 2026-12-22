@@ -40,9 +40,11 @@ fn draft(method: &str, url: &str) -> RequestDraft {
         headers: vec![],
         body_kind: BodyKind::None,
         body: String::new(),
+        form_fields: vec![],
         hooks: RequestHooks::default(),
         timeout_ms: 5_000,
         base_revision: None,
+        auth_ref: None,
     }
 }
 
@@ -480,9 +482,11 @@ async fn orphan_blobs_are_cleaned_after_sqlite_deleted_and_workspace_yaml_is_unt
             headers: vec![],
             body_kind: BodyKind::None,
             body: String::new(),
+            form_fields: vec![],
             hooks: RequestHooks::default(),
             timeout_ms: 5_000,
             base_revision: Some(saved.revision.clone()),
+            auth_ref: None,
         })
         .await
         .unwrap();

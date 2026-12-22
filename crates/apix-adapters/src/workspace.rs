@@ -9,8 +9,14 @@ use std::time::{Duration, Instant};
 
 use apix_core::domain::limits::WORKSPACE_FORMAT_VERSION;
 use apix_core::domain::{
-    error_codes, is_safe_local_id, AppError, BodyKind, Collection, KeyValue, RequestDefinition,
-    RequestDraft, RequestHooks, RequestId, WorkspaceView,
+    build_auth_config, error_codes, is_safe_auth_id, is_safe_environment_id, is_safe_local_id,
+    is_safe_secret_account, normalize_method, secret_account_prefix_is_valid, validate_auth_config,
+    validate_auth_config_create, validate_auth_config_draft, validate_environment_content,
+    validate_environment_draft, validate_environment_variable_refs, validate_new_environment,
+    ApiKeyLocation, AppError, AuthConfig, AuthConfigCreate, AuthConfigDraft, AuthId, AuthParams,
+    AuthType, BodyKind, Collection, Environment, EnvironmentDraft, EnvironmentId, EnvironmentList,
+    EnvironmentVariable, EnvironmentVariableKind, KeyValue, RequestDefinition, RequestDraft,
+    RequestHooks, RequestId, SecretCleanupRecord, SecretRef, WorkspaceView, DEFAULT_ENVIRONMENT_ID,
 };
 use apix_core::ports::{IdGenerator, WorkspaceRepository};
 use async_trait::async_trait;
@@ -26,6 +32,11 @@ pub const RECOVERY_RECORD_FILE: &str = "pending-tx.json";
 const RECOVERY_VERSION: u32 = 1;
 const TX_CREATE_REQUEST: &str = "createRequest";
 const TX_INIT_WORKSPACE: &str = "initWorkspace";
+const TX_CREATE_ENVIRONMENT: &str = "createEnvironment";
+const TX_DELETE_ENVIRONMENT: &str = "deleteEnvironment";
+const TX_CREATE_AUTH_CONFIG: &str = "createAuthConfig";
+const TX_DELETE_AUTH_CONFIG: &str = "deleteAuthConfig";
+const CLEANUP_RECORD_VERSION: u32 = 1;
 
 /// A recovery record is written atomically before a multi-file mutation starts. Its presence
 /// tells the next `open`/`save` how to deterministically finish or roll back the mutation.
@@ -34,11 +45,16 @@ const TX_INIT_WORKSPACE: &str = "initWorkspace";
 struct PendingTransaction {
     version: u32,
     kind: String,
-    request_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    request_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     collection_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     workspace_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    environment_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    auth_id: Option<String>,
 }
 
 enum PendingTx {
@@ -49,6 +65,18 @@ enum PendingTx {
     InitWorkspace {
         request_id: String,
         workspace_id: String,
+    },
+    CreateEnvironment {
+        environment_id: String,
+    },
+    DeleteEnvironment {
+        environment_id: String,
+    },
+    CreateAuthConfig {
+        auth_id: String,
+    },
+    DeleteAuthConfig {
+        auth_id: String,
     },
 }
 
@@ -63,9 +91,11 @@ impl PendingTransaction {
         Self {
             version: RECOVERY_VERSION,
             kind: TX_CREATE_REQUEST.to_owned(),
-            request_id: request_id.to_owned(),
+            request_id: Some(request_id.to_owned()),
             collection_id: Some(collection_id.to_owned()),
             workspace_id: None,
+            environment_id: None,
+            auth_id: None,
         }
     }
 
@@ -73,9 +103,59 @@ impl PendingTransaction {
         Self {
             version: RECOVERY_VERSION,
             kind: TX_INIT_WORKSPACE.to_owned(),
-            request_id: request_id.to_owned(),
+            request_id: Some(request_id.to_owned()),
             collection_id: None,
             workspace_id: Some(workspace_id.to_owned()),
+            environment_id: None,
+            auth_id: None,
+        }
+    }
+
+    fn create_environment(environment_id: &str) -> Self {
+        Self {
+            version: RECOVERY_VERSION,
+            kind: TX_CREATE_ENVIRONMENT.to_owned(),
+            request_id: None,
+            collection_id: None,
+            workspace_id: None,
+            environment_id: Some(environment_id.to_owned()),
+            auth_id: None,
+        }
+    }
+
+    fn delete_environment(environment_id: &str) -> Self {
+        Self {
+            version: RECOVERY_VERSION,
+            kind: TX_DELETE_ENVIRONMENT.to_owned(),
+            request_id: None,
+            collection_id: None,
+            workspace_id: None,
+            environment_id: Some(environment_id.to_owned()),
+            auth_id: None,
+        }
+    }
+
+    fn create_auth_config(auth_id: &str) -> Self {
+        Self {
+            version: RECOVERY_VERSION,
+            kind: TX_CREATE_AUTH_CONFIG.to_owned(),
+            request_id: None,
+            collection_id: None,
+            workspace_id: None,
+            environment_id: None,
+            auth_id: Some(auth_id.to_owned()),
+        }
+    }
+
+    fn delete_auth_config(auth_id: &str) -> Self {
+        Self {
+            version: RECOVERY_VERSION,
+            kind: TX_DELETE_AUTH_CONFIG.to_owned(),
+            request_id: None,
+            collection_id: None,
+            workspace_id: None,
+            environment_id: None,
+            auth_id: Some(auth_id.to_owned()),
         }
     }
 
@@ -85,33 +165,71 @@ impl PendingTransaction {
         }
         match self.kind.as_str() {
             TX_CREATE_REQUEST => {
+                let request_id = self.request_id.ok_or_else(invalid_recovery_record)?;
                 let collection_id = self.collection_id.ok_or_else(invalid_recovery_record)?;
                 if self.workspace_id.is_some()
+                    || self.environment_id.is_some()
+                    || self.auth_id.is_some()
                     || !is_safe_local_id(&collection_id)
-                    || !is_safe_local_id(&self.request_id)
-                    || !self.request_id.starts_with("req-")
+                    || !is_safe_local_id(&request_id)
+                    || !request_id.starts_with("req-")
                 {
                     return Err(invalid_recovery_record());
                 }
                 Ok(PendingTx::CreateRequest {
                     collection_id,
-                    request_id: self.request_id,
+                    request_id,
                 })
             }
             TX_INIT_WORKSPACE => {
+                let request_id = self.request_id.ok_or_else(invalid_recovery_record)?;
                 let workspace_id = self.workspace_id.ok_or_else(invalid_recovery_record)?;
                 if self.collection_id.is_some()
-                    || !is_safe_local_id(&self.request_id)
-                    || !self.request_id.starts_with("req-")
+                    || self.environment_id.is_some()
+                    || self.auth_id.is_some()
+                    || !is_safe_local_id(&request_id)
+                    || !request_id.starts_with("req-")
                     || !is_safe_local_id(&workspace_id)
                     || !workspace_id.starts_with("ws-")
                 {
                     return Err(invalid_recovery_record());
                 }
                 Ok(PendingTx::InitWorkspace {
-                    request_id: self.request_id,
+                    request_id,
                     workspace_id,
                 })
+            }
+            TX_CREATE_ENVIRONMENT | TX_DELETE_ENVIRONMENT => {
+                let environment_id = self.environment_id.ok_or_else(invalid_recovery_record)?;
+                if self.request_id.is_some()
+                    || self.collection_id.is_some()
+                    || self.workspace_id.is_some()
+                    || self.auth_id.is_some()
+                    || !is_safe_environment_id(&environment_id)
+                {
+                    return Err(invalid_recovery_record());
+                }
+                if self.kind == TX_CREATE_ENVIRONMENT {
+                    Ok(PendingTx::CreateEnvironment { environment_id })
+                } else {
+                    Ok(PendingTx::DeleteEnvironment { environment_id })
+                }
+            }
+            TX_CREATE_AUTH_CONFIG | TX_DELETE_AUTH_CONFIG => {
+                let auth_id = self.auth_id.ok_or_else(invalid_recovery_record)?;
+                if self.request_id.is_some()
+                    || self.collection_id.is_some()
+                    || self.workspace_id.is_some()
+                    || self.environment_id.is_some()
+                    || !is_safe_auth_id(&auth_id)
+                {
+                    return Err(invalid_recovery_record());
+                }
+                if self.kind == TX_CREATE_AUTH_CONFIG {
+                    Ok(PendingTx::CreateAuthConfig { auth_id })
+                } else {
+                    Ok(PendingTx::DeleteAuthConfig { auth_id })
+                }
             }
             _ => Err(invalid_recovery_record()),
         }
@@ -153,13 +271,425 @@ pub fn is_app_blob_file_name(name: &str) -> bool {
     stem.starts_with("exec-") && is_safe_local_id(stem)
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone)]
 struct WorkspaceFile {
     format_version: u32,
     id: String,
     name: String,
     collections: Vec<String>,
+    environments: Vec<String>,
+    active_environment: Option<String>,
+    /// False only for legacy `apix.yaml` files that predate environment fields.
+    environments_field_present: bool,
+    auth_configs: Vec<String>,
+    /// False for workspaces that do not yet declare the optional authConfigs field.
+    auth_configs_field_present: bool,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct WorkspaceFileRead {
+    format_version: u32,
+    id: String,
+    name: String,
+    collections: Vec<String>,
+    #[serde(default)]
+    environments: Option<Vec<String>>,
+    #[serde(default)]
+    active_environment: Option<String>,
+    #[serde(default)]
+    auth_configs: Option<Vec<String>>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct WorkspaceFileWrite<'a> {
+    format_version: u32,
+    id: &'a str,
+    name: &'a str,
+    collections: &'a [String],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    environments: Option<&'a [String]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    active_environment: Option<Option<&'a str>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    auth_configs: Option<&'a [String]>,
+}
+
+impl WorkspaceFile {
+    fn to_write(&self) -> WorkspaceFileWrite<'_> {
+        WorkspaceFileWrite {
+            format_version: self.format_version,
+            id: &self.id,
+            name: &self.name,
+            collections: &self.collections,
+            environments: self
+                .environments_field_present
+                .then_some(self.environments.as_slice()),
+            active_environment: self
+                .environments_field_present
+                .then_some(self.active_environment.as_deref()),
+            auth_configs: self
+                .auth_configs_field_present
+                .then_some(self.auth_configs.as_slice()),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum EnvironmentVariableKindFile {
+    Plain,
+    Secret,
+}
+
+/// Stored environment variable row. Legacy files omit `valueKind`/`secretRef` and default to
+/// plain. Secret rows serialize `{key, enabled, valueKind: secret, secretRef}` and never `value`.
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct EnvironmentVariableFile {
+    key: String,
+    enabled: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    value: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    value_kind: Option<EnvironmentVariableKindFile>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    secret_ref: Option<String>,
+}
+
+impl EnvironmentVariableFile {
+    fn into_variable(self) -> Result<EnvironmentVariable, AppError> {
+        let kind = self
+            .value_kind
+            .unwrap_or(EnvironmentVariableKindFile::Plain);
+        match kind {
+            EnvironmentVariableKindFile::Plain => {
+                if self.secret_ref.is_some() {
+                    return Err(AppError::storage("Stored environment is invalid"));
+                }
+                let value = self
+                    .value
+                    .ok_or_else(|| AppError::storage("Stored environment is invalid"))?;
+                Ok(EnvironmentVariable {
+                    key: self.key,
+                    enabled: self.enabled,
+                    value_kind: EnvironmentVariableKind::Plain,
+                    value: Some(value),
+                    secret_ref: None,
+                })
+            }
+            EnvironmentVariableKindFile::Secret => {
+                if self.value.is_some() {
+                    return Err(AppError::storage("Stored environment is invalid"));
+                }
+                let raw_ref = self
+                    .secret_ref
+                    .ok_or_else(|| AppError::storage("Stored environment is invalid"))?;
+                let secret_ref = SecretRef::parse(&raw_ref)
+                    .map_err(|_| AppError::storage("Stored environment is invalid"))?;
+                Ok(EnvironmentVariable {
+                    key: self.key,
+                    enabled: self.enabled,
+                    value_kind: EnvironmentVariableKind::Secret,
+                    value: None,
+                    secret_ref: Some(secret_ref),
+                })
+            }
+        }
+    }
+
+    fn from_variable(variable: &EnvironmentVariable) -> Self {
+        match variable.value_kind {
+            EnvironmentVariableKind::Plain => Self {
+                key: variable.key.clone(),
+                enabled: variable.enabled,
+                value: variable.value.clone(),
+                value_kind: None,
+                secret_ref: None,
+            },
+            EnvironmentVariableKind::Secret => Self {
+                key: variable.key.clone(),
+                enabled: variable.enabled,
+                value: None,
+                value_kind: Some(EnvironmentVariableKindFile::Secret),
+                secret_ref: variable.secret_ref.as_ref().map(SecretRef::to_uri),
+            },
+        }
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct EnvironmentFile {
+    format_version: u32,
+    id: String,
+    revision: String,
+    name: String,
+    #[serde(default)]
+    variables: Vec<EnvironmentVariableFile>,
+}
+
+impl EnvironmentFile {
+    fn into_environment(self) -> Result<Environment, AppError> {
+        if self.format_version != WORKSPACE_FORMAT_VERSION {
+            return Err(AppError::new(
+                error_codes::UNSUPPORTED_FORMAT,
+                "Environment file formatVersion is not supported",
+                false,
+            ));
+        }
+        if !is_safe_environment_id(&self.id) {
+            return Err(AppError::storage("Stored environment has an invalid id"));
+        }
+        if self.revision.is_empty() {
+            return Err(AppError::storage(
+                "Stored environment has an empty revision",
+            ));
+        }
+        let mut variables = Vec::with_capacity(self.variables.len());
+        for variable in self.variables {
+            variables.push(variable.into_variable()?);
+        }
+        let env_id = EnvironmentId(self.id);
+        if !validate_environment_content(&self.name, &variables).is_empty()
+            || !validate_environment_variable_refs(&env_id, &variables).is_empty()
+        {
+            return Err(AppError::storage("Stored environment is invalid"));
+        }
+        Ok(Environment {
+            id: env_id,
+            name: self.name,
+            revision: self.revision,
+            variables,
+        })
+    }
+
+    fn from_environment(environment: &Environment) -> Self {
+        Self {
+            format_version: WORKSPACE_FORMAT_VERSION,
+            id: environment.id.0.clone(),
+            revision: environment.revision.clone(),
+            name: environment.name.clone(),
+            variables: environment
+                .variables
+                .iter()
+                .map(EnvironmentVariableFile::from_variable)
+                .collect(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum AuthTypeFile {
+    Bearer,
+    Basic,
+    ApiKey,
+}
+
+impl From<AuthType> for AuthTypeFile {
+    fn from(value: AuthType) -> Self {
+        match value {
+            AuthType::Bearer => Self::Bearer,
+            AuthType::Basic => Self::Basic,
+            AuthType::ApiKey => Self::ApiKey,
+        }
+    }
+}
+
+impl From<AuthTypeFile> for AuthType {
+    fn from(value: AuthTypeFile) -> Self {
+        match value {
+            AuthTypeFile::Bearer => Self::Bearer,
+            AuthTypeFile::Basic => Self::Basic,
+            AuthTypeFile::ApiKey => Self::ApiKey,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum ApiKeyLocationFile {
+    Header,
+    Query,
+}
+
+impl From<ApiKeyLocation> for ApiKeyLocationFile {
+    fn from(value: ApiKeyLocation) -> Self {
+        match value {
+            ApiKeyLocation::Header => Self::Header,
+            ApiKeyLocation::Query => Self::Query,
+        }
+    }
+}
+
+impl From<ApiKeyLocationFile> for ApiKeyLocation {
+    fn from(value: ApiKeyLocationFile) -> Self {
+        match value {
+            ApiKeyLocationFile::Header => Self::Header,
+            ApiKeyLocationFile::Query => Self::Query,
+        }
+    }
+}
+
+/// Persisted authentication configuration. Only SecretRef URIs appear here; plaintext secret
+/// values are never written to YAML (unknown fields such as `token`/`password` are rejected).
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct AuthConfigFile {
+    format_version: u32,
+    id: String,
+    revision: String,
+    name: String,
+    #[serde(rename = "type")]
+    auth_type: AuthTypeFile,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    token_secret_ref: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    username: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    password_secret_ref: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    api_key_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    api_key_location: Option<ApiKeyLocationFile>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    api_key_value_secret_ref: Option<String>,
+}
+
+fn invalid_stored_auth() -> AppError {
+    AppError::storage("Stored authentication configuration is invalid")
+}
+
+impl AuthConfigFile {
+    fn into_config(self) -> Result<AuthConfig, AppError> {
+        if self.format_version != WORKSPACE_FORMAT_VERSION {
+            return Err(AppError::new(
+                error_codes::UNSUPPORTED_FORMAT,
+                "Authentication file formatVersion is not supported",
+                false,
+            ));
+        }
+        if !is_safe_auth_id(&self.id) {
+            return Err(AppError::storage(
+                "Stored authentication configuration has an invalid id",
+            ));
+        }
+        if self.revision.is_empty() {
+            return Err(AppError::storage(
+                "Stored authentication configuration has an empty revision",
+            ));
+        }
+        let AuthConfigFile {
+            format_version: _,
+            id,
+            revision,
+            name,
+            auth_type,
+            token_secret_ref,
+            username,
+            password_secret_ref,
+            api_key_name,
+            api_key_location,
+            api_key_value_secret_ref,
+        } = self;
+        let parse_ref = |raw: Option<String>| -> Result<SecretRef, AppError> {
+            let raw = raw.ok_or_else(invalid_stored_auth)?;
+            SecretRef::parse(&raw).map_err(|_| invalid_stored_auth())
+        };
+        let has_api_extras = api_key_name.is_some()
+            || api_key_location.is_some()
+            || api_key_value_secret_ref.is_some();
+        let params = match auth_type {
+            AuthTypeFile::Bearer => {
+                if username.is_some() || password_secret_ref.is_some() || has_api_extras {
+                    return Err(invalid_stored_auth());
+                }
+                AuthParams::Bearer {
+                    token_secret_ref: parse_ref(token_secret_ref)?,
+                }
+            }
+            AuthTypeFile::Basic => {
+                if token_secret_ref.is_some() || has_api_extras {
+                    return Err(invalid_stored_auth());
+                }
+                AuthParams::Basic {
+                    username: username.ok_or_else(invalid_stored_auth)?,
+                    password_secret_ref: parse_ref(password_secret_ref)?,
+                }
+            }
+            AuthTypeFile::ApiKey => {
+                if token_secret_ref.is_some() || username.is_some() || password_secret_ref.is_some()
+                {
+                    return Err(invalid_stored_auth());
+                }
+                AuthParams::ApiKey {
+                    api_key_name: api_key_name.ok_or_else(invalid_stored_auth)?,
+                    api_key_location: api_key_location.ok_or_else(invalid_stored_auth)?.into(),
+                    api_key_value_secret_ref: parse_ref(api_key_value_secret_ref)?,
+                }
+            }
+        };
+        let config = AuthConfig {
+            id: AuthId(id),
+            name,
+            revision,
+            params,
+        };
+        if !validate_auth_config(&config).is_empty() {
+            return Err(invalid_stored_auth());
+        }
+        Ok(config)
+    }
+
+    fn from_config(config: &AuthConfig) -> Self {
+        let mut file = Self {
+            format_version: WORKSPACE_FORMAT_VERSION,
+            id: config.id.0.clone(),
+            revision: config.revision.clone(),
+            name: config.name.clone(),
+            auth_type: config.auth_type().into(),
+            token_secret_ref: None,
+            username: None,
+            password_secret_ref: None,
+            api_key_name: None,
+            api_key_location: None,
+            api_key_value_secret_ref: None,
+        };
+        match &config.params {
+            AuthParams::Bearer { token_secret_ref } => {
+                file.token_secret_ref = Some(token_secret_ref.to_uri());
+            }
+            AuthParams::Basic {
+                username,
+                password_secret_ref,
+            } => {
+                file.username = Some(username.clone());
+                file.password_secret_ref = Some(password_secret_ref.to_uri());
+            }
+            AuthParams::ApiKey {
+                api_key_name,
+                api_key_location,
+                api_key_value_secret_ref,
+            } => {
+                file.api_key_name = Some(api_key_name.clone());
+                file.api_key_location = Some((*api_key_location).into());
+                file.api_key_value_secret_ref = Some(api_key_value_secret_ref.to_uri());
+            }
+        }
+        file
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct SecretCleanupFile {
+    version: u32,
+    #[serde(default)]
+    prefixes: Vec<String>,
+    #[serde(default)]
+    accounts: Vec<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -199,12 +729,14 @@ impl From<KeyValueFile> for KeyValue {
     }
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 enum BodyKindFile {
+    #[default]
     None,
     Json,
     Raw,
+    FormUrlEncoded,
 }
 
 impl From<BodyKind> for BodyKindFile {
@@ -213,6 +745,7 @@ impl From<BodyKind> for BodyKindFile {
             BodyKind::None => Self::None,
             BodyKind::Json => Self::Json,
             BodyKind::Raw => Self::Raw,
+            BodyKind::FormUrlEncoded => Self::FormUrlEncoded,
         }
     }
 }
@@ -223,6 +756,7 @@ impl From<BodyKindFile> for BodyKind {
             BodyKindFile::None => Self::None,
             BodyKindFile::Json => Self::Json,
             BodyKindFile::Raw => Self::Raw,
+            BodyKindFile::FormUrlEncoded => BodyKind::FormUrlEncoded,
         }
     }
 }
@@ -237,11 +771,16 @@ struct RequestFile {
     url: String,
     query: Vec<KeyValueFile>,
     headers: Vec<KeyValueFile>,
+    #[serde(default)]
     body_kind: BodyKindFile,
     body: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    form_fields: Vec<KeyValueFile>,
     pre_request_script: Option<String>,
     post_response_script: Option<String>,
     timeout_ms: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    auth_ref: Option<String>,
 }
 
 impl RequestFile {
@@ -262,17 +801,19 @@ impl RequestFile {
         Ok(RequestDefinition {
             id: RequestId(self.id),
             revision: self.revision,
-            method: self.method,
+            method: normalize_method(&self.method),
             url: self.url,
             query: self.query.into_iter().map(Into::into).collect(),
             headers: self.headers.into_iter().map(Into::into).collect(),
             body_kind: self.body_kind.into(),
             body: self.body,
+            form_fields: self.form_fields.into_iter().map(Into::into).collect(),
             hooks: RequestHooks {
                 pre_request: self.pre_request_script,
                 post_response: self.post_response_script,
             },
             timeout_ms: self.timeout_ms,
+            auth_ref: self.auth_ref,
         })
     }
 
@@ -286,22 +827,26 @@ impl RequestFile {
         headers: &[KeyValue],
         body_kind: BodyKind,
         body: String,
+        form_fields: &[KeyValue],
         hooks: RequestHooks,
         timeout_ms: u64,
+        auth_ref: Option<String>,
     ) -> Self {
         Self {
             format_version: WORKSPACE_FORMAT_VERSION,
             id,
             revision,
-            method,
+            method: normalize_method(&method),
             url,
             query: query.iter().map(Into::into).collect(),
             headers: headers.iter().map(Into::into).collect(),
             body_kind: body_kind.into(),
             body,
+            form_fields: form_fields.iter().map(Into::into).collect(),
             pre_request_script: hooks.pre_request,
             post_response_script: hooks.post_response,
             timeout_ms,
+            auth_ref,
         }
     }
 }
@@ -478,6 +1023,27 @@ impl FileWorkspaceRepository {
             .join(format!("{request_id}.yaml"))
     }
 
+    fn environments_dir(&self) -> PathBuf {
+        self.root.join("environments")
+    }
+
+    fn environment_path(&self, environment_id: &str) -> PathBuf {
+        self.environments_dir()
+            .join(format!("{environment_id}.yaml"))
+    }
+
+    fn auth_configs_dir(&self) -> PathBuf {
+        self.root.join("authConfigs")
+    }
+
+    fn auth_config_path(&self, auth_id: &str) -> PathBuf {
+        self.auth_configs_dir().join(format!("{auth_id}.yaml"))
+    }
+
+    fn secret_cleanup_path(&self) -> PathBuf {
+        self.state_dir().join("keychain-cleanup.json")
+    }
+
     fn seed_request(&self, request_id: &str) -> RequestFile {
         RequestFile::from_parts(
             request_id.to_owned(),
@@ -488,8 +1054,10 @@ impl FileWorkspaceRepository {
             &[KeyValue::enabled("Accept", "application/json")],
             BodyKind::None,
             String::new(),
+            &[],
             RequestHooks::default(),
             30_000,
+            None,
         )
     }
 
@@ -502,12 +1070,27 @@ impl FileWorkspaceRepository {
         }
     }
 
+    fn seed_environment(&self, environment_id: &str) -> EnvironmentFile {
+        EnvironmentFile {
+            format_version: WORKSPACE_FORMAT_VERSION,
+            id: environment_id.to_owned(),
+            revision: self.ids.next_id("rev"),
+            name: "Default".to_owned(),
+            variables: Vec::new(),
+        }
+    }
+
     fn workspace_file(&self, workspace_id: &str) -> WorkspaceFile {
         WorkspaceFile {
             format_version: WORKSPACE_FORMAT_VERSION,
             id: workspace_id.to_owned(),
             name: "Local Workspace".to_owned(),
             collections: vec![DEFAULT_COLLECTION_ID.to_owned()],
+            environments: vec![DEFAULT_ENVIRONMENT_ID.to_owned()],
+            active_environment: Some(DEFAULT_ENVIRONMENT_ID.to_owned()),
+            environments_field_present: true,
+            auth_configs: Vec::new(),
+            auth_configs_field_present: false,
         }
     }
 
@@ -515,6 +1098,7 @@ impl FileWorkspaceRepository {
         self.cleanup_workspace_temp_files();
         self.recover_pending_transaction()?;
         self.ensure_initialized()?;
+        self.ensure_legacy_default_environment()?;
         Ok(())
     }
 
@@ -539,6 +1123,14 @@ impl FileWorkspaceRepository {
                 collection_id,
                 request_id,
             } => self.recover_create_request(&collection_id, &request_id),
+            PendingTx::CreateEnvironment { environment_id } => {
+                self.recover_create_environment(&environment_id)
+            }
+            PendingTx::DeleteEnvironment { environment_id } => {
+                self.recover_delete_environment(&environment_id)
+            }
+            PendingTx::CreateAuthConfig { auth_id } => self.recover_create_auth_config(&auth_id),
+            PendingTx::DeleteAuthConfig { auth_id } => self.recover_delete_auth_config(&auth_id),
         }
     }
 
@@ -558,9 +1150,148 @@ impl FileWorkspaceRepository {
         }
         let collection = self.seed_collection(request_id);
         self.write_yaml_checked(&self.collection_path(DEFAULT_COLLECTION_ID), &collection)?;
+        if self.read_environment_file(DEFAULT_ENVIRONMENT_ID).is_err() {
+            let environment = self.seed_environment(DEFAULT_ENVIRONMENT_ID);
+            self.write_yaml_checked(&self.environment_path(DEFAULT_ENVIRONMENT_ID), &environment)?;
+        }
         let workspace = self.workspace_file(workspace_id);
-        self.write_yaml_checked(&self.workspace_path(), &workspace)?;
+        self.write_workspace_file_checked(&workspace)?;
         self.remove_journal_if_exists()
+    }
+
+    fn recover_create_environment(&self, environment_id: &str) -> Result<(), AppError> {
+        let mut workspace = self.read_workspace_file()?;
+        if workspace.environments.iter().any(|id| id == environment_id) {
+            if self.read_environment_file(environment_id).is_ok() {
+                // apix.yaml references a valid environment file: the create committed.
+                return self.remove_journal_if_exists();
+            }
+            // Dangling reference: drop it, adjust the active pointer, then remove the bad file.
+            workspace.environments.retain(|id| id != environment_id);
+            if workspace.active_environment.as_deref() == Some(environment_id) {
+                workspace.active_environment = workspace.environments.first().cloned();
+            }
+            self.write_workspace_file_checked(&workspace)?;
+            let _ = fs::remove_file(self.environment_path(environment_id));
+            self.remove_journal_if_exists()
+        } else {
+            // Not committed: remove the orphan environment file before clearing the record.
+            remove_env_file_for_rollback(&self.environment_path(environment_id))?;
+            self.remove_journal_if_exists()
+        }
+    }
+
+    fn recover_delete_environment(&self, environment_id: &str) -> Result<(), AppError> {
+        let mut workspace = self.read_workspace_file()?;
+        if workspace.environments.iter().any(|id| id == environment_id) {
+            if self.read_environment_file(environment_id).is_ok() {
+                // apix.yaml still references a valid environment: the delete did not commit.
+                return self.remove_journal_if_exists();
+            }
+            // Referenced but missing/corrupt file: repair the dangling reference.
+            workspace.environments.retain(|id| id != environment_id);
+            if workspace.active_environment.as_deref() == Some(environment_id) {
+                workspace.active_environment = workspace.environments.first().cloned();
+            }
+            self.write_workspace_file_checked(&workspace)?;
+            let _ = fs::remove_file(self.environment_path(environment_id));
+            self.remove_journal_if_exists()
+        } else {
+            // Committed: remove any leftover environment file, keeping the record on failure.
+            remove_env_file_for_rollback(&self.environment_path(environment_id))?;
+            self.remove_journal_if_exists()
+        }
+    }
+
+    fn recover_create_auth_config(&self, auth_id: &str) -> Result<(), AppError> {
+        let mut workspace = self.read_workspace_file()?;
+        if workspace.auth_configs.iter().any(|id| id == auth_id) {
+            if self.read_auth_config_file(auth_id).is_ok() {
+                // apix.yaml references a valid auth config: the create committed.
+                return self.remove_journal_if_exists();
+            }
+            // Dangling reference: drop it, then remove the unreadable file.
+            workspace.auth_configs.retain(|id| id != auth_id);
+            workspace.auth_configs_field_present = true;
+            self.write_workspace_file_checked(&workspace)?;
+            let _ = fs::remove_file(self.auth_config_path(auth_id));
+            self.remove_journal_if_exists()
+        } else {
+            // Not committed: remove the orphan auth config file before clearing the record.
+            remove_auth_file_for_rollback(&self.auth_config_path(auth_id))?;
+            self.remove_journal_if_exists()
+        }
+    }
+
+    fn recover_delete_auth_config(&self, auth_id: &str) -> Result<(), AppError> {
+        let mut workspace = self.read_workspace_file()?;
+        if workspace.auth_configs.iter().any(|id| id == auth_id) {
+            if self.read_auth_config_file(auth_id).is_ok() {
+                // apix.yaml still references a valid auth config: the delete did not commit.
+                return self.remove_journal_if_exists();
+            }
+            // Referenced but missing/corrupt file: repair the dangling reference.
+            workspace.auth_configs.retain(|id| id != auth_id);
+            workspace.auth_configs_field_present = true;
+            self.write_workspace_file_checked(&workspace)?;
+            let _ = fs::remove_file(self.auth_config_path(auth_id));
+            self.remove_journal_if_exists()
+        } else {
+            // Committed: remove any leftover auth config file, keeping the record on failure.
+            remove_auth_file_for_rollback(&self.auth_config_path(auth_id))?;
+            self.remove_journal_if_exists()
+        }
+    }
+
+    fn ensure_legacy_default_environment(&self) -> Result<(), AppError> {
+        let mut workspace = self.read_workspace_file()?;
+        if workspace.environments_field_present {
+            return Ok(());
+        }
+        // Legacy workspace (missing both environment fields): write a default environment file
+        // and add the optional fields without touching collections/id/name.
+        let environment_id = DEFAULT_ENVIRONMENT_ID.to_owned();
+        let env_path = self.environment_path(&environment_id);
+        let existing_environment = if env_path.exists() {
+            Some(self.read_environment_file(&environment_id)?)
+        } else {
+            None
+        };
+        let record = PendingTransaction::create_environment(&environment_id);
+        self.write_journal(&record)?;
+        let write_result = (|| -> Result<(), AppError> {
+            if existing_environment.is_none() {
+                fs::create_dir_all(self.environments_dir())
+                    .map_err(|_| AppError::storage("Failed to create environment directory"))?;
+                let seed = self.seed_environment(&environment_id);
+                self.write_yaml_checked(&env_path, &seed)?;
+            }
+            workspace.environments_field_present = true;
+            if !workspace
+                .environments
+                .iter()
+                .any(|id| id == &environment_id)
+            {
+                workspace.environments.push(environment_id.clone());
+            }
+            if workspace.active_environment.is_none() {
+                workspace.active_environment = Some(environment_id.clone());
+            }
+            self.write_workspace_file_checked(&workspace)
+        })();
+        match write_result {
+            Ok(()) => {
+                let _ = self.remove_journal_if_exists();
+                Ok(())
+            }
+            Err(error) => {
+                if existing_environment.is_none() && remove_env_file_for_rollback(&env_path).is_ok()
+                {
+                    let _ = self.remove_journal_if_exists();
+                }
+                Err(error)
+            }
+        }
     }
 
     fn recover_create_request(
@@ -624,6 +1355,8 @@ impl FileWorkspaceRepository {
                 .map_err(|_| AppError::storage("Failed to create workspace directory"))?;
             fs::create_dir_all(self.collection_dir(DEFAULT_COLLECTION_ID).join("requests"))
                 .map_err(|_| AppError::storage("Failed to create collection directory"))?;
+            fs::create_dir_all(self.environments_dir())
+                .map_err(|_| AppError::storage("Failed to create environment directory"))?;
             let seed = self.seed_request(&request_id);
             self.write_yaml_checked(
                 &self.request_path(DEFAULT_COLLECTION_ID, &request_id),
@@ -631,8 +1364,10 @@ impl FileWorkspaceRepository {
             )?;
             let collection = self.seed_collection(&request_id);
             self.write_yaml_checked(&self.collection_path(DEFAULT_COLLECTION_ID), &collection)?;
+            let environment = self.seed_environment(DEFAULT_ENVIRONMENT_ID);
+            self.write_yaml_checked(&self.environment_path(DEFAULT_ENVIRONMENT_ID), &environment)?;
             let workspace = self.workspace_file(&workspace_id);
-            self.write_yaml_checked(&self.workspace_path(), &workspace)?;
+            self.write_workspace_file_checked(&workspace)?;
             Ok(())
         })();
         match result {
@@ -661,9 +1396,13 @@ impl FileWorkspaceRepository {
         if remove_file_if_exists(&self.collection_path(DEFAULT_COLLECTION_ID)).is_err() {
             failed = true;
         }
+        if remove_file_if_exists(&self.environment_path(DEFAULT_ENVIRONMENT_ID)).is_err() {
+            failed = true;
+        }
         let collection_dir = self.collection_dir(DEFAULT_COLLECTION_ID);
         let _ = fs::remove_dir(collection_dir.join("requests"));
         let _ = fs::remove_dir(&collection_dir);
+        let _ = fs::remove_dir(self.environments_dir());
         if failed {
             Err(AppError::storage(
                 "Failed to roll back incomplete workspace initialization",
@@ -676,16 +1415,145 @@ impl FileWorkspaceRepository {
     fn read_workspace_file(&self) -> Result<WorkspaceFile, AppError> {
         let raw = fs::read_to_string(self.workspace_path())
             .map_err(|_| AppError::storage("Failed to read workspace file"))?;
-        let workspace: WorkspaceFile = serde_yaml_ng::from_str(&raw)
+        let read: WorkspaceFileRead = serde_yaml_ng::from_str(&raw)
             .map_err(|_| AppError::storage("Workspace file is not valid YAML"))?;
-        if workspace.format_version != WORKSPACE_FORMAT_VERSION {
+        if read.format_version != WORKSPACE_FORMAT_VERSION {
             return Err(AppError::new(
                 error_codes::UNSUPPORTED_FORMAT,
                 "Workspace formatVersion is not supported",
                 false,
             ));
         }
-        Ok(workspace)
+        let environments_field_present = read.environments.is_some();
+        let environments = read.environments.unwrap_or_default();
+        if environments.iter().any(|id| !is_safe_environment_id(id)) {
+            return Err(AppError::storage("Workspace environment id is invalid"));
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        if environments.iter().any(|id| !seen.insert(id.as_str())) {
+            return Err(AppError::storage(
+                "Workspace environment list contains duplicates",
+            ));
+        }
+        let auth_configs_field_present = read.auth_configs.is_some();
+        let auth_configs = read.auth_configs.unwrap_or_default();
+        if auth_configs.iter().any(|id| !is_safe_auth_id(id)) {
+            return Err(AppError::storage(
+                "Workspace authentication configuration id is invalid",
+            ));
+        }
+        let mut seen_auth = std::collections::BTreeSet::new();
+        if auth_configs.iter().any(|id| !seen_auth.insert(id.as_str())) {
+            return Err(AppError::storage(
+                "Workspace authentication configuration list contains duplicates",
+            ));
+        }
+        if let Some(active) = &read.active_environment {
+            if !environments.iter().any(|id| id == active) {
+                return Err(AppError::storage(
+                    "Workspace active environment reference is invalid",
+                ));
+            }
+        }
+        Ok(WorkspaceFile {
+            format_version: read.format_version,
+            id: read.id,
+            name: read.name,
+            collections: read.collections,
+            environments,
+            active_environment: read.active_environment,
+            environments_field_present,
+            auth_configs,
+            auth_configs_field_present,
+        })
+    }
+
+    fn write_workspace_file_checked(&self, workspace: &WorkspaceFile) -> Result<(), AppError> {
+        self.write_yaml_checked(&self.workspace_path(), &workspace.to_write())
+    }
+
+    fn read_environment_file(&self, environment_id: &str) -> Result<Environment, AppError> {
+        if !is_safe_environment_id(environment_id) {
+            return Err(AppError::storage("Workspace environment id is invalid"));
+        }
+        let path = self.environment_path(environment_id);
+        let raw = match fs::read_to_string(&path) {
+            Ok(raw) => raw,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                return Err(AppError::storage("Failed to read environment file"));
+            }
+            Err(_) => return Err(AppError::storage("Failed to read environment file")),
+        };
+        let file: EnvironmentFile = serde_yaml_ng::from_str(&raw)
+            .map_err(|_| AppError::storage("Environment file is not valid YAML"))?;
+        if file.id != environment_id {
+            return Err(AppError::storage(
+                "Environment file id does not match its filename",
+            ));
+        }
+        file.into_environment()
+    }
+
+    fn environment_list_from_workspace(
+        &self,
+        workspace: &WorkspaceFile,
+    ) -> Result<EnvironmentList, AppError> {
+        let mut environments = Vec::with_capacity(workspace.environments.len());
+        for environment_id in &workspace.environments {
+            environments.push(self.read_environment_file(environment_id)?);
+        }
+        Ok(EnvironmentList {
+            environments,
+            active_environment_id: workspace.active_environment.clone().map(EnvironmentId),
+        })
+    }
+
+    fn read_environment_list(&self) -> Result<(WorkspaceFile, EnvironmentList), AppError> {
+        let workspace = self.read_workspace_file()?;
+        let list = self.environment_list_from_workspace(&workspace)?;
+        Ok((workspace, list))
+    }
+
+    fn read_auth_config_file(&self, auth_id: &str) -> Result<AuthConfig, AppError> {
+        if !is_safe_auth_id(auth_id) {
+            return Err(AppError::storage(
+                "Workspace authentication configuration id is invalid",
+            ));
+        }
+        let path = self.auth_config_path(auth_id);
+        let raw = match fs::read_to_string(&path) {
+            Ok(raw) => raw,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                return Err(AppError::storage(
+                    "Failed to read authentication configuration file",
+                ));
+            }
+            Err(_) => {
+                return Err(AppError::storage(
+                    "Failed to read authentication configuration file",
+                ));
+            }
+        };
+        let file: AuthConfigFile = serde_yaml_ng::from_str(&raw).map_err(|_| {
+            AppError::storage("Authentication configuration file is not valid YAML")
+        })?;
+        if file.id != auth_id {
+            return Err(AppError::storage(
+                "Authentication configuration file id does not match its filename",
+            ));
+        }
+        file.into_config()
+    }
+
+    fn read_auth_config_list(
+        &self,
+        workspace: &WorkspaceFile,
+    ) -> Result<Vec<AuthConfig>, AppError> {
+        let mut configs = Vec::with_capacity(workspace.auth_configs.len());
+        for auth_id in &workspace.auth_configs {
+            configs.push(self.read_auth_config_file(auth_id)?);
+        }
+        Ok(configs)
     }
 
     fn read_collection_file(&self, collection_id: &str) -> Result<CollectionFile, AppError> {
@@ -830,8 +1698,10 @@ impl WorkspaceRepository for FileWorkspaceRepository {
                     &draft.headers,
                     draft.body_kind,
                     draft.body,
+                    &draft.form_fields,
                     draft.hooks,
                     draft.timeout_ms,
+                    draft.auth_ref,
                 );
                 self.write_yaml_checked(&self.request_path(&collection_id, &request_id), &file)?;
                 Ok(definition_from_file(request_id, revision, file))
@@ -855,8 +1725,10 @@ impl WorkspaceRepository for FileWorkspaceRepository {
                     &draft.headers,
                     draft.body_kind,
                     draft.body,
+                    &draft.form_fields,
                     draft.hooks,
                     draft.timeout_ms,
+                    draft.auth_ref,
                 );
                 let record = PendingTransaction::create_request(&collection_id, &request_id);
                 self.write_journal(&record)?;
@@ -887,6 +1759,423 @@ impl WorkspaceRepository for FileWorkspaceRepository {
             }
         }
     }
+
+    async fn list_environments(&self) -> Result<EnvironmentList, AppError> {
+        let _guard = self.lock()?;
+        self.prepare_workspace()?;
+        let (_, list) = self.read_environment_list()?;
+        Ok(list)
+    }
+
+    async fn create_environment(&self, name: String) -> Result<EnvironmentList, AppError> {
+        let issues = validate_new_environment(&name);
+        if !issues.is_empty() {
+            return Err(AppError::validation(
+                "Environment validation failed",
+                issues,
+            ));
+        }
+        let _guard = self.lock()?;
+        self.prepare_workspace()?;
+        let mut workspace = self.read_workspace_file()?;
+        let environment_id = self.ids.next_id("env");
+        let environment = Environment {
+            id: EnvironmentId(environment_id.clone()),
+            name,
+            revision: self.ids.next_id("rev"),
+            variables: Vec::new(),
+        };
+        let file = EnvironmentFile::from_environment(&environment);
+        let record = PendingTransaction::create_environment(&environment_id);
+        self.write_journal(&record)?;
+        let env_path = self.environment_path(&environment_id);
+        let write_result = (|| -> Result<(), AppError> {
+            fs::create_dir_all(self.environments_dir())
+                .map_err(|_| AppError::storage("Failed to create environment directory"))?;
+            self.write_yaml_checked(&env_path, &file)?;
+            workspace.environments.push(environment_id.clone());
+            workspace.active_environment = Some(environment_id.clone());
+            workspace.environments_field_present = true;
+            self.write_workspace_file_checked(&workspace)
+        })();
+        match write_result {
+            Ok(()) => {
+                // apix.yaml now references the environment: the create committed.
+                let _ = self.remove_journal_if_exists();
+                self.environment_list_from_workspace(&workspace)
+            }
+            Err(error) => {
+                // Roll back the uncommitted environment file; keep the journal if removal fails.
+                if remove_env_file_for_rollback(&env_path).is_ok() {
+                    let _ = self.remove_journal_if_exists();
+                }
+                Err(error)
+            }
+        }
+    }
+
+    async fn update_environment(
+        &self,
+        draft: EnvironmentDraft,
+    ) -> Result<EnvironmentList, AppError> {
+        let issues = validate_environment_draft(&draft);
+        if !issues.is_empty() {
+            return Err(AppError::validation(
+                "Environment validation failed",
+                issues,
+            ));
+        }
+        let _guard = self.lock()?;
+        self.prepare_workspace()?;
+        let (workspace, _) = self.read_environment_list()?;
+        if !workspace
+            .environments
+            .iter()
+            .any(|id| id == draft.id.as_str())
+        {
+            return Err(AppError::environment_not_found());
+        }
+        let current = self.read_environment_file(draft.id.as_str())?;
+        let expected = draft.base_revision.as_deref();
+        if expected != Some(current.revision.as_str()) {
+            return Err(AppError::environment_conflict(&current.revision));
+        }
+        let updated = Environment {
+            id: draft.id,
+            name: draft.name,
+            revision: self.ids.next_id("rev"),
+            variables: draft.variables,
+        };
+        let file = EnvironmentFile::from_environment(&updated);
+        self.write_yaml_checked(&self.environment_path(updated.id.as_str()), &file)?;
+        self.environment_list_from_workspace(&workspace)
+    }
+
+    async fn delete_environment(&self, id: &EnvironmentId) -> Result<EnvironmentList, AppError> {
+        let _guard = self.lock()?;
+        self.prepare_workspace()?;
+        let mut workspace = self.read_workspace_file()?;
+        if !workspace
+            .environments
+            .iter()
+            .any(|item| item == id.as_str())
+        {
+            return Err(AppError::environment_not_found());
+        }
+        // Ensure the stored environment file is valid before removing anything.
+        self.read_environment_file(id.as_str())?;
+        let record = PendingTransaction::delete_environment(id.as_str());
+        self.write_journal(&record)?;
+        workspace.environments.retain(|item| item != id.as_str());
+        if workspace.active_environment.as_deref() == Some(id.as_str()) {
+            // Fallback rule: first remaining environment in order, or null when none remain.
+            workspace.active_environment = workspace.environments.first().cloned();
+        }
+        workspace.environments_field_present = true;
+        if let Err(error) = self.write_workspace_file_checked(&workspace) {
+            let _ = self.remove_journal_if_exists();
+            return Err(error);
+        }
+        if remove_env_file_for_rollback(&self.environment_path(id.as_str())).is_err() {
+            // apix.yaml no longer references this file: keep the recovery record so the next
+            // open retries removing the orphan file.
+            return Err(AppError::storage("Failed to delete environment file"));
+        }
+        let _ = self.remove_journal_if_exists();
+        self.environment_list_from_workspace(&workspace)
+    }
+
+    async fn set_active_environment(
+        &self,
+        id: &EnvironmentId,
+    ) -> Result<EnvironmentList, AppError> {
+        let _guard = self.lock()?;
+        self.prepare_workspace()?;
+        let mut workspace = self.read_workspace_file()?;
+        if !workspace
+            .environments
+            .iter()
+            .any(|item| item == id.as_str())
+        {
+            return Err(AppError::environment_not_found());
+        }
+        self.read_environment_file(id.as_str())?;
+        workspace.active_environment = Some(id.as_str().to_owned());
+        workspace.environments_field_present = true;
+        self.write_workspace_file_checked(&workspace)?;
+        self.environment_list_from_workspace(&workspace)
+    }
+
+    async fn active_environment_variables(&self) -> Result<Vec<EnvironmentVariable>, AppError> {
+        if !self.workspace_path().exists() {
+            return Ok(Vec::new());
+        }
+        let workspace = self.read_workspace_file()?;
+        let Some(active) = workspace.active_environment else {
+            return Ok(Vec::new());
+        };
+        if !workspace.environments.iter().any(|id| id == &active) {
+            return Err(AppError::storage(
+                "Workspace active environment reference is invalid",
+            ));
+        }
+        let environment = self.read_environment_file(&active)?;
+        Ok(environment.variables)
+    }
+
+    async fn load_environment(&self, id: &EnvironmentId) -> Result<Environment, AppError> {
+        if !is_safe_environment_id(id.as_str()) {
+            return Err(AppError::validation(
+                "Invalid environment id",
+                vec![apix_core::domain::FieldIssue::new(
+                    "environmentId",
+                    "Invalid environment identifier",
+                )],
+            ));
+        }
+        if !self.workspace_path().exists() {
+            return Err(AppError::environment_not_found());
+        }
+        let workspace = self.read_workspace_file()?;
+        if !workspace
+            .environments
+            .iter()
+            .any(|item| item == id.as_str())
+        {
+            return Err(AppError::environment_not_found());
+        }
+        self.read_environment_file(id.as_str())
+    }
+
+    async fn list_auth_configs(&self) -> Result<Vec<AuthConfig>, AppError> {
+        let _guard = self.lock()?;
+        self.prepare_workspace()?;
+        let workspace = self.read_workspace_file()?;
+        self.read_auth_config_list(&workspace)
+    }
+
+    async fn load_auth_config(&self, id: &AuthId) -> Result<AuthConfig, AppError> {
+        if !is_safe_auth_id(id.as_str()) {
+            return Err(AppError::validation(
+                "Invalid authentication id",
+                vec![apix_core::domain::FieldIssue::new(
+                    "authId",
+                    "Invalid authentication identifier",
+                )],
+            ));
+        }
+        if !self.workspace_path().exists() {
+            return Err(AppError::auth_not_found());
+        }
+        let workspace = self.read_workspace_file()?;
+        if !workspace
+            .auth_configs
+            .iter()
+            .any(|item| item == id.as_str())
+        {
+            return Err(AppError::auth_not_found());
+        }
+        self.read_auth_config_file(id.as_str())
+    }
+
+    async fn create_auth_config(&self, create: AuthConfigCreate) -> Result<AuthConfig, AppError> {
+        let issues = validate_auth_config_create(&create);
+        if !issues.is_empty() {
+            return Err(AppError::validation(
+                "Authentication validation failed",
+                issues,
+            ));
+        }
+        let _guard = self.lock()?;
+        self.prepare_workspace()?;
+        let auth_id = AuthId(self.ids.next_id("auth"));
+        if !is_safe_auth_id(auth_id.as_str()) {
+            return Err(AppError::storage("Generated authentication id is invalid"));
+        }
+        let revision = self.ids.next_id("rev");
+        let config = build_auth_config(auth_id.clone(), create.name, revision, &create.spec)
+            .map_err(|issues| AppError::validation("Authentication validation failed", issues))?;
+        let file = AuthConfigFile::from_config(&config);
+        let mut workspace = self.read_workspace_file()?;
+        let record = PendingTransaction::create_auth_config(auth_id.as_str());
+        self.write_journal(&record)?;
+        let path = self.auth_config_path(auth_id.as_str());
+        let write_result = (|| -> Result<(), AppError> {
+            fs::create_dir_all(self.auth_configs_dir())
+                .map_err(|_| AppError::storage("Failed to create authentication directory"))?;
+            self.write_yaml_checked(&path, &file)?;
+            workspace.auth_configs.push(auth_id.as_str().to_owned());
+            workspace.auth_configs_field_present = true;
+            self.write_workspace_file_checked(&workspace)
+        })();
+        match write_result {
+            Ok(()) => {
+                // apix.yaml now references the auth config: the create committed.
+                let _ = self.remove_journal_if_exists();
+                Ok(config)
+            }
+            Err(error) => {
+                // Roll back the uncommitted auth file; keep the journal if removal fails.
+                if remove_auth_file_for_rollback(&path).is_ok() {
+                    let _ = self.remove_journal_if_exists();
+                }
+                Err(error)
+            }
+        }
+    }
+
+    async fn update_auth_config(&self, draft: AuthConfigDraft) -> Result<AuthConfig, AppError> {
+        let issues = validate_auth_config_draft(&draft);
+        if !issues.is_empty() {
+            return Err(AppError::validation(
+                "Authentication validation failed",
+                issues,
+            ));
+        }
+        let _guard = self.lock()?;
+        self.prepare_workspace()?;
+        let workspace = self.read_workspace_file()?;
+        if !workspace
+            .auth_configs
+            .iter()
+            .any(|item| item == draft.id.as_str())
+        {
+            return Err(AppError::auth_not_found());
+        }
+        let current = self.read_auth_config_file(draft.id.as_str())?;
+        let expected = draft.base_revision.as_deref();
+        if expected != Some(current.revision.as_str()) {
+            return Err(AppError::auth_conflict(&current.revision));
+        }
+        if current.auth_type() != draft.spec.auth_type {
+            return Err(AppError::validation(
+                "Authentication validation failed",
+                vec![apix_core::domain::FieldIssue::new(
+                    "type",
+                    "Authentication type cannot be changed",
+                )],
+            ));
+        }
+        let revision = self.ids.next_id("rev");
+        let updated = build_auth_config(draft.id, draft.name, revision, &draft.spec)
+            .map_err(|issues| AppError::validation("Authentication validation failed", issues))?;
+        let file = AuthConfigFile::from_config(&updated);
+        self.write_yaml_checked(&self.auth_config_path(updated.id.as_str()), &file)?;
+        Ok(updated)
+    }
+
+    async fn delete_auth_config(&self, id: &AuthId) -> Result<AuthConfig, AppError> {
+        if !is_safe_auth_id(id.as_str()) {
+            return Err(AppError::validation(
+                "Invalid authentication id",
+                vec![apix_core::domain::FieldIssue::new(
+                    "authId",
+                    "Invalid authentication identifier",
+                )],
+            ));
+        }
+        let _guard = self.lock()?;
+        self.prepare_workspace()?;
+        let mut workspace = self.read_workspace_file()?;
+        if !workspace
+            .auth_configs
+            .iter()
+            .any(|item| item == id.as_str())
+        {
+            return Err(AppError::auth_not_found());
+        }
+        let config = self.read_auth_config_file(id.as_str())?;
+        let record = PendingTransaction::delete_auth_config(id.as_str());
+        self.write_journal(&record)?;
+        workspace.auth_configs.retain(|item| item != id.as_str());
+        workspace.auth_configs_field_present = true;
+        if let Err(error) = self.write_workspace_file_checked(&workspace) {
+            let _ = self.remove_journal_if_exists();
+            return Err(error);
+        }
+        if remove_auth_file_for_rollback(&self.auth_config_path(id.as_str())).is_err() {
+            // apix.yaml no longer references this file: keep the recovery record so the next
+            // open retries removing the orphan file.
+            return Err(AppError::storage(
+                "Failed to delete authentication configuration file",
+            ));
+        }
+        let _ = self.remove_journal_if_exists();
+        Ok(config)
+    }
+
+    async fn load_secret_cleanup(&self) -> Result<SecretCleanupRecord, AppError> {
+        let raw = match fs::read_to_string(self.secret_cleanup_path()) {
+            Ok(raw) => raw,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                return Ok(SecretCleanupRecord::default());
+            }
+            Err(_) => {
+                return Err(AppError::storage("Failed to read keychain cleanup record"));
+            }
+        };
+        let file: SecretCleanupFile = serde_json::from_str(&raw)
+            .map_err(|_| AppError::storage("Keychain cleanup record is invalid"))?;
+        if file.version != CLEANUP_RECORD_VERSION
+            || file
+                .prefixes
+                .iter()
+                .any(|prefix| !secret_account_prefix_is_valid(prefix))
+            || file
+                .accounts
+                .iter()
+                .any(|account| !is_safe_secret_account(account))
+        {
+            return Err(AppError::storage("Keychain cleanup record is invalid"));
+        }
+        let mut seen_prefixes = std::collections::BTreeSet::new();
+        if file
+            .prefixes
+            .iter()
+            .any(|prefix| !seen_prefixes.insert(prefix.as_str()))
+        {
+            return Err(AppError::storage("Keychain cleanup record is invalid"));
+        }
+        let mut seen_accounts = std::collections::BTreeSet::new();
+        if file
+            .accounts
+            .iter()
+            .any(|account| !seen_accounts.insert(account.as_str()))
+        {
+            return Err(AppError::storage("Keychain cleanup record is invalid"));
+        }
+        Ok(SecretCleanupRecord {
+            prefixes: file.prefixes,
+            accounts: file.accounts,
+        })
+    }
+
+    async fn save_secret_cleanup(&self, record: &SecretCleanupRecord) -> Result<(), AppError> {
+        if record
+            .prefixes
+            .iter()
+            .any(|prefix| !secret_account_prefix_is_valid(prefix))
+            || record
+                .accounts
+                .iter()
+                .any(|account| !is_safe_secret_account(account))
+        {
+            return Err(AppError::storage("Keychain cleanup record is invalid"));
+        }
+        let _guard = self.lock()?;
+        if record.is_empty() {
+            return remove_file_if_exists(&self.secret_cleanup_path())
+                .map_err(|_| AppError::storage("Failed to clear keychain cleanup record"));
+        }
+        let file = SecretCleanupFile {
+            version: CLEANUP_RECORD_VERSION,
+            prefixes: record.prefixes.clone(),
+            accounts: record.accounts.clone(),
+        };
+        let bytes = serde_json::to_vec_pretty(&file)
+            .map_err(|_| AppError::storage("Failed to encode keychain cleanup record"))?;
+        atomic_write(&self.secret_cleanup_path(), &bytes)
+    }
 }
 
 fn definition_from_file(
@@ -897,17 +2186,19 @@ fn definition_from_file(
     RequestDefinition {
         id: RequestId(request_id),
         revision,
-        method: file.method,
+        method: normalize_method(&file.method),
         url: file.url,
         query: file.query.into_iter().map(Into::into).collect(),
         headers: file.headers.into_iter().map(Into::into).collect(),
         body_kind: file.body_kind.into(),
         body: file.body,
+        form_fields: file.form_fields.into_iter().map(Into::into).collect(),
         hooks: RequestHooks {
             pre_request: file.pre_request_script,
             post_response: file.post_response_script,
         },
         timeout_ms: file.timeout_ms,
+        auth_ref: file.auth_ref,
     }
 }
 
@@ -917,6 +2208,21 @@ fn remove_file_if_exists(path: &Path) -> std::io::Result<()> {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(error) => Err(error),
     }
+}
+
+fn remove_auth_file_for_rollback(path: &Path) -> Result<(), AppError> {
+    match fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(_) => Err(AppError::storage(
+            "Failed to remove uncommitted authentication file",
+        )),
+    }
+}
+
+fn remove_env_file_for_rollback(path: &Path) -> Result<(), AppError> {
+    remove_file_if_exists(path)
+        .map_err(|_| AppError::storage("Failed to roll back environment file"))
 }
 
 /// Recursively collects files whose names match this application's atomic-write temp pattern.
@@ -1014,6 +2320,8 @@ mod tests {
     use std::sync::Arc;
     use tempfile::TempDir;
 
+    use apix_core::domain::build_secret_ref;
+
     use crate::ids::UuidGenerator;
 
     fn repository(root: &Path) -> FileWorkspaceRepository {
@@ -1044,12 +2352,14 @@ mod tests {
             ],
             body_kind: BodyKind::Json,
             body: "{\n  \"b\": 2,\n  \"a\": 1\n}".into(),
+            form_fields: vec![],
             hooks: RequestHooks {
                 pre_request: Some("console.log('pre does not run')".into()),
                 post_response: Some("console.log('post does not run')".into()),
             },
             timeout_ms: 12_345,
             base_revision: None,
+            auth_ref: None,
         }
     }
 
@@ -1117,6 +2427,84 @@ mod tests {
         assert!(yaml.contains("enabled: false"));
         assert!(yaml.contains("timeoutMs: 12345"));
         assert!(yaml.contains("preRequestScript:"));
+    }
+
+    #[tokio::test]
+    async fn yaml_roundtrip_preserves_form_fields_enabled_state_and_normalizes_method() {
+        let temp = TempDir::new().unwrap();
+        let repo = repository(temp.path());
+        repo.open().await.unwrap();
+        let mut draft = sample_draft("patch", "http://127.0.0.1:8787/echo");
+        draft.body_kind = BodyKind::FormUrlEncoded;
+        draft.body = String::new();
+        draft.form_fields = vec![
+            KeyValue::enabled("na me&=", "a b中文+%"),
+            KeyValue {
+                key: "off".into(),
+                value: "skip".into(),
+                enabled: false,
+            },
+            KeyValue::enabled("tag", "1"),
+            KeyValue::enabled("tag", "2"),
+        ];
+        let saved = repo.save_request(draft).await.unwrap();
+        assert_eq!(saved.method, "PATCH");
+        assert_eq!(saved.body_kind, BodyKind::FormUrlEncoded);
+        assert_eq!(saved.form_fields.len(), 4);
+        assert!(!saved.form_fields[1].enabled);
+
+        let yaml = fs::read_to_string(
+            temp.path()
+                .join("collections")
+                .join(DEFAULT_COLLECTION_ID)
+                .join("requests")
+                .join(format!("{}.yaml", saved.id.0)),
+        )
+        .unwrap();
+        assert!(yaml.contains("method: PATCH"));
+        assert!(yaml.contains("bodyKind: formUrlEncoded"));
+        assert!(yaml.contains("formFields:"));
+        assert!(yaml.contains("enabled: false"));
+
+        let reopened = repository(temp.path());
+        let loaded = reopened.load_request(&saved.id).await.unwrap();
+        assert_eq!(loaded, saved);
+    }
+
+    #[tokio::test]
+    async fn legacy_request_yaml_without_form_or_body_kind_fields_defaults_to_none() {
+        let temp = TempDir::new().unwrap();
+        let repo = repository(temp.path());
+        let view = repo.open().await.unwrap();
+        let summary = &view.requests[0];
+        let path = temp
+            .path()
+            .join("collections")
+            .join(DEFAULT_COLLECTION_ID)
+            .join("requests")
+            .join(format!("{}.yaml", summary.id.0));
+        assert!(summary.method.eq_ignore_ascii_case("GET"));
+
+        let legacy_without_form_fields = format!(
+            "formatVersion: 1\nid: {}\nrevision: rev-legacy\nmethod: get\nurl: http://127.0.0.1:8787/ok\nquery: []\nheaders: []\nbodyKind: none\nbody: ''\npreRequestScript: null\npostResponseScript: null\ntimeoutMs: 30000\n",
+            summary.id.0
+        );
+        fs::write(&path, legacy_without_form_fields).unwrap();
+        let loaded = repo.load_request(&summary.id).await.unwrap();
+        assert_eq!(loaded.method, "GET");
+        assert_eq!(loaded.body_kind, BodyKind::None);
+        assert!(loaded.form_fields.is_empty());
+        assert_eq!(loaded.revision, "rev-legacy");
+
+        let legacy_without_body_kind = format!(
+            "formatVersion: 1\nid: {}\nrevision: rev-legacy-2\nmethod: get\nurl: http://127.0.0.1:8787/ok\nquery: []\nheaders: []\nbody: ''\npreRequestScript: null\npostResponseScript: null\ntimeoutMs: 30000\n",
+            summary.id.0
+        );
+        fs::write(&path, legacy_without_body_kind).unwrap();
+        let loaded = repo.load_request(&summary.id).await.unwrap();
+        assert_eq!(loaded.method, "GET");
+        assert_eq!(loaded.body_kind, BodyKind::None);
+        assert!(loaded.form_fields.is_empty());
     }
 
     #[tokio::test]
@@ -1626,7 +3014,7 @@ mod tests {
 
     #[tokio::test]
     async fn initialization_failure_rolls_back_and_rebuilds_cleanly_at_each_step() {
-        for allowed_writes in 0..3usize {
+        for allowed_writes in 0..4usize {
             let temp = TempDir::new().unwrap();
             let repo = repository(temp.path());
             repo.fail_yaml_writes_after(allowed_writes);
@@ -1644,6 +3032,11 @@ mod tests {
                 .join("collection.yaml")
                 .exists());
             assert!(request_files(temp.path()).is_empty());
+            assert!(!temp
+                .path()
+                .join("environments")
+                .join(format!("{DEFAULT_ENVIRONMENT_ID}.yaml"))
+                .exists());
             assert!(!repo.journal_path().exists());
             assert!(collect_app_temp_files(temp.path()).is_empty());
 
@@ -1733,5 +3126,1346 @@ mod tests {
             collection_before
         );
         assert!(!repo.journal_path().exists());
+    }
+
+    fn env_draft(
+        id: &str,
+        base_revision: Option<&str>,
+        name: &str,
+        variables: Vec<EnvironmentVariable>,
+    ) -> EnvironmentDraft {
+        EnvironmentDraft {
+            id: EnvironmentId(id.to_owned()),
+            name: name.to_owned(),
+            variables,
+            base_revision: base_revision.map(str::to_owned),
+        }
+    }
+
+    #[tokio::test]
+    async fn workspace_initializes_default_environment_and_roundtrips_environment_crud() {
+        let temp = TempDir::new().unwrap();
+        let repo = repository(temp.path());
+        repo.open().await.unwrap();
+
+        let default_file = temp
+            .path()
+            .join("environments")
+            .join(format!("{DEFAULT_ENVIRONMENT_ID}.yaml"));
+        assert!(default_file.exists());
+        let default_yaml = fs::read_to_string(&default_file).unwrap();
+        assert!(default_yaml.contains("formatVersion: 1"));
+        assert!(default_yaml.contains("id: env-default"));
+        assert!(default_yaml.contains("name: Default"));
+        let apix = fs::read_to_string(temp.path().join("apix.yaml")).unwrap();
+        assert!(apix.contains("environments:"));
+        assert!(apix.contains("- env-default"));
+        assert!(apix.contains("activeEnvironment: env-default"));
+
+        let initial = repo.list_environments().await.unwrap();
+        assert_eq!(initial.environments.len(), 1);
+        assert_eq!(initial.environments[0].id.0, "env-default");
+        assert_eq!(
+            initial.active_environment_id.as_ref().unwrap().0,
+            "env-default"
+        );
+
+        let invalid_name = repo.create_environment("  ".into()).await.unwrap_err();
+        assert_eq!(invalid_name.code, error_codes::INVALID_INPUT);
+        assert_eq!(invalid_name.field_errors[0].field, "name");
+
+        let created = repo.create_environment("Staging".into()).await.unwrap();
+        assert_eq!(created.environments.len(), 2);
+        let staging = created
+            .environments
+            .iter()
+            .find(|env| env.name == "Staging")
+            .unwrap()
+            .clone();
+        assert!(staging.id.0.starts_with("env-"));
+        assert_eq!(staging.id.0.len(), 4 + 32);
+        assert_eq!(
+            created.active_environment_id.as_ref().unwrap().0,
+            staging.id.0
+        );
+        assert!(temp
+            .path()
+            .join("environments")
+            .join(format!("{}.yaml", staging.id.0))
+            .exists());
+        let apix = fs::read_to_string(temp.path().join("apix.yaml")).unwrap();
+        assert!(
+            apix.find("- env-default").unwrap()
+                < apix.find(&format!("- {}", staging.id.0)).unwrap()
+        );
+        assert!(apix.contains(&format!("activeEnvironment: {}", staging.id.0)));
+
+        let invalid_key = repo
+            .update_environment(env_draft(
+                &staging.id.0,
+                Some(&staging.revision),
+                "Staging",
+                vec![EnvironmentVariable::plain("bad-name", "x", true)],
+            ))
+            .await
+            .unwrap_err();
+        assert_eq!(invalid_key.code, error_codes::INVALID_INPUT);
+        assert_eq!(invalid_key.field_errors[0].field, "variables[0].key");
+
+        let vars = vec![
+            EnvironmentVariable::plain("region", "eu-west", true),
+            EnvironmentVariable::plain("off", "disabled-value", false),
+            EnvironmentVariable::plain("dup", "one", true),
+            EnvironmentVariable::plain("dup", "two", true),
+        ];
+        let updated = repo
+            .update_environment(env_draft(
+                &staging.id.0,
+                Some(&staging.revision),
+                "Staging EU",
+                vars.clone(),
+            ))
+            .await
+            .unwrap();
+        let updated_env = updated
+            .environments
+            .iter()
+            .find(|env| env.id == staging.id)
+            .unwrap();
+        assert_eq!(updated_env.name, "Staging EU");
+        assert_ne!(updated_env.revision, staging.revision);
+        assert_eq!(updated_env.variables, vars);
+        assert_eq!(
+            updated.active_environment_id.as_ref().unwrap().0,
+            staging.id.0
+        );
+        let env_yaml = fs::read_to_string(
+            temp.path()
+                .join("environments")
+                .join(format!("{}.yaml", staging.id.0)),
+        )
+        .unwrap();
+        assert!(env_yaml.contains("name: Staging EU"));
+        assert!(env_yaml.contains("enabled: false"));
+        assert!(env_yaml.contains("dup"));
+
+        let before_conflict = fs::read(
+            temp.path()
+                .join("environments")
+                .join(format!("{}.yaml", staging.id.0)),
+        )
+        .unwrap();
+        let conflict = repo
+            .update_environment(env_draft(
+                &staging.id.0,
+                Some(&staging.revision),
+                "Stale",
+                vec![],
+            ))
+            .await
+            .unwrap_err();
+        assert_eq!(conflict.code, error_codes::SAVE_CONFLICT);
+        assert_eq!(
+            conflict.details.get("currentRevision"),
+            Some(&updated_env.revision)
+        );
+        assert_eq!(
+            fs::read(
+                temp.path()
+                    .join("environments")
+                    .join(format!("{}.yaml", staging.id.0)),
+            )
+            .unwrap(),
+            before_conflict
+        );
+
+        // Reopen roundtrip preserves order, duplicates and disabled rows.
+        let reopened = repository(temp.path());
+        let reloaded = reopened.list_environments().await.unwrap();
+        assert_eq!(reloaded, updated);
+        assert_eq!(reloaded.environments[1].variables, vars);
+
+        let switched = reopened
+            .set_active_environment(&EnvironmentId("env-default".into()))
+            .await
+            .unwrap();
+        assert_eq!(
+            switched.active_environment_id.as_ref().unwrap().0,
+            "env-default"
+        );
+        let missing_set = reopened
+            .set_active_environment(&EnvironmentId("env-missing".into()))
+            .await
+            .unwrap_err();
+        assert_eq!(missing_set.code, error_codes::ENVIRONMENT_NOT_FOUND);
+
+        let switched_back = reopened.set_active_environment(&staging.id).await.unwrap();
+        assert_eq!(
+            switched_back.active_environment_id.as_ref().unwrap().0,
+            staging.id.0
+        );
+        let after_delete = reopened.delete_environment(&staging.id).await.unwrap();
+        assert_eq!(after_delete.environments.len(), 1);
+        assert_eq!(
+            after_delete.active_environment_id.as_ref().unwrap().0,
+            "env-default"
+        );
+        assert!(!temp
+            .path()
+            .join("environments")
+            .join(format!("{}.yaml", staging.id.0))
+            .exists());
+
+        let after_last_delete = reopened
+            .delete_environment(&EnvironmentId("env-default".into()))
+            .await
+            .unwrap();
+        assert!(after_last_delete.environments.is_empty());
+        assert!(after_last_delete.active_environment_id.is_none());
+        let apix = fs::read_to_string(temp.path().join("apix.yaml")).unwrap();
+        assert!(apix.contains("environments: []"));
+        assert!(apix.contains("activeEnvironment: null"));
+
+        // Explicit empty environment list must not recreate the default environment on reopen.
+        let reopened_empty = repository(temp.path());
+        let empty = reopened_empty.list_environments().await.unwrap();
+        assert!(empty.environments.is_empty());
+        assert!(empty.active_environment_id.is_none());
+    }
+
+    #[tokio::test]
+    async fn legacy_workspace_without_environment_fields_initializes_default_without_touching_old_fields(
+    ) {
+        let temp = TempDir::new().unwrap();
+        let repo = repository(temp.path());
+        repo.open().await.unwrap();
+        let workspace = repo.read_workspace_file().unwrap();
+        let request_id = request_files(temp.path())[0].clone();
+        let request_before = fs::read(&request_id).unwrap();
+        let collection_path = temp
+            .path()
+            .join("collections")
+            .join(DEFAULT_COLLECTION_ID)
+            .join("collection.yaml");
+        let collection_before = fs::read(&collection_path).unwrap();
+
+        // Simulate an old workspace: no environment fields in apix.yaml, no environments/ dir.
+        fs::write(
+            repo.workspace_path(),
+            format!(
+                "formatVersion: 1\nid: {}\nname: {}\ncollections:\n  - {}\n",
+                workspace.id, workspace.name, DEFAULT_COLLECTION_ID
+            ),
+        )
+        .unwrap();
+        fs::remove_dir_all(temp.path().join("environments")).unwrap();
+
+        let reopened = repository(temp.path());
+        let view = reopened.open().await.unwrap();
+        assert_eq!(view.workspace_id, workspace.id);
+        assert_eq!(view.workspace_name, workspace.name);
+        assert_eq!(view.collections.len(), 1);
+        assert_eq!(view.requests.len(), 1);
+        assert_eq!(fs::read(&request_id).unwrap(), request_before);
+        assert_eq!(fs::read(&collection_path).unwrap(), collection_before);
+
+        let list = reopened.list_environments().await.unwrap();
+        assert_eq!(list.environments.len(), 1);
+        assert_eq!(list.environments[0].id.0, "env-default");
+        assert_eq!(list.environments[0].name, "Default");
+        assert_eq!(
+            list.active_environment_id.as_ref().unwrap().0,
+            "env-default"
+        );
+        let yaml = fs::read_to_string(repo.workspace_path()).unwrap();
+        assert!(yaml.contains(&workspace.id));
+        assert!(yaml.contains(&workspace.name));
+        assert!(yaml.contains("collections:"));
+        assert!(yaml.contains("col-default"));
+        assert!(yaml.contains("environments:"));
+        assert!(yaml.contains("- env-default"));
+        assert!(yaml.contains("activeEnvironment: env-default"));
+        assert!(temp
+            .path()
+            .join("environments")
+            .join("env-default.yaml")
+            .exists());
+
+        // A second open is idempotent: no rewrite of apix.yaml.
+        let before_second_open = fs::read(repo.workspace_path()).unwrap();
+        repository(temp.path()).open().await.unwrap();
+        assert_eq!(fs::read(repo.workspace_path()).unwrap(), before_second_open);
+    }
+
+    #[tokio::test]
+    async fn explicit_empty_environment_list_is_not_a_legacy_workspace() {
+        let temp = TempDir::new().unwrap();
+        let repo = repository(temp.path());
+        repo.open().await.unwrap();
+        repo.delete_environment(&EnvironmentId("env-default".into()))
+            .await
+            .unwrap();
+        let before = fs::read(repo.workspace_path()).unwrap();
+        let reopened = repository(temp.path());
+        let list = reopened.list_environments().await.unwrap();
+        assert!(list.environments.is_empty());
+        assert!(list.active_environment_id.is_none());
+        assert_eq!(fs::read(repo.workspace_path()).unwrap(), before);
+        assert!(!temp
+            .path()
+            .join("environments")
+            .join("env-default.yaml")
+            .exists());
+    }
+
+    #[tokio::test]
+    async fn environment_create_write_failures_roll_back_without_orphans_or_journal() {
+        for allowed_writes in [0usize, 1usize] {
+            let temp = TempDir::new().unwrap();
+            let repo = repository(temp.path());
+            repo.open().await.unwrap();
+            let apix_before = fs::read(repo.workspace_path()).unwrap();
+            let env_files_before: Vec<PathBuf> = fs::read_dir(temp.path().join("environments"))
+                .unwrap()
+                .flatten()
+                .map(|entry| entry.path())
+                .collect();
+
+            repo.fail_yaml_writes_after(allowed_writes);
+            let error = repo.create_environment("Staging".into()).await.unwrap_err();
+            assert_eq!(error.code, error_codes::STORAGE_ERROR);
+            assert_eq!(fs::read(repo.workspace_path()).unwrap(), apix_before);
+            let env_files_after: Vec<PathBuf> = fs::read_dir(temp.path().join("environments"))
+                .unwrap()
+                .flatten()
+                .map(|entry| entry.path())
+                .collect();
+            assert_eq!(env_files_after, env_files_before);
+            assert!(!repo.journal_path().exists());
+            assert!(collect_app_temp_files(temp.path()).is_empty());
+
+            let created = repo.create_environment("Staging".into()).await.unwrap();
+            assert_eq!(created.environments.len(), 2);
+        }
+    }
+
+    #[tokio::test]
+    async fn environment_crash_recovery_handles_orphans_commits_and_dangling_refs() {
+        // 1. Uncommitted create (orphan environment file + journal, not in apix): rolled back.
+        let temp = TempDir::new().unwrap();
+        let repo = repository(temp.path());
+        repo.open().await.unwrap();
+        let orphan_id = "env-0123456789abcdef0123456789abcdef";
+        let orphan = EnvironmentFile {
+            format_version: 1,
+            id: orphan_id.into(),
+            revision: "rev-orphan".into(),
+            name: "Orphan".into(),
+            variables: vec![],
+        };
+        fs::create_dir_all(temp.path().join("environments")).unwrap();
+        write_yaml_atomic(&repo.environment_path(orphan_id), &orphan).unwrap();
+        repo.write_journal(&PendingTransaction::create_environment(orphan_id))
+            .unwrap();
+        let list = repository(temp.path()).list_environments().await.unwrap();
+        assert_eq!(list.environments.len(), 1);
+        assert!(!repo.environment_path(orphan_id).exists());
+        assert!(!repo.journal_path().exists());
+
+        // 2. Committed create (file valid + apix references id): journal cleared, env kept.
+        let committed_id = "env-11111111111111111111111111111111";
+        let committed_file = EnvironmentFile {
+            format_version: 1,
+            id: committed_id.into(),
+            revision: "rev-committed".into(),
+            name: "Committed".into(),
+            variables: vec![],
+        };
+        write_yaml_atomic(&repo.environment_path(committed_id), &committed_file).unwrap();
+        let mut workspace = repo.read_workspace_file().unwrap();
+        workspace.environments.push(committed_id.into());
+        workspace.active_environment = Some(committed_id.into());
+        repo.write_workspace_file_checked(&workspace).unwrap();
+        repo.write_journal(&PendingTransaction::create_environment(committed_id))
+            .unwrap();
+        let reopened = repository(temp.path());
+        let list = reopened.list_environments().await.unwrap();
+        assert_eq!(list.environments.len(), 2);
+        assert_eq!(list.active_environment_id.as_ref().unwrap().0, committed_id);
+        assert!(repo.environment_path(committed_id).exists());
+        assert!(!repo.journal_path().exists());
+
+        // 3. Dangling create reference (apix references id, file missing): repaired.
+        let dangling_id = "env-22222222222222222222222222222222";
+        let mut workspace = repo.read_workspace_file().unwrap();
+        workspace.environments.push(dangling_id.into());
+        workspace.active_environment = Some(dangling_id.into());
+        repo.write_workspace_file_checked(&workspace).unwrap();
+        repo.write_journal(&PendingTransaction::create_environment(dangling_id))
+            .unwrap();
+        let list = repository(temp.path()).list_environments().await.unwrap();
+        assert_eq!(list.environments.len(), 2);
+        assert!(!list.environments.iter().any(|env| env.id.0 == dangling_id));
+        assert_eq!(
+            list.active_environment_id.as_ref().unwrap().0,
+            "env-default"
+        );
+        let workspace = repo.read_workspace_file().unwrap();
+        assert!(!workspace.environments.iter().any(|id| id == dangling_id));
+        assert!(!repo.journal_path().exists());
+
+        // 4. Uncommitted delete (apix still references valid env): journal cleared, env kept.
+        repo.write_journal(&PendingTransaction::delete_environment(committed_id))
+            .unwrap();
+        let list = repository(temp.path()).list_environments().await.unwrap();
+        assert!(list.environments.iter().any(|env| env.id.0 == committed_id));
+        assert!(repo.environment_path(committed_id).exists());
+        assert!(!repo.journal_path().exists());
+
+        // 5. Committed delete (apix no longer references id, orphan file remains): cleaned.
+        let mut workspace = repo.read_workspace_file().unwrap();
+        workspace.environments.retain(|id| id != committed_id);
+        if workspace.active_environment.as_deref() == Some(committed_id) {
+            workspace.active_environment = workspace.environments.first().cloned();
+        }
+        repo.write_workspace_file_checked(&workspace).unwrap();
+        repo.write_journal(&PendingTransaction::delete_environment(committed_id))
+            .unwrap();
+        let list = repository(temp.path()).list_environments().await.unwrap();
+        assert_eq!(list.environments.len(), 1);
+        assert!(!repo.environment_path(committed_id).exists());
+        assert!(!repo.journal_path().exists());
+
+        // 6. Dangling delete (apix references missing file + journal): reference repaired.
+        let missing_id = "env-33333333333333333333333333333333";
+        let mut workspace = repo.read_workspace_file().unwrap();
+        workspace.environments.push(missing_id.into());
+        workspace.active_environment = Some(missing_id.into());
+        repo.write_workspace_file_checked(&workspace).unwrap();
+        repo.write_journal(&PendingTransaction::delete_environment(missing_id))
+            .unwrap();
+        let list = repository(temp.path()).list_environments().await.unwrap();
+        assert_eq!(list.environments.len(), 1);
+        assert_eq!(
+            list.active_environment_id.as_ref().unwrap().0,
+            "env-default"
+        );
+        assert!(!repo.journal_path().exists());
+    }
+
+    #[tokio::test]
+    async fn environment_delete_cleanup_failure_keeps_journal_and_retries_on_next_open() {
+        let temp = TempDir::new().unwrap();
+        let repo = repository(temp.path());
+        repo.open().await.unwrap();
+        let orphan_id = "env-44444444444444444444444444444444";
+        // Committed delete state: apix no longer references id, path is a directory so removal fails.
+        let blocked_path = repo.environment_path(orphan_id);
+        fs::create_dir_all(&blocked_path).unwrap();
+        fs::write(blocked_path.join("keep.txt"), b"x").unwrap();
+        repo.write_journal(&PendingTransaction::delete_environment(orphan_id))
+            .unwrap();
+        let error = repository(temp.path()).open().await.unwrap_err();
+        assert_eq!(error.code, error_codes::STORAGE_ERROR);
+        assert!(repo.journal_path().exists());
+
+        fs::remove_dir_all(&blocked_path).unwrap();
+        let reopened = repository(temp.path());
+        reopened.open().await.unwrap();
+        assert!(!repo.journal_path().exists());
+        let list = reopened.list_environments().await.unwrap();
+        assert_eq!(list.environments.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn environment_file_validation_rejects_unsupported_versions_and_mismatched_ids() {
+        let temp = TempDir::new().unwrap();
+        let repo = repository(temp.path());
+        repo.open().await.unwrap();
+        let env_path = repo.environment_path("env-default");
+        let original = fs::read_to_string(&env_path).unwrap();
+
+        fs::write(
+            &env_path,
+            original.replace("id: env-default", "id: env-other"),
+        )
+        .unwrap();
+        let mismatch = repo.list_environments().await.unwrap_err();
+        assert_eq!(mismatch.code, error_codes::STORAGE_ERROR);
+        assert_eq!(
+            mismatch.message,
+            "Environment file id does not match its filename"
+        );
+
+        fs::write(
+            &env_path,
+            original.replace("formatVersion: 1", "formatVersion: 2"),
+        )
+        .unwrap();
+        let unsupported = repo.list_environments().await.unwrap_err();
+        assert_eq!(unsupported.code, error_codes::UNSUPPORTED_FORMAT);
+
+        fs::write(&env_path, original).unwrap();
+        let mut workspace = repo.read_workspace_file().unwrap();
+        workspace.environments = vec!["../escape".into()];
+        repo.write_workspace_file_checked(&workspace).unwrap();
+        let invalid_id = repo.list_environments().await.unwrap_err();
+        assert_eq!(invalid_id.code, error_codes::STORAGE_ERROR);
+        assert_eq!(invalid_id.message, "Workspace environment id is invalid");
+    }
+
+    #[tokio::test]
+    async fn environment_writes_respect_workspace_lock_and_active_variables_resolve() {
+        let temp = TempDir::new().unwrap();
+        let repo = repository(temp.path());
+        repo.open().await.unwrap();
+        let created = repo.create_environment("Staging".into()).await.unwrap();
+        let staging = created.environments.last().unwrap().clone();
+        repo.update_environment(env_draft(
+            &staging.id.0,
+            Some(&staging.revision),
+            "Staging",
+            vec![
+                EnvironmentVariable::plain("region", "eu-west", true),
+                EnvironmentVariable::plain("region", "disabled", false),
+            ],
+        ))
+        .await
+        .unwrap();
+        let variables = repo.active_environment_variables().await.unwrap();
+        assert_eq!(variables.len(), 2);
+        assert_eq!(variables[0].value.as_deref(), Some("eu-west"));
+        assert!(!variables[1].enabled);
+
+        let guard = repo.lock().unwrap();
+        let blocked = repository(temp.path())
+            .with_lock_timeout(Duration::from_millis(50))
+            .delete_environment(&staging.id)
+            .await
+            .unwrap_err();
+        assert_eq!(blocked.code, error_codes::WORKSPACE_LOCKED);
+        drop(guard);
+        let after = repo.delete_environment(&staging.id).await.unwrap();
+        assert_eq!(after.environments.len(), 1);
+        assert_eq!(
+            after.active_environment_id.as_ref().unwrap().0,
+            "env-default"
+        );
+    }
+
+    fn bearer_create(name: &str) -> AuthConfigCreate {
+        AuthConfigCreate {
+            name: name.into(),
+            spec: apix_core::domain::AuthConfigSpec::bearer(),
+        }
+    }
+
+    fn basic_create(name: &str, username: &str) -> AuthConfigCreate {
+        AuthConfigCreate {
+            name: name.into(),
+            spec: apix_core::domain::AuthConfigSpec {
+                auth_type: AuthType::Basic,
+                username: Some(username.into()),
+                api_key_name: None,
+                api_key_location: None,
+            },
+        }
+    }
+
+    fn api_key_create(name: &str, key_name: &str, location: ApiKeyLocation) -> AuthConfigCreate {
+        AuthConfigCreate {
+            name: name.into(),
+            spec: apix_core::domain::AuthConfigSpec {
+                auth_type: AuthType::ApiKey,
+                username: None,
+                api_key_name: Some(key_name.into()),
+                api_key_location: Some(location),
+            },
+        }
+    }
+
+    #[tokio::test]
+    async fn auth_config_crud_persists_secret_refs_only_and_lists_in_order() {
+        let temp = TempDir::new().unwrap();
+        let repo = repository(temp.path());
+        repo.open().await.unwrap();
+        let apix_initial = fs::read_to_string(repo.workspace_path()).unwrap();
+        assert!(!apix_initial.contains("authConfigs"));
+
+        let bearer = repo
+            .create_auth_config(bearer_create("Bearer"))
+            .await
+            .unwrap();
+        assert!(is_safe_auth_id(bearer.id.as_str()));
+        assert_eq!(bearer.auth_type(), AuthType::Bearer);
+        assert_eq!(
+            bearer.secret_ref().to_uri(),
+            format!("keychain://apix-rust/auth/{}/token", bearer.id.as_str())
+        );
+        let basic = repo
+            .create_auth_config(basic_create("Basic", "alice"))
+            .await
+            .unwrap();
+        let api_key_header = repo
+            .create_auth_config(api_key_create(
+                "Header Key",
+                "X-Api-Key",
+                ApiKeyLocation::Header,
+            ))
+            .await
+            .unwrap();
+        let api_key_query = repo
+            .create_auth_config(api_key_create(
+                "Query Key",
+                "api_key",
+                ApiKeyLocation::Query,
+            ))
+            .await
+            .unwrap();
+        assert_ne!(bearer.id, basic.id);
+
+        let bearer_path = repo.auth_config_path(bearer.id.as_str());
+        let yaml = fs::read_to_string(&bearer_path).unwrap();
+        assert!(yaml.contains("formatVersion: 1"));
+        assert!(yaml.contains(&format!("id: {}", bearer.id.as_str())));
+        assert!(yaml.contains("name: Bearer"));
+        assert!(yaml.contains("type: bearer"));
+        assert!(yaml.contains(&format!(
+            "tokenSecretRef: keychain://apix-rust/auth/{}/token",
+            bearer.id.as_str()
+        )));
+        assert!(!yaml.contains("passwordSecretRef"));
+        assert!(yaml.contains(&format!("revision: {}", bearer.revision)));
+
+        let basic_yaml = fs::read_to_string(repo.auth_config_path(basic.id.as_str())).unwrap();
+        assert!(basic_yaml.contains("type: basic"));
+        assert!(basic_yaml.contains("username: alice"));
+        assert!(basic_yaml.contains(&format!(
+            "passwordSecretRef: keychain://apix-rust/auth/{}/password",
+            basic.id.as_str()
+        )));
+
+        let header_yaml =
+            fs::read_to_string(repo.auth_config_path(api_key_header.id.as_str())).unwrap();
+        assert!(header_yaml.contains("type: apiKey"));
+        assert!(header_yaml.contains("apiKeyName: X-Api-Key"));
+        assert!(header_yaml.contains("apiKeyLocation: header"));
+        assert!(header_yaml.contains(&format!(
+            "apiKeyValueSecretRef: keychain://apix-rust/auth/{}/apiKey",
+            api_key_header.id.as_str()
+        )));
+        let query_yaml =
+            fs::read_to_string(repo.auth_config_path(api_key_query.id.as_str())).unwrap();
+        assert!(query_yaml.contains("apiKeyLocation: query"));
+
+        let apix = fs::read_to_string(repo.workspace_path()).unwrap();
+        assert!(apix.contains("authConfigs:"));
+        assert!(apix.contains(&format!("- {}", bearer.id.as_str())));
+
+        let reopened = repository(temp.path());
+        let listed = reopened.list_auth_configs().await.unwrap();
+        assert_eq!(
+            listed
+                .iter()
+                .map(|item| item.id.clone())
+                .collect::<Vec<_>>(),
+            vec![
+                bearer.id.clone(),
+                basic.id.clone(),
+                api_key_header.id.clone(),
+                api_key_query.id.clone()
+            ]
+        );
+        let loaded = reopened.load_auth_config(&basic.id).await.unwrap();
+        assert_eq!(loaded, basic);
+
+        let missing_id = AuthId("auth-ffffffffffffffffffffffffffffffff".into());
+        let missing = reopened.load_auth_config(&missing_id).await.unwrap_err();
+        assert_eq!(missing.code, error_codes::AUTH_NOT_FOUND);
+        assert!(!missing.retryable);
+        let invalid = reopened
+            .load_auth_config(&AuthId("../escape".into()))
+            .await
+            .unwrap_err();
+        assert_eq!(invalid.code, error_codes::INVALID_INPUT);
+
+        // Rename updates name/revision and persists; baseRevision conflict is reported.
+        let renamed = reopened
+            .update_auth_config(AuthConfigDraft {
+                id: bearer.id.clone(),
+                name: "Renamed Bearer".into(),
+                spec: apix_core::domain::AuthConfigSpec::bearer(),
+                base_revision: Some(bearer.revision.clone()),
+            })
+            .await
+            .unwrap();
+        assert_eq!(renamed.name, "Renamed Bearer");
+        assert_ne!(renamed.revision, bearer.revision);
+        let reloaded = repository(temp.path())
+            .load_auth_config(&bearer.id)
+            .await
+            .unwrap();
+        assert_eq!(reloaded, renamed);
+
+        let conflict = reopened
+            .update_auth_config(AuthConfigDraft {
+                id: bearer.id.clone(),
+                name: "Stale".into(),
+                spec: apix_core::domain::AuthConfigSpec::bearer(),
+                base_revision: Some(bearer.revision.clone()),
+            })
+            .await
+            .unwrap_err();
+        assert_eq!(conflict.code, error_codes::SAVE_CONFLICT);
+        assert_eq!(
+            conflict.details.get("currentRevision"),
+            Some(&renamed.revision)
+        );
+
+        let type_change = reopened
+            .update_auth_config(AuthConfigDraft {
+                id: bearer.id.clone(),
+                name: "Changed".into(),
+                spec: apix_core::domain::AuthConfigSpec {
+                    auth_type: AuthType::Basic,
+                    username: Some("alice".into()),
+                    api_key_name: None,
+                    api_key_location: None,
+                },
+                base_revision: Some(renamed.revision.clone()),
+            })
+            .await
+            .unwrap_err();
+        assert_eq!(type_change.code, error_codes::INVALID_INPUT);
+        assert_eq!(type_change.field_errors[0].field, "type");
+        assert_eq!(
+            repository(temp.path())
+                .load_auth_config(&bearer.id)
+                .await
+                .unwrap(),
+            renamed
+        );
+
+        let deleted = reopened.delete_auth_config(&basic.id).await.unwrap();
+        assert_eq!(deleted, basic);
+        assert!(!repo.auth_config_path(basic.id.as_str()).exists());
+        let apix_after = fs::read_to_string(repo.workspace_path()).unwrap();
+        assert!(!apix_after.contains(basic.id.as_str()));
+        let after = reopened.list_auth_configs().await.unwrap();
+        assert_eq!(after.len(), 3);
+        let delete_missing = reopened.delete_auth_config(&basic.id).await.unwrap_err();
+        assert_eq!(delete_missing.code, error_codes::AUTH_NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn request_auth_ref_roundtrips_and_legacy_requests_default_to_none() {
+        let temp = TempDir::new().unwrap();
+        let repo = repository(temp.path());
+        repo.open().await.unwrap();
+        let auth = repo
+            .create_auth_config(bearer_create("Bearer"))
+            .await
+            .unwrap();
+
+        let mut with_auth = sample_draft("GET", "http://127.0.0.1:8787/echo");
+        with_auth.auth_ref = Some(auth.id.as_str().to_owned());
+        let saved = repo.save_request(with_auth).await.unwrap();
+        assert_eq!(saved.auth_ref.as_deref(), Some(auth.id.as_str()));
+        let yaml = fs::read_to_string(
+            temp.path()
+                .join("collections")
+                .join(DEFAULT_COLLECTION_ID)
+                .join("requests")
+                .join(format!("{}.yaml", saved.id.0)),
+        )
+        .unwrap();
+        assert!(yaml.contains(&format!("authRef: {}", auth.id.as_str())));
+        let loaded = repository(temp.path())
+            .load_request(&saved.id)
+            .await
+            .unwrap();
+        assert_eq!(loaded, saved);
+
+        let mut plain = sample_draft("GET", "http://127.0.0.1:8787/echo");
+        plain.auth_ref = None;
+        let saved_plain = repo.save_request(plain).await.unwrap();
+        assert_eq!(saved_plain.auth_ref, None);
+        let plain_yaml = fs::read_to_string(
+            temp.path()
+                .join("collections")
+                .join(DEFAULT_COLLECTION_ID)
+                .join("requests")
+                .join(format!("{}.yaml", saved_plain.id.0)),
+        )
+        .unwrap();
+        assert!(!plain_yaml.contains("authRef"));
+        let legacy = plain_yaml.replace("formatVersion: 1\n", "");
+        fs::write(
+            temp.path()
+                .join("collections")
+                .join(DEFAULT_COLLECTION_ID)
+                .join("requests")
+                .join(format!("{}.yaml", saved_plain.id.0)),
+            format!("formatVersion: 1\n{legacy}"),
+        )
+        .unwrap();
+        let legacy_loaded = repository(temp.path())
+            .load_request(&saved_plain.id)
+            .await
+            .unwrap();
+        assert_eq!(legacy_loaded.auth_ref, None);
+    }
+
+    #[tokio::test]
+    async fn legacy_workspace_without_auth_configs_field_is_compatible_and_stays_untouched() {
+        let temp = TempDir::new().unwrap();
+        let repo = repository(temp.path());
+        repo.open().await.unwrap();
+        let workspace = repo.read_workspace_file().unwrap();
+        let request_path = request_files(temp.path())[0].clone();
+        let request_before = fs::read(&request_path).unwrap();
+
+        // Simulate an old workspace created before authentication support.
+        fs::write(
+            repo.workspace_path(),
+            format!(
+                "formatVersion: 1\nid: {}\nname: {}\ncollections:\n  - {}\nenvironments:\n  - env-default\nactiveEnvironment: env-default\n",
+                workspace.id, workspace.name, DEFAULT_COLLECTION_ID
+            ),
+        )
+        .unwrap();
+
+        let reopened = repository(temp.path());
+        let view = reopened.open().await.unwrap();
+        assert_eq!(view.workspace_id, workspace.id);
+        assert_eq!(fs::read(&request_path).unwrap(), request_before);
+        let listed = reopened.list_auth_configs().await.unwrap();
+        assert!(listed.is_empty());
+        assert_eq!(fs::read(&request_path).unwrap(), request_before);
+        let apix = fs::read_to_string(repo.workspace_path()).unwrap();
+        assert!(!apix.contains("authConfigs"));
+        let missing = reopened
+            .load_auth_config(&AuthId("auth-0123456789abcdef0123456789abcdef".into()))
+            .await
+            .unwrap_err();
+        assert_eq!(missing.code, error_codes::AUTH_NOT_FOUND);
+
+        // Saving a request against the legacy workspace still works and does not add authConfigs.
+        reopened
+            .save_request(sample_draft("GET", "http://127.0.0.1:8787/echo"))
+            .await
+            .unwrap();
+        assert!(!fs::read_to_string(repo.workspace_path())
+            .unwrap()
+            .contains("authConfigs"));
+
+        // Explicit empty authConfigs is preserved as an explicit empty list.
+        let apix_with_empty = format!(
+            "{}authConfigs: []\n",
+            fs::read_to_string(repo.workspace_path()).unwrap()
+        );
+        fs::write(repo.workspace_path(), apix_with_empty.clone()).unwrap();
+        let empty_repo = repository(temp.path());
+        assert!(empty_repo.list_auth_configs().await.unwrap().is_empty());
+        assert_eq!(
+            fs::read_to_string(repo.workspace_path()).unwrap(),
+            apix_with_empty
+        );
+
+        // Creating an auth config adds the optional field and the file.
+        let created = empty_repo
+            .create_auth_config(bearer_create("Bearer"))
+            .await
+            .unwrap();
+        assert!(repo.auth_config_path(created.id.as_str()).exists());
+        assert!(fs::read_to_string(repo.workspace_path())
+            .unwrap()
+            .contains("authConfigs:"));
+    }
+
+    #[tokio::test]
+    async fn auth_config_create_write_failures_roll_back_without_orphans_or_journal() {
+        for allowed_writes in [0usize, 1usize] {
+            let temp = TempDir::new().unwrap();
+            let repo = repository(temp.path());
+            repo.open().await.unwrap();
+            let apix_before = fs::read(repo.workspace_path()).unwrap();
+
+            repo.fail_yaml_writes_after(allowed_writes);
+            let error = repo
+                .create_auth_config(bearer_create("Bearer"))
+                .await
+                .unwrap_err();
+            assert_eq!(error.code, error_codes::STORAGE_ERROR);
+            assert_eq!(fs::read(repo.workspace_path()).unwrap(), apix_before);
+            let remaining: Vec<PathBuf> = fs::read_dir(repo.auth_configs_dir())
+                .map(|entries| {
+                    entries
+                        .flatten()
+                        .map(|entry| entry.path())
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default();
+            assert!(remaining.is_empty(), "orphan files left: {remaining:?}");
+            assert!(!repo.journal_path().exists());
+            assert!(collect_app_temp_files(temp.path()).is_empty());
+
+            let created = repo
+                .create_auth_config(bearer_create("Bearer"))
+                .await
+                .unwrap();
+            assert!(repo.auth_config_path(created.id.as_str()).exists());
+        }
+    }
+
+    #[tokio::test]
+    async fn auth_config_update_write_failure_keeps_previous_file_and_revision() {
+        let temp = TempDir::new().unwrap();
+        let repo = repository(temp.path());
+        repo.open().await.unwrap();
+        let created = repo
+            .create_auth_config(bearer_create("Bearer"))
+            .await
+            .unwrap();
+        let before = fs::read(repo.auth_config_path(created.id.as_str())).unwrap();
+
+        repo.fail_yaml_writes_after(0);
+        let error = repo
+            .update_auth_config(AuthConfigDraft {
+                id: created.id.clone(),
+                name: "Renamed".into(),
+                spec: apix_core::domain::AuthConfigSpec::bearer(),
+                base_revision: Some(created.revision.clone()),
+            })
+            .await
+            .unwrap_err();
+        assert_eq!(error.code, error_codes::STORAGE_ERROR);
+        assert_eq!(
+            fs::read(repo.auth_config_path(created.id.as_str())).unwrap(),
+            before
+        );
+        assert_eq!(repo.load_auth_config(&created.id).await.unwrap(), created);
+        assert!(!repo.journal_path().exists());
+    }
+
+    #[tokio::test]
+    async fn auth_config_crash_recovery_handles_orphans_commits_and_dangling_refs() {
+        // 1. Uncommitted create: orphan file + journal, apix has no reference -> rolled back.
+        let temp = TempDir::new().unwrap();
+        let repo = repository(temp.path());
+        repo.open().await.unwrap();
+        let orphan_id = "auth-0123456789abcdef0123456789abcdef";
+        fs::create_dir_all(repo.auth_configs_dir()).unwrap();
+        let orphan_config = build_auth_config(
+            AuthId(orphan_id.into()),
+            "Orphan".into(),
+            "rev-orphan".into(),
+            &apix_core::domain::AuthConfigSpec::bearer(),
+        )
+        .unwrap();
+        write_yaml_atomic(
+            &repo.auth_config_path(orphan_id),
+            &AuthConfigFile::from_config(&orphan_config),
+        )
+        .unwrap();
+        repo.write_journal(&PendingTransaction::create_auth_config(orphan_id))
+            .unwrap();
+        assert!(repository(temp.path())
+            .list_auth_configs()
+            .await
+            .unwrap()
+            .is_empty());
+        assert!(!repo.auth_config_path(orphan_id).exists());
+        assert!(!repo.journal_path().exists());
+
+        // 2. Committed create: valid file + apix reference + journal -> kept, journal cleared.
+        let committed_id = "auth-11111111111111111111111111111111";
+        let committed_config = build_auth_config(
+            AuthId(committed_id.into()),
+            "Committed".into(),
+            "rev-committed".into(),
+            &apix_core::domain::AuthConfigSpec::bearer(),
+        )
+        .unwrap();
+        write_yaml_atomic(
+            &repo.auth_config_path(committed_id),
+            &AuthConfigFile::from_config(&committed_config),
+        )
+        .unwrap();
+        let mut workspace = repo.read_workspace_file().unwrap();
+        workspace.auth_configs.push(committed_id.into());
+        workspace.auth_configs_field_present = true;
+        repo.write_workspace_file_checked(&workspace).unwrap();
+        repo.write_journal(&PendingTransaction::create_auth_config(committed_id))
+            .unwrap();
+        let listed = repository(temp.path()).list_auth_configs().await.unwrap();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].id.0, committed_id);
+        assert!(repo.auth_config_path(committed_id).exists());
+        assert!(!repo.journal_path().exists());
+
+        // 3. Dangling create reference: apix references id, file missing -> reference repaired.
+        let dangling_id = "auth-22222222222222222222222222222222";
+        let mut workspace = repo.read_workspace_file().unwrap();
+        workspace.auth_configs.push(dangling_id.into());
+        repo.write_workspace_file_checked(&workspace).unwrap();
+        repo.write_journal(&PendingTransaction::create_auth_config(dangling_id))
+            .unwrap();
+        let listed = repository(temp.path()).list_auth_configs().await.unwrap();
+        assert_eq!(listed.len(), 1);
+        assert!(!repo
+            .read_workspace_file()
+            .unwrap()
+            .auth_configs
+            .iter()
+            .any(|id| id == dangling_id));
+        assert!(!repo.journal_path().exists());
+
+        // 4. Uncommitted delete: apix still references valid config -> journal cleared, kept.
+        repo.write_journal(&PendingTransaction::delete_auth_config(committed_id))
+            .unwrap();
+        let listed = repository(temp.path()).list_auth_configs().await.unwrap();
+        assert_eq!(listed.len(), 1);
+        assert!(repo.auth_config_path(committed_id).exists());
+        assert!(!repo.journal_path().exists());
+
+        // 5. Committed delete: apix no longer references id, orphan file remains -> removed.
+        let mut workspace = repo.read_workspace_file().unwrap();
+        workspace.auth_configs.retain(|id| id != committed_id);
+        repo.write_workspace_file_checked(&workspace).unwrap();
+        repo.write_journal(&PendingTransaction::delete_auth_config(committed_id))
+            .unwrap();
+        assert!(repository(temp.path())
+            .list_auth_configs()
+            .await
+            .unwrap()
+            .is_empty());
+        assert!(!repo.auth_config_path(committed_id).exists());
+        assert!(!repo.journal_path().exists());
+
+        // 6. Dangling delete: apix references missing file + journal -> reference repaired.
+        let missing_id = "auth-33333333333333333333333333333333";
+        let mut workspace = repo.read_workspace_file().unwrap();
+        workspace.auth_configs.push(missing_id.into());
+        repo.write_workspace_file_checked(&workspace).unwrap();
+        repo.write_journal(&PendingTransaction::delete_auth_config(missing_id))
+            .unwrap();
+        assert!(repository(temp.path())
+            .list_auth_configs()
+            .await
+            .unwrap()
+            .is_empty());
+        assert!(!repo
+            .read_workspace_file()
+            .unwrap()
+            .auth_configs
+            .iter()
+            .any(|id| id == missing_id));
+        assert!(!repo.journal_path().exists());
+    }
+
+    #[tokio::test]
+    async fn auth_config_delete_cleanup_failure_keeps_journal_and_retries_on_next_open() {
+        let temp = TempDir::new().unwrap();
+        let repo = repository(temp.path());
+        repo.open().await.unwrap();
+        let orphan_id = "auth-44444444444444444444444444444444";
+        let blocked_path = repo.auth_config_path(orphan_id);
+        fs::create_dir_all(&blocked_path).unwrap();
+        fs::write(blocked_path.join("keep.txt"), b"x").unwrap();
+        repo.write_journal(&PendingTransaction::delete_auth_config(orphan_id))
+            .unwrap();
+
+        let error = repository(temp.path()).open().await.unwrap_err();
+        assert_eq!(error.code, error_codes::STORAGE_ERROR);
+        assert!(repo.journal_path().exists());
+
+        fs::remove_dir_all(&blocked_path).unwrap();
+        let reopened = repository(temp.path());
+        reopened.open().await.unwrap();
+        assert!(!repo.journal_path().exists());
+        assert!(reopened.list_auth_configs().await.unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn auth_config_file_validation_rejects_mismatched_ids_versions_extra_fields_and_mixups() {
+        let temp = TempDir::new().unwrap();
+        let repo = repository(temp.path());
+        repo.open().await.unwrap();
+        let created = repo
+            .create_auth_config(bearer_create("Bearer"))
+            .await
+            .unwrap();
+        let path = repo.auth_config_path(created.id.as_str());
+        let original = fs::read_to_string(&path).unwrap();
+
+        fs::write(
+            &path,
+            original.replace(&format!("id: {}", created.id.as_str()), "id: auth-other"),
+        )
+        .unwrap();
+        let mismatch = repo.list_auth_configs().await.unwrap_err();
+        assert_eq!(mismatch.code, error_codes::STORAGE_ERROR);
+        assert_eq!(
+            mismatch.message,
+            "Authentication configuration file id does not match its filename"
+        );
+
+        fs::write(
+            &path,
+            original.replace("formatVersion: 1", "formatVersion: 2"),
+        )
+        .unwrap();
+        let unsupported = repo.list_auth_configs().await.unwrap_err();
+        assert_eq!(unsupported.code, error_codes::UNSUPPORTED_FORMAT);
+
+        // Plaintext-like unknown fields are rejected outright (only SecretRefs are allowed).
+        fs::write(&path, format!("{original}token: plaintext-value\n")).unwrap();
+        let extra = repo.list_auth_configs().await.unwrap_err();
+        assert_eq!(extra.code, error_codes::STORAGE_ERROR);
+        assert_eq!(
+            extra.message,
+            "Authentication configuration file is not valid YAML"
+        );
+
+        // Type/field mismatch inside the stored file.
+        let mut mixed = original.replace(
+            &format!(
+                "tokenSecretRef: keychain://apix-rust/auth/{}/token",
+                created.id.as_str()
+            ),
+            &format!(
+                "tokenSecretRef: keychain://apix-rust/auth/{}/token\nusername: alice",
+                created.id.as_str()
+            ),
+        );
+        assert_ne!(mixed, original);
+        fs::write(&path, &mixed).unwrap();
+        let mixup = repo.list_auth_configs().await.unwrap_err();
+        assert_eq!(mixup.code, error_codes::STORAGE_ERROR);
+        assert_eq!(
+            mixup.message,
+            "Stored authentication configuration is invalid"
+        );
+
+        // Foreign SecretRef ownership inside the stored file.
+        mixed = original.replace(
+            &format!(
+                "tokenSecretRef: keychain://apix-rust/auth/{}/token",
+                created.id.as_str()
+            ),
+            &format!(
+                "tokenSecretRef: keychain://apix-rust/auth/{}/password",
+                created.id.as_str()
+            ),
+        );
+        assert_ne!(mixed, original);
+        fs::write(&path, &mixed).unwrap();
+        let foreign = repo.load_auth_config(&created.id).await.unwrap_err();
+        assert_eq!(foreign.code, error_codes::STORAGE_ERROR);
+
+        fs::write(&path, &original).unwrap();
+        assert_eq!(repo.load_auth_config(&created.id).await.unwrap(), created);
+
+        // Workspace-level list must contain only safe, unique ids.
+        let mut workspace = repo.read_workspace_file().unwrap();
+        workspace.auth_configs = vec!["../escape".into()];
+        repo.write_workspace_file_checked(&workspace).unwrap();
+        let invalid_id = repo.list_auth_configs().await.unwrap_err();
+        assert_eq!(invalid_id.code, error_codes::STORAGE_ERROR);
+        assert_eq!(
+            invalid_id.message,
+            "Workspace authentication configuration id is invalid"
+        );
+
+        workspace.auth_configs = vec![created.id.as_str().into(), created.id.as_str().into()];
+        repo.write_workspace_file_checked(&workspace).unwrap();
+        let duplicate = repo.list_auth_configs().await.unwrap_err();
+        assert_eq!(duplicate.code, error_codes::STORAGE_ERROR);
+        assert_eq!(
+            duplicate.message,
+            "Workspace authentication configuration list contains duplicates"
+        );
+    }
+
+    #[tokio::test]
+    async fn secret_cleanup_record_roundtrips_validates_and_removes_when_empty() {
+        let temp = TempDir::new().unwrap();
+        let repo = repository(temp.path());
+        repo.open().await.unwrap();
+        assert!(repo.load_secret_cleanup().await.unwrap().is_empty());
+
+        let record = SecretCleanupRecord {
+            prefixes: vec!["auth/auth-0123456789abcdef0123456789abcdef/".into()],
+            accounts: vec!["auth/auth-0123456789abcdef0123456789abcdef/token".into()],
+        };
+        repo.save_secret_cleanup(&record).await.unwrap();
+        let path = repo.secret_cleanup_path();
+        assert!(path.exists());
+        let raw = fs::read_to_string(&path).unwrap();
+        assert!(raw.contains("\"version\": 1"));
+        assert!(raw.contains("auth/auth-0123456789abcdef0123456789abcdef/"));
+        assert_eq!(
+            repository(temp.path()).load_secret_cleanup().await.unwrap(),
+            record
+        );
+
+        repo.save_secret_cleanup(&SecretCleanupRecord::default())
+            .await
+            .unwrap();
+        assert!(!path.exists());
+
+        for bad in [
+            SecretCleanupRecord {
+                prefixes: vec!["../escape/".into()],
+                accounts: vec![],
+            },
+            SecretCleanupRecord {
+                prefixes: vec![],
+                accounts: vec!["auth/../token".into()],
+            },
+        ] {
+            let error = repo.save_secret_cleanup(&bad).await.unwrap_err();
+            assert_eq!(error.code, error_codes::STORAGE_ERROR);
+        }
+
+        for bad_file in [
+            "{\"version\": 2, \"prefixes\": [], \"accounts\": []}",
+            "{\"version\": 1, \"prefixes\": [\"auth/../\"], \"accounts\": []}",
+            "{\"version\": 1, \"prefixes\": [], \"accounts\": [\"a/../b\"]}",
+            "{\"version\": 1, \"prefixes\": [\"auth/auth-0123456789abcdef0123456789abcdef/\", \"auth/auth-0123456789abcdef0123456789abcdef/\"], \"accounts\": []}",
+            "{\"version\": 1, \"prefixes\": [], \"accounts\": [\"auth/a/token\", \"auth/a/token\"]}",
+            "not-json",
+        ] {
+            fs::write(&path, bad_file).unwrap();
+            let error = repo.load_secret_cleanup().await.unwrap_err();
+            assert_eq!(error.code, error_codes::STORAGE_ERROR, "input: {bad_file}");
+        }
+    }
+
+    #[tokio::test]
+    async fn environment_yaml_roundtrips_secret_rows_and_legacy_files_default_to_plain() {
+        let temp = TempDir::new().unwrap();
+        let repo = repository(temp.path());
+        repo.open().await.unwrap();
+        let env_id = EnvironmentId("env-0123456789abcdef0123456789abcdef".into());
+        let secret_ref = build_secret_ref(&env_id, "api_token").unwrap();
+        let variables = vec![
+            EnvironmentVariable::plain("region", "eu-west", true),
+            EnvironmentVariable::secret("api_token", secret_ref.clone(), true),
+            EnvironmentVariable::secret(
+                "中文密钥",
+                build_secret_ref(&env_id, "中文密钥").unwrap(),
+                false,
+            ),
+        ];
+        let yaml = format!(
+            "formatVersion: 1\nid: {}\nrevision: rev-1\nname: Staging\nvariables:\n  - key: region\n    enabled: true\n    value: eu-west\n  - key: api_token\n    enabled: true\n    valueKind: secret\n    secretRef: {}\n  - key: 中文密钥\n    enabled: false\n    valueKind: secret\n    secretRef: {}\n",
+            env_id.0,
+            secret_ref.to_uri(),
+            build_secret_ref(&env_id, "中文密钥").unwrap().to_uri()
+        );
+        let env_path = repo.environment_path(&env_id.0);
+        fs::write(&env_path, yaml).unwrap();
+        let mut workspace = repo.read_workspace_file().unwrap();
+        workspace.environments.push(env_id.0.clone());
+        workspace.environments_field_present = true;
+        repo.write_workspace_file_checked(&workspace).unwrap();
+
+        let loaded = repo.load_environment(&env_id).await.unwrap();
+        assert_eq!(loaded.variables, variables);
+        // Stored secret rows never serialize `value`; plain rows keep the legacy shape.
+        let file = EnvironmentFile::from_environment(&loaded);
+        let serialized = serde_yaml_ng::to_string(&file).unwrap();
+        let value: serde_yaml_ng::Value = serde_yaml_ng::from_str(&serialized).unwrap();
+        let rows = value["variables"].as_sequence().unwrap();
+        assert_eq!(rows[0]["key"], "region");
+        assert_eq!(rows[0]["value"], "eu-west");
+        assert!(rows[0].get("valueKind").is_none());
+        assert!(rows[0].get("secretRef").is_none());
+        assert_eq!(rows[1]["valueKind"], "secret");
+        assert_eq!(rows[1]["secretRef"], secret_ref.to_uri().as_str());
+        assert!(rows[1].get("value").is_none());
+        assert!(rows[2].get("value").is_none());
+        assert!(!serialized.contains("plaintext"));
+
+        // Legacy YAML without valueKind/secretRef loads as plain with value preserved.
+        let legacy_id = "env-11111111111111111111111111111111";
+        let legacy_path = repo.environment_path(legacy_id);
+        fs::write(
+            &legacy_path,
+            format!(
+                "formatVersion: 1\nid: {legacy_id}\nrevision: rev-1\nname: Legacy\nvariables:\n  - key: host\n    value: legacy.example\n    enabled: true\n"
+            ),
+        )
+        .unwrap();
+        workspace.environments.push(legacy_id.into());
+        repo.write_workspace_file_checked(&workspace).unwrap();
+        let legacy = repo
+            .load_environment(&EnvironmentId(legacy_id.into()))
+            .await
+            .unwrap();
+        assert_eq!(legacy.variables.len(), 1);
+        assert_eq!(
+            legacy.variables[0].value_kind,
+            EnvironmentVariableKind::Plain
+        );
+        assert_eq!(legacy.variables[0].value.as_deref(), Some("legacy.example"));
+
+        // Secret YAML with plaintext value, foreign secretRef or unknown fields is rejected.
+        for bad in [
+            format!(
+                "formatVersion: 1\nid: {}\nrevision: rev-1\nname: Staging\nvariables:\n  - key: api_token\n    enabled: true\n    valueKind: secret\n    secretRef: {}\n    value: leaked\n",
+                env_id.0,
+                secret_ref.to_uri()
+            ),
+            format!(
+                "formatVersion: 1\nid: {}\nrevision: rev-1\nname: Staging\nvariables:\n  - key: api_token\n    enabled: true\n    valueKind: secret\n    secretRef: keychain://apix-rust/env/{}/other\n",
+                env_id.0, env_id.0
+            ),
+            format!(
+                "formatVersion: 1\nid: {}\nrevision: rev-1\nname: Staging\nvariables:\n  - key: api_token\n    enabled: true\n    valueKind: secret\n    secretRef: {}\n    extra: nope\n",
+                env_id.0,
+                secret_ref.to_uri()
+            ),
+            format!(
+                "formatVersion: 1\nid: {}\nrevision: rev-1\nname: Staging\nvariables:\n  - key: region\n    enabled: true\n    value: eu-west\n    secretRef: {}\n",
+                env_id.0,
+                secret_ref.to_uri()
+            ),
+        ] {
+            fs::write(&env_path, bad).unwrap();
+            let error = repo.load_environment(&env_id).await.unwrap_err();
+            assert_eq!(error.code, error_codes::STORAGE_ERROR);
+        }
+    }
+
+    #[tokio::test]
+    async fn secret_cleanup_ledger_accepts_environment_prefixes_and_rejects_unknown() {
+        let temp = TempDir::new().unwrap();
+        let repo = repository(temp.path());
+        repo.open().await.unwrap();
+        let record = SecretCleanupRecord {
+            prefixes: vec!["env/env-0123456789abcdef0123456789abcdef/".into()],
+            accounts: vec![
+                "env/env-0123456789abcdef0123456789abcdef/api_token".into(),
+                "env/env-0123456789abcdef0123456789abcdef/sha256-faa2e293b33b28a363eee4ae856dd1af"
+                    .into(),
+            ],
+        };
+        repo.save_secret_cleanup(&record).await.unwrap();
+        assert_eq!(repo.load_secret_cleanup().await.unwrap(), record);
+        let error = repo
+            .save_secret_cleanup(&SecretCleanupRecord {
+                prefixes: vec!["env/../".into()],
+                accounts: vec![],
+            })
+            .await
+            .unwrap_err();
+        assert_eq!(error.code, error_codes::STORAGE_ERROR);
+        repo.save_secret_cleanup(&SecretCleanupRecord::default())
+            .await
+            .unwrap();
+        assert!(!repo.secret_cleanup_path().exists());
     }
 }

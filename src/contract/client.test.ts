@@ -20,8 +20,10 @@ import {
 } from './client';
 import type {
   ApiError,
+  AuthListResponse,
   BodySlice,
   CancelResponse,
+  EnvironmentListResponse,
   ExecuteResponse,
   ExecutionEvent,
   HealthResponse,
@@ -41,10 +43,12 @@ const draft: RequestDraft = {
   headers: [{ key: 'X-Dup', value: '1', enabled: true }],
   bodyKind: 'json',
   body: '{"a":1}',
+  formFields: [],
   preRequestScript: null,
   postResponseScript: null,
   timeoutMs: '30000',
   baseRevision: 'rev-1',
+  authRef: null,
 };
 
 const definition: RequestDefinition = {
@@ -57,9 +61,11 @@ const definition: RequestDefinition = {
   headers: [{ key: 'X-Dup', value: '1', enabled: true }],
   bodyKind: 'json',
   body: '{"a":1}',
+  formFields: [],
   preRequestScript: null,
   postResponseScript: null,
   timeoutMs: '30000',
+  authRef: null,
 };
 
 const apiError: ApiError = {
@@ -100,6 +106,167 @@ describe('typed desktop client contract', () => {
     invokeMock.mockResolvedValueOnce(workspace);
     expect(await desktopClient.workspaceOpen()).toEqual(workspace);
     expect(invokeMock).toHaveBeenLastCalledWith('workspace_open');
+
+    const environments: EnvironmentListResponse = {
+      environments: [
+        {
+          id: 'env-default',
+          name: 'Default',
+          revision: 'env-rev-1',
+          variables: [
+            {
+              key: 'host',
+              enabled: true,
+              valueKind: 'plain' as const,
+              value: '127.0.0.1',
+              secretRef: null,
+              secretConfigured: false,
+            },
+          ],
+        },
+      ],
+      activeEnvironmentId: 'env-default',
+    };
+    invokeMock.mockResolvedValueOnce(environments);
+    expect(await desktopClient.environmentList()).toEqual(environments);
+    expect(invokeMock).toHaveBeenLastCalledWith('environment_list');
+
+    invokeMock.mockResolvedValueOnce(environments);
+    expect(await desktopClient.environmentCreate({ name: 'Staging' })).toEqual(environments);
+    expect(invokeMock).toHaveBeenLastCalledWith('environment_create', {
+      params: { name: 'Staging' },
+    });
+
+    invokeMock.mockResolvedValueOnce(environments);
+    const updateParams = {
+      environmentId: 'env-default',
+      name: 'Default',
+      variables: [
+        {
+          key: 'host',
+          enabled: true,
+          valueKind: 'plain' as const,
+          value: '127.0.0.1',
+          secretRef: null,
+          secretConfigured: false,
+        },
+      ],
+      baseRevision: 'env-rev-1',
+    };
+    expect(await desktopClient.environmentUpdate(updateParams)).toEqual(environments);
+    expect(invokeMock).toHaveBeenLastCalledWith('environment_update', { params: updateParams });
+
+    invokeMock.mockResolvedValueOnce(environments);
+    expect(await desktopClient.environmentDelete({ environmentId: 'env-default' })).toEqual(
+      environments,
+    );
+    expect(invokeMock).toHaveBeenLastCalledWith('environment_delete', {
+      params: { environmentId: 'env-default' },
+    });
+
+    invokeMock.mockResolvedValueOnce(environments);
+    expect(await desktopClient.environmentSetActive({ environmentId: 'env-default' })).toEqual(
+      environments,
+    );
+    expect(invokeMock).toHaveBeenLastCalledWith('environment_set_active', {
+      params: { environmentId: 'env-default' },
+    });
+
+    invokeMock.mockResolvedValueOnce(environments);
+    expect(
+      await desktopClient.environmentSetSecret({
+        environmentId: 'env-default',
+        key: 'api_token',
+        value: 'synthetic-client-secret',
+      }),
+    ).toEqual(environments);
+    expect(invokeMock).toHaveBeenLastCalledWith('environment_set_secret', {
+      params: {
+        environmentId: 'env-default',
+        key: 'api_token',
+        value: 'synthetic-client-secret',
+      },
+    });
+
+    invokeMock.mockResolvedValueOnce(environments);
+    expect(
+      await desktopClient.environmentClearSecret({
+        environmentId: 'env-default',
+        key: 'api_token',
+      }),
+    ).toEqual(environments);
+    expect(invokeMock).toHaveBeenLastCalledWith('environment_clear_secret', {
+      params: { environmentId: 'env-default', key: 'api_token' },
+    });
+
+    const authList: AuthListResponse = {
+      authConfigs: [
+        {
+          id: 'auth-0123456789abcdef0123456789abcdef',
+          name: 'Bearer',
+          type: 'bearer',
+          revision: 'auth-rev-1',
+          tokenSecretRef: 'keychain://apix-rust/auth/auth-0123456789abcdef0123456789abcdef/token',
+          username: null,
+          passwordSecretRef: null,
+          apiKeyName: null,
+          apiKeyLocation: null,
+          apiKeyValueSecretRef: null,
+          secretConfigured: false,
+        },
+      ],
+    };
+    invokeMock.mockResolvedValueOnce(authList);
+    expect(await desktopClient.authList()).toEqual(authList);
+    expect(invokeMock).toHaveBeenLastCalledWith('auth_list');
+
+    const createParams = {
+      name: 'Bearer',
+      type: 'bearer' as const,
+      username: null,
+      apiKeyName: null,
+      apiKeyLocation: null,
+    };
+    invokeMock.mockResolvedValueOnce(authList);
+    expect(await desktopClient.authCreate(createParams)).toEqual(authList);
+    expect(invokeMock).toHaveBeenLastCalledWith('auth_create', { params: createParams });
+
+    const authUpdateParams = {
+      authId: 'auth-0123456789abcdef0123456789abcdef',
+      name: 'Renamed',
+      type: 'bearer' as const,
+      username: null,
+      apiKeyName: null,
+      apiKeyLocation: null,
+      baseRevision: 'auth-rev-1',
+    };
+    invokeMock.mockResolvedValueOnce(authList);
+    expect(await desktopClient.authUpdate(authUpdateParams)).toEqual(authList);
+    expect(invokeMock).toHaveBeenLastCalledWith('auth_update', { params: authUpdateParams });
+
+    invokeMock.mockResolvedValueOnce(authList);
+    expect(
+      await desktopClient.authDelete({ authId: 'auth-0123456789abcdef0123456789abcdef' }),
+    ).toEqual(authList);
+    expect(invokeMock).toHaveBeenLastCalledWith('auth_delete', {
+      params: { authId: 'auth-0123456789abcdef0123456789abcdef' },
+    });
+
+    const setSecretParams = {
+      authId: 'auth-0123456789abcdef0123456789abcdef',
+      value: 'synthetic-client-secret',
+    };
+    invokeMock.mockResolvedValueOnce(authList);
+    expect(await desktopClient.authSetSecret(setSecretParams)).toEqual(authList);
+    expect(invokeMock).toHaveBeenLastCalledWith('auth_set_secret', { params: setSecretParams });
+
+    invokeMock.mockResolvedValueOnce(authList);
+    expect(
+      await desktopClient.authClearSecret({ authId: 'auth-0123456789abcdef0123456789abcdef' }),
+    ).toEqual(authList);
+    expect(invokeMock).toHaveBeenLastCalledWith('auth_clear_secret', {
+      params: { authId: 'auth-0123456789abcdef0123456789abcdef' },
+    });
 
     invokeMock.mockResolvedValueOnce(definition);
     expect(await desktopClient.requestLoad({ requestId: 'req-1' })).toEqual(definition);
@@ -233,6 +400,109 @@ describe('typed desktop client contract', () => {
   it('propagates structured ApiError rejections without rewriting parameters', async () => {
     const commands: Array<[() => Promise<unknown>, string, unknown]> = [
       [() => desktopClient.workspaceOpen(), 'workspace_open', undefined],
+      [() => desktopClient.environmentList(), 'environment_list', undefined],
+      [
+        () => desktopClient.environmentCreate({ name: 'Staging' }),
+        'environment_create',
+        { params: { name: 'Staging' } },
+      ],
+      [
+        () =>
+          desktopClient.environmentUpdate({
+            environmentId: 'env-default',
+            name: 'Default',
+            variables: [],
+            baseRevision: 'env-rev-1',
+          }),
+        'environment_update',
+        {
+          params: {
+            environmentId: 'env-default',
+            name: 'Default',
+            variables: [],
+            baseRevision: 'env-rev-1',
+          },
+        },
+      ],
+      [
+        () => desktopClient.environmentDelete({ environmentId: 'env-default' }),
+        'environment_delete',
+        { params: { environmentId: 'env-default' } },
+      ],
+      [
+        () => desktopClient.environmentSetActive({ environmentId: 'env-default' }),
+        'environment_set_active',
+        { params: { environmentId: 'env-default' } },
+      ],
+      [() => desktopClient.authList(), 'auth_list', undefined],
+      [
+        () =>
+          desktopClient.authCreate({
+            name: 'Bearer',
+            type: 'bearer',
+            username: null,
+            apiKeyName: null,
+            apiKeyLocation: null,
+          }),
+        'auth_create',
+        {
+          params: {
+            name: 'Bearer',
+            type: 'bearer',
+            username: null,
+            apiKeyName: null,
+            apiKeyLocation: null,
+          },
+        },
+      ],
+      [
+        () =>
+          desktopClient.authUpdate({
+            authId: 'auth-0123456789abcdef0123456789abcdef',
+            name: 'Renamed',
+            type: 'bearer',
+            username: null,
+            apiKeyName: null,
+            apiKeyLocation: null,
+            baseRevision: 'auth-rev-1',
+          }),
+        'auth_update',
+        {
+          params: {
+            authId: 'auth-0123456789abcdef0123456789abcdef',
+            name: 'Renamed',
+            type: 'bearer',
+            username: null,
+            apiKeyName: null,
+            apiKeyLocation: null,
+            baseRevision: 'auth-rev-1',
+          },
+        },
+      ],
+      [
+        () => desktopClient.authDelete({ authId: 'auth-0123456789abcdef0123456789abcdef' }),
+        'auth_delete',
+        { params: { authId: 'auth-0123456789abcdef0123456789abcdef' } },
+      ],
+      [
+        () =>
+          desktopClient.authSetSecret({
+            authId: 'auth-0123456789abcdef0123456789abcdef',
+            value: 'synthetic-client-secret',
+          }),
+        'auth_set_secret',
+        {
+          params: {
+            authId: 'auth-0123456789abcdef0123456789abcdef',
+            value: 'synthetic-client-secret',
+          },
+        },
+      ],
+      [
+        () => desktopClient.authClearSecret({ authId: 'auth-0123456789abcdef0123456789abcdef' }),
+        'auth_clear_secret',
+        { params: { authId: 'auth-0123456789abcdef0123456789abcdef' } },
+      ],
       [
         () => desktopClient.requestLoad({ requestId: 'req-1' }),
         'request_load',

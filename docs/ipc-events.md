@@ -1,9 +1,9 @@
-# APIX IPC 契约与执行事件（M0-002 / M0-003）
+# APIX IPC 契约与执行事件（M0-002 / M0-003 / V0.1-002 / V0.1-003）
 
 - 契约唯一来源：`crates/apix-core/src/contract.rs`
 - 生成文件：`src/contract/generated.ts`（`pnpm contract:generate` 生成，`pnpm typecheck` 字节级 `--check` 防漂移）
 - IPC 契约版本：`IPC_CONTRACT_VERSION = "2"`（M0-002 冻结修正后由 `1` 递增；M0-003 保持不变，不新增 Command）
-- 工作区文件格式版本：`WORKSPACE_FORMAT_VERSION = 1`（与 IPC 版本独立，M0-003 保持不变）
+- 工作区文件格式版本：`WORKSPACE_FORMAT_VERSION = 1`（与 IPC 版本独立，M0-003 保持不变；V0.1-001/V0.1-002/V0.1-003 仍为 `1`，仅做向后兼容扩展）
 - 前端唯一 IPC 入口：`src/contract/client.ts`（不暴露 SQL、任意路径、任意文件读写或通用网络代理）
 
 ## 1. 线格式冻结规则
@@ -16,6 +16,39 @@
 | Domain/DTO 显式转换 | `contract.rs` 中 `From<domain::*>` / `From<contract DTO>` 双向实现；领域模型不引入 serde/ts-rs/Tauri；Application 用例只接收/返回 domain 类型与端口；Tauri Command 仅做 DTO↔domain 映射与转发 | `contract.rs::explicit_contract_domain_conversions_*`、`domain_event_converts_to_wire_and_back`、桌面 Command 契约测试 |
 
 `ApiError` 固定五字段：`code`、`message`、`retryable`、`fieldErrors[]`、`details`（无内容时为 `null`）；错误与详情默认不含密钥、正文或文件绝对路径。
+
+### V0.1-001 向后兼容扩展（IPC `"2"` / formatVersion `1` 不变）
+
+- **BodyKind**：新增 `formUrlEncoded`（TS 联合 `"none" | "json" | "raw" | "formUrlEncoded"`）；既有 `none`/`json`/`raw` 序列化不变。
+- **RequestDraft / RequestDefinition**：新增 `formFields: KeyValue[]`（复用 `key`/`value`/`enabled` 语义，保留顺序、重复项与禁用行）；既有字段形状不变，Rust 反序列化对缺失的 `formFields` 使用 `#[serde(default)]`（空数组）。YAML 对应字段名为 `formFields`，缺省兼容见 `docs/workspace-format.md` §4。
+- **method**：DTO 仍为 `string`；领域白名单为 `GET/POST/PUT/DELETE/PATCH/HEAD/OPTIONS`，大小写不敏感，保存/读取/执行统一转大写；空/非法方法返回 `INVALID_INPUT`（字段 `method`）。
+- **formUrlEncoded 冲突规则**：无启用 `Content-Type` 时执行快照补充 `application/x-www-form-urlencoded`；兼容的启用 `Content-Type`（忽略大小写与参数）保留；冲突的启用 `Content-Type` 在保存与执行时返回 `INVALID_INPUT`（字段 `headers[i].value`）。
+- **响应 JSON 格式化**：纯前端视图态，不新增 Command/DTO/事件，不改变 `execution.preview` 或历史正文数据。执行结果依据 `responseMetadata.headers` 的 `Content-Type`（`application/json`、`text/json` 或 `*/*+json`）；M0 历史不持久化响应头，因此历史正文以“当前已加载分片是否为 JSON 形态/可解析”作为展示条件，解析仅作用于已加载区间，不额外拉取整包，解析失败回退原文并以 Toast 呈现错误。
+
+### V0.1-002 向后兼容扩展（IPC `"2"` / formatVersion `1` 不变）
+
+- 仅新增 5 个环境 Command 与对应 DTO/常量，**不修改**既有 Command 的参数/返回形状、`WorkspaceOpenResponse`、`ExecutionEvent` tagged union、`RequestDraft`/`RequestDefinition` 既有字段语义；`IPC_CONTRACT_VERSION` 保持 `"2"`，`WORKSPACE_FORMAT_VERSION` 保持 `1`。
+- **新增 DTO**（`contract.rs` 与生成 TS）：
+  - `Environment { id, name, revision, variables: KeyValue[] }`
+  - `EnvironmentListResponse { environments: Environment[], activeEnvironmentId: string | null }`
+  - `EnvironmentCreateParams { name }`
+  - `EnvironmentUpdateParams { environmentId, name, variables: KeyValue[], baseRevision: string | null }`
+  - `EnvironmentDeleteParams { environmentId }`、`EnvironmentSetActiveParams { environmentId }`
+- **新增错误码**：`VARIABLE_UNRESOLVED`、`ENVIRONMENT_NOT_FOUND`（均为 `retryable=false`）；环境更新乐观并发复用 `SAVE_CONFLICT`（`details.currentRevision`）。
+- 既有 `request_save` / `request_execute` 在保存校验与执行快照两处新增 `VARIABLE_UNRESOLVED` 拦截；成功路径仍按原形状返回 `RequestDefinition` / `ExecuteResponse`。
+- 环境变量仅存 YAML，不进入 SQLite/Blob，不新增任何 `ExecutionEvent` 事件类型。
+
+### V0.1-003 向后兼容扩展（IPC `"2"` / formatVersion `1` 不变）
+
+- 新增 6 个认证 Command 与对应 DTO/常量，**不修改**既有 Command 参数/返回、`WorkspaceOpenResponse`、`ExecutionEvent` tagged union、`RequestDraft`/`RequestDefinition` 既有字段语义；`IPC_CONTRACT_VERSION` 保持 `"2"`，`WORKSPACE_FORMAT_VERSION` 保持 `1`。
+- **新增 DTO**（`contract.rs` 与生成 TS）：
+  - `AuthType = "bearer" | "basic" | "apiKey"`、`ApiKeyLocation = "header" | "query"`
+  - `AuthConfig { id, name, type: AuthType, revision, tokenSecretRef: string | null, username: string | null, passwordSecretRef: string | null, apiKeyName: string | null, apiKeyLocation: ApiKeyLocation | null, apiKeyValueSecretRef: string | null, secretConfigured: boolean }`（`type` 为线名，Rust 字段 `auth_type`，无 `authType` 字段；前端/JS 侧不得添加明文密钥字段）
+  - `AuthListResponse { authConfigs: AuthConfig[] }`（6 个认证 Command 统一返回该形状）
+  - `AuthCreateParams { name, type, username?, apiKeyName?, apiKeyLocation? }`、`AuthUpdateParams { authId, name, type, username?, apiKeyName?, apiKeyLocation?, baseRevision }`、`AuthDeleteParams { authId }`、`AuthSetSecretParams { authId, value }`、`AuthClearSecretParams { authId }`
+- **可选字段**：`RequestDraft` 与 `RequestDefinition` 新增 `authRef: string | null`（Rust 反序列化 `#[serde(default)]`，缺失即 `null`/无认证；不改变既有字段语义）。
+- **新增错误码**（`retryable=false`，固定消息）：`AUTH_NOT_FOUND`（`Authentication configuration was not found`）、`KEYCHAIN_UNAVAILABLE`（`OS keychain is unavailable`）、`SECRET_NOT_FOUND`（`Secret was not found`）；认证更新冲突复用 `SAVE_CONFLICT`（`details.currentRevision`）。
+- 认证密钥仅存 OS Keychain，文件只存 `keychain://apix-rust/<account>` SecretRef；新增 DTO/错误/事件均不含密钥明文，不新增任何 `ExecutionEvent` 事件类型。
 
 M0-003 在 `domain::error_codes` 与 `contract` 常量中新增两个错误码（不改 `ApiError` 形状，不改事件 tagged union，`generated.ts` 不含错误码常量因而无漂移）：
 
@@ -33,11 +66,24 @@ M0-003 在 `domain::error_codes` 与 `contract` 常量中新增两个错误码�
 | 健康检查 | `health_check` | 无 | `HealthResponse` | — |
 | 打开/初始化默认工作区 | `workspace_open` | 无 | `WorkspaceOpenResponse` | `WORKSPACE_LOCKED`、`STORAGE_ERROR`、`UNSUPPORTED_FORMAT` |
 | 读取请求 | `request_load` | `{ params: { requestId } }` | `RequestDefinition` | `INVALID_INPUT`、`REQUEST_NOT_FOUND`、`UNSUPPORTED_FORMAT`（只读路径不加工作区锁） |
-| 保存请求（乐观并发） | `request_save` | `{ params: { draft } }` | `RequestDefinition` | `INVALID_INPUT`、`SAVE_CONFLICT`、`REQUEST_NOT_FOUND`、`WORKSPACE_LOCKED`、`STORAGE_ERROR` |
-| 执行请求（立即返回） | `request_execute` | `{ params: { draft }, onEvent: Channel<ExecutionEvent> }` | `ExecuteResponse { executionId }` | `INVALID_INPUT` |
+| 保存请求（乐观并发） | `request_save` | `{ params: { draft } }` | `RequestDefinition` | `INVALID_INPUT`、`VARIABLE_UNRESOLVED`、`AUTH_NOT_FOUND`、`SECRET_NOT_FOUND`、`KEYCHAIN_UNAVAILABLE`、`SAVE_CONFLICT`、`REQUEST_NOT_FOUND`、`WORKSPACE_LOCKED`、`STORAGE_ERROR` |
+| 执行请求（立即返回） | `request_execute` | `{ params: { draft }, onEvent: Channel<ExecutionEvent> }` | `ExecuteResponse { executionId }` | `INVALID_INPUT`、`VARIABLE_UNRESOLVED`、`AUTH_NOT_FOUND`、`SECRET_NOT_FOUND`、`KEYCHAIN_UNAVAILABLE`、`STORAGE_ERROR` |
 | 取消执行 | `request_cancel` | `{ params: { executionId } }` | `CancelResponse` | `INVALID_INPUT`、`EXECUTION_NOT_FOUND` |
 | 历史分页 | `history_list` | `{ params: { cursor, limit } }` | `HistoryPage` | `INVALID_INPUT`（游标或 limit 越界） |
 | 读取正文区间 | `execution_read_body` | `{ params: { executionId, offset, length } }` | `BodySlice` | `INVALID_INPUT`、`EXECUTION_NOT_FOUND`、`BODY_NOT_AVAILABLE`、`RANGE_OUT_OF_BOUNDS` |
+| 列出环境与激活项 | `environment_list` | 无 | `EnvironmentListResponse` | `WORKSPACE_LOCKED`、`STORAGE_ERROR` |
+| 新建环境（追加并激活） | `environment_create` | `{ params: { name } }` | `EnvironmentListResponse` | `INVALID_INPUT`、`WORKSPACE_LOCKED`、`STORAGE_ERROR` |
+| 更新环境（乐观并发） | `environment_update` | `{ params: { environmentId, name, variables, baseRevision } }`（`variables` 为 `EnvironmentVariable[]`） | `EnvironmentListResponse` | `INVALID_INPUT`、`ENVIRONMENT_NOT_FOUND`、`SAVE_CONFLICT`、`WORKSPACE_LOCKED`、`STORAGE_ERROR` |
+| 删除环境（激活项回落） | `environment_delete` | `{ params: { environmentId } }` | `EnvironmentListResponse` | `INVALID_INPUT`、`ENVIRONMENT_NOT_FOUND`、`WORKSPACE_LOCKED`、`STORAGE_ERROR` |
+| 切换激活环境 | `environment_set_active` | `{ params: { environmentId } }` | `EnvironmentListResponse` | `INVALID_INPUT`、`ENVIRONMENT_NOT_FOUND`、`WORKSPACE_LOCKED`、`STORAGE_ERROR` |
+| 写入/覆盖环境变量密钥 | `environment_set_secret` | `{ params: { environmentId, key, value } }` | `EnvironmentListResponse`（仅 `secretConfigured` 状态） | `INVALID_INPUT`、`ENVIRONMENT_NOT_FOUND`、`KEYCHAIN_UNAVAILABLE`、`WORKSPACE_LOCKED`、`STORAGE_ERROR` |
+| 清除环境变量密钥（幂等） | `environment_clear_secret` | `{ params: { environmentId, key } }` | `EnvironmentListResponse`（仅 `secretConfigured` 状态） | `INVALID_INPUT`、`ENVIRONMENT_NOT_FOUND`、`KEYCHAIN_UNAVAILABLE`、`WORKSPACE_LOCKED`、`STORAGE_ERROR` |
+| 列出认证配置与密钥状态 | `auth_list` | 无 | `AuthListResponse` | `WORKSPACE_LOCKED`、`STORAGE_ERROR`（列表失败仅体现在 `secretConfigured=false`，不暴露密钥值） |
+| 新建认证配置 | `auth_create` | `{ params: { name, type, username?, apiKeyName?, apiKeyLocation? } }` | `AuthListResponse` | `INVALID_INPUT`、`WORKSPACE_LOCKED`、`STORAGE_ERROR` |
+| 更新认证配置（乐观并发，不可改 type） | `auth_update` | `{ params: { authId, name, type, username?, apiKeyName?, apiKeyLocation?, baseRevision } }` | `AuthListResponse` | `INVALID_INPUT`、`AUTH_NOT_FOUND`、`SAVE_CONFLICT`、`WORKSPACE_LOCKED`、`STORAGE_ERROR` |
+| 删除认证配置（级联清理密钥） | `auth_delete` | `{ params: { authId } }` | `AuthListResponse` | `INVALID_INPUT`、`AUTH_NOT_FOUND`、`WORKSPACE_LOCKED`、`STORAGE_ERROR` |
+| 写入/覆盖认证密钥 | `auth_set_secret` | `{ params: { authId, value } }` | `AuthListResponse`（只回状态） | `INVALID_INPUT`、`AUTH_NOT_FOUND`、`KEYCHAIN_UNAVAILABLE`、`STORAGE_ERROR` |
+| 清除认证密钥（幂等） | `auth_clear_secret` | `{ params: { authId } }` | `AuthListResponse` | `INVALID_INPUT`、`AUTH_NOT_FOUND`、`KEYCHAIN_UNAVAILABLE`、`STORAGE_ERROR` |
 
 Tauri 参数键默认 camelCase（`on_event` → `onEvent`）。`request_cancel` 的 `outcome` 为 `requested` / `alreadyRequested` / `alreadyFinished`：运行中首次取消为 `requested`；已请求取消但尚未终态为 `alreadyRequested`；终态或已清理后为 `alreadyFinished`；未知 ID 返回 `EXECUTION_NOT_FOUND`。取消同时清理活动注册表条目。
 
@@ -144,6 +190,7 @@ executionReadBody({ executionId, offset: "0", length: "65536" })
 - 传输错误只保存固定脱敏消息与错误码，不保存原始 URL 凭据或底层错误字符串。
 - TLS 证书校验始终启用（生产默认信任库）；测试根证书只经 Rust 构造器 seam 注入，前端/环境变量/配置均无法关闭校验或指定任意 CA。
 - `WORKSPACE_LOCKED` 与所有锁/存储错误消息均为固定文案（不含工作区绝对路径、sqlite 路径或锁文件内容）；`TLS_ERROR` 消息固定 `TLS handshake failed`，不包含证书、TLS 内部错误、URL query 或 Header 值。
+- 变量未解析错误（`VARIABLE_UNRESOLVED`）仅包含字段路径与变量名/固定语法描述，不包含变量值、完整 URL 或 query 串；环境变量为明文 YAML（非 SQLite），只允许 `{{name}}` 本地插值，不导出到历史/日志/错误。
 - 启动清理只删除严格匹配本应用模式（`.<base>.<32 lowercase hex>.tmp`、`exec-<safe id>.bin`）且未被历史引用的文件；引用读取失败时不删除任何 Blob；符号链接与不匹配的用户文件永不被清理。
 
 ## 8. UI 启动握手与事件归属契约（M0-002-R1）
@@ -166,3 +213,97 @@ executionReadBody({ executionId, offset: "0", length: "65536" })
 - **冲突确认框键盘可访问性**：`role="alertdialog"` 且 `aria-modal="true"`；打开时初始焦点落在安全选项“保留草稿（取消重新加载）”；`Escape` 等同保留草稿并关闭；`Tab`/`Shift+Tab` 在两个选项间循环、焦点不逃出对话框；关闭（保留草稿/确认重新加载）后焦点回到“重新加载最新版本”触发按钮；确认前不重载、不丢草稿的既有语义不变。
 - **过期异步结果守卫**：`handleSave` 失败分支按 `draftContextRef` 过滤——保存 A 期间切到 B 后 A 的失败不会把错误横幅/字段错误显示到 B；`loadInitialWorkspace` 对 `workspaceSeqRef` 守卫 `finally` 的 loading 清理与 `loadHistory` 之后的步骤——过期刷新不会提前清除新请求的 loading，也不会覆盖新结果。`handleSave` 保存成功后的 `workspace_open` 列表刷新也继续使用 `workspaceSeqRef` 序号守卫。
 - **`cancelling` 瞬态披露**：保持既有语义——`requested`/`alreadyRequested` 才进入 `cancelling`；终态事件可直接把 `running`（或 `cancelling`）置为 `cancelled`，不伪造 `cancelling` 帧、不加 sleep。`workbench.test.ts` 同时覆盖直接 `running→cancelled`（含 execute promise 尚未 settle 的终态先到场景）与 `cancelling` 路径（晚到 preview 保持 `cancelling`）。
+
+## 10. V0.1-002 环境与变量契约
+
+### 10.1 环境 Commands 语义
+
+- 所有环境 Command 返回统一 `EnvironmentListResponse`（创建/更新/删除/切换后的最新列表与 `activeEnvironmentId`），便于前端原子刷新；错误统一 `ApiError` 五字段形状。
+- `environment_list`：无参数；按 `apix.yaml` 顺序列出环境（每个含完整变量数组与 revision）及激活 id（可为 `null`）；每个变量 DTO 为 `{ key, enabled, valueKind: "plain"|"secret", value: string|null, secretRef: string|null, secretConfigured: boolean }`（secret 行 `value=null`、`secretConfigured` 由 Keychain 探测布尔得出，任何错误视为 `false`，不泄漏明文或细节）；开头重试清理账本。
+- `environment_create`：`name` 去除首尾空白后 1..=128 字节、无控制字符（否则 `INVALID_INPUT` 字段 `name`）；生成 `env-<32hex>`，追加到列表末尾并设为激活环境。
+- `environment_update`：`environmentId` 必须为合法 `env-` ID（否则 `INVALID_INPUT` 字段 `environmentId`）；`baseRevision` 必须存在且等于当前 revision，否则 `SAVE_CONFLICT`（`details.currentRevision` 为当前值，不写入任何字节）；`name` 与启用变量名校验同创建（`variables[i].key`）；plain 行必须有 `value` 且无 `secretRef`，secret 行必须无 `value` 且**不得由调用方提供 `secretRef`**（服务端按 `env/<envId>/<normalizedKey>` 推导，否则 `INVALID_INPUT` 字段 `variables[i].value` / `variables[i].secretRef`）；旧客户端省略 `valueKind` 默认 `plain`；成功后 revision 更新并返回列表（含最新 `secretConfigured`）。
+- `environment_delete`：删除指定环境；若为激活环境则 `activeEnvironment` 回落为剩余列表第一个（否则 `null`）；删除最后一个环境后合法状态为 `environments: []` + `activeEnvironment: null`，重启不重建默认环境；不存在返回 `ENVIRONMENT_NOT_FOUND`；删除后 best-effort 级联清理该环境 Keychain 密钥（规范账号 + `env/<envId>/` 前缀），失败写入清理账本待后续列表调用重试。
+- `environment_set_active`：目标必须存在且环境文件有效，仅原子更新 `apix.yaml`；不存在返回 `ENVIRONMENT_NOT_FOUND`。
+- `environment_set_secret`：`environmentId` 合法且环境存在、`key` 为合法变量名且对应已保存的 secret 行（否则 `INVALID_INPUT` 字段 `key` / `ENVIRONMENT_NOT_FOUND`）；`value` 1..=4096 字节且不含 NUL/CR/LF（否则 `INVALID_INPUT` 字段 `value`）；写入/覆盖规范账号 `env/<envId>/<normalizedKey>`，返回列表只含 `secretConfigured` 状态，任何返回/错误/事件/存储均不回显明文；Keychain 不可用返回 `KEYCHAIN_UNAVAILABLE`。
+- `environment_clear_secret`：同上定位；删除规范账号，密钥不存在时幂等成功；Keychain 不可用返回 `KEYCHAIN_UNAVAILABLE`。不提供读取环境密钥明文的 Command。
+- 所有写操作持既有 `.apix/workspace.lock` 锁、原子替换文件、多文件创建/删除走 `.apix/pending-tx.json` 恢复（详见 `docs/workspace-format.md` 第 6.4、10 节）；列表/读取也执行 `prepare_workspace()` 旧工作区兼容迁移。
+
+### 10.2 变量插值与错误
+
+- 插值时机：`request_save` 在内容校验前、`request_execute` 在 `prepare_snapshot` 的 Resolve 阶段（先插值 → 方法大写 → 对解析后内容校验 → `resolve_url` 合并 query 并重新校验最终 URL）；仅使用当前激活环境的启用变量，按顺序首个同名 key 胜出，禁用行不参与，替换值不递归扫描。
+- 扫描字段：URL、query key/value（含禁用行）、headers key/value（含禁用行）、JSON/Raw 的 body 文本、FormUrlEncoded 的 formFields key/value；转义 `\{{`/`\}}` 输出字面 `{{`/`}}`，未闭合/空名/非法名/未定义均返回 `VARIABLE_UNRESOLVED`（`retryable=false`）。
+- 错误仅带字段路径与变量名（或固定语法描述），不携带变量值、完整 URL 或 query；保存/执行失败不产生请求发送、执行事件或历史记录。
+- 保存始终写入原始模板（不写解析后的值）；执行快照解析后的 URL/Header 进入历史时沿用既有脱敏（query 值 `[REDACTED]`、敏感 Header 值 `[REDACTED]`），SQLite 不含环境变量值。
+- 契约测试：`contract.rs` 环境 DTO 往返/命令常量/错误码与 TS 声明断言，`src-tauri/src/lib.rs` 5 个环境 Command 参数/返回/冲突/错误测试与未解析变量拦截测试，`src/contract/client.test.ts` 5 个 Command 参数键与错误透传测试，`crates/apix-adapters/tests/integration.rs::environment_crud_resolves_variables_per_active_environment_and_redacts_history` 端到端测试。
+
+### 10.3 前端环境 UI 契约（无新增事件）
+
+- 启动：`workspace_open` 成功后调用 `environment_list`；列表加载失败仅显示环境错误 Toast，不阻断工作区与请求加载。
+- `src/contract/client.ts` 暴露 `environmentList()`、`environmentCreate({ name })`、`environmentUpdate(params)`、`environmentDelete({ environmentId })`、`environmentSetActive({ environmentId })`，唯一走 Tauri `invoke`；权限位于 `src-tauri/permissions/workspace.toml`。
+- topbar 环境下拉：空列表显示“无环境”与“新建环境”入口（打开面板并聚焦新建输入框）；有环境显示下拉与“管理环境”非模态面板（`role="dialog"`）。
+- 面板复用 `KeyValueEditor` 编辑变量；支持新建、重命名、还原、脏标记（环境未保存/环境已保存）、保存、删除确认；有未保存环境编辑时禁止切换/新建并提示先保存或还原。
+- 删除确认沿用统一 Toast 的交互确认：`role="alertdialog"`、默认焦点在“取消删除”、`Tab`/`Shift+Tab` 循环、`Escape` 取消、关闭后焦点归还“删除环境”按钮，确认后应用后端返回的回落环境列表。
+- 未解析变量：保存/发送失败时 `VARIABLE_UNRESOLVED` 字段 Toast 标题为“存在未解析的变量 / Unresolved variables”，仅列出字段路径与变量名；`ENVIRONMENT_NOT_FOUND` 与 `SAVE_CONFLICT` 映射本地化文案。
+- 全部样式消费 `--apix-*` Token（`styles.guard.test.ts` 守护），800×600 下 topbar 与环境面板无裁切/溢出，中英文与明暗主题生效。
+
+## 11. V0.1-003 认证与密钥契约
+
+### 11.1 认证 Commands 语义
+
+- 6 个认证 Command（`auth_list`、`auth_create`、`auth_update`、`auth_delete`、`auth_set_secret`、`auth_clear_secret`）全部返回最新 `AuthListResponse`，错误统一 `ApiError` 五字段形状。
+- `auth_create`：只接收非敏感字段与 `type`；`name` 1..=128 字节无首尾空白/控制字符；`type` 与字段严格互斥（bearer 不接受 username/apiKey*，basic 必须带合法 `username`，apiKey 必须带合法 `apiKeyName` + `apiKeyLocation`）；SecretRef 由服务端按 `auth-<32hex>` 与 type 推导，不接受调用方传入引用或明文。成功返回列表（新项 `secretConfigured=false`）。
+- `auth_update`：`authId` 必须合法（否则 `INVALID_INPUT` 字段 `authId`）；`baseRevision` 必填且等于当前 revision，否则 `SAVE_CONFLICT`（`details.currentRevision`）；不允许改 `type`（否则 `INVALID_INPUT` 字段 `type`）；可更新 `name`、basic `username`、apiKey `apiKeyName`/`apiKeyLocation`；不改变 SecretRef 账号，也不修改密钥值。
+- `auth_delete`：删除配置并 best-effort 清理该配置名下 Keychain 密钥（规范账号 + `auth/<authId>/` 前缀匹配）；清理失败不阻塞删除，遗留写入 `.apix/keychain-cleanup.json` 并由后续 `auth_list` 重试（详见 `docs/workspace-format.md` §11）。
+- `auth_set_secret`：写/覆盖一个认证配置的密钥。`value` 必须 1..=4096 字节且不含 NUL/CR/LF（否则 `INVALID_INPUT` 字段 `value`）；返回列表只含 `secretConfigured` 状态，**任何返回、错误、Toast、事件或存储均不回显明文**；Keychain 不可用返回 `KEYCHAIN_UNAVAILABLE`，不落盘、不降级。
+- `auth_clear_secret`：删除密钥；密钥本就不存在时幂等成功；Keychain 不可用返回 `KEYCHAIN_UNAVAILABLE`。不提供 `auth_read_secret`；明文只在执行期 `prepare_snapshot` 内部读取并直接进入请求头/URL。
+- `auth_list`：读取配置列表并探测每个配置的密钥状态（只保留布尔值）；开头会重试 `.apix/keychain-cleanup.json` 的遗留清理（`environment_list` 同样重试，账本同时接受 auth/env 前缀）。
+
+### 11.2 请求 `authRef` 与执行注入
+
+- `RequestDraft.authRef`（以及保存后的 `RequestDefinition.authRef`）：缺省/`null`/空字符串表示无认证；其他值必须是合法 `auth-<32hex>`（否则 `INVALID_INPUT` 字段 `authRef`）。保存与执行都要求引用的配置存在，悬空返回 `AUTH_NOT_FOUND`。
+- **注入顺序**（`prepare_snapshot`）：变量插值 → 内容校验 → 认证 Header 冲突校验 → 读取 Keychain 密钥 → 注入 query/header → `resolve_url` 合并 query 并保序编码 → 构造 headers/body。认证在变量插值之后、`resolve_url` 之前生效。
+- 注入规则：`bearer` → `Authorization: Bearer <token>`；`basic` → `Authorization: Basic base64(username:password)`（标准 Base64）；`apiKey` + `header` → `<apiKeyName>: <value>`；`apiKey` + `query` → 在既有 URL query 与启用的独立 query 行之后追加 `<apiKeyName>=<value>`，按既有 `resolve_url` 规则编码并保序。
+- **Header 冲突（冻结契约 6）**：认证实际注入的 Header 名（`Authorization` 或 API Key 自定义头名）与用户手写同名且启用的 Header（忽略大小写）冲突时，保存校验与执行快照均返回 `INVALID_INPUT`，`fieldErrors[].field = "headers[i].value"`，`message = "Header conflicts with authentication"`；不静默覆盖、不静默追加；禁用行不冲突；API Key query 位置不与 Header 冲突。
+- 密钥读取失败（`SECRET_NOT_FOUND` / `KEYCHAIN_UNAVAILABLE` / `STORAGE_ERROR`）在快照阶段直接返回错误：不发送请求、不产生 `started` 或任何执行事件、不写入历史。
+- 注入值校验：Bearer/Header 值必须满足合法 Header 值字符（不含 CR/LF/NUL 等），否则 `INVALID_INPUT`（字段 `authRef`）；Basic 使用结构化编码避免头注入。
+
+### 11.3 历史与存储脱敏（认证注入）
+
+- 执行快照显式记录认证注入的 Header 名（含自定义 API Key 头名）与 query 名（含自定义 API Key 参数名）为敏感名；`finish_execution` 使用 `request_digest_with_redactions` 强制把这些名字的值替换为 `[REDACTED]`，因此即使自定义头/参数名不匹配通用敏感词表，历史 SQLite 也不会出现密钥明文；`ExecutionSnapshot` 的手写 `Debug` 同样对这些 Header/URL query/body 做脱敏（仅输出长度）。V0.1-004 起还额外记录解析出的全部 secret 明文值集合并做值替换（见 §12.3）。
+- 密钥明文不进入任何 YAML、`apix.yaml`、SQLite、Blob、日志、历史、事件 payload、错误消息、导出或证据文件；认证文件只保存 SecretRef。Rust 集成测试 `execution_injects_bearer_basic_and_api_key_and_redacts_history_and_storage` 扫描工作区全部文件与 SQLite 断言零命中；桌面证据另做 grep 脱敏检查。
+
+### 11.4 前端认证 UI 契约（无新增事件）
+
+- 启动：`workspace_open` 成功后依次调用 `environment_list` 与 `auth_list`；认证列表加载失败只显示 `auth` 错误 Toast，不阻断工作区/请求/环境加载。
+- `src/contract/client.ts` 暴露 `authList()`、`authCreate(params)`、`authUpdate(params)`、`authDelete({ authId })`、`authSetSecret({ authId, value })`、`authClearSecret({ authId })`，唯一走 Tauri `invoke`；权限位于 `src-tauri/permissions/workspace.toml`。
+- 请求标签栏右侧提供“请求认证”下拉（`无认证` + 全部认证配置）以及“管理认证”按钮；选择会写入草稿 `authRef` 并标记未保存。
+- 认证面板（`role="dialog"`，`aria-label` 认证配置）支持：列表（名称、类型徽标、密钥状态“已设置/未设置”）、新建（名称 + bearer/basic/apiKey 与对应非敏感字段）、编辑重命名（可改 basic username / apiKey 名称与位置，`type` 只读）、删除（走统一 Toast 交互确认）、密钥输入（`type="password"`，保存后立即清空输入并仅显示状态，永不回显明文；支持覆盖更新与清除）。面板可通过关闭按钮或 `Escape` 关闭；与顶栏环境面板互斥打开。
+- 删除认证确认复用统一 Toast 交互确认：`key = "auth-confirm"`、`role="alertdialog"`、默认焦点在“取消删除”、`Tab`/`Shift+Tab` 循环、`Escape` 取消、关闭后焦点归还触发删除按钮；确认删除成功后若当前草稿 `authRef` 指向被删配置则清空选择并标记未保存。
+- 错误文案：`errorText` 将 `AUTH_NOT_FOUND`、`KEYCHAIN_UNAVAILABLE`、`SECRET_NOT_FOUND` 映射为本地化文案；保存/发送返回的 `INVALID_INPUT` 字段错误中 `Header conflicts with authentication` 在 Toast 中本地化为“请求头与认证注入冲突 / Header conflicts with authentication”；`SAVE_CONFLICT` 复用认证保存冲突文案并刷新列表。
+- 全部样式消费 `--apix-*` Token（`styles.guard.test.ts` 守护），800×600 下认证下拉与面板无裁切/重叠，中英文与明暗主题生效。
+- 契约/UI 测试：`contract.rs` 认证 DTO 往返/互斥/TS 声明断言；`src-tauri/src/lib.rs::auth_commands_map_params_results_conflicts_and_errors`；`src/contract/client.test.ts` 6 个 Command 参数键与错误透传；`src/toast.test.ts` 认证确认 Toast 保护；`src/App.test.tsx` 的 V0.1-003 测试块（列表/新建/重命名/删除确认与焦点归还、密钥状态与不回显、更新/清除、请求认证下拉、冲突与错误文案、中英文）。
+
+## 12. V0.1-004 敏感环境变量契约（向后兼容扩展）
+
+### 12.1 DTO 与 Commands（IPC `"2"`、`formatVersion: 1` 不变）
+
+- `EnvironmentVariableKind = "plain" | "secret"`；`EnvironmentVariable { key, enabled, valueKind, value: string | null, secretRef: string | null, secretConfigured: boolean }`。`Environment.variables` 与 `EnvironmentUpdateParams.variables` 由 `KeyValue[]` 扩展为 `EnvironmentVariable[]`：旧字段 `key/enabled/value` 语义对 plain 行保持不变，新字段为增量；旧 JSON 缺 `valueKind` 默认 `plain`。
+- 新增 2 个 Command：`environment_set_secret`（`EnvironmentSetSecretParams { environmentId, key, value }`）与 `environment_clear_secret`（`EnvironmentClearSecretParams { environmentId, key }`），均返回最新 `EnvironmentListResponse`；已加入 `permissions/workspace.toml`。
+- 不提供 `environment_read_secret`/批量导出明文入口；远端事件 tagged union 未改。新增可选字段不改变既有 Command 参数/返回形状；`EnvironmentUpdateParams` 反序列化旧载荷（缺 `valueKind`/`secretRef`/`secretConfigured`）保持兼容。
+- 契约测试：`contract.rs::environment_contract_roundtrips_domain_lists_and_keeps_legacy_open_shape`、`environment_secret_contract_exposes_command_params_types_and_rejects_bad_refs`；`src-tauri/src/lib.rs::environment_secret_commands_map_params_statuses_and_errors`；`src/contract/client.test.ts` 2 个新 Command 参数键断言。
+
+### 12.2 解析与失败语义
+
+- `request_save`/`request_execute` 共用变量解析：plain 与 V0.1-002 完全一致；secret 变量仅在 `{{name}}` 实际引用时从 Keychain 读取（`KeychainPort::get_secret(secretRef.account())`，仅内存），未引用不读取；引用点覆盖 URL/query key+value/header key+value/body 文本/formFields，插值后对 URL 重新校验。
+- secret 读取失败返回 `SECRET_NOT_FOUND`（`Secret was not found`）/`KEYCHAIN_UNAVAILABLE`（`OS keychain is unavailable`）/`STORAGE_ERROR`，`retryable=false`，错误消息/字段均不含 secret 值或整段 URL；保存与执行两处拦截，不发送、不产生执行事件或历史。
+
+### 12.3 脱敏（敏感值集合 + 既有强制名）
+
+- `ExecutionSnapshot` 新增 `sensitive_values`（本次解析出的全部 secret 明文值，含认证密钥），仅内存用于脱敏，手写 `Debug` 不输出该集合且对 URL/Header 应用值替换；`request_digest_with_redactions(..., sensitive_values)` 在 `finish_execution` 中对 URL（含 percent-encoded 的 query/path/fragment）、Header key/value 替换敏感值，并保留 `sensitive_headers`/`sensitive_queries` 强制名整值替换。
+- 错误消息、事件 payload、历史摘要、SQLite、YAML、Blob、日志与证据不得出现 secret 明文；UI 写入密钥成功后清空输入，仅显示 `secretConfigured` 对应的“已设置/未设置”。
+
+### 12.4 前端环境 secret UI 契约（无新增事件）
+
+- 环境面板变量编辑器每行支持 `valueKind` 切换（plain/secret）；plain 行沿用文本值输入；secret 行为 `type="password"` 输入框 + `保存密钥`/`清除密钥` + 锁标识 + 状态徽标（已设置 success 语义色 / 未设置 muted，均使用 `--apix-*` Token）；输入为空禁用保存、未设置禁用清除、环境未保存时禁用密钥操作并提示先保存环境；写入成功清空输入且永不回显明文；支持覆盖更新、清除与错误 Toast。
+- 删除含 secret 变量的环境时确认 Toast 文案说明会清理系统 Keychain 密钥，交互沿用 `env-confirm`（`role="alertdialog"`、安全默认焦点取消、Tab 循环、Escape、焦点归还）。
+- 启动仍为 `workspace_open` → `environment_list` → `auth_list`；`src/contract/client.ts` 新增 `environmentSetSecret`/`environmentClearSecret`；i18n 中英文覆盖新控件/状态/错误文案；`styles.guard.test.ts` 守护通过。

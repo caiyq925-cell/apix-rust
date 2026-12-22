@@ -24,6 +24,13 @@ pub mod limits {
     pub const MAX_URL_BYTES: usize = 8 * 1024;
     pub const MAX_HEADERS: usize = 256;
     pub const MAX_METHOD_BYTES: usize = 16;
+    pub const MAX_ENVIRONMENT_NAME_BYTES: usize = 128;
+    pub const MAX_VARIABLE_NAME_BYTES: usize = 64;
+    pub const MAX_AUTH_NAME_BYTES: usize = 128;
+    pub const MAX_AUTH_USERNAME_BYTES: usize = 256;
+    pub const MAX_API_KEY_NAME_BYTES: usize = 128;
+    pub const MAX_SECRET_VALUE_BYTES: usize = 4096;
+    pub const MAX_SECRET_ACCOUNT_BYTES: usize = 160;
 }
 
 pub mod error_codes {
@@ -41,7 +48,18 @@ pub mod error_codes {
     pub const TRANSPORT_ERROR: &str = "TRANSPORT_ERROR";
     pub const TLS_ERROR: &str = "TLS_ERROR";
     pub const CANCELLED: &str = "CANCELLED";
+    pub const ENVIRONMENT_NOT_FOUND: &str = "ENVIRONMENT_NOT_FOUND";
+    pub const VARIABLE_UNRESOLVED: &str = "VARIABLE_UNRESOLVED";
+    pub const AUTH_NOT_FOUND: &str = "AUTH_NOT_FOUND";
+    pub const KEYCHAIN_UNAVAILABLE: &str = "KEYCHAIN_UNAVAILABLE";
+    pub const SECRET_NOT_FOUND: &str = "SECRET_NOT_FOUND";
 }
+
+/// Fixed OS keychain coordinates. SecretRef is the only persisted representation.
+pub const KEYCHAIN_SERVICE: &str = "apix-rust";
+pub const SECRET_REF_PREFIX: &str = "keychain://apix-rust/";
+pub const AUTH_HEADER_CONFLICT_MESSAGE: &str = "Header conflicts with authentication";
+pub const DEFAULT_MAX_SECRET_ACCOUNT_SEGMENTS: usize = 8;
 
 /// Stable object identity stored as text, never derived from a filesystem path.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -60,6 +78,592 @@ impl ExecutionId {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+}
+
+/// Stable environment identity (`env-<32 hex>`), never derived from a filesystem path.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct EnvironmentId(pub String);
+
+impl EnvironmentId {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// Variable value kind for environment variables: plaintext stored in YAML, or a secret whose
+/// plaintext lives only in the OS keychain and is referenced through a derived `SecretRef`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum EnvironmentVariableKind {
+    Plain,
+    Secret,
+}
+
+/// One environment variable row. `plain` rows carry `value` and never `secret_ref`; `secret` rows
+/// carry `secret_ref` and never `value` (mutual exclusion is validated).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EnvironmentVariable {
+    pub key: String,
+    pub enabled: bool,
+    pub value_kind: EnvironmentVariableKind,
+    pub value: Option<String>,
+    pub secret_ref: Option<SecretRef>,
+}
+
+impl EnvironmentVariable {
+    pub fn plain(key: impl Into<String>, value: impl Into<String>, enabled: bool) -> Self {
+        Self {
+            key: key.into(),
+            enabled,
+            value_kind: EnvironmentVariableKind::Plain,
+            value: Some(value.into()),
+            secret_ref: None,
+        }
+    }
+
+    pub fn secret(key: impl Into<String>, secret_ref: SecretRef, enabled: bool) -> Self {
+        Self {
+            key: key.into(),
+            enabled,
+            value_kind: EnvironmentVariableKind::Secret,
+            value: None,
+            secret_ref: Some(secret_ref),
+        }
+    }
+}
+
+/// Environment-level variables; secret rows hold only a `SecretRef`, never plaintext.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Environment {
+    pub id: EnvironmentId,
+    pub name: String,
+    pub revision: String,
+    pub variables: Vec<EnvironmentVariable>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EnvironmentDraft {
+    pub id: EnvironmentId,
+    pub name: String,
+    pub variables: Vec<EnvironmentVariable>,
+    pub base_revision: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EnvironmentList {
+    pub environments: Vec<Environment>,
+    pub active_environment_id: Option<EnvironmentId>,
+}
+
+/// Environment variable paired with its non-sensitive keychain presence flag.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EnvironmentVariableView {
+    pub variable: EnvironmentVariable,
+    pub secret_configured: bool,
+}
+
+/// Environment view returned by the application layer; secret plaintext is never included.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EnvironmentView {
+    pub id: EnvironmentId,
+    pub name: String,
+    pub revision: String,
+    pub variables: Vec<EnvironmentVariableView>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EnvironmentListView {
+    pub environments: Vec<EnvironmentView>,
+    pub active_environment_id: Option<EnvironmentId>,
+}
+
+/// Stable authentication configuration identity (`auth-<32 lowercase hex>`).
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct AuthId(pub String);
+
+impl AuthId {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// Authentication configuration identifiers are exactly `auth-` plus 32 lowercase hex digits.
+pub fn is_safe_auth_id(value: &str) -> bool {
+    let Some(hex) = value.strip_prefix("auth-") else {
+        return false;
+    };
+    hex.len() == 32
+        && hex
+            .bytes()
+            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SecretRefError {
+    InvalidFormat,
+    InvalidAccount,
+}
+
+impl fmt::Display for SecretRefError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidFormat => {
+                formatter.write_str("secret reference must use keychain://apix-rust/<account>")
+            }
+            Self::InvalidAccount => {
+                formatter.write_str("secret account is empty or contains unsafe characters")
+            }
+        }
+    }
+}
+
+impl std::error::Error for SecretRefError {}
+
+/// True for a single safe account path segment: ASCII letters, digits, '-' or '_', 1..=64 bytes.
+pub fn is_safe_secret_account_segment(segment: &str) -> bool {
+    !segment.is_empty()
+        && segment.len() <= 64
+        && segment
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
+}
+
+/// True for path-like account identifiers such as `auth/<authId>/token`.
+/// Slashes separate non-empty safe segments; empty segments, dot segments, backslashes,
+/// percent-encoding, query/fragment characters, whitespace and control characters are rejected.
+pub fn is_safe_secret_account(account: &str) -> bool {
+    if account.is_empty() || account.len() > limits::MAX_SECRET_ACCOUNT_BYTES {
+        return false;
+    }
+    let segments: Vec<&str> = account.split('/').collect();
+    !segments.is_empty()
+        && segments.len() <= DEFAULT_MAX_SECRET_ACCOUNT_SEGMENTS
+        && segments
+            .iter()
+            .all(|segment| is_safe_secret_account_segment(segment))
+}
+
+/// Unique persisted secret reference: `keychain://apix-rust/<account>`.
+/// The service is fixed to `apix-rust`; only the validated account is stored internally.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct SecretRef {
+    account: String,
+}
+
+impl SecretRef {
+    pub fn from_account(account: &str) -> Result<Self, SecretRefError> {
+        if !is_safe_secret_account(account) {
+            return Err(SecretRefError::InvalidAccount);
+        }
+        Ok(Self {
+            account: account.to_owned(),
+        })
+    }
+
+    pub fn parse(raw: &str) -> Result<Self, SecretRefError> {
+        let Some(account) = raw.strip_prefix(SECRET_REF_PREFIX) else {
+            return Err(SecretRefError::InvalidFormat);
+        };
+        if raw.len() != SECRET_REF_PREFIX.len() + account.len() {
+            return Err(SecretRefError::InvalidFormat);
+        }
+        Self::from_account(account)
+    }
+
+    pub fn account(&self) -> &str {
+        &self.account
+    }
+
+    pub fn to_uri(&self) -> String {
+        format!("{SECRET_REF_PREFIX}{}", self.account)
+    }
+}
+
+impl fmt::Display for SecretRef {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.to_uri())
+    }
+}
+
+impl std::str::FromStr for SecretRef {
+    type Err = SecretRefError;
+
+    fn from_str(raw: &str) -> Result<Self, Self::Err> {
+        Self::parse(raw)
+    }
+}
+
+/// Deterministic account for one authentication configuration secret.
+pub fn auth_secret_account(auth_id: &AuthId, auth_type: AuthType) -> String {
+    let slot = match auth_type {
+        AuthType::Bearer => "token",
+        AuthType::Basic => "password",
+        AuthType::ApiKey => "apiKey",
+    };
+    format!("auth/{}/{slot}", auth_id.as_str())
+}
+
+/// Prefix used for prefix-matched keychain cleanup when an auth configuration is deleted.
+pub fn auth_account_prefix(auth_id: &AuthId) -> String {
+    format!("auth/{}/", auth_id.as_str())
+}
+
+pub fn auth_account_prefix_is_valid(prefix: &str) -> bool {
+    let Some(rest) = prefix.strip_prefix("auth/") else {
+        return false;
+    };
+    let Some(id) = rest.strip_suffix('/') else {
+        return false;
+    };
+    is_safe_auth_id(id)
+}
+
+pub fn auth_secret_ref(auth_id: &AuthId, auth_type: AuthType) -> SecretRef {
+    SecretRef::from_account(&auth_secret_account(auth_id, auth_type))
+        .expect("validated auth ids always yield a safe account")
+}
+
+/// Prefix used for prefix-matched keychain cleanup when an environment is deleted.
+pub fn env_secret_account_prefix(env_id: &EnvironmentId) -> String {
+    format!("env/{}/", env_id.as_str())
+}
+
+/// True for an environment cleanup prefix of the form `env/<envId>/`.
+pub fn env_secret_account_prefix_is_valid(prefix: &str) -> bool {
+    let Some(rest) = prefix.strip_prefix("env/") else {
+        return false;
+    };
+    let Some(id) = rest.strip_suffix('/') else {
+        return false;
+    };
+    is_safe_environment_id(id)
+}
+
+/// True for any cleanup-ledger prefix this application can write: auth or environment.
+pub fn secret_account_prefix_is_valid(prefix: &str) -> bool {
+    auth_account_prefix_is_valid(prefix) || env_secret_account_prefix_is_valid(prefix)
+}
+
+const SHA256_K: [u32; 64] = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+];
+
+/// Pure-std SHA-256 used to derive stable, collision-resistant keychain segments for variable
+/// names outside the keychain account charset. No extra dependency is introduced.
+fn sha256_hex(data: &[u8]) -> String {
+    let mut state: [u32; 8] = [
+        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
+        0x5be0cd19,
+    ];
+    let bit_len = (data.len() as u64).wrapping_mul(8);
+    let mut padded = data.to_vec();
+    padded.push(0x80);
+    while padded.len() % 64 != 56 {
+        padded.push(0);
+    }
+    padded.extend_from_slice(&bit_len.to_be_bytes());
+    for chunk in padded.chunks_exact(64) {
+        let mut words = [0u32; 64];
+        for (index, word) in words.iter_mut().take(16).enumerate() {
+            let base = index * 4;
+            *word = u32::from_be_bytes([
+                chunk[base],
+                chunk[base + 1],
+                chunk[base + 2],
+                chunk[base + 3],
+            ]);
+        }
+        for index in 16..64 {
+            let s0 = words[index - 15].rotate_right(7)
+                ^ words[index - 15].rotate_right(18)
+                ^ (words[index - 15] >> 3);
+            let s1 = words[index - 2].rotate_right(17)
+                ^ words[index - 2].rotate_right(19)
+                ^ (words[index - 2] >> 10);
+            words[index] = words[index - 16]
+                .wrapping_add(s0)
+                .wrapping_add(words[index - 7])
+                .wrapping_add(s1);
+        }
+        let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut h] = state;
+        for index in 0..64 {
+            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
+            let ch = (e & f) ^ ((!e) & g);
+            let temp1 = h
+                .wrapping_add(s1)
+                .wrapping_add(ch)
+                .wrapping_add(SHA256_K[index])
+                .wrapping_add(words[index]);
+            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
+            let maj = (a & b) ^ (a & c) ^ (b & c);
+            let temp2 = s0.wrapping_add(maj);
+            h = g;
+            g = f;
+            f = e;
+            e = d.wrapping_add(temp1);
+            d = c;
+            c = b;
+            b = a;
+            a = temp1.wrapping_add(temp2);
+        }
+        state[0] = state[0].wrapping_add(a);
+        state[1] = state[1].wrapping_add(b);
+        state[2] = state[2].wrapping_add(c);
+        state[3] = state[3].wrapping_add(d);
+        state[4] = state[4].wrapping_add(e);
+        state[5] = state[5].wrapping_add(f);
+        state[6] = state[6].wrapping_add(g);
+        state[7] = state[7].wrapping_add(h);
+    }
+    let mut output = String::with_capacity(64);
+    for word in state {
+        output.push_str(&format!("{word:08x}"));
+    }
+    output
+}
+
+const HASHED_ENV_KEY_PREFIX: &str = "sha256-";
+
+/// Normalized account segment for one environment variable name.
+/// - Variable names already inside the account charset (ASCII letters/digits/`-`/`_`, 1..=64
+///   bytes, and not starting with the reserved `sha256-` prefix) are used verbatim (reversible).
+/// - Any other name (Unicode/CJK/other symbols, over-long names, or `sha256-`-prefixed names)
+///   maps to `sha256-<first 32 hex of SHA-256(envId || 0x00 || key bytes)>`. Direct names never
+///   start with `sha256-`, so the two namespaces cannot collide; hashed names are one-way but
+///   deterministic and stable across runs/platforms.
+pub fn normalize_env_variable_key(env_id: &EnvironmentId, key: &str) -> String {
+    if is_safe_secret_account_segment(key) && !key.starts_with(HASHED_ENV_KEY_PREFIX) {
+        return key.to_owned();
+    }
+    let mut input = Vec::with_capacity(env_id.as_str().len() + 1 + key.len());
+    input.extend_from_slice(env_id.as_str().as_bytes());
+    input.push(0);
+    input.extend_from_slice(key.as_bytes());
+    let digest = sha256_hex(&input);
+    format!("{HASHED_ENV_KEY_PREFIX}{}", &digest[..32])
+}
+
+/// Deterministic secret account for one environment variable: `env/<envId>/<normalizedKey>`.
+pub fn env_secret_account(env_id: &EnvironmentId, key: &str) -> Option<String> {
+    if !is_safe_environment_id(env_id.as_str()) || key.is_empty() {
+        return None;
+    }
+    Some(format!(
+        "env/{}/{}",
+        env_id.as_str(),
+        normalize_env_variable_key(env_id, key)
+    ))
+}
+
+/// Deterministic SecretRef derived server-side for one secret environment variable.
+pub fn build_secret_ref(env_id: &EnvironmentId, key: &str) -> Result<SecretRef, SecretRefError> {
+    let Some(account) = env_secret_account(env_id, key) else {
+        return Err(SecretRefError::InvalidAccount);
+    };
+    SecretRef::from_account(&account)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AuthType {
+    Bearer,
+    Basic,
+    ApiKey,
+}
+
+impl AuthType {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Bearer => "bearer",
+            Self::Basic => "basic",
+            Self::ApiKey => "apiKey",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ApiKeyLocation {
+    Header,
+    Query,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AuthParams {
+    Bearer {
+        token_secret_ref: SecretRef,
+    },
+    Basic {
+        username: String,
+        password_secret_ref: SecretRef,
+    },
+    ApiKey {
+        api_key_name: String,
+        api_key_location: ApiKeyLocation,
+        api_key_value_secret_ref: SecretRef,
+    },
+}
+
+impl AuthParams {
+    pub fn auth_type(&self) -> AuthType {
+        match self {
+            Self::Bearer { .. } => AuthType::Bearer,
+            Self::Basic { .. } => AuthType::Basic,
+            Self::ApiKey { .. } => AuthType::ApiKey,
+        }
+    }
+
+    pub fn secret_ref(&self) -> &SecretRef {
+        match self {
+            Self::Bearer { token_secret_ref } => token_secret_ref,
+            Self::Basic {
+                password_secret_ref,
+                ..
+            } => password_secret_ref,
+            Self::ApiKey {
+                api_key_value_secret_ref,
+                ..
+            } => api_key_value_secret_ref,
+        }
+    }
+
+    /// Header name injected into the request, if this auth type uses a header.
+    pub fn injected_header_name(&self) -> Option<&str> {
+        match self {
+            Self::Bearer { .. } | Self::Basic { .. } => Some("Authorization"),
+            Self::ApiKey {
+                api_key_name,
+                api_key_location: ApiKeyLocation::Header,
+                ..
+            } => Some(api_key_name.as_str()),
+            Self::ApiKey {
+                api_key_location: ApiKeyLocation::Query,
+                ..
+            } => None,
+        }
+    }
+
+    pub fn api_key_query_name(&self) -> Option<&str> {
+        match self {
+            Self::ApiKey {
+                api_key_name,
+                api_key_location: ApiKeyLocation::Query,
+                ..
+            } => Some(api_key_name.as_str()),
+            _ => None,
+        }
+    }
+
+    pub fn api_key_header_name(&self) -> Option<&str> {
+        match self {
+            Self::ApiKey {
+                api_key_name,
+                api_key_location: ApiKeyLocation::Header,
+                ..
+            } => Some(api_key_name.as_str()),
+            _ => None,
+        }
+    }
+}
+
+/// Persisted authentication configuration. Sensitive values never live here: only SecretRefs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AuthConfig {
+    pub id: AuthId,
+    pub name: String,
+    pub revision: String,
+    pub params: AuthParams,
+}
+
+impl AuthConfig {
+    pub fn auth_type(&self) -> AuthType {
+        self.params.auth_type()
+    }
+
+    pub fn secret_ref(&self) -> &SecretRef {
+        self.params.secret_ref()
+    }
+}
+
+/// Non-sensitive auth parameters supplied by the API/UI. SecretRefs are always derived from
+/// the configuration id and type, never accepted from callers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AuthConfigSpec {
+    pub auth_type: AuthType,
+    pub username: Option<String>,
+    pub api_key_name: Option<String>,
+    pub api_key_location: Option<ApiKeyLocation>,
+}
+
+impl AuthConfigSpec {
+    pub fn bearer() -> Self {
+        Self {
+            auth_type: AuthType::Bearer,
+            username: None,
+            api_key_name: None,
+            api_key_location: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AuthConfigCreate {
+    pub name: String,
+    pub spec: AuthConfigSpec,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AuthConfigDraft {
+    pub id: AuthId,
+    pub name: String,
+    pub spec: AuthConfigSpec,
+    pub base_revision: Option<String>,
+}
+
+/// Result of combining a stored auth configuration with its keychain presence status.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AuthConfigView {
+    pub config: AuthConfig,
+    pub secret_configured: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AuthConfigList {
+    pub auth_configs: Vec<AuthConfigView>,
+}
+
+/// Non-secret cleanup ledger recorded when keychain deletions fail during auth deletion.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct SecretCleanupRecord {
+    pub prefixes: Vec<String>,
+    pub accounts: Vec<String>,
+}
+
+impl SecretCleanupRecord {
+    pub fn is_empty(&self) -> bool {
+        self.prefixes.is_empty() && self.accounts.is_empty()
+    }
+}
+
+/// Keychain error categories; messages never carry secret values or platform details.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeychainError {
+    NotFound,
+    Unavailable,
+    Io,
+}
+
+/// Port abstraction for secret storage. Execution and application code depend only on this trait;
+/// persistence/OS integration lives in adapters (Windows Credential Manager / macOS Keychain).
+pub trait KeychainPort: Send + Sync {
+    fn set_secret(&self, account: &str, value: &str) -> Result<(), KeychainError>;
+    fn get_secret(&self, account: &str) -> Result<String, KeychainError>;
+    fn delete_secret(&self, account: &str) -> Result<(), KeychainError>;
+    fn list_accounts(&self) -> Result<Vec<String>, KeychainError>;
 }
 
 /// Pipeline stages in their agreed order; no stage executes user scripts in M0.
@@ -83,6 +687,33 @@ pub fn is_safe_local_id(value: &str) -> bool {
         && value
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
+}
+
+/// Environment IDs share the safe-local-ID grammar and require the `env-` prefix.
+pub fn is_safe_environment_id(value: &str) -> bool {
+    is_safe_local_id(value) && value.starts_with("env-") && value.len() > 4
+}
+
+/// Environment names are single-line, trimmed, 1..=128 bytes and contain no control characters.
+pub fn is_valid_environment_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= limits::MAX_ENVIRONMENT_NAME_BYTES
+        && name.trim() == name
+        && !name.chars().any(char::is_control)
+}
+
+/// Variable names used by `{{name}}` and enabled environment variable rows:
+/// ASCII letter or `_` first, then ASCII letters/digits/`_`, max 64 bytes.
+pub fn is_valid_variable_name(name: &str) -> bool {
+    let mut chars = name.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    if name.len() > limits::MAX_VARIABLE_NAME_BYTES {
+        return false;
+    }
+    (first.is_ascii_alphabetic() || first == '_')
+        && chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
 }
 
 /// Unified domain time: always normalized to UTC and formatted as RFC 3339.
@@ -128,6 +759,47 @@ pub enum BodyKind {
     None,
     Json,
     Raw,
+    FormUrlEncoded,
+}
+
+/// Supported HTTP request methods. Persisted request methods are canonical uppercase.
+pub const SUPPORTED_METHODS: [&str; 7] =
+    ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"];
+
+pub const JSON_MEDIA_TYPE: &str = "application/json";
+pub const FORM_URLENCODED_MEDIA_TYPE: &str = "application/x-www-form-urlencoded";
+/// Default environment created for new workspaces and legacy workspaces without environment fields.
+pub const DEFAULT_ENVIRONMENT_ID: &str = "env-default";
+
+/// Canonical method representation: HTTP method names are always uppercased.
+pub fn normalize_method(raw: &str) -> String {
+    raw.to_ascii_uppercase()
+}
+
+/// Method validation is case-insensitive against the fixed seven-method whitelist.
+pub fn is_supported_method(raw: &str) -> bool {
+    let normalized = normalize_method(raw);
+    SUPPORTED_METHODS.contains(&normalized.as_str())
+}
+
+/// Media type comparison ignores parameters (for example `; charset=utf-8`) and case.
+pub fn media_type_of(value: &str) -> &str {
+    value.split(';').next().unwrap_or_default().trim()
+}
+
+pub fn is_form_urlencoded_content_type(value: &str) -> bool {
+    media_type_of(value).eq_ignore_ascii_case(FORM_URLENCODED_MEDIA_TYPE)
+}
+
+/// Encodes enabled form rows using W3C application/x-www-form-urlencoded rules:
+/// spaces become `+`, other octets are UTF-8 percent-encoded, row order and duplicate keys
+/// are preserved, and disabled rows are skipped. An empty form encodes to an empty string.
+pub fn encode_form_fields(fields: &[KeyValue]) -> String {
+    let mut serializer = url::form_urlencoded::Serializer::new(String::new());
+    for field in fields.iter().filter(|field| field.enabled) {
+        serializer.append_pair(&field.key, &field.value);
+    }
+    serializer.finish()
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -163,9 +835,12 @@ pub struct RequestDraft {
     pub headers: Vec<KeyValue>,
     pub body_kind: BodyKind,
     pub body: String,
+    pub form_fields: Vec<KeyValue>,
     pub hooks: RequestHooks,
     pub timeout_ms: u64,
     pub base_revision: Option<String>,
+    /// Optional authentication configuration id; `None` means no authentication.
+    pub auth_ref: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -178,8 +853,11 @@ pub struct RequestDefinition {
     pub headers: Vec<KeyValue>,
     pub body_kind: BodyKind,
     pub body: String,
+    pub form_fields: Vec<KeyValue>,
     pub hooks: RequestHooks,
     pub timeout_ms: u64,
+    /// Optional authentication configuration id; `None` means no authentication.
+    pub auth_ref: Option<String>,
 }
 
 impl RequestDefinition {
@@ -272,6 +950,79 @@ impl AppError {
             retryable: false,
             field_errors: Vec::new(),
             details,
+        }
+    }
+
+    pub fn environment_conflict(current_revision: &str) -> Self {
+        let mut details = BTreeMap::new();
+        details.insert("currentRevision".to_owned(), current_revision.to_owned());
+        Self {
+            code: error_codes::SAVE_CONFLICT.to_owned(),
+            message: "The environment was changed after this draft was loaded".to_owned(),
+            retryable: false,
+            field_errors: Vec::new(),
+            details,
+        }
+    }
+
+    pub fn environment_not_found() -> Self {
+        Self::new(
+            error_codes::ENVIRONMENT_NOT_FOUND,
+            "Environment was not found",
+            false,
+        )
+    }
+
+    pub fn auth_not_found() -> Self {
+        Self::new(
+            error_codes::AUTH_NOT_FOUND,
+            "Authentication configuration was not found",
+            false,
+        )
+    }
+
+    pub fn auth_conflict(current_revision: &str) -> Self {
+        let mut details = BTreeMap::new();
+        details.insert("currentRevision".to_owned(), current_revision.to_owned());
+        Self {
+            code: error_codes::SAVE_CONFLICT.to_owned(),
+            message: "The authentication configuration was changed after this draft was loaded"
+                .to_owned(),
+            retryable: false,
+            field_errors: Vec::new(),
+            details,
+        }
+    }
+
+    pub fn keychain_unavailable() -> Self {
+        Self::new(
+            error_codes::KEYCHAIN_UNAVAILABLE,
+            "OS keychain is unavailable",
+            false,
+        )
+    }
+
+    pub fn secret_not_found() -> Self {
+        Self::new(error_codes::SECRET_NOT_FOUND, "Secret was not found", false)
+    }
+
+    pub fn keychain_io() -> Self {
+        Self::new(
+            error_codes::STORAGE_ERROR,
+            "Keychain operation failed",
+            false,
+        )
+    }
+
+    /// Unresolved, empty, invalid or unclosed variable references. Messages carry field paths and
+    /// (for undefined variables) only the variable name, never values, URLs or query strings.
+    pub fn variable_unresolved(issues: Vec<FieldIssue>) -> Self {
+        Self {
+            code: error_codes::VARIABLE_UNRESOLVED.to_owned(),
+            message: "Unresolved variable references".to_owned(),
+            retryable: false,
+            field_errors: issues,
+            details: BTreeMap::new(),
         }
     }
 
@@ -441,16 +1192,10 @@ pub struct ExecutionEvent {
 pub fn validate_request_content(draft: &RequestDraft) -> Vec<FieldIssue> {
     let mut issues = Vec::new();
 
-    if draft.method.is_empty()
-        || draft.method.len() > limits::MAX_METHOD_BYTES
-        || !draft
-            .method
-            .bytes()
-            .all(|byte| byte.is_ascii_uppercase() || byte == b'-')
-    {
+    if !is_supported_method(&draft.method) {
         issues.push(FieldIssue::new(
             "method",
-            "Method must be 1-16 uppercase ASCII letters (for example GET or POST)",
+            "Method must be one of GET, POST, PUT, DELETE, PATCH, HEAD or OPTIONS",
         ));
     }
 
@@ -486,6 +1231,20 @@ pub fn validate_request_content(draft: &RequestDraft) -> Vec<FieldIssue> {
                 "body",
                 format!("Body is not valid JSON: {error}"),
             ));
+        }
+    }
+
+    if draft.body_kind == BodyKind::FormUrlEncoded {
+        for (index, header) in draft.headers.iter().enumerate() {
+            if header.enabled
+                && header.key.eq_ignore_ascii_case("content-type")
+                && !is_form_urlencoded_content_type(&header.value)
+            {
+                issues.push(FieldIssue::new(
+                    format!("headers[{index}].value"),
+                    "Content-Type conflicts with form-urlencoded body; use application/x-www-form-urlencoded",
+                ));
+            }
         }
     }
 
@@ -530,6 +1289,730 @@ pub fn validate_save_draft(draft: &RequestDraft) -> Vec<FieldIssue> {
     issues
 }
 
+pub fn validate_environment_content(
+    name: &str,
+    variables: &[EnvironmentVariable],
+) -> Vec<FieldIssue> {
+    let mut issues = Vec::new();
+    if !is_valid_environment_name(name) {
+        issues.push(FieldIssue::new(
+            "name",
+            "Environment name must be 1-128 bytes without leading/trailing whitespace or control characters",
+        ));
+    }
+    for (index, variable) in variables.iter().enumerate() {
+        if variable.enabled && !is_valid_variable_name(&variable.key) {
+            issues.push(FieldIssue::new(
+                format!("variables[{index}].key"),
+                "Variable names must start with an ASCII letter or '_' and contain only ASCII letters, digits and '_'",
+            ));
+        }
+        match variable.value_kind {
+            EnvironmentVariableKind::Plain => {
+                if variable.value.is_none() {
+                    issues.push(FieldIssue::new(
+                        format!("variables[{index}].value"),
+                        "Plain variables require a value",
+                    ));
+                }
+                if variable.secret_ref.is_some() {
+                    issues.push(FieldIssue::new(
+                        format!("variables[{index}].secretRef"),
+                        "Plain variables must not define a secret reference",
+                    ));
+                }
+            }
+            EnvironmentVariableKind::Secret => {
+                if variable.value.is_some() {
+                    issues.push(FieldIssue::new(
+                        format!("variables[{index}].value"),
+                        "Secret variables must not contain a plaintext value",
+                    ));
+                }
+                if variable.secret_ref.is_none() {
+                    issues.push(FieldIssue::new(
+                        format!("variables[{index}].secretRef"),
+                        "Secret variables require a secret reference",
+                    ));
+                }
+            }
+        }
+    }
+    issues
+}
+
+/// Validates that every secret variable carries the canonical SecretRef derived from its
+/// environment id and key (rejects foreign, swapped or tampered references).
+pub fn validate_environment_variable_refs(
+    env_id: &EnvironmentId,
+    variables: &[EnvironmentVariable],
+) -> Vec<FieldIssue> {
+    let mut issues = Vec::new();
+    for (index, variable) in variables.iter().enumerate() {
+        if variable.value_kind != EnvironmentVariableKind::Secret {
+            continue;
+        }
+        let Some(secret_ref) = variable.secret_ref.as_ref() else {
+            continue;
+        };
+        match build_secret_ref(env_id, &variable.key) {
+            Ok(expected) if *secret_ref == expected => {}
+            _ => issues.push(FieldIssue::new(
+                format!("variables[{index}].secretRef"),
+                "secretRef does not match this environment variable",
+            )),
+        }
+    }
+    issues
+}
+
+/// Validates caller-supplied environment variables and derives canonical SecretRefs server-side.
+/// Secret variables must not carry caller-provided `secretRef` or plaintext `value`; plain
+/// variables must not carry `secretRef`.
+pub fn prepare_environment_variables(
+    env_id: &EnvironmentId,
+    variables: &[EnvironmentVariable],
+) -> Result<Vec<EnvironmentVariable>, Vec<FieldIssue>> {
+    if !is_safe_environment_id(env_id.as_str()) {
+        return Err(vec![FieldIssue::new(
+            "environmentId",
+            "Environment id must be a stable env- identifier containing only ASCII letters, digits, '-' or '_'",
+        )]);
+    }
+    let mut issues = Vec::new();
+    let mut prepared = Vec::with_capacity(variables.len());
+    for (index, variable) in variables.iter().enumerate() {
+        match variable.value_kind {
+            EnvironmentVariableKind::Plain => {
+                if variable.secret_ref.is_some() {
+                    issues.push(FieldIssue::new(
+                        format!("variables[{index}].secretRef"),
+                        "Plain variables must not define a secret reference",
+                    ));
+                }
+                prepared.push(variable.clone());
+            }
+            EnvironmentVariableKind::Secret => {
+                if variable.value.is_some() {
+                    issues.push(FieldIssue::new(
+                        format!("variables[{index}].value"),
+                        "Secret variables must not include a plaintext value",
+                    ));
+                }
+                if variable.secret_ref.is_some() {
+                    issues.push(FieldIssue::new(
+                        format!("variables[{index}].secretRef"),
+                        "Secret reference must not be supplied by the caller",
+                    ));
+                }
+                if variable.key.is_empty() {
+                    issues.push(FieldIssue::new(
+                        format!("variables[{index}].key"),
+                        "Secret variable names must not be empty",
+                    ));
+                    continue;
+                }
+                match build_secret_ref(env_id, &variable.key) {
+                    Ok(secret_ref) => prepared.push(EnvironmentVariable {
+                        key: variable.key.clone(),
+                        enabled: variable.enabled,
+                        value_kind: EnvironmentVariableKind::Secret,
+                        value: None,
+                        secret_ref: Some(secret_ref),
+                    }),
+                    Err(_) => issues.push(FieldIssue::new(
+                        format!("variables[{index}].key"),
+                        "Secret variable name cannot be mapped to a keychain account",
+                    )),
+                }
+            }
+        }
+    }
+    if !issues.is_empty() {
+        return Err(issues);
+    }
+    Ok(prepared)
+}
+
+pub fn validate_new_environment(name: &str) -> Vec<FieldIssue> {
+    validate_environment_content(name, &[])
+}
+
+pub fn validate_environment_draft(draft: &EnvironmentDraft) -> Vec<FieldIssue> {
+    let mut issues = Vec::new();
+    if !is_safe_environment_id(draft.id.as_str()) {
+        issues.push(FieldIssue::new(
+            "environmentId",
+            "Environment id must be a stable env- identifier containing only ASCII letters, digits, '-' or '_'",
+        ));
+    }
+    if draft.base_revision.as_deref().is_none_or(str::is_empty) {
+        issues.push(FieldIssue::new(
+            "baseRevision",
+            "baseRevision is required when updating an environment",
+        ));
+    }
+    issues.extend(validate_environment_content(&draft.name, &draft.variables));
+    issues.extend(validate_environment_variable_refs(
+        &draft.id,
+        &draft.variables,
+    ));
+    issues
+}
+
+pub fn is_valid_auth_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= limits::MAX_AUTH_NAME_BYTES
+        && name.trim() == name
+        && !name.chars().any(char::is_control)
+}
+
+pub fn is_valid_auth_username(username: &str) -> bool {
+    !username.is_empty()
+        && username.len() <= limits::MAX_AUTH_USERNAME_BYTES
+        && !username.chars().any(char::is_control)
+        && !username.contains(':')
+}
+
+pub fn is_valid_api_key_name(name: &str, location: ApiKeyLocation) -> bool {
+    if name.is_empty() || name.len() > limits::MAX_API_KEY_NAME_BYTES || name.trim() != name {
+        return false;
+    }
+    match location {
+        ApiKeyLocation::Header => is_valid_header_name(name),
+        ApiKeyLocation::Query => !name.chars().any(|ch| ch.is_control() || ch.is_whitespace()),
+    }
+}
+
+/// Secret values are non-empty, bounded, and cannot inject header line breaks/NUL.
+pub fn is_valid_secret_value(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= limits::MAX_SECRET_VALUE_BYTES
+        && !value
+            .bytes()
+            .any(|byte| byte == 0 || byte == b'\r' || byte == b'\n')
+}
+
+pub fn validate_auth_config_spec(spec: &AuthConfigSpec) -> Vec<FieldIssue> {
+    let mut issues = Vec::new();
+    match spec.auth_type {
+        AuthType::Bearer => {
+            if spec.username.is_some() {
+                issues.push(FieldIssue::new(
+                    "username",
+                    "Field is not allowed for bearer authentication",
+                ));
+            }
+            if spec.api_key_name.is_some() {
+                issues.push(FieldIssue::new(
+                    "apiKeyName",
+                    "Field is not allowed for bearer authentication",
+                ));
+            }
+            if spec.api_key_location.is_some() {
+                issues.push(FieldIssue::new(
+                    "apiKeyLocation",
+                    "Field is not allowed for bearer authentication",
+                ));
+            }
+        }
+        AuthType::Basic => {
+            match spec.username.as_deref() {
+                None => issues.push(FieldIssue::new(
+                    "username",
+                    "username is required for basic authentication",
+                )),
+                Some(username) if !is_valid_auth_username(username) => {
+                    issues.push(FieldIssue::new(
+                        "username",
+                        "username must be 1-256 bytes without ':' or control characters",
+                    ))
+                }
+                Some(_) => {}
+            }
+            if spec.api_key_name.is_some() {
+                issues.push(FieldIssue::new(
+                    "apiKeyName",
+                    "Field is not allowed for basic authentication",
+                ));
+            }
+            if spec.api_key_location.is_some() {
+                issues.push(FieldIssue::new(
+                    "apiKeyLocation",
+                    "Field is not allowed for basic authentication",
+                ));
+            }
+        }
+        AuthType::ApiKey => {
+            if spec.username.is_some() {
+                issues.push(FieldIssue::new(
+                    "username",
+                    "Field is not allowed for apiKey authentication",
+                ));
+            }
+            if spec.api_key_location.is_none() {
+                issues.push(FieldIssue::new(
+                    "apiKeyLocation",
+                    "apiKeyLocation is required for apiKey authentication",
+                ));
+            }
+            match (&spec.api_key_name, spec.api_key_location) {
+                (None, _) => issues.push(FieldIssue::new(
+                    "apiKeyName",
+                    "apiKeyName is required for apiKey authentication",
+                )),
+                (Some(name), Some(location)) if !is_valid_api_key_name(name, location) => {
+                    let message = match location {
+                        ApiKeyLocation::Header => {
+                            "apiKeyName must be 1-128 bytes using valid HTTP header token characters"
+                        }
+                        ApiKeyLocation::Query => {
+                            "apiKeyName must be 1-128 bytes without whitespace or control characters"
+                        }
+                    };
+                    issues.push(FieldIssue::new("apiKeyName", message));
+                }
+                _ => {}
+            }
+        }
+    }
+    issues
+}
+
+pub fn validate_auth_config_create(create: &AuthConfigCreate) -> Vec<FieldIssue> {
+    let mut issues = Vec::new();
+    if !is_valid_auth_name(&create.name) {
+        issues.push(FieldIssue::new(
+            "name",
+            "Authentication name must be 1-128 bytes without leading/trailing whitespace or control characters",
+        ));
+    }
+    issues.extend(validate_auth_config_spec(&create.spec));
+    issues
+}
+
+pub fn validate_auth_config_draft(draft: &AuthConfigDraft) -> Vec<FieldIssue> {
+    let mut issues = Vec::new();
+    if !is_safe_auth_id(draft.id.as_str()) {
+        issues.push(FieldIssue::new(
+            "authId",
+            "Authentication id must be auth- followed by 32 lowercase hex characters",
+        ));
+    }
+    if draft.base_revision.as_deref().is_none_or(str::is_empty) {
+        issues.push(FieldIssue::new(
+            "baseRevision",
+            "baseRevision is required when updating an authentication configuration",
+        ));
+    }
+    issues.extend(validate_auth_config_create(&AuthConfigCreate {
+        name: draft.name.clone(),
+        spec: draft.spec.clone(),
+    }));
+    issues
+}
+
+/// Builds a normalized domain configuration and derives its canonical SecretRef from the id/type.
+pub fn build_auth_config(
+    id: AuthId,
+    name: String,
+    revision: String,
+    spec: &AuthConfigSpec,
+) -> Result<AuthConfig, Vec<FieldIssue>> {
+    let mut issues = Vec::new();
+    if !is_safe_auth_id(id.as_str()) {
+        issues.push(FieldIssue::new(
+            "authId",
+            "Authentication id must be auth- followed by 32 lowercase hex characters",
+        ));
+    }
+    issues.extend(validate_auth_config_create(&AuthConfigCreate {
+        name: name.clone(),
+        spec: spec.clone(),
+    }));
+    if revision.is_empty() {
+        issues.push(FieldIssue::new("revision", "Revision must not be empty"));
+    }
+    if !issues.is_empty() {
+        return Err(issues);
+    }
+    let params = match spec.auth_type {
+        AuthType::Bearer => AuthParams::Bearer {
+            token_secret_ref: auth_secret_ref(&id, AuthType::Bearer),
+        },
+        AuthType::Basic => AuthParams::Basic {
+            username: spec.username.clone().unwrap_or_default(),
+            password_secret_ref: auth_secret_ref(&id, AuthType::Basic),
+        },
+        AuthType::ApiKey => AuthParams::ApiKey {
+            api_key_name: spec.api_key_name.clone().unwrap_or_default(),
+            api_key_location: spec
+                .api_key_location
+                .expect("validated apiKey spec always carries a location"),
+            api_key_value_secret_ref: auth_secret_ref(&id, AuthType::ApiKey),
+        },
+    };
+    Ok(AuthConfig {
+        id,
+        name,
+        revision,
+        params,
+    })
+}
+
+/// Validates stored/constructed auth configuration invariants, including SecretRef ownership.
+pub fn validate_auth_config(config: &AuthConfig) -> Vec<FieldIssue> {
+    let mut issues = Vec::new();
+    if !is_safe_auth_id(config.id.as_str()) {
+        issues.push(FieldIssue::new(
+            "authId",
+            "Authentication id must be auth- followed by 32 lowercase hex characters",
+        ));
+    }
+    if !is_valid_auth_name(&config.name) {
+        issues.push(FieldIssue::new(
+            "name",
+            "Authentication name must be 1-128 bytes without leading/trailing whitespace or control characters",
+        ));
+    }
+    if config.revision.is_empty() {
+        issues.push(FieldIssue::new("revision", "Revision must not be empty"));
+    }
+    match &config.params {
+        AuthParams::Bearer { token_secret_ref } => {
+            if *token_secret_ref != auth_secret_ref(&config.id, AuthType::Bearer) {
+                issues.push(FieldIssue::new(
+                    "tokenSecretRef",
+                    "tokenSecretRef does not match this authentication configuration",
+                ));
+            }
+        }
+        AuthParams::Basic {
+            username,
+            password_secret_ref,
+        } => {
+            if !is_valid_auth_username(username) {
+                issues.push(FieldIssue::new(
+                    "username",
+                    "username must be 1-256 bytes without ':' or control characters",
+                ));
+            }
+            if *password_secret_ref != auth_secret_ref(&config.id, AuthType::Basic) {
+                issues.push(FieldIssue::new(
+                    "passwordSecretRef",
+                    "passwordSecretRef does not match this authentication configuration",
+                ));
+            }
+        }
+        AuthParams::ApiKey {
+            api_key_name,
+            api_key_location,
+            api_key_value_secret_ref,
+        } => {
+            if !is_valid_api_key_name(api_key_name, *api_key_location) {
+                issues.push(FieldIssue::new(
+                    "apiKeyName",
+                    "apiKeyName is invalid for the selected location",
+                ));
+            }
+            if *api_key_value_secret_ref != auth_secret_ref(&config.id, AuthType::ApiKey) {
+                issues.push(FieldIssue::new(
+                    "apiKeyValueSecretRef",
+                    "apiKeyValueSecretRef does not match this authentication configuration",
+                ));
+            }
+        }
+    }
+    issues
+}
+
+/// Normalizes an optional `authRef`: absent or empty means "no authentication"; any other value
+/// must be a valid `auth-<32hex>` identifier.
+pub fn normalize_auth_ref(raw: Option<String>) -> Result<Option<AuthId>, FieldIssue> {
+    match raw {
+        None => Ok(None),
+        Some(value) if value.is_empty() => Ok(None),
+        Some(value) if is_safe_auth_id(&value) => Ok(Some(AuthId(value))),
+        Some(_) => Err(FieldIssue::new(
+            "authRef",
+            "authRef must be a valid auth- identifier or empty",
+        )),
+    }
+}
+
+/// Returns one issue per enabled user header that collides (case-insensitively) with the header
+/// the authentication configuration would inject. Disabled rows never conflict.
+pub fn validate_auth_header_conflict(headers: &[KeyValue], config: &AuthConfig) -> Vec<FieldIssue> {
+    let Some(injected) = config.params.injected_header_name() else {
+        return Vec::new();
+    };
+    headers
+        .iter()
+        .enumerate()
+        .filter(|(_, header)| header.enabled && header.key.eq_ignore_ascii_case(injected))
+        .map(|(index, _)| {
+            FieldIssue::new(
+                format!("headers[{index}].value"),
+                AUTH_HEADER_CONFLICT_MESSAGE,
+            )
+        })
+        .collect()
+}
+
+pub fn keychain_error_to_app(error: KeychainError) -> AppError {
+    match error {
+        KeychainError::NotFound => AppError::secret_not_found(),
+        KeychainError::Unavailable => AppError::keychain_unavailable(),
+        KeychainError::Io => AppError::keychain_io(),
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum VariableTextError {
+    Undefined(String),
+    InvalidName,
+    EmptyName,
+    Unclosed,
+}
+
+impl VariableTextError {
+    pub fn field_message(&self) -> String {
+        match self {
+            Self::Undefined(name) => format!("Unresolved variable: {name}"),
+            Self::InvalidName => {
+                "Invalid variable name; use ASCII letters, digits and '_' (start with a letter or '_')".to_owned()
+            }
+            Self::EmptyName => "Variable name must not be empty".to_owned(),
+            Self::Unclosed => "Unclosed variable reference".to_owned(),
+        }
+    }
+}
+
+/// First enabled row with the matching key wins; disabled rows are ignored. Duplicate keys are
+/// preserved in storage but resolution is deterministic.
+pub fn lookup_variable<'a>(variables: &'a [KeyValue], name: &str) -> Option<&'a str> {
+    variables
+        .iter()
+        .find(|row| row.enabled && row.key == name)
+        .map(|row| row.value.as_str())
+}
+
+enum LookupFailure {
+    Text(VariableTextError),
+    Keychain(AppError),
+}
+
+/// Single-pass variable interpolation shared by plain and secret resolution:
+/// - `{{name}}` is replaced once (values are never re-scanned);
+/// - `\{{` and `\}}` emit literal `{{` and `}}`; an unclosed `{{` is an error;
+/// - empty or invalid names are errors; unmatched `}}` stays literal text.
+fn interpolate_with<F>(text: &str, mut lookup: F) -> Result<String, LookupFailure>
+where
+    F: FnMut(&str) -> Result<String, LookupFailure>,
+{
+    let bytes = text.as_bytes();
+    let mut output = String::with_capacity(text.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'\\' && bytes[index + 1..].starts_with(b"{{") {
+            output.push_str("{{");
+            index += 3;
+        } else if bytes[index] == b'\\' && bytes[index + 1..].starts_with(b"}}") {
+            output.push_str("}}");
+            index += 3;
+        } else if bytes[index..].starts_with(b"{{") {
+            let name_start = index + 2;
+            let Some(relative_end) = text[name_start..].find("}}") else {
+                return Err(LookupFailure::Text(VariableTextError::Unclosed));
+            };
+            let name_end = name_start + relative_end;
+            let name = &text[name_start..name_end];
+            if name.is_empty() {
+                return Err(LookupFailure::Text(VariableTextError::EmptyName));
+            }
+            if !is_valid_variable_name(name) {
+                return Err(LookupFailure::Text(VariableTextError::InvalidName));
+            }
+            match lookup(name) {
+                Ok(value) => output.push_str(&value),
+                Err(error) => return Err(error),
+            }
+            index = name_end + 2;
+        } else {
+            let ch = text[index..]
+                .chars()
+                .next()
+                .expect("index is always on a UTF-8 boundary");
+            output.push(ch);
+            index += ch.len_utf8();
+        }
+    }
+    Ok(output)
+}
+
+/// Single-pass plaintext variable interpolation (V0.1-002 behavior, unchanged).
+pub fn interpolate_variables(
+    text: &str,
+    variables: &[KeyValue],
+) -> Result<String, VariableTextError> {
+    interpolate_with(text, |name| match lookup_variable(variables, name) {
+        Some(value) => Ok(value.to_owned()),
+        None => Err(LookupFailure::Text(VariableTextError::Undefined(
+            name.to_owned(),
+        ))),
+    })
+    .map_err(|failure| match failure {
+        LookupFailure::Text(error) => error,
+        LookupFailure::Keychain(_) => {
+            unreachable!("plain variable lookup never touches the keychain")
+        }
+    })
+}
+
+struct EnvironmentVariableLookup<'a> {
+    variables: &'a [EnvironmentVariable],
+    keychain: &'a dyn KeychainPort,
+    cache: BTreeMap<String, String>,
+    secret_values: Vec<String>,
+}
+
+impl EnvironmentVariableLookup<'_> {
+    fn lookup(&mut self, name: &str) -> Result<String, LookupFailure> {
+        let Some(variable) = self
+            .variables
+            .iter()
+            .find(|row| row.enabled && row.key == name)
+        else {
+            return Err(LookupFailure::Text(VariableTextError::Undefined(
+                name.to_owned(),
+            )));
+        };
+        match variable.value_kind {
+            EnvironmentVariableKind::Plain => Ok(variable.value.clone().unwrap_or_default()),
+            EnvironmentVariableKind::Secret => {
+                if let Some(value) = self.cache.get(name) {
+                    return Ok(value.clone());
+                }
+                let Some(secret_ref) = variable.secret_ref.as_ref() else {
+                    return Err(LookupFailure::Keychain(AppError::secret_not_found()));
+                };
+                let value = self
+                    .keychain
+                    .get_secret(secret_ref.account())
+                    .map_err(|error| LookupFailure::Keychain(keychain_error_to_app(error)))?;
+                self.cache.insert(name.to_owned(), value.clone());
+                if !value.is_empty() && !self.secret_values.contains(&value) {
+                    self.secret_values.push(value.clone());
+                }
+                Ok(value)
+            }
+        }
+    }
+}
+
+fn resolve_field_text_lookup(
+    field: &str,
+    text: &str,
+    lookup: &mut EnvironmentVariableLookup<'_>,
+    issues: &mut Vec<FieldIssue>,
+) -> Result<String, AppError> {
+    match interpolate_with(text, |name| lookup.lookup(name)) {
+        Ok(resolved) => Ok(resolved),
+        Err(LookupFailure::Text(error)) => {
+            issues.push(FieldIssue::new(field, error.field_message()));
+            Ok(String::new())
+        }
+        Err(LookupFailure::Keychain(error)) => Err(error),
+    }
+}
+
+fn resolve_key_values_lookup(
+    prefix: &str,
+    rows: &[KeyValue],
+    lookup: &mut EnvironmentVariableLookup<'_>,
+    issues: &mut Vec<FieldIssue>,
+) -> Result<Vec<KeyValue>, AppError> {
+    let mut resolved = Vec::with_capacity(rows.len());
+    for (index, row) in rows.iter().enumerate() {
+        let key =
+            resolve_field_text_lookup(&format!("{prefix}[{index}].key"), &row.key, lookup, issues)?;
+        let value = resolve_field_text_lookup(
+            &format!("{prefix}[{index}].value"),
+            &row.value,
+            lookup,
+            issues,
+        )?;
+        resolved.push(KeyValue {
+            key,
+            value,
+            enabled: row.enabled,
+        });
+    }
+    Ok(resolved)
+}
+
+/// Result of resolving a request draft: the interpolated draft plus every distinct plaintext
+/// secret value read from the keychain during this resolution (in memory only, for redaction).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResolvedRequestDraft {
+    pub draft: RequestDraft,
+    pub secret_values: Vec<String>,
+}
+
+/// Resolves all request fields that participate in execution, in one non-recursive pass.
+/// Plain variables keep V0.1-002 behavior; secret variables are read from the keychain only when
+/// actually referenced (unreferenced secret rows never fail a request). Any unresolved reference
+/// returns `VARIABLE_UNRESOLVED` with field paths and variable names only; keychain failures
+/// return `SECRET_NOT_FOUND`/`KEYCHAIN_UNAVAILABLE`/`STORAGE_ERROR` without values or URLs.
+pub fn resolve_request_draft_variables(
+    draft: &RequestDraft,
+    variables: &[EnvironmentVariable],
+    keychain: &dyn KeychainPort,
+) -> Result<ResolvedRequestDraft, AppError> {
+    let mut issues = Vec::new();
+    let mut lookup = EnvironmentVariableLookup {
+        variables,
+        keychain,
+        cache: BTreeMap::new(),
+        secret_values: Vec::new(),
+    };
+    let url = resolve_field_text_lookup("url", &draft.url, &mut lookup, &mut issues)?;
+    let query = resolve_key_values_lookup("query", &draft.query, &mut lookup, &mut issues)?;
+    let headers = resolve_key_values_lookup("headers", &draft.headers, &mut lookup, &mut issues)?;
+    let body = match draft.body_kind {
+        BodyKind::Json | BodyKind::Raw => {
+            resolve_field_text_lookup("body", &draft.body, &mut lookup, &mut issues)?
+        }
+        BodyKind::None | BodyKind::FormUrlEncoded => draft.body.clone(),
+    };
+    let form_fields = match draft.body_kind {
+        BodyKind::FormUrlEncoded => {
+            resolve_key_values_lookup("formFields", &draft.form_fields, &mut lookup, &mut issues)?
+        }
+        BodyKind::None | BodyKind::Json | BodyKind::Raw => draft.form_fields.clone(),
+    };
+    if !issues.is_empty() {
+        return Err(AppError::variable_unresolved(issues));
+    }
+    Ok(ResolvedRequestDraft {
+        draft: RequestDraft {
+            id: draft.id.clone(),
+            method: draft.method.clone(),
+            url,
+            query,
+            headers,
+            body_kind: draft.body_kind,
+            body,
+            form_fields,
+            hooks: draft.hooks.clone(),
+            timeout_ms: draft.timeout_ms,
+            base_revision: draft.base_revision.clone(),
+            auth_ref: draft.auth_ref.clone(),
+        },
+        secret_values: lookup.secret_values,
+    })
+}
+
 fn validate_url(raw: &str, issues: &mut Vec<FieldIssue>) {
     if raw.is_empty() {
         issues.push(FieldIssue::new("url", "URL is required"));
@@ -560,7 +2043,7 @@ fn validate_url(raw: &str, issues: &mut Vec<FieldIssue>) {
     }
 }
 
-fn is_valid_header_name(raw: &str) -> bool {
+pub fn is_valid_header_name(raw: &str) -> bool {
     !raw.is_empty()
         && raw.bytes().all(|byte| {
             byte.is_ascii_alphanumeric()
@@ -584,7 +2067,7 @@ fn is_valid_header_name(raw: &str) -> bool {
         })
 }
 
-fn is_valid_header_value(raw: &str) -> bool {
+pub fn is_valid_header_value(raw: &str) -> bool {
     raw.bytes()
         .all(|byte| byte == b'\t' || (0x20..=0x7e).contains(&byte) || byte >= 0x80)
 }
@@ -650,55 +2133,201 @@ fn is_sensitive_query_key(key: &str) -> bool {
         .any(|needle| lower.contains(needle))
 }
 
+/// Replaces every occurrence of any non-empty sensitive value with `[REDACTED]`. Longest
+/// values are replaced first so a shorter secret cannot partially mask a longer one.
+pub fn redact_text_with_sensitive_values(text: &str, sensitive_values: &[String]) -> String {
+    let mut secrets: Vec<&str> = sensitive_values
+        .iter()
+        .map(String::as_str)
+        .filter(|value| !value.is_empty())
+        .collect();
+    secrets.sort_by_key(|value| std::cmp::Reverse(value.len()));
+    let mut redacted = text.to_owned();
+    for secret in secrets {
+        if redacted.contains(secret) {
+            redacted = redacted.replace(secret, "[REDACTED]");
+        }
+    }
+    redacted
+}
+
+fn contains_sensitive_value(text: &str, sensitive_values: &[String]) -> bool {
+    sensitive_values
+        .iter()
+        .any(|value| !value.is_empty() && text.contains(value.as_str()))
+}
+
+/// Minimal UTF-8 percent-decoder used only to detect percent-encoded secret values in URLs.
+fn percent_decode_lossy(raw: &str) -> String {
+    let bytes = raw.as_bytes();
+    let mut decoded = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'%' && index + 2 < bytes.len() {
+            let high = (bytes[index + 1] as char).to_digit(16);
+            let low = (bytes[index + 2] as char).to_digit(16);
+            if let (Some(high), Some(low)) = (high, low) {
+                decoded.push(((high << 4) | low) as u8);
+                index += 3;
+                continue;
+            }
+        }
+        decoded.push(bytes[index]);
+        index += 1;
+    }
+    String::from_utf8_lossy(&decoded).into_owned()
+}
+
 pub fn redact_header(header: &KeyValue) -> KeyValue {
-    if is_sensitive_header_name(&header.key) {
+    redact_header_with_forced(header, &[])
+}
+
+pub fn redact_header_with_forced(header: &KeyValue, forced_sensitive_names: &[String]) -> KeyValue {
+    redact_header_with_forced_and_values(header, forced_sensitive_names, &[])
+}
+
+/// Redacts a header by forced/sensitive name (whole value) and by sensitive value set: any
+/// header key or value containing a resolved secret is replaced, never position-dependent.
+pub fn redact_header_with_forced_and_values(
+    header: &KeyValue,
+    forced_sensitive_names: &[String],
+    sensitive_values: &[String],
+) -> KeyValue {
+    let forced = forced_sensitive_names
+        .iter()
+        .any(|name| name.eq_ignore_ascii_case(&header.key));
+    let key_contains_secret = contains_sensitive_value(&header.key, sensitive_values);
+    let redacted_key = redact_text_with_sensitive_values(&header.key, sensitive_values);
+    if forced || is_sensitive_header_name(&header.key) || key_contains_secret {
         KeyValue {
-            key: header.key.clone(),
+            key: redacted_key,
             value: "[REDACTED]".to_owned(),
             enabled: header.enabled,
         }
     } else {
-        header.clone()
+        KeyValue {
+            key: redacted_key,
+            value: redact_text_with_sensitive_values(&header.value, sensitive_values),
+            enabled: header.enabled,
+        }
     }
 }
 
 pub fn redact_url(raw: &str) -> String {
-    let Ok(mut url) = Url::parse(raw) else {
+    redact_url_with_forced(raw, &[])
+}
+
+pub fn redact_url_with_forced(raw: &str, forced_sensitive_query_names: &[String]) -> String {
+    redact_url_with_forced_and_values(raw, forced_sensitive_query_names, &[])
+}
+
+/// Redacts a URL: strips userinfo, redacts forced/sensitive query names, and replaces any query
+/// key/value, path or fragment containing a resolved secret value (raw or percent-encoded).
+pub fn redact_url_with_forced_and_values(
+    raw: &str,
+    forced_sensitive_query_names: &[String],
+    sensitive_values: &[String],
+) -> String {
+    // Replace raw secret occurrences before parsing so a secret containing URL delimiters
+    // (`&`, `#`, `?`, `/`) cannot be split across components and partially survive.
+    let pre_redacted = redact_text_with_sensitive_values(raw, sensitive_values);
+    let Ok(mut url) = Url::parse(&pre_redacted) else {
         return "[unparseable-url]".to_owned();
     };
     let _ = url.set_username("");
     let _ = url.set_password(None);
+    if contains_sensitive_value(&percent_decode_lossy(url.path()), sensitive_values) {
+        url.set_path("/[REDACTED]");
+    }
+    if let Some(fragment) = url.fragment() {
+        if contains_sensitive_value(&percent_decode_lossy(fragment), sensitive_values) {
+            url.set_fragment(Some("[REDACTED]"));
+        }
+    }
     if url.query().is_some() {
         let pairs: Vec<(String, String)> = url
             .query_pairs()
             .map(|(key, value)| {
                 let owned_key = key.into_owned();
-                let owned_value = if is_sensitive_query_key(&owned_key) {
+                let owned_value = value.into_owned();
+                let key_contains_secret = contains_sensitive_value(&owned_key, sensitive_values);
+                let forced = forced_sensitive_query_names
+                    .iter()
+                    .any(|name| name.eq_ignore_ascii_case(&owned_key));
+                let final_key = if key_contains_secret {
                     "[REDACTED]".to_owned()
                 } else {
-                    value.into_owned()
+                    owned_key.clone()
                 };
-                (owned_key, owned_value)
+                let final_value = if forced
+                    || key_contains_secret
+                    || is_sensitive_query_key(&owned_key)
+                    || contains_sensitive_value(&owned_value, sensitive_values)
+                {
+                    "[REDACTED]".to_owned()
+                } else {
+                    owned_value
+                };
+                (final_key, final_value)
             })
             .collect();
         let mut serializer = url.query_pairs_mut();
         serializer.clear();
         serializer.extend_pairs(pairs);
     }
-    url.to_string()
+    redact_text_with_sensitive_values(url.as_str(), sensitive_values)
 }
 
 pub fn request_digest(method: &str, resolved_url: &str, headers: &[KeyValue]) -> RequestDigest {
+    request_digest_with_redactions(method, resolved_url, headers, &[], &[], &[])
+}
+
+/// Builds the persisted redacted request digest. Forced names cover auth-injected headers/query
+/// parameters whose names are user-defined and may not match the heuristic sensitive list.
+/// `sensitive_values` carries resolved secret plaintexts to replace wherever they occur.
+pub fn request_digest_with_redactions(
+    method: &str,
+    resolved_url: &str,
+    headers: &[KeyValue],
+    forced_header_names: &[String],
+    forced_query_names: &[String],
+    sensitive_values: &[String],
+) -> RequestDigest {
     RequestDigest {
         method: method.to_owned(),
-        url: redact_url(resolved_url),
-        headers: headers.iter().map(redact_header).collect(),
+        url: redact_url_with_forced_and_values(resolved_url, forced_query_names, sensitive_values),
+        headers: headers
+            .iter()
+            .map(|header| {
+                redact_header_with_forced_and_values(header, forced_header_names, sensitive_values)
+            })
+            .collect(),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    struct NoopKeychain;
+
+    impl KeychainPort for NoopKeychain {
+        fn set_secret(&self, _account: &str, _value: &str) -> Result<(), KeychainError> {
+            Err(KeychainError::Unavailable)
+        }
+
+        fn get_secret(&self, _account: &str) -> Result<String, KeychainError> {
+            Err(KeychainError::NotFound)
+        }
+
+        fn delete_secret(&self, _account: &str) -> Result<(), KeychainError> {
+            Err(KeychainError::Unavailable)
+        }
+
+        fn list_accounts(&self) -> Result<Vec<String>, KeychainError> {
+            Err(KeychainError::Unavailable)
+        }
+    }
 
     fn sample_draft() -> RequestDraft {
         RequestDraft {
@@ -709,9 +2338,11 @@ mod tests {
             headers: vec![KeyValue::enabled("Content-Type", "application/json")],
             body_kind: BodyKind::Json,
             body: "{\"a\":1}".into(),
+            form_fields: vec![],
             hooks: RequestHooks::default(),
             timeout_ms: 30_000,
             base_revision: None,
+            auth_ref: None,
         }
     }
 
@@ -729,7 +2360,7 @@ mod tests {
     fn validation_accepts_minimal_post_and_rejects_bad_fields() {
         assert!(validate_request_content(&sample_draft()).is_empty());
         let mut bad = sample_draft();
-        bad.method = "post".into();
+        bad.method = "TRACE".into();
         bad.url = "file:///etc/passwd".into();
         bad.body = "{broken".into();
         bad.timeout_ms = 0;
@@ -742,6 +2373,91 @@ mod tests {
         assert!(fields.contains(&"timeoutMs"));
         assert!(fields.contains(&"headers[1].key"));
         assert!(fields.contains(&"headers[1].value"));
+    }
+
+    #[test]
+    fn method_whitelist_accepts_seven_methods_normalizes_case_and_rejects_invalid() {
+        for method in ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"] {
+            let mut draft = sample_draft();
+            draft.method = method.into();
+            assert!(
+                validate_request_content(&draft).is_empty(),
+                "expected {method} to be valid"
+            );
+        }
+        for lower in ["get", "post", "Put", "dElEtE", "patch", "head", "options"] {
+            let mut draft = sample_draft();
+            draft.method = lower.into();
+            assert!(
+                validate_request_content(&draft).is_empty(),
+                "expected case-insensitive {lower} to be valid"
+            );
+        }
+        assert_eq!(normalize_method("dElEtE"), "DELETE");
+        assert_eq!(normalize_method("patch"), "PATCH");
+        for bad in [
+            "", "TRACE", "CONNECT", "GET POST", " get", "get ", "GET\n", "G3T", "读取",
+        ] {
+            let mut draft = sample_draft();
+            draft.method = bad.into();
+            let issues = validate_request_content(&draft);
+            assert!(
+                issues.iter().any(|issue| issue.field == "method"),
+                "expected {bad:?} to be rejected"
+            );
+        }
+    }
+
+    #[test]
+    fn form_fields_encode_w3c_urlencoded_skipping_disabled_and_keeping_duplicates() {
+        let fields = vec![
+            KeyValue::enabled("na me&=", "a b&c=d中文+%"),
+            KeyValue {
+                key: "off".into(),
+                value: "must-not-appear".into(),
+                enabled: false,
+            },
+            KeyValue::enabled("tag", "1"),
+            KeyValue::enabled("tag", "2"),
+            KeyValue::enabled("empty", ""),
+        ];
+        assert_eq!(
+            encode_form_fields(&fields),
+            "na+me%26%3D=a+b%26c%3Dd%E4%B8%AD%E6%96%87%2B%25&tag=1&tag=2&empty="
+        );
+        assert_eq!(encode_form_fields(&[]), "");
+        assert_eq!(
+            encode_form_fields(&[KeyValue {
+                key: "off".into(),
+                value: "x".into(),
+                enabled: false,
+            }]),
+            ""
+        );
+    }
+
+    #[test]
+    fn form_urlencoded_rejects_conflicting_content_type_and_ignores_disabled_header() {
+        let mut draft = sample_draft();
+        draft.body_kind = BodyKind::FormUrlEncoded;
+        draft.body = String::new();
+        draft.form_fields = vec![KeyValue::enabled("a", "b")];
+        draft.headers = vec![KeyValue::enabled("Content-Type", "application/json")];
+        let issues = validate_request_content(&draft);
+        assert!(issues.iter().any(|issue| issue.field == "headers[0].value"));
+
+        draft.headers = vec![KeyValue::enabled(
+            "content-type",
+            "Application/X-WWW-Form-Urlencoded; charset=utf-8",
+        )];
+        assert!(validate_request_content(&draft).is_empty());
+
+        draft.headers = vec![KeyValue {
+            key: "Content-Type".into(),
+            value: "text/plain".into(),
+            enabled: false,
+        }];
+        assert!(validate_request_content(&draft).is_empty());
     }
 
     #[test]
@@ -814,5 +2530,973 @@ mod tests {
         assert_eq!(digest.headers[1].value, "visible");
         assert_eq!(digest.headers[2].value, "[REDACTED]");
         assert!(!digest.headers[2].enabled);
+    }
+
+    #[test]
+    fn variable_names_allow_ascii_identifier_and_reject_empty_or_illegal_chars() {
+        for valid in ["a", "A1", "_x", "base_url", "TOKEN_2"] {
+            assert!(is_valid_variable_name(valid), "expected valid: {valid}");
+        }
+        for invalid in [
+            "",
+            "1abc",
+            "a-b",
+            "a b",
+            "a.b",
+            "a{{b",
+            "变量",
+            "a\nb",
+            &"a".repeat(65),
+        ] {
+            assert!(
+                !is_valid_variable_name(invalid),
+                "expected invalid: {invalid:?}"
+            );
+        }
+        assert!(is_safe_environment_id("env-default"));
+        assert!(is_safe_environment_id(
+            "env-0123456789abcdef0123456789abcdef"
+        ));
+        assert!(!is_safe_environment_id("env-"));
+        assert!(!is_safe_environment_id("req-abc"));
+        assert!(!is_safe_environment_id("env-../escape"));
+        assert!(!is_safe_environment_id("env-a/b"));
+    }
+
+    #[test]
+    fn interpolation_is_single_pass_handles_escapes_and_never_recurses() {
+        let vars = vec![
+            KeyValue::enabled("host", "example.test"),
+            KeyValue::enabled("path", "api"),
+            KeyValue::enabled("nested", "{{host}}/literal"),
+            KeyValue::enabled("empty", ""),
+            KeyValue::enabled("dup", "first"),
+            KeyValue::enabled("dup", "second"),
+            KeyValue {
+                key: "off".into(),
+                value: "disabled-value".into(),
+                enabled: false,
+            },
+        ];
+        assert_eq!(
+            interpolate_variables("http://{{host}}/{{path}}?x={{empty}}", &vars).unwrap(),
+            "http://example.test/api?x="
+        );
+        // Replacement values are not re-scanned: nested braces stay literal.
+        assert_eq!(
+            interpolate_variables("v={{nested}}", &vars).unwrap(),
+            "v={{host}}/literal"
+        );
+        // Escaped braces become literal braces and are not expanded.
+        assert_eq!(
+            interpolate_variables(r"\{{host}} and \}} and {{host}}", &vars).unwrap(),
+            "{{host}} and }} and example.test"
+        );
+        // Unmatched closing braces and lone backslashes stay literal.
+        assert_eq!(
+            interpolate_variables(r"a }} b \ c", &vars).unwrap(),
+            r"a }} b \ c"
+        );
+        // First enabled row wins; disabled rows are ignored.
+        assert_eq!(interpolate_variables("{{dup}}", &vars).unwrap(), "first");
+        assert!(matches!(
+            interpolate_variables("{{off}}", &vars),
+            Err(VariableTextError::Undefined(name)) if name == "off"
+        ));
+    }
+
+    #[test]
+    fn interpolation_rejects_unclosed_empty_invalid_and_undefined_references() {
+        let vars = vec![KeyValue::enabled("known", "value")];
+        assert_eq!(
+            interpolate_variables("http://x/{{known", &vars),
+            Err(VariableTextError::Unclosed)
+        );
+        assert_eq!(
+            interpolate_variables("{{}}", &vars),
+            Err(VariableTextError::EmptyName)
+        );
+        assert_eq!(
+            interpolate_variables("{{bad-name}}", &vars),
+            Err(VariableTextError::InvalidName)
+        );
+        assert_eq!(
+            interpolate_variables("prefix {{missing}} suffix", &vars),
+            Err(VariableTextError::Undefined("missing".into()))
+        );
+        assert_eq!(
+            interpolate_variables("{{bad-name}}", &vars)
+                .unwrap_err()
+                .field_message(),
+            "Invalid variable name; use ASCII letters, digits and '_' (start with a letter or '_')"
+        );
+    }
+
+    #[test]
+    fn environment_validation_checks_name_ids_base_revision_and_enabled_keys() {
+        assert!(validate_new_environment("Staging").is_empty());
+        for bad in ["", " Staging", "Staging ", "a\nb", &"x".repeat(129)] {
+            assert!(
+                validate_new_environment(bad)
+                    .iter()
+                    .any(|issue| issue.field == "name"),
+                "expected invalid name: {bad:?}"
+            );
+        }
+        let draft = EnvironmentDraft {
+            id: EnvironmentId("env-0123456789abcdef0123456789abcdef".into()),
+            name: "Staging".into(),
+            variables: vec![
+                EnvironmentVariable::plain("region", "eu", true),
+                EnvironmentVariable::plain("disabled blank", "ok", false),
+            ],
+            base_revision: Some("rev-1".into()),
+        };
+        assert!(validate_environment_draft(&draft).is_empty());
+
+        let mut bad = draft.clone();
+        bad.id = EnvironmentId("../escape".into());
+        bad.name = "  ".into();
+        bad.base_revision = None;
+        bad.variables = vec![EnvironmentVariable::plain("bad-name", "x", true)];
+        let issues = validate_environment_draft(&bad);
+        let fields: Vec<&str> = issues.iter().map(|issue| issue.field.as_str()).collect();
+        assert!(fields.contains(&"environmentId"));
+        assert!(fields.contains(&"name"));
+        assert!(fields.contains(&"baseRevision"));
+        assert!(fields.contains(&"variables[0].key"));
+    }
+
+    #[test]
+    fn resolve_request_draft_variables_rewrites_fields_and_reports_names_only() {
+        let mut draft = sample_draft();
+        draft.url = "http://{{host}}/v1/{{missing}}?token=visible-secret".into();
+        draft.query = vec![KeyValue::enabled("q", "{{region}}")];
+        draft.headers = vec![KeyValue::enabled("X-Env", "{{region}}")];
+        draft.body = "{\"region\":\"{{region}}\"}".into();
+        let vars = vec![
+            EnvironmentVariable::plain("host", "example.test", true),
+            EnvironmentVariable::plain("region", "eu-west", true),
+        ];
+        let error = resolve_request_draft_variables(&draft, &vars, &NoopKeychain).unwrap_err();
+        assert_eq!(error.code, error_codes::VARIABLE_UNRESOLVED);
+        assert!(!error.retryable);
+        assert!(error.details.is_empty());
+        assert_eq!(error.field_errors[0].field, "url");
+        assert_eq!(
+            error.field_errors[0].message,
+            "Unresolved variable: missing"
+        );
+        let serialized = format!("{:?}", error);
+        assert!(!serialized.contains("visible-secret"));
+        assert!(!serialized.contains("eu-west"));
+
+        draft.url = "http://{{host}}/v1/users?page=2".into();
+        let resolved = resolve_request_draft_variables(&draft, &vars, &NoopKeychain).unwrap();
+        assert_eq!(resolved.draft.url, "http://example.test/v1/users?page=2");
+        assert_eq!(resolved.draft.query[0].value, "eu-west");
+        assert_eq!(resolved.draft.headers[0].value, "eu-west");
+        assert_eq!(resolved.draft.body, "{\"region\":\"eu-west\"}");
+        assert!(resolved.secret_values.is_empty());
+
+        let mut form = draft.clone();
+        form.body_kind = BodyKind::FormUrlEncoded;
+        form.body = "unused {{missing}}".into();
+        form.form_fields = vec![KeyValue::enabled("field", "{{region}}")];
+        let resolved_form = resolve_request_draft_variables(&form, &vars, &NoopKeychain).unwrap();
+        assert_eq!(resolved_form.draft.form_fields[0].value, "eu-west");
+        assert_eq!(resolved_form.draft.body, "unused {{missing}}");
+    }
+
+    fn sample_auth_id() -> AuthId {
+        AuthId("auth-0123456789abcdef0123456789abcdef".into())
+    }
+
+    #[test]
+    fn secret_ref_parses_and_serializes_only_canonical_keychain_uris() {
+        let uri = "keychain://apix-rust/auth/auth-0123456789abcdef0123456789abcdef/token";
+        let parsed = SecretRef::parse(uri).unwrap();
+        assert_eq!(
+            parsed.account(),
+            "auth/auth-0123456789abcdef0123456789abcdef/token"
+        );
+        assert_eq!(parsed.to_uri(), uri);
+        assert_eq!(parsed.to_string(), uri);
+        assert_eq!(uri.parse::<SecretRef>().unwrap(), parsed);
+
+        let from_account = SecretRef::from_account("auth/A_b-1/password").unwrap();
+        assert_eq!(
+            from_account.to_uri(),
+            "keychain://apix-rust/auth/A_b-1/password"
+        );
+        assert_eq!(SecretRef::from_account("a/b").unwrap().account(), "a/b");
+
+        for bad in [
+            "",
+            "keychain://apix-rust/",
+            "keychain://other/auth/auth-0123456789abcdef0123456789abcdef/token",
+            "keychain://apix-rust/auth//token",
+            "keychain://apix-rust/auth/token/",
+            "keychain://apix-rust//auth/token",
+            "keychain://apix-rust/auth/../token",
+            "keychain://apix-rust/../escape",
+            "keychain://apix-rust/auth/./token",
+            "keychain://apix-rust/auth\\token",
+            "keychain://apix-rust/auth/token%2f..",
+            "keychain://apix-rust/auth/token?x=1",
+            "keychain://apix-rust/auth/token#frag",
+            "keychain://apix-rust/auth/tok en",
+            "keychain://apix-rust/auth/token\n",
+            "keychain://apix_rust/auth/token",
+            "keychain://apix-rust/auth/",
+            "keychain://apix-rust/..",
+            "KEYCHAIN://apix-rust/auth/token",
+        ] {
+            assert!(
+                SecretRef::parse(bad).is_err(),
+                "expected invalid SecretRef: {bad:?}"
+            );
+        }
+        for bad_account in [
+            "", "a//b", "/a", "a/", "a/../b", "a/./b", "a\\b", "a/b?c", "a/ b", "a/%2e%2e",
+        ] {
+            assert!(
+                SecretRef::from_account(bad_account).is_err(),
+                "expected unsafe account: {bad_account:?}"
+            );
+        }
+        assert!(is_safe_secret_account(&format!("a/{}", "x".repeat(64))));
+        assert!(!is_safe_secret_account(&format!("a/{}", "x".repeat(65))));
+        assert!(!is_safe_secret_account(&("a/".repeat(8) + "x")));
+        assert!(is_safe_secret_account(&("a/".repeat(7) + "ab")));
+        assert!(!is_safe_secret_account(&format!(
+            "{}/{}/{}",
+            "a".repeat(60),
+            "b".repeat(60),
+            "c".repeat(60)
+        )));
+    }
+
+    #[test]
+    fn auth_ids_accounts_and_prefixes_are_deterministic_and_validated() {
+        let id = sample_auth_id();
+        assert_eq!(
+            auth_secret_account(&id, AuthType::Bearer),
+            "auth/auth-0123456789abcdef0123456789abcdef/token"
+        );
+        assert_eq!(
+            auth_secret_account(&id, AuthType::Basic),
+            "auth/auth-0123456789abcdef0123456789abcdef/password"
+        );
+        assert_eq!(
+            auth_secret_account(&id, AuthType::ApiKey),
+            "auth/auth-0123456789abcdef0123456789abcdef/apiKey"
+        );
+        for auth_type in [AuthType::Bearer, AuthType::Basic, AuthType::ApiKey] {
+            let reference = auth_secret_ref(&id, auth_type);
+            assert!(reference.account().starts_with(&auth_account_prefix(&id)));
+            assert!(is_safe_secret_account(reference.account()));
+            assert_eq!(SecretRef::parse(&reference.to_uri()).unwrap(), reference);
+        }
+        assert_eq!(
+            auth_account_prefix(&id),
+            "auth/auth-0123456789abcdef0123456789abcdef/"
+        );
+        assert!(auth_account_prefix_is_valid(
+            "auth/auth-0123456789abcdef0123456789abcdef/"
+        ));
+        for bad in [
+            "auth/../",
+            "auth/auth-0123/",
+            "auth//",
+            "auth/auth-0123456789ABCDEF0123456789ABCDEF/",
+            "env/env-default/",
+        ] {
+            assert!(
+                !auth_account_prefix_is_valid(bad),
+                "expected invalid prefix: {bad}"
+            );
+        }
+        assert!(!is_safe_auth_id("auth-"));
+        assert!(!is_safe_auth_id("auth-0123456789ABCDEF0123456789ABCDEF"));
+        assert!(!is_safe_auth_id("../auth-0123456789abcdef0123456789abcdef"));
+        assert!(!is_safe_auth_id("env-0123456789abcdef0123456789abcdef"));
+    }
+
+    #[test]
+    fn auth_config_spec_enforces_type_field_mutual_exclusion() {
+        assert!(validate_auth_config_spec(&AuthConfigSpec::bearer()).is_empty());
+
+        let bearer_with_extras = AuthConfigSpec {
+            auth_type: AuthType::Bearer,
+            username: Some("user".into()),
+            api_key_name: Some("X-Key".into()),
+            api_key_location: Some(ApiKeyLocation::Header),
+        };
+        let fields: Vec<String> = validate_auth_config_spec(&bearer_with_extras)
+            .into_iter()
+            .map(|issue| issue.field)
+            .collect();
+        assert_eq!(fields, vec!["username", "apiKeyName", "apiKeyLocation"]);
+
+        let basic = AuthConfigSpec {
+            auth_type: AuthType::Basic,
+            username: Some("alice".into()),
+            api_key_name: None,
+            api_key_location: None,
+        };
+        assert!(validate_auth_config_spec(&basic).is_empty());
+
+        let mut bad_basic = basic.clone();
+        bad_basic.username = None;
+        assert_eq!(validate_auth_config_spec(&bad_basic)[0].field, "username");
+        bad_basic.username = Some("alice:secret".into());
+        assert_eq!(validate_auth_config_spec(&bad_basic)[0].field, "username");
+        bad_basic.username = Some("alice".into());
+        bad_basic.api_key_name = Some("X-Key".into());
+        assert_eq!(validate_auth_config_spec(&bad_basic)[0].field, "apiKeyName");
+
+        let api_key_header = AuthConfigSpec {
+            auth_type: AuthType::ApiKey,
+            username: None,
+            api_key_name: Some("X-Api-Key".into()),
+            api_key_location: Some(ApiKeyLocation::Header),
+        };
+        assert!(validate_auth_config_spec(&api_key_header).is_empty());
+
+        let mut missing_location = api_key_header.clone();
+        missing_location.api_key_location = None;
+        let fields: Vec<String> = validate_auth_config_spec(&missing_location)
+            .into_iter()
+            .map(|issue| issue.field)
+            .collect();
+        assert!(fields.contains(&"apiKeyLocation".to_owned()));
+
+        let mut bad_header = api_key_header.clone();
+        bad_header.api_key_name = Some("X Api Key".into());
+        assert_eq!(
+            validate_auth_config_spec(&bad_header)[0].field,
+            "apiKeyName"
+        );
+
+        let api_key_query = AuthConfigSpec {
+            auth_type: AuthType::ApiKey,
+            username: None,
+            api_key_name: Some("api_key".into()),
+            api_key_location: Some(ApiKeyLocation::Query),
+        };
+        assert!(validate_auth_config_spec(&api_key_query).is_empty());
+
+        let mut bad_query = api_key_query;
+        bad_query.api_key_name = Some("api key".into());
+        assert_eq!(validate_auth_config_spec(&bad_query)[0].field, "apiKeyName");
+
+        let mut bad_extra = api_key_header;
+        bad_extra.username = Some("user".into());
+        assert!(validate_auth_config_spec(&bad_extra)
+            .iter()
+            .any(|issue| issue.field == "username"));
+    }
+
+    #[test]
+    fn build_auth_config_derives_canonical_secret_refs_and_rejects_invalid_input() {
+        let id = sample_auth_id();
+        let specs = [
+            (
+                AuthConfigSpec::bearer(),
+                auth_secret_ref(&id, AuthType::Bearer),
+            ),
+            (
+                AuthConfigSpec {
+                    auth_type: AuthType::Basic,
+                    username: Some("alice".into()),
+                    api_key_name: None,
+                    api_key_location: None,
+                },
+                auth_secret_ref(&id, AuthType::Basic),
+            ),
+            (
+                AuthConfigSpec {
+                    auth_type: AuthType::ApiKey,
+                    username: None,
+                    api_key_name: Some("X-Key".into()),
+                    api_key_location: Some(ApiKeyLocation::Header),
+                },
+                auth_secret_ref(&id, AuthType::ApiKey),
+            ),
+        ];
+        for (spec, expected_ref) in specs {
+            let config =
+                build_auth_config(id.clone(), "Name".into(), "rev-1".into(), &spec).unwrap();
+            assert_eq!(config.secret_ref(), &expected_ref);
+            assert!(validate_auth_config(&config).is_empty());
+        }
+        assert!(build_auth_config(
+            AuthId("../escape".into()),
+            "Name".into(),
+            "rev-1".into(),
+            &AuthConfigSpec::bearer()
+        )
+        .is_err());
+        assert!(build_auth_config(
+            id.clone(),
+            " Name ".into(),
+            "rev-1".into(),
+            &AuthConfigSpec::bearer()
+        )
+        .is_err());
+        assert!(build_auth_config(
+            id.clone(),
+            "Name".into(),
+            String::new(),
+            &AuthConfigSpec::bearer()
+        )
+        .is_err());
+
+        let mut config =
+            build_auth_config(id, "Name".into(), "rev-1".into(), &AuthConfigSpec::bearer())
+                .unwrap();
+        if let AuthParams::Bearer { token_secret_ref } = &mut config.params {
+            *token_secret_ref =
+                SecretRef::from_account("auth/auth-ffffffffffffffffffffffffffffffff/token")
+                    .unwrap();
+        }
+        let issues = validate_auth_config(&config);
+        assert!(issues.iter().any(|issue| issue.field == "tokenSecretRef"));
+
+        let invalid_create = AuthConfigCreate {
+            name: " ".into(),
+            spec: AuthConfigSpec {
+                auth_type: AuthType::Basic,
+                username: None,
+                api_key_name: None,
+                api_key_location: None,
+            },
+        };
+        let fields: Vec<String> = validate_auth_config_create(&invalid_create)
+            .into_iter()
+            .map(|issue| issue.field)
+            .collect();
+        assert_eq!(fields, vec!["name", "username"]);
+    }
+
+    #[test]
+    fn auth_header_conflict_is_case_insensitive_and_ignores_disabled_rows() {
+        let id = sample_auth_id();
+        let bearer = build_auth_config(
+            id.clone(),
+            "Bearer".into(),
+            "rev-1".into(),
+            &AuthConfigSpec::bearer(),
+        )
+        .unwrap();
+        let headers = vec![
+            KeyValue::enabled("Accept", "application/json"),
+            KeyValue::enabled("authorization", "Bearer user-supplied"),
+            KeyValue {
+                key: "Authorization".into(),
+                value: "disabled".into(),
+                enabled: false,
+            },
+        ];
+        let issues = validate_auth_header_conflict(&headers, &bearer);
+        assert_eq!(issues.len(), 1);
+        assert_eq!(issues[0].field, "headers[1].value");
+        assert_eq!(issues[0].message, AUTH_HEADER_CONFLICT_MESSAGE);
+
+        let disabled_only = vec![KeyValue {
+            key: "Authorization".into(),
+            value: "x".into(),
+            enabled: false,
+        }];
+        assert!(validate_auth_header_conflict(&disabled_only, &bearer).is_empty());
+
+        let api_key_header = build_auth_config(
+            id.clone(),
+            "Key".into(),
+            "rev-1".into(),
+            &AuthConfigSpec {
+                auth_type: AuthType::ApiKey,
+                username: None,
+                api_key_name: Some("X-Api-Key".into()),
+                api_key_location: Some(ApiKeyLocation::Header),
+            },
+        )
+        .unwrap();
+        let with_conflict = vec![KeyValue::enabled("x-api-key", "manual")];
+        assert_eq!(
+            validate_auth_header_conflict(&with_conflict, &api_key_header)[0].field,
+            "headers[0].value"
+        );
+
+        let api_key_query = build_auth_config(
+            id,
+            "Key".into(),
+            "rev-1".into(),
+            &AuthConfigSpec {
+                auth_type: AuthType::ApiKey,
+                username: None,
+                api_key_name: Some("api_key".into()),
+                api_key_location: Some(ApiKeyLocation::Query),
+            },
+        )
+        .unwrap();
+        assert!(validate_auth_header_conflict(&with_conflict, &api_key_query).is_empty());
+        assert!(validate_auth_header_conflict(
+            &[KeyValue::enabled("api_key", "manual")],
+            &api_key_query
+        )
+        .is_empty());
+    }
+
+    #[test]
+    fn auth_ref_normalization_and_keychain_error_mapping() {
+        assert_eq!(normalize_auth_ref(None).unwrap(), None);
+        assert_eq!(normalize_auth_ref(Some(String::new())).unwrap(), None);
+        assert_eq!(
+            normalize_auth_ref(Some("auth-0123456789abcdef0123456789abcdef".into())).unwrap(),
+            Some(sample_auth_id())
+        );
+        let error = normalize_auth_ref(Some("../auth-0123456789abcdef0123456789abcdef".into()))
+            .unwrap_err();
+        assert_eq!(error.field, "authRef");
+
+        let not_found = keychain_error_to_app(KeychainError::NotFound);
+        assert_eq!(not_found.code, error_codes::SECRET_NOT_FOUND);
+        assert!(!not_found.retryable);
+        assert_eq!(not_found.message, "Secret was not found");
+        let unavailable = keychain_error_to_app(KeychainError::Unavailable);
+        assert_eq!(unavailable.code, error_codes::KEYCHAIN_UNAVAILABLE);
+        assert!(!unavailable.retryable);
+        let io = keychain_error_to_app(KeychainError::Io);
+        assert_eq!(io.code, error_codes::STORAGE_ERROR);
+        assert!(!io.retryable);
+        assert!(!io.message.contains("secret"));
+
+        for bad in [
+            "",
+            "line\nbreak",
+            "nul\0byte",
+            &"x".repeat(limits::MAX_SECRET_VALUE_BYTES + 1),
+        ] {
+            assert!(!is_valid_secret_value(bad));
+        }
+        assert!(is_valid_secret_value(
+            &"x".repeat(limits::MAX_SECRET_VALUE_BYTES)
+        ));
+    }
+
+    #[test]
+    fn request_digest_with_forced_redactions_hides_custom_auth_names() {
+        let headers = vec![
+            KeyValue::enabled("X-Custom-Auth", "value-that-must-be-hidden"),
+            KeyValue::enabled("X-Visible", "ok"),
+        ];
+        let digest = request_digest_with_redactions(
+            "GET",
+            "http://127.0.0.1:8787/echo?mode=fast&custom_key=value-that-must-be-hidden",
+            &headers,
+            &["X-Custom-Auth".to_owned()],
+            &["custom_key".to_owned()],
+            &[],
+        );
+        let custom = digest
+            .headers
+            .iter()
+            .find(|header| header.key == "X-Custom-Auth")
+            .unwrap();
+        assert_eq!(custom.value, "[REDACTED]");
+        let visible = digest
+            .headers
+            .iter()
+            .find(|header| header.key == "X-Visible")
+            .unwrap();
+        assert_eq!(visible.value, "ok");
+        assert!(digest.url.contains("mode=fast"));
+        assert!(!digest.url.contains("value-that-must-be-hidden"));
+        assert!(digest.url.contains("REDACTED"));
+    }
+
+    struct MapKeychain {
+        entries: std::sync::Mutex<BTreeMap<String, String>>,
+        failure: Option<KeychainError>,
+    }
+
+    impl MapKeychain {
+        fn with(entries: &[(&str, &str)]) -> Self {
+            Self {
+                entries: std::sync::Mutex::new(
+                    entries
+                        .iter()
+                        .map(|(account, value)| ((*account).to_owned(), (*value).to_owned()))
+                        .collect(),
+                ),
+                failure: None,
+            }
+        }
+
+        fn failing(error: KeychainError) -> Self {
+            Self {
+                entries: std::sync::Mutex::new(BTreeMap::new()),
+                failure: Some(error),
+            }
+        }
+    }
+
+    impl KeychainPort for MapKeychain {
+        fn set_secret(&self, account: &str, value: &str) -> Result<(), KeychainError> {
+            if let Some(error) = self.failure {
+                return Err(error);
+            }
+            self.entries
+                .lock()
+                .unwrap()
+                .insert(account.to_owned(), value.to_owned());
+            Ok(())
+        }
+
+        fn get_secret(&self, account: &str) -> Result<String, KeychainError> {
+            if let Some(error) = self.failure {
+                return Err(error);
+            }
+            self.entries
+                .lock()
+                .unwrap()
+                .get(account)
+                .cloned()
+                .ok_or(KeychainError::NotFound)
+        }
+
+        fn delete_secret(&self, account: &str) -> Result<(), KeychainError> {
+            if let Some(error) = self.failure {
+                return Err(error);
+            }
+            match self.entries.lock().unwrap().remove(account) {
+                Some(_) => Ok(()),
+                None => Err(KeychainError::NotFound),
+            }
+        }
+
+        fn list_accounts(&self) -> Result<Vec<String>, KeychainError> {
+            if let Some(error) = self.failure {
+                return Err(error);
+            }
+            Ok(self.entries.lock().unwrap().keys().cloned().collect())
+        }
+    }
+
+    #[test]
+    fn sha256_and_environment_secret_ref_derivation_are_deterministic() {
+        assert_eq!(
+            sha256_hex(b"abc"),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+        assert_eq!(
+            sha256_hex(b""),
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        );
+        let env_id = EnvironmentId("env-0123456789abcdef0123456789abcdef".into());
+        assert_eq!(
+            env_secret_account(&env_id, "api_token").unwrap(),
+            format!("env/{}/api_token", env_id.0)
+        );
+        assert_eq!(
+            env_secret_account(&env_id, "api-token").unwrap(),
+            format!("env/{}/api-token", env_id.0)
+        );
+        let unicode_ref = build_secret_ref(&env_id, "中文密钥").unwrap();
+        assert_eq!(
+            unicode_ref.account(),
+            "env/env-0123456789abcdef0123456789abcdef/sha256-faa2e293b33b28a363eee4ae856dd1af"
+        );
+        assert_eq!(
+            unicode_ref.to_uri(),
+            "keychain://apix-rust/env/env-0123456789abcdef0123456789abcdef/sha256-faa2e293b33b28a363eee4ae856dd1af"
+        );
+        // Stable across repeated derivations.
+        assert_eq!(build_secret_ref(&env_id, "中文密钥").unwrap(), unicode_ref);
+        assert_eq!(
+            build_secret_ref(&env_id, "令牌").unwrap().account(),
+            "env/env-0123456789abcdef0123456789abcdef/sha256-f1bc00c830ab22ee72af0b6b12f9eefe"
+        );
+        // Reserved prefix keeps direct and hashed namespaces disjoint.
+        assert_eq!(
+            build_secret_ref(&env_id, "sha256-abc").unwrap().account(),
+            "env/env-0123456789abcdef0123456789abcdef/sha256-9724df822ed995e604ba30218e206bb4"
+        );
+        assert_eq!(
+            build_secret_ref(&env_id, "api token").unwrap().account(),
+            "env/env-0123456789abcdef0123456789abcdef/sha256-1bd92bd8d40a0975598d732ac2c6bae5"
+        );
+        let other_env = EnvironmentId("env-11111111111111111111111111111111".into());
+        assert_ne!(
+            build_secret_ref(&other_env, "中文密钥").unwrap(),
+            unicode_ref
+        );
+        assert!(is_safe_secret_account(unicode_ref.account()));
+        assert!(build_secret_ref(&EnvironmentId("../bad".into()), "key").is_err());
+        assert!(build_secret_ref(&env_id, "").is_err());
+
+        assert_eq!(
+            env_secret_account_prefix(&env_id),
+            "env/env-0123456789abcdef0123456789abcdef/"
+        );
+        assert!(env_secret_account_prefix_is_valid(
+            "env/env-0123456789abcdef0123456789abcdef/"
+        ));
+        assert!(!env_secret_account_prefix_is_valid("env/../"));
+        assert!(!env_secret_account_prefix_is_valid(
+            "auth/auth-0123456789abcdef0123456789abcdef/"
+        ));
+        assert!(secret_account_prefix_is_valid(
+            "auth/auth-0123456789abcdef0123456789abcdef/"
+        ));
+        assert!(secret_account_prefix_is_valid(
+            "env/env-0123456789abcdef0123456789abcdef/"
+        ));
+    }
+
+    #[test]
+    fn environment_variable_plain_secret_exclusion_and_server_derived_refs() {
+        let env_id = EnvironmentId("env-0123456789abcdef0123456789abcdef".into());
+        assert!(validate_environment_content(
+            "Staging",
+            &[EnvironmentVariable::plain("region", "", true)]
+        )
+        .is_empty());
+
+        let plain_missing_value = EnvironmentVariable {
+            key: "a".into(),
+            enabled: true,
+            value_kind: EnvironmentVariableKind::Plain,
+            value: None,
+            secret_ref: None,
+        };
+        let issues = validate_environment_content("S", &[plain_missing_value]);
+        assert!(issues
+            .iter()
+            .any(|issue| issue.field == "variables[0].value"));
+
+        let plain_with_ref = EnvironmentVariable {
+            key: "a".into(),
+            enabled: true,
+            value_kind: EnvironmentVariableKind::Plain,
+            value: Some("x".into()),
+            secret_ref: Some(build_secret_ref(&env_id, "a").unwrap()),
+        };
+        let issues = validate_environment_content("S", &[plain_with_ref]);
+        assert!(issues
+            .iter()
+            .any(|issue| issue.field == "variables[0].secretRef"));
+
+        let secret_with_value = EnvironmentVariable {
+            key: "api_token".into(),
+            enabled: true,
+            value_kind: EnvironmentVariableKind::Secret,
+            value: Some("plaintext-not-allowed".into()),
+            secret_ref: Some(build_secret_ref(&env_id, "api_token").unwrap()),
+        };
+        let issues = validate_environment_content("S", &[secret_with_value]);
+        assert!(issues
+            .iter()
+            .any(|issue| issue.field == "variables[0].value"));
+
+        let secret_without_ref = EnvironmentVariable {
+            key: "api_token".into(),
+            enabled: true,
+            value_kind: EnvironmentVariableKind::Secret,
+            value: None,
+            secret_ref: None,
+        };
+        let issues = validate_environment_content("S", &[secret_without_ref]);
+        assert!(issues
+            .iter()
+            .any(|issue| issue.field == "variables[0].secretRef"));
+
+        // Callers cannot supply secretRef or plaintext for a secret variable; server derives it.
+        let caller_secret_with_value = EnvironmentVariable {
+            key: "api_token".into(),
+            enabled: true,
+            value_kind: EnvironmentVariableKind::Secret,
+            value: Some("caller-plaintext".into()),
+            secret_ref: None,
+        };
+        let caller_secret_with_ref = EnvironmentVariable {
+            key: "other_token".into(),
+            enabled: true,
+            value_kind: EnvironmentVariableKind::Secret,
+            value: None,
+            secret_ref: Some(build_secret_ref(&env_id, "other_token").unwrap()),
+        };
+        let issues = prepare_environment_variables(
+            &env_id,
+            &[caller_secret_with_value, caller_secret_with_ref],
+        )
+        .unwrap_err();
+        let fields: Vec<&str> = issues.iter().map(|issue| issue.field.as_str()).collect();
+        assert!(fields.contains(&"variables[0].value"));
+        assert!(fields.contains(&"variables[1].secretRef"));
+
+        let caller = EnvironmentVariable {
+            key: "api_token".into(),
+            enabled: true,
+            value_kind: EnvironmentVariableKind::Secret,
+            value: None,
+            secret_ref: None,
+        };
+        let prepared = prepare_environment_variables(&env_id, &[caller]).unwrap();
+        assert_eq!(
+            prepared[0].secret_ref,
+            Some(build_secret_ref(&env_id, "api_token").unwrap())
+        );
+        assert_eq!(prepared[0].value, None);
+        assert!(validate_environment_draft(&EnvironmentDraft {
+            id: env_id.clone(),
+            name: "S".into(),
+            variables: prepared.clone(),
+            base_revision: Some("rev-1".into()),
+        })
+        .is_empty());
+
+        let mut wrong_ref = prepared;
+        wrong_ref[0].secret_ref = Some(build_secret_ref(&env_id, "different").unwrap());
+        let issues = validate_environment_variable_refs(&env_id, &wrong_ref);
+        assert!(issues
+            .iter()
+            .any(|issue| issue.field == "variables[0].secretRef"));
+    }
+
+    #[test]
+    fn secret_variables_resolve_on_reference_and_fail_closed_without_leaking() {
+        let env_id = EnvironmentId("env-0123456789abcdef0123456789abcdef".into());
+        let secret = "synthetic-env-secret-value-42";
+        let token_ref = build_secret_ref(&env_id, "api_token").unwrap();
+        let unused_ref = build_secret_ref(&env_id, "unused_token").unwrap();
+        let vars = vec![
+            EnvironmentVariable::plain("host", "example.test", true),
+            EnvironmentVariable::secret("api_token", token_ref.clone(), true),
+            // Enabled but unreferenced secret with no keychain entry must not fail resolution.
+            EnvironmentVariable::secret("unused_token", unused_ref.clone(), true),
+            EnvironmentVariable {
+                key: "disabled_secret".into(),
+                enabled: false,
+                value_kind: EnvironmentVariableKind::Secret,
+                value: None,
+                secret_ref: Some(build_secret_ref(&env_id, "disabled_secret").unwrap()),
+            },
+        ];
+        let keychain = MapKeychain::with(&[(token_ref.account(), secret)]);
+
+        let mut input = sample_draft();
+        input.method = "POST".into();
+        input.url = "http://{{host}}/echo?token={{api_token}}".into();
+        input.query = vec![KeyValue::enabled("q", "{{api_token}}")];
+        input.headers = vec![KeyValue::enabled("X-Token", "Bearer {{api_token}}")];
+        input.body_kind = BodyKind::Raw;
+        input.body = "token={{api_token}}".into();
+        let resolved = resolve_request_draft_variables(&input, &vars, &keychain).unwrap();
+        assert_eq!(
+            resolved.draft.url,
+            format!("http://example.test/echo?token={secret}")
+        );
+        assert_eq!(resolved.draft.query[0].value, secret);
+        assert_eq!(resolved.draft.headers[0].value, format!("Bearer {secret}"));
+        assert_eq!(resolved.draft.body, format!("token={secret}"));
+        assert_eq!(resolved.secret_values, vec![secret.to_owned()]);
+
+        let mut form = input.clone();
+        form.body_kind = BodyKind::FormUrlEncoded;
+        form.body = String::new();
+        form.form_fields = vec![KeyValue::enabled("field", "{{api_token}}")];
+        let resolved_form = resolve_request_draft_variables(&form, &vars, &keychain).unwrap();
+        assert_eq!(resolved_form.draft.form_fields[0].value, secret);
+
+        // Missing, unavailable and IO keychain errors abort with fixed messages and no leak.
+        let mut missing = sample_draft();
+        missing.url = "http://example.test/echo?token={{api_token}}".into();
+        let empty = MapKeychain::with(&[]);
+        let error = resolve_request_draft_variables(&missing, &vars, &empty).unwrap_err();
+        assert_eq!(error.code, error_codes::SECRET_NOT_FOUND);
+        assert!(!error.retryable);
+        assert_eq!(error.message, "Secret was not found");
+        assert!(!format!("{error:?}").contains(secret));
+        assert!(!error.message.contains("example.test"));
+
+        let unavailable = MapKeychain::failing(KeychainError::Unavailable);
+        let error = resolve_request_draft_variables(&missing, &vars, &unavailable).unwrap_err();
+        assert_eq!(error.code, error_codes::KEYCHAIN_UNAVAILABLE);
+        assert!(!error.retryable);
+
+        let io = MapKeychain::failing(KeychainError::Io);
+        let error = resolve_request_draft_variables(&missing, &vars, &io).unwrap_err();
+        assert_eq!(error.code, error_codes::STORAGE_ERROR);
+
+        // Disabled rows never participate; plain behavior unchanged.
+        let mut disabled_ref = sample_draft();
+        disabled_ref.url = "http://example.test/{{disabled_secret}}".into();
+        let error = resolve_request_draft_variables(&disabled_ref, &vars, &keychain).unwrap_err();
+        assert_eq!(error.code, error_codes::VARIABLE_UNRESOLVED);
+        assert_eq!(error.field_errors[0].field, "url");
+    }
+
+    #[test]
+    fn sensitive_value_redaction_covers_url_query_headers_path_and_body_text() {
+        let secret = "s3cr3t value&more";
+        let safe_url = resolve_url(
+            "http://127.0.0.1:8787/echo?mode=fast",
+            &[KeyValue::enabled("custom", secret)],
+        )
+        .unwrap();
+        assert!(!safe_url.contains(secret));
+        let headers = vec![
+            KeyValue::enabled("X-Trace", format!("Bearer {secret}")),
+            KeyValue::enabled("X-Safe", "visible"),
+        ];
+        let digest = request_digest_with_redactions(
+            "GET",
+            &safe_url,
+            &headers,
+            &[],
+            &[],
+            &[secret.to_owned()],
+        );
+        assert!(!digest.url.contains("s3cr3t"));
+        assert!(!digest.url.contains("value%26more"));
+        assert!(digest.url.contains("mode=fast"));
+        assert!(digest.url.contains("REDACTED"));
+        assert_eq!(digest.headers[0].value, "Bearer [REDACTED]");
+        assert_eq!(digest.headers[1].value, "visible");
+
+        let path_url = format!("http://127.0.0.1:8787/path/{secret}");
+        let path_digest =
+            request_digest_with_redactions("GET", &path_url, &[], &[], &[], &[secret.to_owned()]);
+        assert!(!path_digest.url.contains("s3cr3t"));
+        assert!(path_digest.url.contains("REDACTED"));
+
+        let key_url = resolve_url(
+            "http://127.0.0.1:8787/echo",
+            &[KeyValue::enabled(secret, "1")],
+        )
+        .unwrap();
+        let key_digest =
+            request_digest_with_redactions("GET", &key_url, &[], &[], &[], &[secret.to_owned()]);
+        assert!(!key_digest.url.contains("s3cr3t"));
+        assert!(key_digest.url.contains("REDACTED"));
+
+        let body = format!("{{\"token\":\"{secret}\",\"ok\":true}}");
+        let redacted = redact_text_with_sensitive_values(&body, &[secret.to_owned()]);
+        assert_eq!(redacted, "{\"token\":\"[REDACTED]\",\"ok\":true}");
+
+        // Forced auth names still redact even when no sensitive value matches.
+        let forced = request_digest_with_redactions(
+            "GET",
+            "http://127.0.0.1:8787/echo?custom_key=plain",
+            &[KeyValue::enabled("X-Custom-Auth", "plain")],
+            &["X-Custom-Auth".to_owned()],
+            &["custom_key".to_owned()],
+            &[],
+        );
+        assert_eq!(forced.headers[0].value, "[REDACTED]");
+        assert!(forced.url.contains("REDACTED"));
     }
 }

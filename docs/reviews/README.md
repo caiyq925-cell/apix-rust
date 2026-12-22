@@ -15,4 +15,4 @@
 3. 总监依据 `docs/governance/03-delivery-governance.md` 评审。
 4. 未通过时按问题清单返工，不直接开始新范围。
 
-当前状态：M0-001/M0-001-R1、M0-002/M0-002-R1 与 M0-003 均已通过复核并 accepted；M0-002/R1 基线已提交（`799f681`），M0-003 基线已提交（`b12909e`）；M0-004 已解锁并为 `ready`，提示词 `docs/prompts/M0-004-visual-migration-and-toast.md` 待用户转交开发 AI（合并 05 视觉全量迁移、D-012 三项决策、D-013 统一 Toast/06、R-015 与 `M0-003-review.md` §6 非阻塞项），待开发提交 `docs/reviews/M0-004-summary.md`。
+当前状态：M0-001/M0-001-R1、M0-002/M0-002-R1、M0-003、M0-004 均已通过复核并 accepted；基线依次 `799f681`、`b12909e`、`2795d52` 已提交并推送至 GitHub `caiyq925-cell/apix-rust`（main）；M0（Walking Skeleton）全部 accepted，v0.1 规划待永哥决策后由总监另行下发。

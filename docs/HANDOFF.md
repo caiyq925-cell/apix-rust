@@ -431,7 +431,7 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 
 ## 13. 当前一句话交接
 
-**M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已 accepted 并提交基线（依次 `f660c88`、`799f681`、`b12909e`、`2795d52`），并已推送至 GitHub `caiyq925-cell/apix-rust`（main）。v0.1 已由总监推动完成 4 个任务——V0.1-001 请求编辑器补强、V0.1-002 环境与变量、V0.1-003 密钥管理与认证、V0.1-004 敏感变量——全部 accepted（改动均未提交、在工作树）。视觉基线已推进至 05 §12 v1.1 增补 + §13 v2.0 Dracula 深色 re-baseline（深色 Dracula、浅色 Graphite）。当前进度、下一步与边界见 §15。未跟踪的 `docs/design-system/`、`design-demos/`、`src/design-*`、`output/`、`docs/proposals/` 保持原状不触碰。**
+**M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已 accepted 并提交基线（依次 `f660c88`、`799f681`、`b12909e`、`2795d52`），并已推送至 GitHub `caiyq925-cell/apix-rust`（main）。v0.1 已由总监推动完成 4 个任务——V0.1-001 请求编辑器补强、V0.1-002 环境与变量、V0.1-003 密钥管理与认证、V0.1-004 敏感变量——全部 accepted（已提交基线 `11100f5`，未 push）。视觉基线已推进至 05 §12 v1.1 增补 + §13 v2.0 Dracula 深色 re-baseline（深色 Dracula、浅色 Graphite）。当前进度、下一步与边界见 §15。未跟踪的 `docs/design-system/`、`design-demos/`、`src/design-*`、`output/`、`docs/proposals/` 保持原状不触碰。**
 
 ---
 
@@ -465,7 +465,7 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 ### 14.4 边界与注意事项
 
 - 现有仓库 `D://Users//AI//apix-rust` 即 apix-rust 仓库，**不新建仓库、不重排目录**（D-058）；现有 crate 边界保留；新增 `apix-agent`/`apix-mcp` 等到设计定稿后再建。
-- **未提交/未跟踪**：`docs/proposals/`、`docs/product/`、`docs/tdd/`、`docs/engineering/`、`docs/governance/07-decision-register.md`、`license-inventory.md` 等 2026-12-22 新增/修改文档尚未提交（等永哥明确要求）；`M vite.config.ts` 与旧未跟踪原型/`docs/design-system/`/`.workbuddy/` 继续不触碰。
+- **未提交/未跟踪**：`docs/proposals/`、`docs/product/`、`docs/tdd/`、`docs/engineering/`、`docs/governance/00~03`、`README.md`、`docs/reviews/TDD-V0.2-core-03-04-05-06-review.md` 等 2026-12-22 治理文档仍未提交；`M vite.config.ts` 与旧未跟踪原型/`docs/design-system/`/`.workbuddy/`、logo 相关未跟踪文件继续不触碰。
 - 既有 M0 基线（`f660c88`/`799f681`/`b12909e`/`2795d52`）已推送远端；本轮只改文档，未提交未 push。
 
 
@@ -480,7 +480,7 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 
 依据：总监 2026-12-22 对「设计过度前置、交付不足」的评审结论；永哥随后逐任务转交开发并确认。§14.3 所列「TDD 11–14 → 工程规范 → 接口草案 → PoC → 开发」已不再阻塞 v0.1（11–14 四份 TDD 标 `provisional` 搁置，待对应模块临近开发再评审）。
 
-### 15.2 已完成并 accepted（均未提交，改动在工作树）
+### 15.2 已完成并 accepted（基线 `11100f5`，未 push）
 
 | 任务 | 内容 | 提示词 | 复核 | 净增测试 |
 | --- | --- | --- | --- | --- |
@@ -500,6 +500,6 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 
 ### 15.4 边界与当前事实（承接 §14.4）
 
-- V0.1-001~004 与视觉基线（§12/§13）的全部改动**未提交、未推送**，均在工作树；`git log -1` 仍为 `e13c037`（M0-004 accepted 文档提交）。提交时机与范围由永哥决定。
+- V0.1-001~004 与视觉基线（§12/§13）的全部改动已于 2026-12-22 提交为基线 `11100f5`（144 文件），**尚未 push**（`main` ahead 1）。
 - 受保护路径不变：`design-demos/`、`output/`、`src/design-*`、`docs/design-system/`、`.workbuddy/`、`vite.config.ts` 的 design 入口、`src-tauri/tauri.v01001release.conf.json` 等不触碰；既有 M0 基线与 2026-12-22 治理文档均保留。
 - 每个任务的提示词 / 开发总结 / 复核 / 证据均落在 `docs/prompts/` 与 `docs/reviews/`，新 AI 按 §12 索引 + 本表即可续接，无需重读全部历史。

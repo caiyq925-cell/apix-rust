@@ -1,0 +1,86 @@
+# APIX M0-004 frontend gates
+# cwd: D:\Users\AI\apix-rust
+
+===== pnpm format:check =====
+
+> apix@0.1.0 format:check D:\Users\AI\apix-rust
+> biome format .
+
+Checked 45 files in 93ms. No fixes applied.
+EXIT=0
+
+===== pnpm lint =====
+
+> apix@0.1.0 lint D:\Users\AI\apix-rust
+> biome lint .
+
+Checked 46 files in 99ms. No fixes applied.
+EXIT=0
+
+===== pnpm typecheck =====
+
+> apix@0.1.0 typecheck D:\Users\AI\apix-rust
+> cargo run -p apix-core --bin generate-contract -- --check && tsc --noEmit
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.25s
+     Running `target\debug\generate-contract.exe --check`
+Contract current: D:\Users\AI\apix-rust\crates\apix-core\../../src/contract/generated.ts
+EXIT=0
+
+===== pnpm typecheck:m0 =====
+
+> apix@0.1.0 typecheck:m0 D:\Users\AI\apix-rust
+> cargo run -p apix-core --bin generate-contract -- --check && tsc --noEmit -p tsconfig.m0.json
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.22s
+     Running `target\debug\generate-contract.exe --check`
+Contract current: D:\Users\AI\apix-rust\crates\apix-core\../../src/contract/generated.ts
+EXIT=0
+
+===== pnpm contract:check =====
+
+> apix@0.1.0 contract:check D:\Users\AI\apix-rust
+> cargo run -p apix-core --bin generate-contract -- --check
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.22s
+     Running `target\debug\generate-contract.exe --check`
+Contract current: D:\Users\AI\apix-rust\crates\apix-core\../../src/contract/generated.ts
+EXIT=0
+
+===== pnpm test =====
+
+> apix@0.1.0 test D:\Users\AI\apix-rust
+> vitest run
+
+
+ RUN  v4.0.18 D:/Users/AI/apix-rust
+
+ ✓ src/styles.guard.test.ts (4 tests) 9ms
+ ✓ src/toast.test.ts (6 tests) 6ms
+ ✓ src/contract/client.test.ts (6 tests) 10ms
+ ✓ src/workbench.test.ts (9 tests) 8ms
+ ✓ src/presentation.test.ts (5 tests) 5ms
+ ✓ src/App.test.tsx (43 tests) 5983ms
+
+ Test Files  6 passed (6)
+      Tests  73 passed (73)
+   Start at  22:57:22
+   Duration  8.79s (transform 1.32s, setup 2.70s, import 1.34s, tests 6.02s, environment 10.02s)
+
+EXIT=0
+
+===== pnpm exec vitest run src/styles.guard.test.ts --reporter=verbose =====
+
+ RUN  v4.0.18 D:/Users/AI/apix-rust
+
+ ✓ src/styles.guard.test.ts > M0-004 visual token guard > defines canonical dark/light token values and a system light mapping 2ms
+ ✓ src/styles.guard.test.ts > M0-004 visual token guard > imports tokens.css and consumes key shell and status tokens in styles.css 1ms
+ ✓ src/styles.guard.test.ts > M0-004 visual token guard > has no raw colors, font sizes, radii or literal shadows outside tokens.css 2ms
+ ✓ src/styles.guard.test.ts > M0-004 visual token guard > removes legacy inline notice classes and mounts the token root class 1ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  22:57:31
+   Duration  1.00s (transform 42ms, setup 182ms, import 25ms, tests 6ms, environment 604ms)
+
+EXIT=0

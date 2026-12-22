@@ -1,0 +1,2453 @@
+{
+  "task": "M0-004",
+  "mode": "chips",
+  "status": "PASS",
+  "startedAt": "2026-12-21T14:54:33.589Z",
+  "finishedAt": "2026-12-21T14:54:38.907Z",
+  "error": null,
+  "appUrl": "http://127.0.0.1:1424/",
+  "isolation": {
+    "identifier": "dev.apix.desktop.m004smoke",
+    "vitePort": 1424,
+    "cdpPort": 9336,
+    "httpBase": "http://127.0.0.1:8787",
+    "tlsBase": "https://127.0.0.1:9443",
+    "workspaceDir": "C:\\Users\\baozi\\AppData\\Roaming\\dev.apix.desktop.m004smoke\\workspace",
+    "existingUserAppDataUntouched": true
+  },
+  "environment": {
+    "platform": "win32",
+    "node": "v22.23.4",
+    "evidenceDir": "D:\\Users\\AI\\apix-rust\\docs\\reviews\\evidence"
+  },
+  "checks": [
+    {
+      "name": "http200.phase",
+      "pass": true,
+      "actual": "completed",
+      "expected": "completed"
+    },
+    {
+      "name": "http200.chipLabel",
+      "pass": true,
+      "actual": "已完成",
+      "expected": "已完成"
+    },
+    {
+      "name": "http200.chipClass.tone",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "status-chip tone-success status-completed"
+    },
+    {
+      "name": "http200.httpStatus",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "已完成状态码 200耗时 22ms大小 10 字节"
+    },
+    {
+      "name": "http200.noInlinePrompt",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "http200.noToast",
+      "pass": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "name": "http301.phase",
+      "pass": true,
+      "actual": "completed",
+      "expected": "completed"
+    },
+    {
+      "name": "http301.chipLabel",
+      "pass": true,
+      "actual": "已完成",
+      "expected": "已完成"
+    },
+    {
+      "name": "http301.chipClass.tone",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "status-chip tone-info status-completed"
+    },
+    {
+      "name": "http301.httpStatus",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "已完成状态码 301耗时 3ms大小 10 字节"
+    },
+    {
+      "name": "http301.noInlinePrompt",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "http301.noToast",
+      "pass": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "name": "http404.phase",
+      "pass": true,
+      "actual": "completed",
+      "expected": "completed"
+    },
+    {
+      "name": "http404.chipLabel",
+      "pass": true,
+      "actual": "已完成",
+      "expected": "已完成"
+    },
+    {
+      "name": "http404.chipClass.tone",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "status-chip tone-warning status-completed"
+    },
+    {
+      "name": "http404.httpStatus",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "已完成状态码 404耗时 3ms大小 10 字节"
+    },
+    {
+      "name": "http404.noInlinePrompt",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "http404.noToast",
+      "pass": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "name": "http500.phase",
+      "pass": true,
+      "actual": "completed",
+      "expected": "completed"
+    },
+    {
+      "name": "http500.chipLabel",
+      "pass": true,
+      "actual": "已完成",
+      "expected": "已完成"
+    },
+    {
+      "name": "http500.chipClass.tone",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "status-chip tone-danger status-completed"
+    },
+    {
+      "name": "http500.httpStatus",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "已完成状态码 500耗时 2ms大小 10 字节"
+    },
+    {
+      "name": "http500.noInlinePrompt",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "http500.noToast",
+      "pass": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "name": "cancel.chipLabel",
+      "pass": true,
+      "actual": "已取消",
+      "expected": "已取消"
+    },
+    {
+      "name": "cancel.chipClass.tone",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "status-chip tone-neutral status-cancelled"
+    },
+    {
+      "name": "cancel.toast.role",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "status"
+    },
+    {
+      "name": "cancel.toast.notRedTone",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "key": "response-cancelled",
+        "tone": "info",
+        "role": "status",
+        "className": "toast toast-info",
+        "text": "执行已取消，保留已接收的部分。",
+        "rect": {
+          "x": 704,
+          "y": 652.4000244140625,
+          "w": 360,
+          "h": 49.60000228881836,
+          "right": 1064,
+          "bottom": 702.0000267028809
+        }
+      }
+    },
+    {
+      "name": "cancel.toast.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 7.578
+    },
+    {
+      "name": "cancel.toast.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(125, 182, 232)",
+        "effectiveBackground": "rgb(27, 32, 40)"
+      }
+    },
+    {
+      "name": "cancel.toast.colorNotDanger",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "rgb(125, 182, 232)"
+    },
+    {
+      "name": "tlsFailure.phase",
+      "pass": true,
+      "actual": "failed",
+      "expected": "failed"
+    },
+    {
+      "name": "tlsFailure.chipLabel",
+      "pass": true,
+      "actual": "TLS 错误",
+      "expected": "TLS 错误"
+    },
+    {
+      "name": "tlsFailure.chipClass.tone",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "status-chip tone-danger status-failed"
+    },
+    {
+      "name": "tlsFailure.noInlinePrompt",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "tlsFailure.toast.text",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "TLS 证书校验失败，未建立安全连接。 (TLS_ERROR)"
+    },
+    {
+      "name": "tlsFailure.toast.notNetwork",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "TLS 证书校验失败，未建立安全连接。 (TLS_ERROR)"
+    },
+    {
+      "name": "tlsFailure.responseNotDuplicated",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": ""
+    },
+    {
+      "name": "tlsFailure.responseNoBody",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "tlsFailure.toast.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 6.434
+    },
+    {
+      "name": "tlsFailure.toast.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(235, 133, 139)",
+        "effectiveBackground": "rgb(27, 32, 40)"
+      }
+    },
+    {
+      "name": "connectFailure.phase",
+      "pass": true,
+      "actual": "failed",
+      "expected": "failed"
+    },
+    {
+      "name": "connectFailure.chipLabel",
+      "pass": true,
+      "actual": "失败",
+      "expected": "失败"
+    },
+    {
+      "name": "connectFailure.chipClass.tone",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "status-chip tone-danger status-failed"
+    },
+    {
+      "name": "connectFailure.noInlinePrompt",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "connectFailure.toast.text",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "网络传输失败 (CONNECT_FAILED)"
+    },
+    {
+      "name": "connectFailure.toast.notTls",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "网络传输失败 (CONNECT_FAILED)"
+    },
+    {
+      "name": "chips.dark.传输失败.textNonEmpty",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "childIndex": 1,
+        "label": "传输失败",
+        "className": "status-chip tone-danger status-transportFailed",
+        "url": "GET http://127.0.0.1:8799/ok",
+        "meta": "2039ms · 0 字节",
+        "selected": false,
+        "chipRect": {
+          "x": 56,
+          "y": 94,
+          "w": 65.5999984741211,
+          "h": 23.600000381469727
+        }
+      }
+    },
+    {
+      "name": "chips.dark.传输失败.GET http://127.0.0.1:8799/ok.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 5.835
+    },
+    {
+      "name": "chips.dark.传输失败.GET http://127.0.0.1:8799/ok.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(235, 133, 139)",
+        "effectiveBackground": "rgb(46, 37, 43)"
+      }
+    },
+    {
+      "name": "chips.dark.传输失败.hasTone",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "status-chip tone-danger status-transportFailed"
+    },
+    {
+      "name": "chips.dark.TLS 错误.textNonEmpty",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "childIndex": 2,
+        "label": "TLS 错误",
+        "className": "status-chip tone-danger status-transportFailed",
+        "url": "GET https://127.0.0.1:9443/ok",
+        "meta": "24ms · 0 字节",
+        "selected": false,
+        "chipRect": {
+          "x": 56,
+          "y": 149.60000610351562,
+          "w": 63.92499923706055,
+          "h": 23.600000381469727
+        }
+      }
+    },
+    {
+      "name": "chips.dark.TLS 错误.GET https://127.0.0.1:9443/ok.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 5.835
+    },
+    {
+      "name": "chips.dark.TLS 错误.GET https://127.0.0.1:9443/ok.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(235, 133, 139)",
+        "effectiveBackground": "rgb(46, 37, 43)"
+      }
+    },
+    {
+      "name": "chips.dark.TLS 错误.hasTone",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "status-chip tone-danger status-transportFailed"
+    },
+    {
+      "name": "chips.dark.已取消.textNonEmpty",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "childIndex": 3,
+        "label": "已取消",
+        "className": "status-chip tone-neutral status-cancelled",
+        "url": "GET http://127.0.0.1:8787/hang-headers",
+        "meta": "183ms · 0 字节",
+        "selected": false,
+        "chipRect": {
+          "x": 56,
+          "y": 205.1999969482422,
+          "w": 53.60000228881836,
+          "h": 23.600000381469727
+        }
+      }
+    },
+    {
+      "name": "chips.dark.已取消.GET http://127.0.0.1:8787/hang-headers.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 8.074
+    },
+    {
+      "name": "chips.dark.已取消.GET http://127.0.0.1:8787/hang-headers.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(173, 183, 198)",
+        "effectiveBackground": "rgb(27, 32, 40)"
+      }
+    },
+    {
+      "name": "chips.dark.已取消.hasTone",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "status-chip tone-neutral status-cancelled"
+    },
+    {
+      "name": "chips.dark.HTTP 错误.textNonEmpty",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "childIndex": 4,
+        "label": "HTTP 错误",
+        "className": "status-chip tone-danger status-httpError",
+        "url": "GET http://127.0.0.1:8787/status/500",
+        "meta": "HTTP 500 · 2ms · 10 字节",
+        "selected": false,
+        "chipRect": {
+          "x": 56,
+          "y": 260.8000183105469,
+          "w": 74.2249984741211,
+          "h": 23.600000381469727
+        }
+      }
+    },
+    {
+      "name": "chips.dark.HTTP 错误.GET http://127.0.0.1:8787/status/500.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 5.835
+    },
+    {
+      "name": "chips.dark.HTTP 错误.GET http://127.0.0.1:8787/status/500.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(235, 133, 139)",
+        "effectiveBackground": "rgb(46, 37, 43)"
+      }
+    },
+    {
+      "name": "chips.dark.HTTP 错误.hasTone",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "status-chip tone-danger status-httpError"
+    },
+    {
+      "name": "chips.dark.HTTP 错误.textNonEmpty",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "childIndex": 5,
+        "label": "HTTP 错误",
+        "className": "status-chip tone-warning status-httpError",
+        "url": "GET http://127.0.0.1:8787/status/404",
+        "meta": "HTTP 404 · 3ms · 10 字节",
+        "selected": false,
+        "chipRect": {
+          "x": 56,
+          "y": 316.3999938964844,
+          "w": 74.2249984741211,
+          "h": 23.600000381469727
+        }
+      }
+    },
+    {
+      "name": "chips.dark.HTTP 错误.GET http://127.0.0.1:8787/status/404.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 7.554
+    },
+    {
+      "name": "chips.dark.HTTP 错误.GET http://127.0.0.1:8787/status/404.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(226, 183, 109)",
+        "effectiveBackground": "rgb(45, 43, 39)"
+      }
+    },
+    {
+      "name": "chips.dark.HTTP 错误.hasTone",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "status-chip tone-warning status-httpError"
+    },
+    {
+      "name": "chips.dark.HTTP 错误.textNonEmpty",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "childIndex": 6,
+        "label": "HTTP 错误",
+        "className": "status-chip tone-info status-httpError",
+        "url": "GET http://127.0.0.1:8787/status/301",
+        "meta": "HTTP 301 · 3ms · 10 字节",
+        "selected": false,
+        "chipRect": {
+          "x": 56,
+          "y": 372,
+          "w": 74.2249984741211,
+          "h": 23.600000381469727
+        }
+      }
+    },
+    {
+      "name": "chips.dark.HTTP 错误.GET http://127.0.0.1:8787/status/301.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 6.647
+    },
+    {
+      "name": "chips.dark.HTTP 错误.GET http://127.0.0.1:8787/status/301.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(125, 182, 232)",
+        "effectiveBackground": "rgb(33, 43, 54)"
+      }
+    },
+    {
+      "name": "chips.dark.HTTP 错误.hasTone",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "status-chip tone-info status-httpError"
+    },
+    {
+      "name": "chips.dark.成功.textNonEmpty",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "childIndex": 7,
+        "label": "成功",
+        "className": "status-chip tone-success status-success",
+        "url": "GET http://127.0.0.1:8787/status/200",
+        "meta": "HTTP 200 · 22ms · 10 字节",
+        "selected": false,
+        "chipRect": {
+          "x": 56,
+          "y": 427.6000061035156,
+          "w": 41.60000228881836,
+          "h": 23.600000381469727
+        }
+      }
+    },
+    {
+      "name": "chips.dark.成功.GET http://127.0.0.1:8787/status/200.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 7.074
+    },
+    {
+      "name": "chips.dark.成功.GET http://127.0.0.1:8787/status/200.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(104, 201, 149)",
+        "effectiveBackground": "rgb(30, 45, 44)"
+      }
+    },
+    {
+      "name": "chips.dark.成功.hasTone",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "status-chip tone-success status-success"
+    },
+    {
+      "name": "chips.dark.hasTone.success",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": ["danger", "neutral", "warning", "info", "success"]
+    },
+    {
+      "name": "chips.dark.hasTone.info",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": ["danger", "neutral", "warning", "info", "success"]
+    },
+    {
+      "name": "chips.dark.hasTone.warning",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": ["danger", "neutral", "warning", "info", "success"]
+    },
+    {
+      "name": "chips.dark.hasTone.danger",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": ["danger", "neutral", "warning", "info", "success"]
+    },
+    {
+      "name": "chips.dark.hasTone.neutral",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": ["danger", "neutral", "warning", "info", "success"]
+    },
+    {
+      "name": "chips.light.传输失败.textNonEmpty",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "childIndex": 1,
+        "label": "传输失败",
+        "className": "status-chip tone-danger status-transportFailed",
+        "url": "GET http://127.0.0.1:8799/ok",
+        "meta": "2039ms · 0 字节",
+        "selected": false,
+        "chipRect": {
+          "x": 56,
+          "y": 94,
+          "w": 65.5999984741211,
+          "h": 23.600000381469727
+        }
+      }
+    },
+    {
+      "name": "chips.light.传输失败.GET http://127.0.0.1:8799/ok.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 4.872
+    },
+    {
+      "name": "chips.light.传输失败.GET http://127.0.0.1:8799/ok.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(180, 60, 74)",
+        "effectiveBackground": "rgb(251, 233, 235)"
+      }
+    },
+    {
+      "name": "chips.light.传输失败.hasTone",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "status-chip tone-danger status-transportFailed"
+    },
+    {
+      "name": "chips.light.TLS 错误.textNonEmpty",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "childIndex": 2,
+        "label": "TLS 错误",
+        "className": "status-chip tone-danger status-transportFailed",
+        "url": "GET https://127.0.0.1:9443/ok",
+        "meta": "24ms · 0 字节",
+        "selected": false,
+        "chipRect": {
+          "x": 56,
+          "y": 149.60000610351562,
+          "w": 63.92499923706055,
+          "h": 23.600000381469727
+        }
+      }
+    },
+    {
+      "name": "chips.light.TLS 错误.GET https://127.0.0.1:9443/ok.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 4.872
+    },
+    {
+      "name": "chips.light.TLS 错误.GET https://127.0.0.1:9443/ok.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(180, 60, 74)",
+        "effectiveBackground": "rgb(251, 233, 235)"
+      }
+    },
+    {
+      "name": "chips.light.TLS 错误.hasTone",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "status-chip tone-danger status-transportFailed"
+    },
+    {
+      "name": "chips.light.已取消.textNonEmpty",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "childIndex": 3,
+        "label": "已取消",
+        "className": "status-chip tone-neutral status-cancelled",
+        "url": "GET http://127.0.0.1:8787/hang-headers",
+        "meta": "183ms · 0 字节",
+        "selected": false,
+        "chipRect": {
+          "x": 56,
+          "y": 205.1999969482422,
+          "w": 53.60000228881836,
+          "h": 23.600000381469727
+        }
+      }
+    },
+    {
+      "name": "chips.light.已取消.GET http://127.0.0.1:8787/hang-headers.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 6.47
+    },
+    {
+      "name": "chips.light.已取消.GET http://127.0.0.1:8787/hang-headers.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(74, 88, 104)",
+        "effectiveBackground": "rgb(238, 242, 247)"
+      }
+    },
+    {
+      "name": "chips.light.已取消.hasTone",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "status-chip tone-neutral status-cancelled"
+    },
+    {
+      "name": "chips.light.HTTP 错误.textNonEmpty",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "childIndex": 4,
+        "label": "HTTP 错误",
+        "className": "status-chip tone-danger status-httpError",
+        "url": "GET http://127.0.0.1:8787/status/500",
+        "meta": "HTTP 500 · 2ms · 10 字节",
+        "selected": false,
+        "chipRect": {
+          "x": 56,
+          "y": 260.8000183105469,
+          "w": 74.2249984741211,
+          "h": 23.600000381469727
+        }
+      }
+    },
+    {
+      "name": "chips.light.HTTP 错误.GET http://127.0.0.1:8787/status/500.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 4.872
+    },
+    {
+      "name": "chips.light.HTTP 错误.GET http://127.0.0.1:8787/status/500.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(180, 60, 74)",
+        "effectiveBackground": "rgb(251, 233, 235)"
+      }
+    },
+    {
+      "name": "chips.light.HTTP 错误.hasTone",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "status-chip tone-danger status-httpError"
+    },
+    {
+      "name": "chips.light.HTTP 错误.textNonEmpty",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "childIndex": 5,
+        "label": "HTTP 错误",
+        "className": "status-chip tone-warning status-httpError",
+        "url": "GET http://127.0.0.1:8787/status/404",
+        "meta": "HTTP 404 · 3ms · 10 字节",
+        "selected": false,
+        "chipRect": {
+          "x": 56,
+          "y": 316.3999938964844,
+          "w": 74.2249984741211,
+          "h": 23.600000381469727
+        }
+      }
+    },
+    {
+      "name": "chips.light.HTTP 错误.GET http://127.0.0.1:8787/status/404.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 5.375
+    },
+    {
+      "name": "chips.light.HTTP 错误.GET http://127.0.0.1:8787/status/404.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(138, 90, 0)",
+        "effectiveBackground": "rgb(255, 243, 214)"
+      }
+    },
+    {
+      "name": "chips.light.HTTP 错误.hasTone",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "status-chip tone-warning status-httpError"
+    },
+    {
+      "name": "chips.light.HTTP 错误.textNonEmpty",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "childIndex": 6,
+        "label": "HTTP 错误",
+        "className": "status-chip tone-info status-httpError",
+        "url": "GET http://127.0.0.1:8787/status/301",
+        "meta": "HTTP 301 · 3ms · 10 字节",
+        "selected": false,
+        "chipRect": {
+          "x": 56,
+          "y": 372,
+          "w": 74.2249984741211,
+          "h": 23.600000381469727
+        }
+      }
+    },
+    {
+      "name": "chips.light.HTTP 错误.GET http://127.0.0.1:8787/status/301.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 5.072
+    },
+    {
+      "name": "chips.light.HTTP 错误.GET http://127.0.0.1:8787/status/301.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(47, 103, 168)",
+        "effectiveBackground": "rgb(232, 241, 250)"
+      }
+    },
+    {
+      "name": "chips.light.HTTP 错误.hasTone",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "status-chip tone-info status-httpError"
+    },
+    {
+      "name": "chips.light.成功.textNonEmpty",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "childIndex": 7,
+        "label": "成功",
+        "className": "status-chip tone-success status-success",
+        "url": "GET http://127.0.0.1:8787/status/200",
+        "meta": "HTTP 200 · 22ms · 10 字节",
+        "selected": false,
+        "chipRect": {
+          "x": 56,
+          "y": 427.6000061035156,
+          "w": 41.60000228881836,
+          "h": 23.600000381469727
+        }
+      }
+    },
+    {
+      "name": "chips.light.成功.GET http://127.0.0.1:8787/status/200.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 4.736
+    },
+    {
+      "name": "chips.light.成功.GET http://127.0.0.1:8787/status/200.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(22, 121, 90)",
+        "effectiveBackground": "rgb(231, 244, 236)"
+      }
+    },
+    {
+      "name": "chips.light.成功.hasTone",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "status-chip tone-success status-success"
+    },
+    {
+      "name": "chips.light.hasTone.success",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": ["danger", "neutral", "warning", "info", "success"]
+    },
+    {
+      "name": "chips.light.hasTone.info",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": ["danger", "neutral", "warning", "info", "success"]
+    },
+    {
+      "name": "chips.light.hasTone.warning",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": ["danger", "neutral", "warning", "info", "success"]
+    },
+    {
+      "name": "chips.light.hasTone.danger",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": ["danger", "neutral", "warning", "info", "success"]
+    },
+    {
+      "name": "chips.light.hasTone.neutral",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": ["danger", "neutral", "warning", "info", "success"]
+    },
+    {
+      "name": "chips.tlsHistory.summary.tone",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "status-chip tone-danger status-transportFailed"
+    },
+    {
+      "name": "chips.tlsHistory.responseContent",
+      "pass": true,
+      "actual": "该执行没有正文",
+      "expected": "该执行没有正文"
+    },
+    {
+      "name": "chips.tlsHistory.light.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 4.872
+    },
+    {
+      "name": "chips.tlsHistory.light.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(180, 60, 74)",
+        "effectiveBackground": "rgb(251, 233, 235)"
+      }
+    },
+    {
+      "name": "chips.tlsHistory.dark.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 5.682
+    },
+    {
+      "name": "chips.tlsHistory.dark.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(235, 133, 139)",
+        "effectiveBackground": "rgb(48, 39, 45)"
+      }
+    },
+    {
+      "name": "consoleErrors",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    },
+    {
+      "name": "failedRequests",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    }
+  ],
+  "steps": [],
+  "metrics": {
+    "chips": {
+      "cases": {
+        "cancelled": {
+          "state": {
+            "phase": "cancelled",
+            "handshake": "settled",
+            "chipLabel": "已取消",
+            "chipClass": "status-chip tone-neutral status-cancelled",
+            "summaryText": "已取消耗时 183ms大小 0 字节",
+            "responseContentText": "",
+            "hasResponseBody": false,
+            "inputValue": "http://127.0.0.1:8787/hang-headers",
+            "dirty": "未保存",
+            "summaryRequest": "GEThttp://127.0.0.1:8787/ok",
+            "values": {
+              "save": "保存",
+              "send": "发送"
+            }
+          },
+          "toast": {
+            "key": "response-cancelled",
+            "tone": "info",
+            "role": "status",
+            "className": "toast toast-info",
+            "text": "执行已取消，保留已接收的部分。",
+            "rect": {
+              "x": 704,
+              "y": 652.4000244140625,
+              "w": 360,
+              "h": 49.60000228881836,
+              "right": 1064,
+              "bottom": 702.0000267028809
+            }
+          },
+          "colors": {
+            "selector": ".toast[data-toast-key=\"response-cancelled\"] .toast-message",
+            "text": "rgb(125, 182, 232)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderLeftColor": "rgb(125, 182, 232)",
+            "effectiveBackground": "rgb(27, 32, 40)",
+            "effectiveBackgroundRgb": {
+              "r": 27,
+              "g": 32,
+              "b": 40
+            },
+            "contrast": 7.578,
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "lineHeight": "20px",
+            "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+            "className": "toast toast-info",
+            "rect": {
+              "x": 742.4000244140625,
+              "y": 665.2000122070312,
+              "w": 276.8000183105469,
+              "h": 20
+            },
+            "tone": "info",
+            "textContent": "执行已取消，保留已接收的部分。"
+          }
+        },
+        "tlsFailure": {
+          "state": {
+            "phase": "failed",
+            "handshake": "settled",
+            "chipLabel": "TLS 错误",
+            "chipClass": "status-chip tone-danger status-failed",
+            "summaryText": "TLS 错误耗时 24ms大小 0 字节",
+            "responseContentText": "",
+            "hasResponseBody": false,
+            "inputValue": "https://127.0.0.1:9443/ok",
+            "dirty": "未保存",
+            "summaryRequest": "GEThttp://127.0.0.1:8787/ok",
+            "values": {
+              "save": "保存",
+              "send": "发送"
+            }
+          },
+          "toastList": [
+            {
+              "key": "execute",
+              "tone": "error",
+              "role": "alert",
+              "className": "toast toast-error",
+              "text": "TLS 证书校验失败，未建立安全连接。 (TLS_ERROR)",
+              "rect": {
+                "x": 704,
+                "y": 636.4000244140625,
+                "w": 360,
+                "h": 65.5999984741211,
+                "right": 1064,
+                "bottom": 702.0000228881836
+              }
+            }
+          ],
+          "toast": {
+            "key": "execute",
+            "tone": "error",
+            "role": "alert",
+            "className": "toast toast-error",
+            "text": "TLS 证书校验失败，未建立安全连接。 (TLS_ERROR)",
+            "rect": {
+              "x": 704,
+              "y": 636.4000244140625,
+              "w": 360,
+              "h": 65.5999984741211,
+              "right": 1064,
+              "bottom": 702.0000228881836
+            }
+          },
+          "colors": {
+            "selector": ".toast[data-toast-key=\"execute\"] .toast-message",
+            "text": "rgb(235, 133, 139)",
+            "backgroundColor": "rgba(0, 0, 0, 0)",
+            "borderLeftColor": "rgb(235, 133, 139)",
+            "effectiveBackground": "rgb(27, 32, 40)",
+            "effectiveBackgroundRgb": {
+              "r": 27,
+              "g": 32,
+              "b": 40
+            },
+            "contrast": 6.434,
+            "fontSize": "13px",
+            "fontWeight": "500",
+            "lineHeight": "20px",
+            "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+            "className": "toast toast-error",
+            "rect": {
+              "x": 742.4000244140625,
+              "y": 649.2000122070312,
+              "w": 276.8000183105469,
+              "h": 40
+            },
+            "tone": "error",
+            "textContent": "TLS 证书校验失败，未建立安全连接。 (TLS_ERROR)"
+          }
+        },
+        "connectFailure": {
+          "state": {
+            "phase": "failed",
+            "handshake": "settled",
+            "chipLabel": "失败",
+            "chipClass": "status-chip tone-danger status-failed",
+            "summaryText": "失败耗时 2039ms大小 0 字节",
+            "responseContentText": "",
+            "hasResponseBody": false,
+            "inputValue": "http://127.0.0.1:8799/ok",
+            "dirty": "未保存",
+            "summaryRequest": "GEThttp://127.0.0.1:8787/ok",
+            "values": {
+              "save": "保存",
+              "send": "发送"
+            }
+          },
+          "toastList": [
+            {
+              "key": "execute",
+              "tone": "error",
+              "role": "alert",
+              "className": "toast toast-error",
+              "text": "网络传输失败 (CONNECT_FAILED)",
+              "rect": {
+                "x": 704,
+                "y": 652.4000244140625,
+                "w": 360,
+                "h": 49.60000228881836,
+                "right": 1064,
+                "bottom": 702.0000267028809
+              }
+            }
+          ],
+          "toast": {
+            "key": "execute",
+            "tone": "error",
+            "role": "alert",
+            "className": "toast toast-error",
+            "text": "网络传输失败 (CONNECT_FAILED)",
+            "rect": {
+              "x": 704,
+              "y": 652.4000244140625,
+              "w": 360,
+              "h": 49.60000228881836,
+              "right": 1064,
+              "bottom": 702.0000267028809
+            }
+          }
+        }
+      },
+      "historyChips": {
+        "dark": [
+          {
+            "childIndex": 1,
+            "label": "传输失败",
+            "className": "status-chip tone-danger status-transportFailed",
+            "url": "GET http://127.0.0.1:8799/ok",
+            "meta": "2039ms · 0 字节",
+            "selected": false,
+            "chipRect": {
+              "x": 56,
+              "y": 94,
+              "w": 65.5999984741211,
+              "h": 23.600000381469727
+            },
+            "tone": "danger",
+            "colors": {
+              "selector": ".history-list > :nth-child(1) .status-chip",
+              "text": "rgb(235, 133, 139)",
+              "backgroundColor": "rgba(235, 133, 139, 0.12)",
+              "borderLeftColor": "rgba(0, 0, 0, 0)",
+              "effectiveBackground": "rgb(46, 37, 43)",
+              "effectiveBackgroundRgb": {
+                "r": 46,
+                "g": 37,
+                "b": 43
+              },
+              "contrast": 5.835,
+              "fontSize": "12px",
+              "fontWeight": "600",
+              "lineHeight": "18px",
+              "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+              "className": "status-chip tone-danger status-transportFailed",
+              "rect": {
+                "x": 56,
+                "y": 94,
+                "w": 65.5999984741211,
+                "h": 23.600000381469727
+              }
+            }
+          },
+          {
+            "childIndex": 2,
+            "label": "TLS 错误",
+            "className": "status-chip tone-danger status-transportFailed",
+            "url": "GET https://127.0.0.1:9443/ok",
+            "meta": "24ms · 0 字节",
+            "selected": false,
+            "chipRect": {
+              "x": 56,
+              "y": 149.60000610351562,
+              "w": 63.92499923706055,
+              "h": 23.600000381469727
+            },
+            "tone": "danger",
+            "colors": {
+              "selector": ".history-list > :nth-child(2) .status-chip",
+              "text": "rgb(235, 133, 139)",
+              "backgroundColor": "rgba(235, 133, 139, 0.12)",
+              "borderLeftColor": "rgba(0, 0, 0, 0)",
+              "effectiveBackground": "rgb(46, 37, 43)",
+              "effectiveBackgroundRgb": {
+                "r": 46,
+                "g": 37,
+                "b": 43
+              },
+              "contrast": 5.835,
+              "fontSize": "12px",
+              "fontWeight": "600",
+              "lineHeight": "18px",
+              "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+              "className": "status-chip tone-danger status-transportFailed",
+              "rect": {
+                "x": 56,
+                "y": 149.60000610351562,
+                "w": 63.92499923706055,
+                "h": 23.600000381469727
+              }
+            }
+          },
+          {
+            "childIndex": 3,
+            "label": "已取消",
+            "className": "status-chip tone-neutral status-cancelled",
+            "url": "GET http://127.0.0.1:8787/hang-headers",
+            "meta": "183ms · 0 字节",
+            "selected": false,
+            "chipRect": {
+              "x": 56,
+              "y": 205.1999969482422,
+              "w": 53.60000228881836,
+              "h": 23.600000381469727
+            },
+            "tone": "neutral",
+            "colors": {
+              "selector": ".history-list > :nth-child(3) .status-chip",
+              "text": "rgb(173, 183, 198)",
+              "backgroundColor": "rgb(27, 32, 40)",
+              "borderLeftColor": "rgba(0, 0, 0, 0)",
+              "effectiveBackground": "rgb(27, 32, 40)",
+              "effectiveBackgroundRgb": {
+                "r": 27,
+                "g": 32,
+                "b": 40
+              },
+              "contrast": 8.074,
+              "fontSize": "12px",
+              "fontWeight": "600",
+              "lineHeight": "18px",
+              "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+              "className": "status-chip tone-neutral status-cancelled",
+              "rect": {
+                "x": 56,
+                "y": 205.1999969482422,
+                "w": 53.60000228881836,
+                "h": 23.600000381469727
+              }
+            }
+          },
+          {
+            "childIndex": 4,
+            "label": "HTTP 错误",
+            "className": "status-chip tone-danger status-httpError",
+            "url": "GET http://127.0.0.1:8787/status/500",
+            "meta": "HTTP 500 · 2ms · 10 字节",
+            "selected": false,
+            "chipRect": {
+              "x": 56,
+              "y": 260.8000183105469,
+              "w": 74.2249984741211,
+              "h": 23.600000381469727
+            },
+            "tone": "danger",
+            "colors": {
+              "selector": ".history-list > :nth-child(4) .status-chip",
+              "text": "rgb(235, 133, 139)",
+              "backgroundColor": "rgba(235, 133, 139, 0.12)",
+              "borderLeftColor": "rgba(0, 0, 0, 0)",
+              "effectiveBackground": "rgb(46, 37, 43)",
+              "effectiveBackgroundRgb": {
+                "r": 46,
+                "g": 37,
+                "b": 43
+              },
+              "contrast": 5.835,
+              "fontSize": "12px",
+              "fontWeight": "600",
+              "lineHeight": "18px",
+              "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+              "className": "status-chip tone-danger status-httpError",
+              "rect": {
+                "x": 56,
+                "y": 260.8000183105469,
+                "w": 74.2249984741211,
+                "h": 23.600000381469727
+              }
+            }
+          },
+          {
+            "childIndex": 5,
+            "label": "HTTP 错误",
+            "className": "status-chip tone-warning status-httpError",
+            "url": "GET http://127.0.0.1:8787/status/404",
+            "meta": "HTTP 404 · 3ms · 10 字节",
+            "selected": false,
+            "chipRect": {
+              "x": 56,
+              "y": 316.3999938964844,
+              "w": 74.2249984741211,
+              "h": 23.600000381469727
+            },
+            "tone": "warning",
+            "colors": {
+              "selector": ".history-list > :nth-child(5) .status-chip",
+              "text": "rgb(226, 183, 109)",
+              "backgroundColor": "rgba(226, 183, 109, 0.12)",
+              "borderLeftColor": "rgba(0, 0, 0, 0)",
+              "effectiveBackground": "rgb(45, 43, 39)",
+              "effectiveBackgroundRgb": {
+                "r": 45,
+                "g": 43,
+                "b": 39
+              },
+              "contrast": 7.554,
+              "fontSize": "12px",
+              "fontWeight": "600",
+              "lineHeight": "18px",
+              "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+              "className": "status-chip tone-warning status-httpError",
+              "rect": {
+                "x": 56,
+                "y": 316.3999938964844,
+                "w": 74.2249984741211,
+                "h": 23.600000381469727
+              }
+            }
+          },
+          {
+            "childIndex": 6,
+            "label": "HTTP 错误",
+            "className": "status-chip tone-info status-httpError",
+            "url": "GET http://127.0.0.1:8787/status/301",
+            "meta": "HTTP 301 · 3ms · 10 字节",
+            "selected": false,
+            "chipRect": {
+              "x": 56,
+              "y": 372,
+              "w": 74.2249984741211,
+              "h": 23.600000381469727
+            },
+            "tone": "info",
+            "colors": {
+              "selector": ".history-list > :nth-child(6) .status-chip",
+              "text": "rgb(125, 182, 232)",
+              "backgroundColor": "rgba(125, 182, 232, 0.12)",
+              "borderLeftColor": "rgba(0, 0, 0, 0)",
+              "effectiveBackground": "rgb(33, 43, 54)",
+              "effectiveBackgroundRgb": {
+                "r": 33,
+                "g": 43,
+                "b": 54
+              },
+              "contrast": 6.647,
+              "fontSize": "12px",
+              "fontWeight": "600",
+              "lineHeight": "18px",
+              "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+              "className": "status-chip tone-info status-httpError",
+              "rect": {
+                "x": 56,
+                "y": 372,
+                "w": 74.2249984741211,
+                "h": 23.600000381469727
+              }
+            }
+          },
+          {
+            "childIndex": 7,
+            "label": "成功",
+            "className": "status-chip tone-success status-success",
+            "url": "GET http://127.0.0.1:8787/status/200",
+            "meta": "HTTP 200 · 22ms · 10 字节",
+            "selected": false,
+            "chipRect": {
+              "x": 56,
+              "y": 427.6000061035156,
+              "w": 41.60000228881836,
+              "h": 23.600000381469727
+            },
+            "tone": "success",
+            "colors": {
+              "selector": ".history-list > :nth-child(7) .status-chip",
+              "text": "rgb(104, 201, 149)",
+              "backgroundColor": "rgba(104, 201, 149, 0.12)",
+              "borderLeftColor": "rgba(0, 0, 0, 0)",
+              "effectiveBackground": "rgb(30, 45, 44)",
+              "effectiveBackgroundRgb": {
+                "r": 30,
+                "g": 45,
+                "b": 44
+              },
+              "contrast": 7.074,
+              "fontSize": "12px",
+              "fontWeight": "600",
+              "lineHeight": "18px",
+              "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+              "className": "status-chip tone-success status-success",
+              "rect": {
+                "x": 56,
+                "y": 427.6000061035156,
+                "w": 41.60000228881836,
+                "h": 23.600000381469727
+              }
+            }
+          }
+        ],
+        "light": [
+          {
+            "childIndex": 1,
+            "label": "传输失败",
+            "className": "status-chip tone-danger status-transportFailed",
+            "url": "GET http://127.0.0.1:8799/ok",
+            "meta": "2039ms · 0 字节",
+            "selected": false,
+            "chipRect": {
+              "x": 56,
+              "y": 94,
+              "w": 65.5999984741211,
+              "h": 23.600000381469727
+            },
+            "tone": "danger",
+            "colors": {
+              "selector": ".history-list > :nth-child(1) .status-chip",
+              "text": "rgb(180, 60, 74)",
+              "backgroundColor": "rgb(251, 233, 235)",
+              "borderLeftColor": "rgba(0, 0, 0, 0)",
+              "effectiveBackground": "rgb(251, 233, 235)",
+              "effectiveBackgroundRgb": {
+                "r": 251,
+                "g": 233,
+                "b": 235
+              },
+              "contrast": 4.872,
+              "fontSize": "12px",
+              "fontWeight": "600",
+              "lineHeight": "18px",
+              "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+              "className": "status-chip tone-danger status-transportFailed",
+              "rect": {
+                "x": 56,
+                "y": 94,
+                "w": 65.5999984741211,
+                "h": 23.600000381469727
+              }
+            }
+          },
+          {
+            "childIndex": 2,
+            "label": "TLS 错误",
+            "className": "status-chip tone-danger status-transportFailed",
+            "url": "GET https://127.0.0.1:9443/ok",
+            "meta": "24ms · 0 字节",
+            "selected": false,
+            "chipRect": {
+              "x": 56,
+              "y": 149.60000610351562,
+              "w": 63.92499923706055,
+              "h": 23.600000381469727
+            },
+            "tone": "danger",
+            "colors": {
+              "selector": ".history-list > :nth-child(2) .status-chip",
+              "text": "rgb(180, 60, 74)",
+              "backgroundColor": "rgb(251, 233, 235)",
+              "borderLeftColor": "rgba(0, 0, 0, 0)",
+              "effectiveBackground": "rgb(251, 233, 235)",
+              "effectiveBackgroundRgb": {
+                "r": 251,
+                "g": 233,
+                "b": 235
+              },
+              "contrast": 4.872,
+              "fontSize": "12px",
+              "fontWeight": "600",
+              "lineHeight": "18px",
+              "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+              "className": "status-chip tone-danger status-transportFailed",
+              "rect": {
+                "x": 56,
+                "y": 149.60000610351562,
+                "w": 63.92499923706055,
+                "h": 23.600000381469727
+              }
+            }
+          },
+          {
+            "childIndex": 3,
+            "label": "已取消",
+            "className": "status-chip tone-neutral status-cancelled",
+            "url": "GET http://127.0.0.1:8787/hang-headers",
+            "meta": "183ms · 0 字节",
+            "selected": false,
+            "chipRect": {
+              "x": 56,
+              "y": 205.1999969482422,
+              "w": 53.60000228881836,
+              "h": 23.600000381469727
+            },
+            "tone": "neutral",
+            "colors": {
+              "selector": ".history-list > :nth-child(3) .status-chip",
+              "text": "rgb(74, 88, 104)",
+              "backgroundColor": "rgb(238, 242, 247)",
+              "borderLeftColor": "rgba(0, 0, 0, 0)",
+              "effectiveBackground": "rgb(238, 242, 247)",
+              "effectiveBackgroundRgb": {
+                "r": 238,
+                "g": 242,
+                "b": 247
+              },
+              "contrast": 6.47,
+              "fontSize": "12px",
+              "fontWeight": "600",
+              "lineHeight": "18px",
+              "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+              "className": "status-chip tone-neutral status-cancelled",
+              "rect": {
+                "x": 56,
+                "y": 205.1999969482422,
+                "w": 53.60000228881836,
+                "h": 23.600000381469727
+              }
+            }
+          },
+          {
+            "childIndex": 4,
+            "label": "HTTP 错误",
+            "className": "status-chip tone-danger status-httpError",
+            "url": "GET http://127.0.0.1:8787/status/500",
+            "meta": "HTTP 500 · 2ms · 10 字节",
+            "selected": false,
+            "chipRect": {
+              "x": 56,
+              "y": 260.8000183105469,
+              "w": 74.2249984741211,
+              "h": 23.600000381469727
+            },
+            "tone": "danger",
+            "colors": {
+              "selector": ".history-list > :nth-child(4) .status-chip",
+              "text": "rgb(180, 60, 74)",
+              "backgroundColor": "rgb(251, 233, 235)",
+              "borderLeftColor": "rgba(0, 0, 0, 0)",
+              "effectiveBackground": "rgb(251, 233, 235)",
+              "effectiveBackgroundRgb": {
+                "r": 251,
+                "g": 233,
+                "b": 235
+              },
+              "contrast": 4.872,
+              "fontSize": "12px",
+              "fontWeight": "600",
+              "lineHeight": "18px",
+              "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+              "className": "status-chip tone-danger status-httpError",
+              "rect": {
+                "x": 56,
+                "y": 260.8000183105469,
+                "w": 74.2249984741211,
+                "h": 23.600000381469727
+              }
+            }
+          },
+          {
+            "childIndex": 5,
+            "label": "HTTP 错误",
+            "className": "status-chip tone-warning status-httpError",
+            "url": "GET http://127.0.0.1:8787/status/404",
+            "meta": "HTTP 404 · 3ms · 10 字节",
+            "selected": false,
+            "chipRect": {
+              "x": 56,
+              "y": 316.3999938964844,
+              "w": 74.2249984741211,
+              "h": 23.600000381469727
+            },
+            "tone": "warning",
+            "colors": {
+              "selector": ".history-list > :nth-child(5) .status-chip",
+              "text": "rgb(138, 90, 0)",
+              "backgroundColor": "rgb(255, 243, 214)",
+              "borderLeftColor": "rgba(0, 0, 0, 0)",
+              "effectiveBackground": "rgb(255, 243, 214)",
+              "effectiveBackgroundRgb": {
+                "r": 255,
+                "g": 243,
+                "b": 214
+              },
+              "contrast": 5.375,
+              "fontSize": "12px",
+              "fontWeight": "600",
+              "lineHeight": "18px",
+              "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+              "className": "status-chip tone-warning status-httpError",
+              "rect": {
+                "x": 56,
+                "y": 316.3999938964844,
+                "w": 74.2249984741211,
+                "h": 23.600000381469727
+              }
+            }
+          },
+          {
+            "childIndex": 6,
+            "label": "HTTP 错误",
+            "className": "status-chip tone-info status-httpError",
+            "url": "GET http://127.0.0.1:8787/status/301",
+            "meta": "HTTP 301 · 3ms · 10 字节",
+            "selected": false,
+            "chipRect": {
+              "x": 56,
+              "y": 372,
+              "w": 74.2249984741211,
+              "h": 23.600000381469727
+            },
+            "tone": "info",
+            "colors": {
+              "selector": ".history-list > :nth-child(6) .status-chip",
+              "text": "rgb(47, 103, 168)",
+              "backgroundColor": "rgb(232, 241, 250)",
+              "borderLeftColor": "rgba(0, 0, 0, 0)",
+              "effectiveBackground": "rgb(232, 241, 250)",
+              "effectiveBackgroundRgb": {
+                "r": 232,
+                "g": 241,
+                "b": 250
+              },
+              "contrast": 5.072,
+              "fontSize": "12px",
+              "fontWeight": "600",
+              "lineHeight": "18px",
+              "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+              "className": "status-chip tone-info status-httpError",
+              "rect": {
+                "x": 56,
+                "y": 372,
+                "w": 74.2249984741211,
+                "h": 23.600000381469727
+              }
+            }
+          },
+          {
+            "childIndex": 7,
+            "label": "成功",
+            "className": "status-chip tone-success status-success",
+            "url": "GET http://127.0.0.1:8787/status/200",
+            "meta": "HTTP 200 · 22ms · 10 字节",
+            "selected": false,
+            "chipRect": {
+              "x": 56,
+              "y": 427.6000061035156,
+              "w": 41.60000228881836,
+              "h": 23.600000381469727
+            },
+            "tone": "success",
+            "colors": {
+              "selector": ".history-list > :nth-child(7) .status-chip",
+              "text": "rgb(22, 121, 90)",
+              "backgroundColor": "rgb(231, 244, 236)",
+              "borderLeftColor": "rgba(0, 0, 0, 0)",
+              "effectiveBackground": "rgb(231, 244, 236)",
+              "effectiveBackgroundRgb": {
+                "r": 231,
+                "g": 244,
+                "b": 236
+              },
+              "contrast": 4.736,
+              "fontSize": "12px",
+              "fontWeight": "600",
+              "lineHeight": "18px",
+              "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+              "className": "status-chip tone-success status-success",
+              "rect": {
+                "x": 56,
+                "y": 427.6000061035156,
+                "w": 41.60000228881836,
+                "h": 23.600000381469727
+              }
+            }
+          }
+        ],
+        "tlsSummaryLight": {
+          "state": {
+            "phase": "failed",
+            "handshake": "settled",
+            "chipLabel": "TLS 错误",
+            "chipClass": "status-chip tone-danger status-transportFailed",
+            "summaryText": "TLS 错误耗时 24ms大小 0 字节",
+            "responseContentText": "该执行没有正文",
+            "hasResponseBody": false,
+            "inputValue": "http://127.0.0.1:8799/ok",
+            "dirty": "未保存",
+            "summaryRequest": "",
+            "values": {
+              "save": "保存",
+              "send": "发送"
+            }
+          },
+          "colors": {
+            "selector": ".response-summary .status-chip",
+            "text": "rgb(180, 60, 74)",
+            "backgroundColor": "rgb(251, 233, 235)",
+            "borderLeftColor": "rgba(0, 0, 0, 0)",
+            "effectiveBackground": "rgb(251, 233, 235)",
+            "effectiveBackgroundRgb": {
+              "r": 251,
+              "g": 233,
+              "b": 235
+            },
+            "contrast": 4.872,
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "lineHeight": "18px",
+            "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+            "className": "status-chip tone-danger status-transportFailed",
+            "rect": {
+              "x": 336,
+              "y": 420.375,
+              "w": 63.92499923706055,
+              "h": 23.600000381469727
+            }
+          }
+        },
+        "tlsSummaryDark": {
+          "state": {
+            "phase": "failed",
+            "handshake": "settled",
+            "chipLabel": "TLS 错误",
+            "chipClass": "status-chip tone-danger status-transportFailed",
+            "summaryText": "TLS 错误耗时 24ms大小 0 字节",
+            "responseContentText": "该执行没有正文",
+            "hasResponseBody": false,
+            "inputValue": "http://127.0.0.1:8799/ok",
+            "dirty": "未保存",
+            "summaryRequest": "",
+            "values": {
+              "save": "保存",
+              "send": "发送"
+            }
+          },
+          "colors": {
+            "selector": ".response-summary .status-chip",
+            "text": "rgb(235, 133, 139)",
+            "backgroundColor": "rgba(235, 133, 139, 0.12)",
+            "borderLeftColor": "rgba(0, 0, 0, 0)",
+            "effectiveBackground": "rgb(48, 39, 45)",
+            "effectiveBackgroundRgb": {
+              "r": 48,
+              "g": 39,
+              "b": 45
+            },
+            "contrast": 5.682,
+            "fontSize": "12px",
+            "fontWeight": "600",
+            "lineHeight": "18px",
+            "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+            "className": "status-chip tone-danger status-transportFailed",
+            "rect": {
+              "x": 336,
+              "y": 420.375,
+              "w": 63.92499923706055,
+              "h": 23.600000381469727
+            }
+          }
+        }
+      },
+      "http200": {
+        "url": "http://127.0.0.1:8787/status/200",
+        "state": {
+          "phase": "completed",
+          "handshake": "settled",
+          "chipLabel": "已完成",
+          "chipClass": "status-chip tone-success status-completed",
+          "summaryText": "已完成状态码 200耗时 22ms大小 10 字节",
+          "responseContentText": "status 200",
+          "hasResponseBody": true,
+          "inputValue": "http://127.0.0.1:8787/status/200",
+          "dirty": "未保存",
+          "summaryRequest": "GEThttp://127.0.0.1:8787/ok",
+          "values": {
+            "save": "保存",
+            "send": "发送"
+          }
+        },
+        "toasts": []
+      },
+      "http301": {
+        "url": "http://127.0.0.1:8787/status/301",
+        "state": {
+          "phase": "completed",
+          "handshake": "settled",
+          "chipLabel": "已完成",
+          "chipClass": "status-chip tone-info status-completed",
+          "summaryText": "已完成状态码 301耗时 3ms大小 10 字节",
+          "responseContentText": "status 301",
+          "hasResponseBody": true,
+          "inputValue": "http://127.0.0.1:8787/status/301",
+          "dirty": "未保存",
+          "summaryRequest": "GEThttp://127.0.0.1:8787/ok",
+          "values": {
+            "save": "保存",
+            "send": "发送"
+          }
+        },
+        "toasts": []
+      },
+      "http404": {
+        "url": "http://127.0.0.1:8787/status/404",
+        "state": {
+          "phase": "completed",
+          "handshake": "settled",
+          "chipLabel": "已完成",
+          "chipClass": "status-chip tone-warning status-completed",
+          "summaryText": "已完成状态码 404耗时 3ms大小 10 字节",
+          "responseContentText": "status 404",
+          "hasResponseBody": true,
+          "inputValue": "http://127.0.0.1:8787/status/404",
+          "dirty": "未保存",
+          "summaryRequest": "GEThttp://127.0.0.1:8787/ok",
+          "values": {
+            "save": "保存",
+            "send": "发送"
+          }
+        },
+        "toasts": []
+      },
+      "http500": {
+        "url": "http://127.0.0.1:8787/status/500",
+        "state": {
+          "phase": "completed",
+          "handshake": "pending",
+          "chipLabel": "已完成",
+          "chipClass": "status-chip tone-danger status-completed",
+          "summaryText": "已完成状态码 500耗时 2ms大小 10 字节",
+          "responseContentText": "status 500",
+          "hasResponseBody": true,
+          "inputValue": "http://127.0.0.1:8787/status/500",
+          "dirty": "未保存",
+          "summaryRequest": "GEThttp://127.0.0.1:8787/ok",
+          "values": {
+            "save": "保存",
+            "send": "发送"
+          }
+        },
+        "toasts": []
+      },
+      "tlsFailure": {
+        "url": "https://127.0.0.1:9443/ok",
+        "state": {
+          "phase": "failed",
+          "handshake": "settled",
+          "chipLabel": "TLS 错误",
+          "chipClass": "status-chip tone-danger status-failed",
+          "summaryText": "TLS 错误耗时 24ms大小 0 字节",
+          "responseContentText": "",
+          "hasResponseBody": false,
+          "inputValue": "https://127.0.0.1:9443/ok",
+          "dirty": "未保存",
+          "summaryRequest": "GEThttp://127.0.0.1:8787/ok",
+          "values": {
+            "save": "保存",
+            "send": "发送"
+          }
+        },
+        "toasts": [
+          {
+            "key": "execute",
+            "tone": "error",
+            "role": "alert",
+            "className": "toast toast-error",
+            "text": "TLS 证书校验失败，未建立安全连接。 (TLS_ERROR)",
+            "rect": {
+              "x": 704,
+              "y": 636.4000244140625,
+              "w": 360,
+              "h": 65.5999984741211,
+              "right": 1064,
+              "bottom": 702.0000228881836
+            }
+          }
+        ]
+      },
+      "connectFailure": {
+        "url": "http://127.0.0.1:8799/ok",
+        "state": {
+          "phase": "failed",
+          "handshake": "settled",
+          "chipLabel": "失败",
+          "chipClass": "status-chip tone-danger status-failed",
+          "summaryText": "失败耗时 2039ms大小 0 字节",
+          "responseContentText": "",
+          "hasResponseBody": false,
+          "inputValue": "http://127.0.0.1:8799/ok",
+          "dirty": "未保存",
+          "summaryRequest": "GEThttp://127.0.0.1:8787/ok",
+          "values": {
+            "save": "保存",
+            "send": "发送"
+          }
+        },
+        "toasts": [
+          {
+            "key": "execute",
+            "tone": "error",
+            "role": "alert",
+            "className": "toast toast-error",
+            "text": "网络传输失败 (CONNECT_FAILED)",
+            "rect": {
+              "x": 704,
+              "y": 652.4000244140625,
+              "w": 360,
+              "h": 49.60000228881836,
+              "right": 1064,
+              "bottom": 702.0000267028809
+            }
+          }
+        ]
+      }
+    }
+  },
+  "screenshots": [
+    "M0-004-chips-cancelled-dark-zh.png",
+    "M0-004-chips-tls-summary-dark-zh.png",
+    "M0-004-chips-history-dark-zh.png",
+    "M0-004-chips-history-light-zh.png",
+    "M0-004-chips-tls-summary-light-zh.png"
+  ],
+  "structuredLog": [
+    {
+      "at": "2026-12-21T14:54:34.383Z",
+      "name": "execution-terminal",
+      "detail": {
+        "label": "http200",
+        "url": "http://127.0.0.1:8787/status/200",
+        "state": {
+          "phase": "completed",
+          "handshake": "settled",
+          "chipLabel": "已完成",
+          "chipClass": "status-chip tone-success status-completed",
+          "summaryText": "已完成状态码 200耗时 22ms大小 10 字节",
+          "responseContentText": "status 200",
+          "hasResponseBody": true,
+          "inputValue": "http://127.0.0.1:8787/status/200",
+          "dirty": "未保存",
+          "summaryRequest": "GEThttp://127.0.0.1:8787/ok",
+          "values": {
+            "save": "保存",
+            "send": "发送"
+          }
+        },
+        "toasts": []
+      }
+    },
+    {
+      "at": "2026-12-21T14:54:34.583Z",
+      "name": "execution-terminal",
+      "detail": {
+        "label": "http301",
+        "url": "http://127.0.0.1:8787/status/301",
+        "state": {
+          "phase": "completed",
+          "handshake": "settled",
+          "chipLabel": "已完成",
+          "chipClass": "status-chip tone-info status-completed",
+          "summaryText": "已完成状态码 301耗时 3ms大小 10 字节",
+          "responseContentText": "status 301",
+          "hasResponseBody": true,
+          "inputValue": "http://127.0.0.1:8787/status/301",
+          "dirty": "未保存",
+          "summaryRequest": "GEThttp://127.0.0.1:8787/ok",
+          "values": {
+            "save": "保存",
+            "send": "发送"
+          }
+        },
+        "toasts": []
+      }
+    },
+    {
+      "at": "2026-12-21T14:54:34.784Z",
+      "name": "execution-terminal",
+      "detail": {
+        "label": "http404",
+        "url": "http://127.0.0.1:8787/status/404",
+        "state": {
+          "phase": "completed",
+          "handshake": "settled",
+          "chipLabel": "已完成",
+          "chipClass": "status-chip tone-warning status-completed",
+          "summaryText": "已完成状态码 404耗时 3ms大小 10 字节",
+          "responseContentText": "status 404",
+          "hasResponseBody": true,
+          "inputValue": "http://127.0.0.1:8787/status/404",
+          "dirty": "未保存",
+          "summaryRequest": "GEThttp://127.0.0.1:8787/ok",
+          "values": {
+            "save": "保存",
+            "send": "发送"
+          }
+        },
+        "toasts": []
+      }
+    },
+    {
+      "at": "2026-12-21T14:54:34.883Z",
+      "name": "execution-terminal",
+      "detail": {
+        "label": "http500",
+        "url": "http://127.0.0.1:8787/status/500",
+        "state": {
+          "phase": "completed",
+          "handshake": "pending",
+          "chipLabel": "已完成",
+          "chipClass": "status-chip tone-danger status-completed",
+          "summaryText": "已完成状态码 500耗时 2ms大小 10 字节",
+          "responseContentText": "status 500",
+          "hasResponseBody": true,
+          "inputValue": "http://127.0.0.1:8787/status/500",
+          "dirty": "未保存",
+          "summaryRequest": "GEThttp://127.0.0.1:8787/ok",
+          "values": {
+            "save": "保存",
+            "send": "发送"
+          }
+        },
+        "toasts": []
+      }
+    },
+    {
+      "at": "2026-12-21T14:54:35.354Z",
+      "name": "screenshot",
+      "detail": {
+        "file": "M0-004-chips-cancelled-dark-zh.png"
+      }
+    },
+    {
+      "at": "2026-12-21T14:54:35.354Z",
+      "name": "execution-terminal",
+      "detail": {
+        "label": "cancelled",
+        "state": {
+          "phase": "cancelled",
+          "handshake": "settled",
+          "chipLabel": "已取消",
+          "chipClass": "status-chip tone-neutral status-cancelled",
+          "summaryText": "已取消耗时 183ms大小 0 字节",
+          "responseContentText": "",
+          "hasResponseBody": false,
+          "inputValue": "http://127.0.0.1:8787/hang-headers",
+          "dirty": "未保存",
+          "summaryRequest": "GEThttp://127.0.0.1:8787/ok",
+          "values": {
+            "save": "保存",
+            "send": "发送"
+          }
+        },
+        "toast": {
+          "key": "response-cancelled",
+          "tone": "info",
+          "role": "status",
+          "className": "toast toast-info",
+          "text": "执行已取消，保留已接收的部分。",
+          "rect": {
+            "x": 704,
+            "y": 652.4000244140625,
+            "w": 360,
+            "h": 49.60000228881836,
+            "right": 1064,
+            "bottom": 702.0000267028809
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-21T14:54:35.561Z",
+      "name": "execution-terminal",
+      "detail": {
+        "label": "tlsFailure",
+        "url": "https://127.0.0.1:9443/ok",
+        "state": {
+          "phase": "failed",
+          "handshake": "settled",
+          "chipLabel": "TLS 错误",
+          "chipClass": "status-chip tone-danger status-failed",
+          "summaryText": "TLS 错误耗时 24ms大小 0 字节",
+          "responseContentText": "",
+          "hasResponseBody": false,
+          "inputValue": "https://127.0.0.1:9443/ok",
+          "dirty": "未保存",
+          "summaryRequest": "GEThttp://127.0.0.1:8787/ok",
+          "values": {
+            "save": "保存",
+            "send": "发送"
+          }
+        },
+        "toasts": [
+          {
+            "key": "execute",
+            "tone": "error",
+            "role": "alert",
+            "className": "toast toast-error",
+            "text": "TLS 证书校验失败，未建立安全连接。 (TLS_ERROR)",
+            "rect": {
+              "x": 704,
+              "y": 636.4000244140625,
+              "w": 360,
+              "h": 65.5999984741211,
+              "right": 1064,
+              "bottom": 702.0000228881836
+            }
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-12-21T14:54:35.656Z",
+      "name": "screenshot",
+      "detail": {
+        "file": "M0-004-chips-tls-summary-dark-zh.png"
+      }
+    },
+    {
+      "at": "2026-12-21T14:54:37.806Z",
+      "name": "execution-terminal",
+      "detail": {
+        "label": "connectFailure",
+        "url": "http://127.0.0.1:8799/ok",
+        "state": {
+          "phase": "failed",
+          "handshake": "settled",
+          "chipLabel": "失败",
+          "chipClass": "status-chip tone-danger status-failed",
+          "summaryText": "失败耗时 2039ms大小 0 字节",
+          "responseContentText": "",
+          "hasResponseBody": false,
+          "inputValue": "http://127.0.0.1:8799/ok",
+          "dirty": "未保存",
+          "summaryRequest": "GEThttp://127.0.0.1:8787/ok",
+          "values": {
+            "save": "保存",
+            "send": "发送"
+          }
+        },
+        "toasts": [
+          {
+            "key": "execute",
+            "tone": "error",
+            "role": "alert",
+            "className": "toast toast-error",
+            "text": "网络传输失败 (CONNECT_FAILED)",
+            "rect": {
+              "x": 704,
+              "y": 652.4000244140625,
+              "w": 360,
+              "h": 49.60000228881836,
+              "right": 1064,
+              "bottom": 702.0000267028809
+            }
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-12-21T14:54:37.934Z",
+      "name": "screenshot",
+      "detail": {
+        "file": "M0-004-chips-history-dark-zh.png"
+      }
+    },
+    {
+      "at": "2026-12-21T14:54:38.339Z",
+      "name": "screenshot",
+      "detail": {
+        "file": "M0-004-chips-history-light-zh.png"
+      }
+    },
+    {
+      "at": "2026-12-21T14:54:38.441Z",
+      "name": "screenshot",
+      "detail": {
+        "file": "M0-004-chips-tls-summary-light-zh.png"
+      }
+    },
+    {
+      "at": "2026-12-21T14:54:38.907Z",
+      "name": "chips-complete",
+      "detail": {
+        "historyChips": [
+          {
+            "label": "传输失败",
+            "tone": "danger",
+            "contrast": 5.835
+          },
+          {
+            "label": "TLS 错误",
+            "tone": "danger",
+            "contrast": 5.835
+          },
+          {
+            "label": "已取消",
+            "tone": "neutral",
+            "contrast": 8.074
+          },
+          {
+            "label": "HTTP 错误",
+            "tone": "danger",
+            "contrast": 5.835
+          },
+          {
+            "label": "HTTP 错误",
+            "tone": "warning",
+            "contrast": 7.554
+          },
+          {
+            "label": "HTTP 错误",
+            "tone": "info",
+            "contrast": 6.647
+          },
+          {
+            "label": "成功",
+            "tone": "success",
+            "contrast": 7.074
+          }
+        ]
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "consoleLog": [
+    "debug: [vite] connecting...",
+    "debug: [vite] connected.",
+    "info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold",
+    "debug: [vite] connecting...",
+    "debug: [vite] connected.",
+    "info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+  ],
+  "failedRequests": [],
+  "redaction": {
+    "appliedBeforeWrite": true,
+    "rules": ["sensitive-query-param", "bearer-literal", "authorization-literal"],
+    "checks": [
+      {
+        "label": "screenshot:M0-004-chips-cancelled-dark-zh.png:visible-text",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-chips-cancelled-dark-zh.png:visible-html",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-chips-tls-summary-dark-zh.png:visible-text",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-chips-tls-summary-dark-zh.png:visible-html",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-chips-history-dark-zh.png:visible-text",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-chips-history-dark-zh.png:visible-html",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-chips-history-light-zh.png:visible-text",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-chips-history-light-zh.png:visible-html",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-chips-tls-summary-light-zh.png:visible-text",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-chips-tls-summary-light-zh.png:visible-html",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "final-json",
+        "pass": true,
+        "patternHits": []
+      }
+    ]
+  }
+}

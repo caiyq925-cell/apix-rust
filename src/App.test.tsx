@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { desktopClient } from './contract/client';
@@ -7,6 +7,7 @@ import {
   type CancelResponse,
   type ExecuteResponse,
   type ExecutionEvent,
+  type HistoryItem,
   IPC_CONTRACT_VERSION,
   type RequestDefinition,
   type RequestDraft,
@@ -150,9 +151,42 @@ function responsePane(): HTMLElement {
   return pane;
 }
 
+function healthStatus(): HTMLElement {
+  const element = document.querySelector('.status-health');
+  if (!(element instanceof HTMLElement)) throw new Error('missing status health');
+  return element;
+}
+
+function toastElement(key: string): HTMLElement | null {
+  const element = document.querySelector(`.toast[data-toast-key="${key}"]`);
+  return element instanceof HTMLElement ? element : null;
+}
+
+function toastElements(): HTMLElement[] {
+  return Array.from(document.querySelectorAll('.toast')).filter(
+    (element): element is HTMLElement => element instanceof HTMLElement,
+  );
+}
+
+async function flushMicrotasks(rounds = 12): Promise<void> {
+  for (let index = 0; index < rounds; index += 1) {
+    await act(async () => {
+      await Promise.resolve();
+    });
+  }
+}
+
+function hasInlinePromptElement(): boolean {
+  return (
+    document.querySelector(
+      '.notice, .error-banner, .info-banner, .warn-banner, .field-error-banner, .field-errors, .conflict-confirm, .sidebar-note.error-text',
+    ) !== null
+  );
+}
+
 async function renderLoaded(expectedUrl = 'http://127.0.0.1:8787/ok') {
   render(<App />);
-  await waitFor(() => expect(screen.getByRole('status').textContent).toContain('已连接'));
+  await waitFor(() => expect(healthStatus().textContent).toContain('已连接'));
   await waitFor(() =>
     expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(expectedUrl),
   );
@@ -182,6 +216,7 @@ describe('M0-002 workbench', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     Reflect.deleteProperty(window, '__TAURI_INTERNALS__');
   });
 
@@ -515,6 +550,9 @@ describe('M0-002 workbench', () => {
     await waitFor(() => expect(screen.getByText('{"ok":true}')).toBeTruthy());
     expect(screen.getByText(/预览已截断/)).toBeTruthy();
     expect(screen.getByText(/不是合法 UTF-8/)).toBeTruthy();
+    expect(toastElement('response-truncated')?.getAttribute('data-toast-tone')).toBe('info');
+    expect(toastElement('response-binary')?.getAttribute('data-toast-tone')).toBe('warning');
+    expect(hasInlinePromptElement()).toBe(false);
     expect(screen.getByText(/状态码 200/)).toBeTruthy();
     expect(screen.getByText(/耗时 12ms/)).toBeTruthy();
     expect(screen.getByText(/大小 1048576 字节/)).toBeTruthy();
@@ -621,6 +659,9 @@ describe('M0-002 workbench', () => {
     });
     await waitFor(() => expect(screen.getByText('已完成')).toBeTruthy());
     expect(screen.getByText(/状态码 404/)).toBeTruthy();
+    expect(document.querySelector('.response-summary .status-chip')?.className).toContain(
+      'tone-warning',
+    );
   });
 
   it('handles Started before execute resolves, keeps terminal before resolve, and gates new Send', async () => {
@@ -789,6 +830,7 @@ describe('M0-002 workbench', () => {
       dataBase64: btoa('history body'),
     });
     await renderLoaded();
+    fireEvent.click(screen.getByRole('button', { name: '历史' }));
     const historyButton = await screen.findByRole('button', { name: /HTTP 200/ });
     fireEvent.click(historyButton);
     await waitFor(() =>
@@ -803,6 +845,9 @@ describe('M0-002 workbench', () => {
     expect(screen.getByText('Authorization')).toBeTruthy();
     expect(screen.getByText('[REDACTED]')).toBeTruthy();
     expect(screen.getByText(/M0 历史不持久化响应头/)).toBeTruthy();
+    expect(screen.getAllByText(/M0 历史不持久化响应头/)).toHaveLength(1);
+    expect(toastElement('history-headers')?.getAttribute('data-toast-tone')).toBe('info');
+    expect(hasInlinePromptElement()).toBe(false);
   });
 
   it('switches language and theme without breaking controls', async () => {
@@ -820,9 +865,9 @@ describe('M0-002 workbench', () => {
       .mockRejectedValueOnce(new Error('IPC unavailable'))
       .mockResolvedValueOnce(healthOk);
     render(<App />);
-    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('连接失败'));
+    await waitFor(() => expect(healthStatus().textContent).toContain('连接失败'));
     fireEvent.click(screen.getByRole('button', { name: '重试健康检查' }));
-    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('已连接'));
+    await waitFor(() => expect(healthStatus().textContent).toContain('已连接'));
     await waitFor(() => expect(desktopClient.workspaceOpen).toHaveBeenCalled());
     expect(desktopClient.healthCheck).toHaveBeenCalledTimes(2);
   });
@@ -830,7 +875,7 @@ describe('M0-002 workbench', () => {
   it('marks browser-only preview as non-desktop and never invokes IPC', async () => {
     Reflect.deleteProperty(window, '__TAURI_INTERNALS__');
     render(<App />);
-    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('未连接桌面宿主'));
+    await waitFor(() => expect(healthStatus().textContent).toContain('未连接桌面宿主'));
     expect(desktopClient.healthCheck).not.toHaveBeenCalled();
     expect(desktopClient.workspaceOpen).not.toHaveBeenCalled();
     expect(screen.getByText('尚无响应')).toBeTruthy();
@@ -842,7 +887,7 @@ describe('M0-002 workbench', () => {
       contractVersion: 'incompatible',
     });
     render(<App />);
-    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('连接失败'));
+    await waitFor(() => expect(healthStatus().textContent).toContain('连接失败'));
     expect(apiError('INVALID_INPUT')).toBeTruthy();
   });
 
@@ -865,6 +910,7 @@ describe('M0-002 workbench', () => {
     fireEvent.click(reloadTrigger);
 
     const dialog = screen.getByRole('alertdialog');
+    expect(document.querySelector('.toast-region [role="alertdialog"]')).toBe(dialog);
     const keep = screen.getByRole('button', { name: '保留草稿（取消重新加载）' });
     const confirmReload = screen.getByRole('button', { name: '确认重新加载（丢弃草稿）' });
     await waitFor(() => expect(document.activeElement).toBe(keep));
@@ -1087,10 +1133,12 @@ describe('M0-002 workbench', () => {
       nextCursor: null,
     });
     await renderLoaded();
+    fireEvent.click(screen.getByRole('button', { name: '历史' }));
 
     // Failed TLS history is chipped as a TLS error, not generic transport-failed or success.
     const historyChip = await screen.findByText('TLS 错误');
     expect(historyChip.className).toContain('status-transportFailed');
+    expect(historyChip.className).toContain('tone-danger');
 
     fireEvent.click(screen.getByRole('button', { name: '发送' }));
     await waitFor(() => expect(desktopClient.requestExecute).toHaveBeenCalledTimes(1));
@@ -1145,5 +1193,940 @@ describe('M0-002 workbench', () => {
     await waitFor(() => expect(screen.getByText(/工作区被其他进程占用/)).toBeTruthy());
     fireEvent.change(screen.getByLabelText('语言'), { target: { value: 'en' } });
     expect(screen.getByText(/Workspace is locked by another process/)).toBeTruthy();
+  });
+});
+
+function historyEntry(
+  executionId: string,
+  url: string,
+  overrides: Partial<HistoryItem> = {},
+): HistoryItem {
+  return {
+    executionId,
+    requestId: 'req-1',
+    method: 'GET',
+    url,
+    headers: [],
+    status: 'success',
+    httpStatus: 200,
+    errorCode: null,
+    errorMessage: null,
+    startedAt: timestamp,
+    finishedAt: timestamp,
+    durationMs: '25',
+    bodySizeBytes: '5',
+    previewTruncated: false,
+    hasBody: true,
+    ...overrides,
+  };
+}
+
+describe('M0-004 visual migration and unified toast', () => {
+  beforeEach(() => {
+    vi.mocked(desktopClient.healthCheck).mockReset().mockResolvedValue(healthOk);
+    vi.mocked(desktopClient.workspaceOpen).mockReset().mockResolvedValue(baseWorkspace);
+    vi.mocked(desktopClient.requestLoad).mockReset().mockResolvedValue(baseDefinition);
+    vi.mocked(desktopClient.requestSave).mockReset().mockResolvedValue(baseDefinition);
+    vi.mocked(desktopClient.requestExecute).mockReset().mockResolvedValue({
+      executionId: 'exec-1',
+    });
+    vi.mocked(desktopClient.requestCancel).mockReset().mockResolvedValue({
+      executionId: 'exec-1',
+      outcome: 'requested',
+    });
+    vi.mocked(desktopClient.historyList)
+      .mockReset()
+      .mockResolvedValue({ items: [], nextCursor: null });
+    vi.mocked(desktopClient.executionReadBody).mockReset();
+    Object.defineProperty(window, '__TAURI_INTERNALS__', {
+      configurable: true,
+      value: {},
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    Reflect.deleteProperty(window, '__TAURI_INTERNALS__');
+  });
+
+  it('shows a green save success toast that auto-dismisses and keeps the saved badge', async () => {
+    const saved: RequestDefinition = {
+      ...baseDefinition,
+      revision: 'rev-2',
+      url: 'http://127.0.0.1:8787/saved',
+    };
+    vi.mocked(desktopClient.requestSave).mockResolvedValueOnce(saved);
+    await renderLoaded();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    fireEvent.change(screen.getByLabelText('请求 URL'), {
+      target: { value: 'http://127.0.0.1:8787/saved' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await flushMicrotasks();
+    const toast = toastElement('save');
+    expect(toast).not.toBeNull();
+    expect(toast?.getAttribute('data-toast-tone')).toBe('success');
+    expect(toast?.getAttribute('role')).toBe('status');
+    expect(toast?.className).toContain('toast-success');
+    expect(toast?.textContent).toContain('保存成功');
+    expect(screen.getByText('已保存')).toBeTruthy();
+    expect((screen.getByRole('button', { name: '保存' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(hasInlinePromptElement()).toBe(false);
+    act(() => {
+      vi.advanceTimersByTime(3199);
+    });
+    expect(toastElement('save')).not.toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(2);
+    });
+    expect(toastElement('save')).toBeNull();
+    expect(toastElements()).toHaveLength(0);
+  });
+
+  it('keeps an error toast persistent until closed manually without stealing focus', async () => {
+    vi.mocked(desktopClient.requestSave).mockRejectedValue(
+      apiError('WORKSPACE_LOCKED', 'Workspace is locked by another process'),
+    );
+    await renderLoaded();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const urlInput = screen.getByLabelText('请求 URL');
+    urlInput.focus();
+    fireEvent.change(urlInput, { target: { value: 'http://127.0.0.1:8787/locked' } });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await flushMicrotasks();
+    const toast = toastElement('save');
+    expect(toast?.getAttribute('data-toast-tone')).toBe('error');
+    expect(toast?.getAttribute('role')).toBe('alert');
+    expect(toast?.textContent).toContain('保存失败');
+    expect(toast?.textContent).toContain('工作区被其他进程占用');
+    expect(document.activeElement).toBe(urlInput);
+    act(() => {
+      vi.advanceTimersByTime(120000);
+    });
+    expect(toastElement('save')).not.toBeNull();
+    const close = toast ? within(toast).getByRole('button', { name: '关闭通知' }) : null;
+    expect(close).not.toBeNull();
+    if (close) fireEvent.click(close);
+    expect(toastElement('save')).toBeNull();
+    expect(screen.getByText('未保存')).toBeTruthy();
+    expect(hasInlinePromptElement()).toBe(false);
+  });
+
+  it('keeps the interactive confirm toast persistent and pinned while timers advance', async () => {
+    const conflict: ApiError = {
+      code: 'SAVE_CONFLICT',
+      message: 'conflict',
+      retryable: false,
+      fieldErrors: [],
+      details: { currentRevision: 'rev-other' },
+    };
+    vi.mocked(desktopClient.requestSave).mockRejectedValue(conflict);
+    await renderLoaded();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    fireEvent.change(screen.getByLabelText('请求 URL'), {
+      target: { value: 'http://127.0.0.1:8787/stale' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await flushMicrotasks();
+    fireEvent.click(screen.getByRole('button', { name: '重新加载最新版本' }));
+    await flushMicrotasks();
+    const confirm = toastElement('confirm');
+    expect(confirm?.getAttribute('role')).toBe('alertdialog');
+    expect(confirm?.getAttribute('data-toast-tone')).toBe('warning');
+    expect(confirm?.className).toContain('toast-confirm');
+    expect(toastElements().map((element) => element.getAttribute('data-toast-key'))).toEqual([
+      'confirm',
+      'save',
+    ]);
+    act(() => {
+      vi.advanceTimersByTime(120000);
+    });
+    expect(toastElement('confirm')).not.toBeNull();
+    expect(toastElement('save')).not.toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: '保留草稿（取消重新加载）' }),
+    );
+    fireEvent.keyDown(document.activeElement ?? document, { key: 'Escape' });
+    await flushMicrotasks();
+    expect(toastElement('confirm')).toBeNull();
+    expect(toastElement('save')).not.toBeNull();
+    expect(desktopClient.requestLoad).toHaveBeenCalledTimes(1);
+    expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
+      'http://127.0.0.1:8787/stale',
+    );
+    expect(screen.getByText('未保存')).toBeTruthy();
+  });
+
+  it('replaces repeated same-key toasts instead of stacking', async () => {
+    vi.mocked(desktopClient.requestSave).mockRejectedValue(
+      apiError('WORKSPACE_LOCKED', 'Workspace is locked by another process'),
+    );
+    await renderLoaded();
+    fireEvent.change(screen.getByLabelText('请求 URL'), {
+      target: { value: 'http://127.0.0.1:8787/locked' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await waitFor(() => expect(toastElement('save')).not.toBeNull());
+    await waitFor(() =>
+      expect((screen.getByRole('button', { name: '保存' }) as HTMLButtonElement).disabled).toBe(
+        false,
+      ),
+    );
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await waitFor(() => expect(desktopClient.requestSave).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect((screen.getByRole('button', { name: '保存' }) as HTMLButtonElement).disabled).toBe(
+        false,
+      ),
+    );
+    expect(toastElements()).toHaveLength(1);
+    expect(toastElements()[0].getAttribute('data-toast-key')).toBe('save');
+    expect(screen.getAllByText(/保存失败/)).toHaveLength(1);
+  });
+
+  it('re-translates visible save-failure and field-error toasts when the language changes', async () => {
+    vi.mocked(desktopClient.requestSave).mockRejectedValueOnce(
+      apiError('WORKSPACE_LOCKED', 'Workspace is locked by another process'),
+    );
+    await renderLoaded();
+    fireEvent.change(screen.getByLabelText('请求 URL'), {
+      target: { value: 'http://127.0.0.1:8787/locked' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await waitFor(() => expect(screen.getByText(/工作区被其他进程占用/)).toBeTruthy());
+    fireEvent.change(screen.getByLabelText('语言'), { target: { value: 'en' } });
+    expect(screen.getByText(/Save failed: Workspace is locked/)).toBeTruthy();
+    expect(screen.getByText(/Workspace is locked by another process/)).toBeTruthy();
+    expect(screen.queryByText(/工作区被其他进程占用/)).toBeNull();
+    fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'zh' } });
+    expect(screen.getByText(/工作区被其他进程占用/)).toBeTruthy();
+
+    vi.mocked(desktopClient.requestExecute).mockRejectedValueOnce({
+      code: 'INVALID_INPUT',
+      message: 'Request validation failed',
+      retryable: false,
+      fieldErrors: [{ field: 'url', message: 'URL is required' }],
+      details: null,
+    });
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    await waitFor(() => expect(screen.getByText('请修正以下字段')).toBeTruthy());
+    expect(toastElement('field')?.textContent).toContain('url: URL is required');
+    expect(toastElement('save')).not.toBeNull();
+    fireEvent.change(screen.getByLabelText('语言'), { target: { value: 'en' } });
+    expect(screen.getByText('Fix the following fields')).toBeTruthy();
+    expect(screen.getByText('url: URL is required')).toBeTruthy();
+    expect(screen.queryByText('请修正以下字段')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'zh' } });
+    expect(screen.getByText('请修正以下字段')).toBeTruthy();
+    expect(screen.queryByText('Fix the following fields')).toBeNull();
+  });
+
+  it('re-translates the open confirm toast when the language changes', async () => {
+    vi.mocked(desktopClient.requestSave).mockRejectedValueOnce({
+      code: 'SAVE_CONFLICT',
+      message: 'conflict',
+      retryable: false,
+      fieldErrors: [],
+      details: { currentRevision: 'rev-other' },
+    });
+    await renderLoaded();
+    fireEvent.change(screen.getByLabelText('请求 URL'), {
+      target: { value: 'http://127.0.0.1:8787/stale' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    fireEvent.click(await screen.findByRole('button', { name: '重新加载最新版本' }));
+    await waitFor(() => expect(screen.getByRole('alertdialog')).toBeTruthy());
+    expect(screen.getByRole('alertdialog').getAttribute('aria-label')).toBe(
+      '重新加载会丢弃当前未保存草稿，是否继续？',
+    );
+    fireEvent.change(screen.getByLabelText('语言'), { target: { value: 'en' } });
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog.getAttribute('aria-label')).toBe(
+      'Reloading discards the current unsaved draft. Continue?',
+    );
+    expect(dialog.textContent).toContain('Keep draft (cancel reload)');
+    expect(dialog.textContent).toContain('Reload and discard draft');
+    expect(screen.queryByText(/重新加载会丢弃/)).toBeNull();
+    fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'zh' } });
+    expect(screen.getByRole('alertdialog').textContent).toContain('保留草稿（取消重新加载）');
+    expect(screen.getByRole('alertdialog').textContent).toContain('重新加载会丢弃当前未保存草稿');
+  });
+
+  it('shows a single field-error toast for INVALID_INPUT from send and save', async () => {
+    vi.mocked(desktopClient.requestExecute).mockRejectedValueOnce({
+      code: 'INVALID_INPUT',
+      message: 'Request validation failed',
+      retryable: false,
+      fieldErrors: [{ field: 'url', message: 'URL is required' }],
+      details: null,
+    });
+    await renderLoaded();
+    fireEvent.change(screen.getByLabelText('请求 URL'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    await waitFor(() => expect(toastElement('field')).not.toBeNull());
+    expect(toastElements()).toHaveLength(1);
+    expect(toastElement('field')?.getAttribute('data-toast-tone')).toBe('error');
+    expect(toastElement('field')?.getAttribute('role')).toBe('alert');
+    expect(screen.getAllByText('请修正以下字段')).toHaveLength(1);
+    expect(screen.getByText('url: URL is required')).toBeTruthy();
+    expect(toastElement('request')).toBeNull();
+    expect(screen.getByText('尚无响应')).toBeTruthy();
+    expect(hasInlinePromptElement()).toBe(false);
+
+    vi.mocked(desktopClient.requestSave).mockRejectedValueOnce({
+      code: 'INVALID_INPUT',
+      message: 'Request validation failed',
+      retryable: false,
+      fieldErrors: [{ field: 'timeoutMs', message: 'Must be a positive integer' }],
+      details: null,
+    });
+    fireEvent.change(screen.getByLabelText('请求 URL'), {
+      target: { value: 'http://127.0.0.1:8787/invalid' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await waitFor(() =>
+      expect(screen.getByText('timeoutMs: Must be a positive integer')).toBeTruthy(),
+    );
+    expect(toastElements()).toHaveLength(1);
+    expect(toastElement('field')?.textContent).toContain('请修正以下字段');
+    expect(toastElement('save')).toBeNull();
+    expect(screen.getAllByText('请修正以下字段')).toHaveLength(1);
+    expect(hasInlinePromptElement()).toBe(false);
+  });
+
+  it('renders TLS failure as a red code-bearing toast while the response keeps only the TLS chip', async () => {
+    const emits: Array<(event: ExecutionEvent) => void> = [];
+    vi.mocked(desktopClient.requestExecute).mockImplementation(async (_params, onEvent) => {
+      emits.push(onEvent);
+      return { executionId: 'exec-tls' };
+    });
+    await renderLoaded();
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    await waitFor(() => expect(desktopClient.requestExecute).toHaveBeenCalledTimes(1));
+    act(() => {
+      emits[0]({
+        type: 'failed',
+        executionId: 'exec-tls',
+        sequence: '1',
+        timestamp,
+        error: {
+          code: 'TLS_ERROR',
+          message: 'TLS handshake failed',
+          retryable: false,
+          fieldErrors: [],
+          details: null,
+        },
+        durationMs: '6',
+        bodySizeBytes: '0',
+        httpStatus: null,
+        previewTruncated: false,
+        previewInvalidUtf8: false,
+      });
+    });
+    await waitFor(() => expect(toastElement('execute')).not.toBeNull());
+    const toast = toastElement('execute');
+    expect(toast?.getAttribute('data-toast-tone')).toBe('error');
+    expect(toast?.getAttribute('role')).toBe('alert');
+    expect(toast?.textContent).toContain('TLS 证书校验失败，未建立安全连接。');
+    expect(toast?.textContent).toContain('(TLS_ERROR)');
+    expect(toast?.textContent).not.toContain('网络传输失败');
+    const chip = document.querySelector('.response-summary .status-chip');
+    expect(chip?.textContent).toBe('TLS 错误');
+    expect(chip?.className).toContain('tone-danger');
+    expect(document.querySelector('.response-content')?.textContent ?? '').not.toContain(
+      'TLS 证书校验失败',
+    );
+    expect(document.querySelector('.response-body')).toBeNull();
+    expect(hasInlinePromptElement()).toBe(false);
+    fireEvent.change(screen.getByLabelText('语言'), { target: { value: 'en' } });
+    expect(toastElement('execute')?.textContent).toContain('TLS certificate verification failed');
+    expect(toastElement('execute')?.textContent).toContain('(TLS_ERROR)');
+  });
+
+  it('maps completed 3xx/4xx/5xx, cancelled and timeout chips to tones without success toasts', async () => {
+    const emits: Array<(event: ExecutionEvent) => void> = [];
+    vi.mocked(desktopClient.requestExecute).mockImplementation(async (_params, onEvent) => {
+      emits.push(onEvent);
+      return { executionId: `exec-${emits.length}` };
+    });
+    await renderLoaded();
+    const send = () => screen.getByRole('button', { name: '发送' });
+    const waitSendEnabled = async () =>
+      waitFor(() => expect((send() as HTMLButtonElement).disabled).toBe(false));
+
+    fireEvent.click(send());
+    await waitFor(() => expect(desktopClient.requestExecute).toHaveBeenCalledTimes(1));
+    act(() => {
+      emits[0](startedEvent('exec-1', 1));
+      emits[0]({
+        type: 'responseMetadata',
+        executionId: 'exec-1',
+        sequence: '2',
+        timestamp,
+        statusCode: 301,
+        headers: [],
+      });
+      emits[0]({
+        type: 'completed',
+        executionId: 'exec-1',
+        sequence: '3',
+        timestamp,
+        statusCode: 301,
+        durationMs: '2',
+        bodySizeBytes: '0',
+        previewTruncated: false,
+        previewInvalidUtf8: false,
+      });
+    });
+    await waitFor(() =>
+      expect(document.querySelector('.response-summary .status-chip')?.className).toContain(
+        'tone-info',
+      ),
+    );
+    expect(document.querySelector('.response-summary .status-chip')?.textContent).toBe('已完成');
+    expect(toastElements()).toHaveLength(0);
+    await waitSendEnabled();
+
+    fireEvent.click(send());
+    await waitFor(() => expect(desktopClient.requestExecute).toHaveBeenCalledTimes(2));
+    act(() => {
+      emits[1](startedEvent('exec-2', 1));
+      emits[1]({
+        type: 'completed',
+        executionId: 'exec-2',
+        sequence: '2',
+        timestamp,
+        statusCode: 404,
+        durationMs: '3',
+        bodySizeBytes: '0',
+        previewTruncated: false,
+        previewInvalidUtf8: false,
+      });
+    });
+    await waitFor(() =>
+      expect(document.querySelector('.response-summary .status-chip')?.className).toContain(
+        'tone-warning',
+      ),
+    );
+    expect(toastElements()).toHaveLength(0);
+    await waitSendEnabled();
+
+    fireEvent.click(send());
+    await waitFor(() => expect(desktopClient.requestExecute).toHaveBeenCalledTimes(3));
+    act(() => {
+      emits[2](startedEvent('exec-3', 1));
+      emits[2]({
+        type: 'completed',
+        executionId: 'exec-3',
+        sequence: '2',
+        timestamp,
+        statusCode: 500,
+        durationMs: '4',
+        bodySizeBytes: '0',
+        previewTruncated: false,
+        previewInvalidUtf8: false,
+      });
+    });
+    await waitFor(() =>
+      expect(document.querySelector('.response-summary .status-chip')?.className).toContain(
+        'tone-danger',
+      ),
+    );
+    expect(toastElements()).toHaveLength(0);
+    await waitSendEnabled();
+
+    fireEvent.click(send());
+    await waitFor(() => expect(desktopClient.requestExecute).toHaveBeenCalledTimes(4));
+    act(() => {
+      emits[3](startedEvent('exec-4', 1));
+      emits[3](cancelledEvent('exec-4', 2));
+    });
+    await waitFor(() => expect(screen.getByText('已取消')).toBeTruthy());
+    expect(document.querySelector('.response-summary .status-chip')?.className).toContain(
+      'tone-neutral',
+    );
+    expect(toastElement('response-cancelled')?.getAttribute('data-toast-tone')).toBe('info');
+    expect(toastElement('response-cancelled')?.textContent).toContain('执行已取消');
+    await waitSendEnabled();
+
+    fireEvent.click(send());
+    await waitFor(() => expect(desktopClient.requestExecute).toHaveBeenCalledTimes(5));
+    act(() => {
+      emits[4](startedEvent('exec-5', 1));
+      emits[4]({
+        type: 'failed',
+        executionId: 'exec-5',
+        sequence: '2',
+        timestamp,
+        error: {
+          code: 'TIMEOUT',
+          message: 'Request timed out',
+          retryable: true,
+          fieldErrors: [],
+          details: null,
+        },
+        durationMs: '30000',
+        bodySizeBytes: '0',
+        httpStatus: null,
+        previewTruncated: false,
+        previewInvalidUtf8: false,
+      });
+    });
+    await waitFor(() => expect(screen.getByText('失败')).toBeTruthy());
+    expect(document.querySelector('.response-summary .status-chip')?.className).toContain(
+      'tone-danger',
+    );
+    expect(toastElement('execute')?.getAttribute('data-toast-tone')).toBe('error');
+    expect(toastElement('execute')?.textContent).toContain('请求超时');
+    expect(toastElement('execute')?.textContent).toContain('(TIMEOUT)');
+    expect(toastElement('response-cancelled')).toBeNull();
+    expect(hasInlinePromptElement()).toBe(false);
+  });
+
+  it('switches sidebar modules from the rail by mouse and keyboard while preserving draft and history state', async () => {
+    const itemA = historyEntry('exec-9', 'http://127.0.0.1:8787/history-a');
+    const itemB = historyEntry('exec-10', 'http://127.0.0.1:8787/history-b');
+    vi.mocked(desktopClient.historyList)
+      .mockResolvedValueOnce({ items: [itemA], nextCursor: 'cursor-1' })
+      .mockResolvedValueOnce({ items: [itemB], nextCursor: null });
+    vi.mocked(desktopClient.executionReadBody).mockResolvedValue({
+      executionId: 'exec-9',
+      offset: '0',
+      returnedBytes: '5',
+      totalBytes: '5',
+      eof: true,
+      utf8Valid: true,
+      dataBase64: btoa('hello'),
+    });
+    await renderLoaded();
+    const requestRail = screen.getByRole('button', { name: '请求工作区' });
+    const historyRail = screen.getByRole('button', { name: '历史' });
+    expect(requestRail.tagName).toBe('BUTTON');
+    expect(requestRail.getAttribute('aria-current')).toBe('page');
+    expect(historyRail.getAttribute('aria-current')).toBeNull();
+    expect(document.querySelector('.rail')?.getAttribute('aria-label')).toBe('模块');
+    expect(screen.getByRole('button', { name: '新建' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /127\.0\.0\.1:8787\/ok/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /HTTP 200/ })).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('请求 URL'), {
+      target: { value: 'http://127.0.0.1:8787/edited' },
+    });
+    expect(screen.getByText('未保存')).toBeTruthy();
+
+    historyRail.focus();
+    expect(document.activeElement).toBe(historyRail);
+    fireEvent.keyDown(historyRail, { key: 'Enter' });
+    expect(historyRail.getAttribute('aria-current')).toBe('page');
+    expect(requestRail.getAttribute('aria-current')).toBeNull();
+    expect(screen.queryByRole('button', { name: '新建' })).toBeNull();
+    const historyButtonA = await screen.findByRole('button', { name: /8787\/history-a/ });
+    expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
+      'http://127.0.0.1:8787/edited',
+    );
+    expect(screen.getByText('未保存')).toBeTruthy();
+
+    fireEvent.click(historyButtonA);
+    await waitFor(() => expect(screen.getByText('hello')).toBeTruthy());
+    expect(historyButtonA.className).toContain('selected');
+    expect(toastElements()).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole('button', { name: '加载更多' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /8787\/history-b/ })).toBeTruthy(),
+    );
+    expect(desktopClient.historyList).toHaveBeenLastCalledWith({ cursor: 'cursor-1', limit: 20 });
+
+    fireEvent.click(requestRail);
+    expect(screen.getByRole('button', { name: '新建' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /127\.0\.0\.1:8787\/ok/ })).toBeTruthy();
+    expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
+      'http://127.0.0.1:8787/edited',
+    );
+    expect(screen.getByText('未保存')).toBeTruthy();
+
+    const historyCallsBefore = vi.mocked(desktopClient.historyList).mock.calls.length;
+    fireEvent.keyDown(historyRail, { key: ' ' });
+    expect(historyRail.getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('button', { name: /8787\/history-a/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /8787\/history-b/ })).toBeTruthy();
+    expect(vi.mocked(desktopClient.historyList).mock.calls.length).toBe(historyCallsBefore);
+
+    fireEvent.change(screen.getByLabelText('语言'), { target: { value: 'en' } });
+    expect(screen.getByRole('button', { name: 'Request workspace' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'History' })).toBeTruthy();
+    expect(document.querySelector('.rail')?.getAttribute('aria-label')).toBe('Modules');
+  });
+
+  it('updates the sidebar summary after request_load returns a changed URL (R-015)', async () => {
+    const workspaceOld: WorkspaceOpenResponse = {
+      ...baseWorkspace,
+      requests: [
+        { id: 'req-1', method: 'GET', url: 'http://127.0.0.1:8787/old', revision: 'rev-old' },
+      ],
+    };
+    const updated: RequestDefinition = {
+      ...baseDefinition,
+      revision: 'rev-new',
+      method: 'POST',
+      url: 'http://127.0.0.1:8787/external',
+    };
+    vi.mocked(desktopClient.workspaceOpen).mockReset().mockResolvedValue(workspaceOld);
+    vi.mocked(desktopClient.requestLoad).mockReset().mockResolvedValue(updated);
+    await renderLoaded('http://127.0.0.1:8787/external');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /8787\/external/ })).toBeTruthy(),
+    );
+    const summary = screen.getByRole('button', { name: /8787\/external/ });
+    expect(summary.textContent).toContain('POST');
+    expect(summary.textContent).not.toContain('8787/old');
+    expect(screen.queryByRole('button', { name: /8787\/old/ })).toBeNull();
+    expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
+      'http://127.0.0.1:8787/external',
+    );
+  });
+
+  it('updates the sidebar summary after a conflict reload from disk (R-015)', async () => {
+    const workspaceOld: WorkspaceOpenResponse = {
+      ...baseWorkspace,
+      requests: [
+        { id: 'req-1', method: 'GET', url: 'http://127.0.0.1:8787/old', revision: 'rev-old' },
+      ],
+    };
+    const firstDefinition: RequestDefinition = {
+      ...baseDefinition,
+      revision: 'rev-old',
+      url: 'http://127.0.0.1:8787/old',
+    };
+    const externalDefinition: RequestDefinition = {
+      ...baseDefinition,
+      revision: 'rev-external',
+      url: 'http://127.0.0.1:8787/external',
+    };
+    vi.mocked(desktopClient.workspaceOpen).mockReset().mockResolvedValue(workspaceOld);
+    vi.mocked(desktopClient.requestLoad)
+      .mockReset()
+      .mockResolvedValueOnce(firstDefinition)
+      .mockResolvedValueOnce(externalDefinition);
+    vi.mocked(desktopClient.requestSave)
+      .mockReset()
+      .mockRejectedValueOnce({
+        code: 'SAVE_CONFLICT',
+        message: 'conflict',
+        retryable: false,
+        fieldErrors: [],
+        details: { currentRevision: 'rev-external' },
+      });
+    await renderLoaded('http://127.0.0.1:8787/old');
+    fireEvent.change(screen.getByLabelText('请求 URL'), {
+      target: { value: 'http://127.0.0.1:8787/stale' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    fireEvent.click(await screen.findByRole('button', { name: '重新加载最新版本' }));
+    fireEvent.click(await screen.findByRole('button', { name: '确认重新加载（丢弃草稿）' }));
+    await waitFor(() =>
+      expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
+        'http://127.0.0.1:8787/external',
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /8787\/external/ })).toBeTruthy(),
+    );
+    expect(screen.queryByRole('button', { name: /8787\/old/ })).toBeNull();
+    expect(screen.getByText('已保存')).toBeTruthy();
+    expect(toastElement('reload')?.getAttribute('data-toast-tone')).toBe('success');
+    expect(toastElement('reload')?.textContent).toContain('已重新加载最新版本');
+    expect(toastElement('save')).toBeNull();
+    expect(toastElement('confirm')).toBeNull();
+  });
+
+  it('binds the unsaved tab dot and dirty badge to the dirty state', async () => {
+    const saved: RequestDefinition = {
+      ...baseDefinition,
+      revision: 'rev-2',
+      url: 'http://127.0.0.1:8787/saved',
+    };
+    vi.mocked(desktopClient.requestSave).mockResolvedValueOnce(saved);
+    await renderLoaded();
+    expect(document.querySelector('.tab-dot')?.className).not.toContain('is-dirty');
+    expect(document.querySelector('.dirty-badge')?.className).not.toContain('is-dirty');
+    expect(screen.getByText('已保存')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('请求 URL'), {
+      target: { value: 'http://127.0.0.1:8787/saved' },
+    });
+    expect(document.querySelector('.tab-dot')?.className).toContain('is-dirty');
+    expect(document.querySelector('.dirty-badge')?.className).toContain('is-dirty');
+    expect(screen.getByText('未保存')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await waitFor(() => expect(screen.getByText('已保存')).toBeTruthy());
+    expect(document.querySelector('.tab-dot')?.className).not.toContain('is-dirty');
+    expect(document.querySelector('.dirty-badge')?.className).not.toContain('is-dirty');
+  });
+
+  it('announces history paging, binary, truncation and header notes once per entry and clears them on a new selection', async () => {
+    const itemA = historyEntry('exec-9', 'http://127.0.0.1:8787/a', {
+      bodySizeBytes: '20',
+      previewTruncated: true,
+    });
+    const itemB = historyEntry('exec-10', 'http://127.0.0.1:8787/b');
+    vi.mocked(desktopClient.historyList).mockResolvedValue({
+      items: [itemA, itemB],
+      nextCursor: null,
+    });
+    vi.mocked(desktopClient.executionReadBody)
+      .mockResolvedValueOnce({
+        executionId: 'exec-9',
+        offset: '0',
+        returnedBytes: '10',
+        totalBytes: '20',
+        eof: false,
+        utf8Valid: false,
+        dataBase64: btoa('0123456789'),
+      })
+      .mockResolvedValueOnce({
+        executionId: 'exec-10',
+        offset: '0',
+        returnedBytes: '5',
+        totalBytes: '5',
+        eof: true,
+        utf8Valid: true,
+        dataBase64: btoa('hello'),
+      });
+    await renderLoaded();
+    fireEvent.click(screen.getByRole('button', { name: '历史' }));
+    fireEvent.click(await screen.findByRole('button', { name: /8787\/a/ }));
+    await waitFor(() => expect(toastElement('history-page')).not.toBeNull());
+    expect(toastElement('history-page')?.textContent).toContain('正文分页：已显示 10/20 字节');
+    expect(toastElement('history-page')?.getAttribute('data-toast-tone')).toBe('info');
+    expect(toastElement('history-binary')?.getAttribute('data-toast-tone')).toBe('warning');
+    expect(toastElement('history-binary')?.textContent).toContain('本页字节不是合法 UTF-8');
+    expect(toastElement('history-truncated')?.getAttribute('data-toast-tone')).toBe('info');
+    expect(toastElement('history-truncated')?.textContent).toContain('预览已截断');
+    expect(toastElements()).toHaveLength(3);
+    expect(hasInlinePromptElement()).toBe(false);
+
+    fireEvent.click(screen.getByRole('tab', { name: '响应头' }));
+    await waitFor(() => expect(toastElement('history-headers')).not.toBeNull());
+    expect(toastElement('history-headers')?.textContent).toContain('M0 历史不持久化响应头。');
+    expect(toastElements()).toHaveLength(4);
+    expect(toastElements().map((element) => element.getAttribute('data-toast-key'))).toEqual([
+      'history-page',
+      'history-binary',
+      'history-truncated',
+      'history-headers',
+    ]);
+    fireEvent.click(screen.getByRole('tab', { name: '响应正文' }));
+    fireEvent.click(screen.getByRole('tab', { name: '响应头' }));
+    expect(toastElements()).toHaveLength(4);
+    expect(screen.getAllByText(/M0 历史不持久化响应头/)).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /8787\/b/ }));
+    await waitFor(() => expect(screen.getByText('hello')).toBeTruthy());
+    expect(toastElement('history-page')).toBeNull();
+    expect(toastElement('history-binary')).toBeNull();
+    expect(toastElement('history-truncated')).toBeNull();
+    expect(toastElement('history-headers')).toBeNull();
+    expect(toastElements()).toHaveLength(0);
+  });
+
+  it('reports history detail failures as error toasts and keeps only an empty state in the response', async () => {
+    const readable = historyEntry('exec-20', 'http://127.0.0.1:8787/bad');
+    const noBodyFailed = historyEntry('exec-21', 'http://127.0.0.1:8787/tls', {
+      status: 'transportFailed',
+      httpStatus: null,
+      errorCode: 'TLS_ERROR',
+      errorMessage: 'TLS handshake failed',
+      hasBody: false,
+    });
+    const plainNoBody = historyEntry('exec-22', 'http://127.0.0.1:8787/empty', {
+      status: 'cancelled',
+      httpStatus: null,
+      hasBody: false,
+    });
+    vi.mocked(desktopClient.historyList).mockResolvedValue({
+      items: [readable, noBodyFailed, plainNoBody],
+      nextCursor: null,
+    });
+    vi.mocked(desktopClient.executionReadBody).mockRejectedValueOnce(
+      apiError('STORAGE_ERROR', 'blob missing'),
+    );
+    await renderLoaded();
+    fireEvent.click(screen.getByRole('button', { name: '历史' }));
+    fireEvent.click(await screen.findByRole('button', { name: /8787\/bad/ }));
+    await waitFor(() => expect(toastElement('history-detail')).not.toBeNull());
+    expect(toastElement('history-detail')?.getAttribute('data-toast-tone')).toBe('error');
+    expect(toastElement('history-detail')?.textContent).toContain('历史正文加载失败');
+    expect(toastElement('history-detail')?.textContent).toContain('blob missing');
+    expect(toastElement('history-detail')?.textContent).toContain('(STORAGE_ERROR)');
+    expect(screen.getByText('正文不可用')).toBeTruthy();
+    expect(document.querySelector('.response-content')?.textContent).toBe('正文不可用');
+    expect(hasInlinePromptElement()).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: /8787\/tls/ }));
+    await waitFor(() =>
+      expect(toastElement('history-detail')?.textContent).toContain('TLS 证书校验失败'),
+    );
+    expect(toastElement('history-detail')?.textContent).toContain('(TLS_ERROR)');
+    expect(screen.getByText('该执行没有正文')).toBeTruthy();
+    expect(document.querySelector('.response-content')?.textContent).toBe('该执行没有正文');
+    expect(screen.queryByText(/网络传输失败/)).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /8787\/empty/ }));
+    await waitFor(() => expect(screen.getByText('该执行没有正文')).toBeTruthy());
+    expect(toastElement('history-detail')).toBeNull();
+    expect(toastElements()).toHaveLength(0);
+  });
+
+  it('shows history list failures as an error toast and replaces it with a success toast on explicit refresh', async () => {
+    vi.mocked(desktopClient.historyList)
+      .mockRejectedValueOnce(apiError('STORAGE_ERROR', 'history db locked'))
+      .mockResolvedValueOnce({ items: [], nextCursor: null });
+    await renderLoaded();
+    await waitFor(() => expect(toastElement('history')).not.toBeNull());
+    expect(toastElement('history')?.getAttribute('data-toast-tone')).toBe('error');
+    expect(toastElement('history')?.textContent).toContain('历史加载失败');
+    expect(toastElement('history')?.textContent).toContain('history db locked');
+    fireEvent.click(screen.getByRole('button', { name: '历史' }));
+    expect(screen.queryByText(/history db locked/, { selector: '.sidebar-note' })).toBeNull();
+    expect(hasInlinePromptElement()).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: '刷新历史' }));
+    await waitFor(() =>
+      expect(toastElement('history')?.getAttribute('data-toast-tone')).toBe('success'),
+    );
+    expect(toastElement('history')?.textContent).toContain('历史已刷新');
+    expect(screen.queryByText(/history db locked/)).toBeNull();
+  });
+
+  it('shows a health recovery toast only for an explicit retry from a non-ready state', async () => {
+    vi.mocked(desktopClient.healthCheck)
+      .mockReset()
+      .mockRejectedValueOnce(new Error('IPC unavailable'))
+      .mockResolvedValue(healthOk);
+    render(<App />);
+    await waitFor(() => expect(healthStatus().textContent).toContain('连接失败'));
+    expect(toastElements()).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: '重试健康检查' }));
+    await waitFor(() => expect(healthStatus().textContent).toContain('已连接'));
+    await waitFor(() => expect(toastElement('health')).not.toBeNull());
+    expect(toastElement('health')?.getAttribute('data-toast-tone')).toBe('success');
+    expect(toastElement('health')?.textContent).toContain('内核连接已恢复');
+    await waitFor(() => expect(desktopClient.workspaceOpen).toHaveBeenCalledTimes(1));
+    const healthToast = toastElement('health');
+    expect(healthToast).not.toBeNull();
+    if (healthToast) {
+      fireEvent.click(within(healthToast).getByRole('button', { name: '关闭通知' }));
+    }
+    expect(toastElement('health')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '重试健康检查' }));
+    await waitFor(() => expect(desktopClient.healthCheck).toHaveBeenCalledTimes(3));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(toastElement('health')).toBeNull();
+  });
+
+  it('shows workspace load failures as an error toast and clears it after a successful retry', async () => {
+    vi.mocked(desktopClient.workspaceOpen)
+      .mockReset()
+      .mockRejectedValueOnce(apiError('STORAGE_ERROR', 'Failed to lock workspace'))
+      .mockResolvedValue(baseWorkspace);
+    render(<App />);
+    await waitFor(() => expect(toastElement('workspace')).not.toBeNull());
+    expect(toastElement('workspace')?.getAttribute('data-toast-tone')).toBe('error');
+    expect(toastElement('workspace')?.textContent).toContain('工作区加载失败');
+    expect(toastElement('workspace')?.textContent).toContain('Failed to lock workspace');
+    expect(screen.getByText('尚未打开工作区')).toBeTruthy();
+    expect(hasInlinePromptElement()).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: '重试健康检查' }));
+    await waitFor(() => expect(screen.getByText('Local Workspace')).toBeTruthy());
+    await waitFor(() =>
+      expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
+        'http://127.0.0.1:8787/ok',
+      ),
+    );
+    expect(toastElement('workspace')).toBeNull();
+    expect(toastElement('health')).toBeNull();
+  });
+
+  it('does not show success toasts for theme/language switches, request selection or a successful HTTP response', async () => {
+    let emit: ((event: ExecutionEvent) => void) | null = null;
+    vi.mocked(desktopClient.requestExecute).mockImplementation(async (_params, onEvent) => {
+      emit = onEvent;
+      return { executionId: 'exec-ok' };
+    });
+    await renderLoaded();
+    fireEvent.change(screen.getByLabelText('主题'), { target: { value: 'light' } });
+    expect(document.querySelector('.app')?.getAttribute('data-theme')).toBe('light');
+    fireEvent.change(screen.getByLabelText('语言'), { target: { value: 'en' } });
+    fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'zh' } });
+    fireEvent.click(screen.getByRole('button', { name: /127\.0\.0\.1:8787\/ok/ }));
+    await waitFor(() => expect(desktopClient.requestLoad).toHaveBeenCalledTimes(2));
+    expect(toastElements()).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    await waitFor(() => expect(desktopClient.requestExecute).toHaveBeenCalledTimes(1));
+    act(() => {
+      emit?.(startedEvent('exec-ok', 1));
+      emit?.(completedEvent('exec-ok', 2, 200));
+    });
+    await waitFor(() => expect(screen.getByText(/状态码 200/)).toBeTruthy());
+    expect(toastElements()).toHaveLength(0);
+    expect(hasInlinePromptElement()).toBe(false);
+  });
+
+  it('shows a send-rejection toast and clears it when a new execution starts', async () => {
+    vi.mocked(desktopClient.requestExecute)
+      .mockReset()
+      .mockRejectedValueOnce(apiError('STORAGE_ERROR', 'Failed to persist execution metadata'))
+      .mockReturnValueOnce(new Promise<ExecuteResponse>(() => undefined));
+    await renderLoaded();
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    await waitFor(() => expect(toastElement('request')).not.toBeNull());
+    expect(toastElement('request')?.getAttribute('data-toast-tone')).toBe('error');
+    expect(toastElement('request')?.textContent).toContain('Failed to persist execution metadata');
+    expect(toastElement('execute')).toBeNull();
+    expect(screen.getByText('尚无响应')).toBeTruthy();
+    expect(hasInlinePromptElement()).toBe(false);
+    await waitFor(() =>
+      expect((screen.getByRole('button', { name: '发送' }) as HTMLButtonElement).disabled).toBe(
+        false,
+      ),
+    );
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    await waitFor(() => expect(desktopClient.requestExecute).toHaveBeenCalledTimes(2));
+    expect(responsePane().dataset.executionPhase).toBe('starting');
+    expect(toastElement('request')).toBeNull();
+    expect(toastElements()).toHaveLength(0);
+  });
+
+  it('shows a localized save-conflict toast with a reload action while keeping the draft unsaved', async () => {
+    vi.mocked(desktopClient.requestSave).mockRejectedValueOnce({
+      code: 'SAVE_CONFLICT',
+      message: 'conflict',
+      retryable: false,
+      fieldErrors: [],
+      details: { currentRevision: 'rev-other' },
+    });
+    await renderLoaded();
+    fireEvent.change(screen.getByLabelText('请求 URL'), {
+      target: { value: 'http://127.0.0.1:8787/stale-toast' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await waitFor(() => expect(toastElement('save')).not.toBeNull());
+    const toast = toastElement('save');
+    expect(toast?.getAttribute('data-toast-tone')).toBe('error');
+    expect(toast?.getAttribute('role')).toBe('alert');
+    expect(toast?.textContent).toContain('保存失败');
+    expect(toast?.textContent).toContain('保存冲突');
+    expect(
+      toast ? within(toast).getByRole('button', { name: '重新加载最新版本' }) : null,
+    ).not.toBeNull();
+    expect(toastElements()).toHaveLength(1);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.getByText('未保存')).toBeTruthy();
+    expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
+      'http://127.0.0.1:8787/stale-toast',
+    );
+    expect(desktopClient.requestLoad).toHaveBeenCalledTimes(1);
+    expect(hasInlinePromptElement()).toBe(false);
   });
 });

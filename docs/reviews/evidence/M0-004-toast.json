@@ -1,0 +1,1607 @@
+{
+  "task": "M0-004",
+  "mode": "toast",
+  "status": "PASS",
+  "startedAt": "2026-12-21T14:54:43.655Z",
+  "finishedAt": "2026-12-21T14:55:18.636Z",
+  "error": null,
+  "appUrl": "http://127.0.0.1:1424/",
+  "isolation": {
+    "identifier": "dev.apix.desktop.m004smoke",
+    "vitePort": 1424,
+    "cdpPort": 9336,
+    "httpBase": "http://127.0.0.1:8787",
+    "tlsBase": "https://127.0.0.1:9443",
+    "workspaceDir": "C:\\Users\\baozi\\AppData\\Roaming\\dev.apix.desktop.m004smoke\\workspace",
+    "existingUserAppDataUntouched": true
+  },
+  "environment": {
+    "platform": "win32",
+    "node": "v22.23.4",
+    "evidenceDir": "D:\\Users\\AI\\apix-rust\\docs\\reviews\\evidence"
+  },
+  "checks": [
+    {
+      "name": "toast.saveSuccess.dark.role",
+      "pass": true,
+      "actual": "status",
+      "expected": "status"
+    },
+    {
+      "name": "toast.saveSuccess.dark.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 8.083
+    },
+    {
+      "name": "toast.saveSuccess.dark.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(104, 201, 149)",
+        "effectiveBackground": "rgb(27, 32, 40)"
+      }
+    },
+    {
+      "name": "toast.saveSuccess.dark.successColor",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "rgb(104, 201, 149)"
+    },
+    {
+      "name": "toast.saveSuccess.dark.stillVisibleAt1000ms",
+      "pass": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "name": "toast.saveSuccess.dark.autoDismissedWithinWindow",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 3116
+    },
+    {
+      "name": "toast.saveSuccess.light.role",
+      "pass": true,
+      "actual": "status",
+      "expected": "status"
+    },
+    {
+      "name": "toast.saveSuccess.light.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 5.362
+    },
+    {
+      "name": "toast.saveSuccess.light.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(22, 121, 90)",
+        "effectiveBackground": "rgb(255, 255, 255)"
+      }
+    },
+    {
+      "name": "toast.saveSuccess.light.successColor",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "rgb(22, 121, 90)"
+    },
+    {
+      "name": "toast.field.zh.role",
+      "pass": true,
+      "actual": "alert",
+      "expected": "alert"
+    },
+    {
+      "name": "toast.field.hasFieldLines",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 1
+    },
+    {
+      "name": "toast.field.noDuplicateGenericToast",
+      "pass": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "name": "toast.field.onlyOneToast",
+      "pass": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "name": "toast.field.dark.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 6.434
+    },
+    {
+      "name": "toast.field.dark.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(235, 133, 139)",
+        "effectiveBackground": "rgb(27, 32, 40)"
+      }
+    },
+    {
+      "name": "toast.field.persistsAfter3600ms",
+      "pass": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "name": "toast.field.en.fieldLineCount",
+      "pass": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "name": "toast.conflict.role",
+      "pass": true,
+      "actual": "alert",
+      "expected": "alert"
+    },
+    {
+      "name": "toast.conflict.reloadButton",
+      "pass": true,
+      "actual": "重新加载最新版本",
+      "expected": "重新加载最新版本"
+    },
+    {
+      "name": "toast.conflict.draftKept",
+      "pass": true,
+      "actual": "http://127.0.0.1:8787/ok?m004=conflict-draft",
+      "expected": "http://127.0.0.1:8787/ok?m004=conflict-draft"
+    },
+    {
+      "name": "toast.conflict.dirtyKept",
+      "pass": true,
+      "actual": "未保存",
+      "expected": "未保存"
+    },
+    {
+      "name": "toast.conflict.diskUnchanged",
+      "pass": true,
+      "actual": "formatVersion: 1\nid: req-e3942e0e466e4f2c8d81cb99b15c4a54\nrevision: rev-22222222222222222222222222222222\nmethod: GET\nurl: http://127.0.0.1:8787/ok?m004=external\nquery: []\nheaders:\n- key: Accept\n  value: application/json\n  enabled: true\nbodyKind: none\nbody: ''\npreRequestScript: null\npostResponseScript: null\ntimeoutMs: 30000\n",
+      "expected": "formatVersion: 1\nid: req-e3942e0e466e4f2c8d81cb99b15c4a54\nrevision: rev-22222222222222222222222222222222\nmethod: GET\nurl: http://127.0.0.1:8787/ok?m004=external\nquery: []\nheaders:\n- key: Accept\n  value: application/json\n  enabled: true\nbodyKind: none\nbody: ''\npreRequestScript: null\npostResponseScript: null\ntimeoutMs: 30000\n"
+    },
+    {
+      "name": "toast.conflict.dark.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 6.434
+    },
+    {
+      "name": "toast.conflict.dark.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(235, 133, 139)",
+        "effectiveBackground": "rgb(27, 32, 40)"
+      }
+    },
+    {
+      "name": "toast.conflict.dangerColor",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "rgb(235, 133, 139)"
+    },
+    {
+      "name": "toast.conflict.en.mentionsConflict",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "Save failed: Save conflict: the request changed after it was loaded; your draft is still unsaved. Reload latest"
+    },
+    {
+      "name": "toast.conflict.repeatSingleSaveToast",
+      "pass": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "name": "toast.conflict.repeatNoStack",
+      "pass": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "name": "toast.confirm.role",
+      "pass": true,
+      "actual": "alertdialog",
+      "expected": "alertdialog"
+    },
+    {
+      "name": "toast.confirm.ariaModal",
+      "pass": true,
+      "actual": "true",
+      "expected": "true"
+    },
+    {
+      "name": "toast.confirm.ariaLabel",
+      "pass": true,
+      "actual": "重新加载会丢弃当前未保存草稿，是否继续？",
+      "expected": "重新加载会丢弃当前未保存草稿，是否继续？"
+    },
+    {
+      "name": "toast.confirm.keepLabel",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "重新加载会丢弃当前未保存草稿，是否继续？ 保留草稿（取消重新加载） 确认重新加载（丢弃草稿）"
+    },
+    {
+      "name": "toast.confirm.acceptLabel",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "重新加载会丢弃当前未保存草稿，是否继续？ 保留草稿（取消重新加载） 确认重新加载（丢弃草稿）"
+    },
+    {
+      "name": "toast.confirm.initialFocusKeep",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "tag": "BUTTON",
+        "className": "outline-button small-button toast-confirm-keep",
+        "text": "保留草稿（取消重新加载）",
+        "ariaLabel": null,
+        "inConfirm": true,
+        "rect": {
+          "x": 869.6000366210938,
+          "y": 543.6000366210938,
+          "w": 181.60000610351562,
+          "h": 32
+        }
+      }
+    },
+    {
+      "name": "toast.confirm.initialFocusText",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "保留草稿（取消重新加载）"
+    },
+    {
+      "name": "toast.confirm.draftPreserved",
+      "pass": true,
+      "actual": "http://127.0.0.1:8787/ok?m004=conflict-draft",
+      "expected": "http://127.0.0.1:8787/ok?m004=conflict-draft"
+    },
+    {
+      "name": "toast.confirm.dirtyPreserved",
+      "pass": true,
+      "actual": "未保存",
+      "expected": "未保存"
+    },
+    {
+      "name": "toast.confirm.diskStillUnchanged",
+      "pass": true,
+      "actual": "formatVersion: 1\nid: req-e3942e0e466e4f2c8d81cb99b15c4a54\nrevision: rev-22222222222222222222222222222222\nmethod: GET\nurl: http://127.0.0.1:8787/ok?m004=external\nquery: []\nheaders:\n- key: Accept\n  value: application/json\n  enabled: true\nbodyKind: none\nbody: ''\npreRequestScript: null\npostResponseScript: null\ntimeoutMs: 30000\n",
+      "expected": "formatVersion: 1\nid: req-e3942e0e466e4f2c8d81cb99b15c4a54\nrevision: rev-22222222222222222222222222222222\nmethod: GET\nurl: http://127.0.0.1:8787/ok?m004=external\nquery: []\nheaders:\n- key: Accept\n  value: application/json\n  enabled: true\nbodyKind: none\nbody: ''\npreRequestScript: null\npostResponseScript: null\ntimeoutMs: 30000\n"
+    },
+    {
+      "name": "toast.confirm.trail",
+      "pass": true,
+      "actual": [
+        "outline-button small-button toast-confirm-keep",
+        "outline-button small-button toast-danger-action toast-confirm-accept",
+        "outline-button small-button toast-confirm-keep",
+        "outline-button small-button toast-danger-action toast-confirm-accept",
+        "outline-button small-button toast-confirm-keep"
+      ],
+      "expected": [
+        "outline-button small-button toast-confirm-keep",
+        "outline-button small-button toast-danger-action toast-confirm-accept",
+        "outline-button small-button toast-confirm-keep",
+        "outline-button small-button toast-danger-action toast-confirm-accept",
+        "outline-button small-button toast-confirm-keep"
+      ]
+    },
+    {
+      "name": "toast.confirm.focusNeverLeaves",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": [
+        {
+          "step": "initial",
+          "className": "outline-button small-button toast-confirm-keep",
+          "text": "保留草稿（取消重新加载）",
+          "inConfirm": true
+        },
+        {
+          "step": "tab-1",
+          "className": "outline-button small-button toast-danger-action toast-confirm-accept",
+          "text": "确认重新加载（丢弃草稿）",
+          "inConfirm": true
+        },
+        {
+          "step": "tab-2",
+          "className": "outline-button small-button toast-confirm-keep",
+          "text": "保留草稿（取消重新加载）",
+          "inConfirm": true
+        },
+        {
+          "step": "shift-tab-1",
+          "className": "outline-button small-button toast-danger-action toast-confirm-accept",
+          "text": "确认重新加载（丢弃草稿）",
+          "inConfirm": true
+        },
+        {
+          "step": "shift-tab-2",
+          "className": "outline-button small-button toast-confirm-keep",
+          "text": "保留草稿（取消重新加载）",
+          "inConfirm": true
+        }
+      ]
+    },
+    {
+      "name": "toast.confirm.persistsAfter3500ms",
+      "pass": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "name": "toast.confirm.escapeFocusReturned",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "tag": "BUTTON",
+        "className": "outline-button small-button toast-reload-button",
+        "text": "重新加载最新版本",
+        "ariaLabel": null,
+        "inConfirm": false,
+        "rect": {
+          "x": 889.6000366210938,
+          "y": 657.2000122070312,
+          "w": 129.60000610351562,
+          "h": 32
+        }
+      }
+    },
+    {
+      "name": "toast.confirm.escapeKeptDraft",
+      "pass": true,
+      "actual": "http://127.0.0.1:8787/ok?m004=conflict-draft",
+      "expected": "http://127.0.0.1:8787/ok?m004=conflict-draft"
+    },
+    {
+      "name": "toast.confirm.escapeKeptDirty",
+      "pass": true,
+      "actual": "未保存",
+      "expected": "未保存"
+    },
+    {
+      "name": "toast.confirm.escapeKeptConflictToast",
+      "pass": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "name": "toast.confirm.escapeDiskUnchanged",
+      "pass": true,
+      "actual": "formatVersion: 1\nid: req-e3942e0e466e4f2c8d81cb99b15c4a54\nrevision: rev-22222222222222222222222222222222\nmethod: GET\nurl: http://127.0.0.1:8787/ok?m004=external\nquery: []\nheaders:\n- key: Accept\n  value: application/json\n  enabled: true\nbodyKind: none\nbody: ''\npreRequestScript: null\npostResponseScript: null\ntimeoutMs: 30000\n",
+      "expected": "formatVersion: 1\nid: req-e3942e0e466e4f2c8d81cb99b15c4a54\nrevision: rev-22222222222222222222222222222222\nmethod: GET\nurl: http://127.0.0.1:8787/ok?m004=external\nquery: []\nheaders:\n- key: Accept\n  value: application/json\n  enabled: true\nbodyKind: none\nbody: ''\npreRequestScript: null\npostResponseScript: null\ntimeoutMs: 30000\n"
+    },
+    {
+      "name": "toast.confirm.reopened.initialFocusKeep",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "tag": "BUTTON",
+        "className": "outline-button small-button toast-confirm-keep",
+        "text": "保留草稿（取消重新加载）",
+        "ariaLabel": null,
+        "inConfirm": true,
+        "rect": {
+          "x": 869.6000366210938,
+          "y": 543.6000366210938,
+          "w": 181.60000610351562,
+          "h": 32
+        }
+      }
+    },
+    {
+      "name": "toast.reload.role",
+      "pass": true,
+      "actual": "status",
+      "expected": "status"
+    },
+    {
+      "name": "r015.sidebarSummaryAfterConflictReload",
+      "pass": true,
+      "actual": "http://127.0.0.1:8787/ok?m004=external",
+      "expected": "http://127.0.0.1:8787/ok?m004=external"
+    },
+    {
+      "name": "r015.editorAfterConflictReload",
+      "pass": true,
+      "actual": "http://127.0.0.1:8787/ok?m004=external",
+      "expected": "http://127.0.0.1:8787/ok?m004=external"
+    },
+    {
+      "name": "toast.reload.conflictToastGone",
+      "pass": true,
+      "actual": 0,
+      "expected": 0
+    },
+    {
+      "name": "toast.tls.hasCode",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "TLS 证书校验失败，未建立安全连接。 (TLS_ERROR)"
+    },
+    {
+      "name": "toast.tls.notGenericNetwork",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "TLS 证书校验失败，未建立安全连接。 (TLS_ERROR)"
+    },
+    {
+      "name": "toast.tls.role",
+      "pass": true,
+      "actual": "alert",
+      "expected": "alert"
+    },
+    {
+      "name": "toast.tls.chipLabel",
+      "pass": true,
+      "actual": "TLS 错误",
+      "expected": "TLS 错误"
+    },
+    {
+      "name": "toast.tls.chipTone",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "status-chip tone-danger status-failed"
+    },
+    {
+      "name": "toast.tls.responseNoDuplicate",
+      "pass": true,
+      "actual": "",
+      "expected": ""
+    },
+    {
+      "name": "toast.tls.responseNoBody",
+      "pass": true,
+      "actual": false,
+      "expected": false
+    },
+    {
+      "name": "toast.tls.dark.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 6.434
+    },
+    {
+      "name": "toast.tls.dark.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(235, 133, 139)",
+        "effectiveBackground": "rgb(27, 32, 40)"
+      }
+    },
+    {
+      "name": "toast.tls.dangerColor",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "rgb(235, 133, 139)"
+    },
+    {
+      "name": "toast.tls.light.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 5.697
+    },
+    {
+      "name": "toast.tls.light.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(180, 60, 74)",
+        "effectiveBackground": "rgb(255, 255, 255)"
+      }
+    },
+    {
+      "name": "toast.tls.en.hasCode",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "TLS certificate verification failed; no secure connection was established. (TLS_ERROR)"
+    },
+    {
+      "name": "toast.tls.en.notGenericNetwork",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "TLS certificate verification failed; no secure connection was established. (TLS_ERROR)"
+    },
+    {
+      "name": "toast.tls.en.chipLabel",
+      "pass": true,
+      "actual": "TLS error",
+      "expected": "TLS error"
+    },
+    {
+      "name": "toast.tls.persistsAfter3500ms",
+      "pass": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "name": "toast.cancel.notErrorTone",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "info"
+    },
+    {
+      "name": "toast.cancel.chipLabel",
+      "pass": true,
+      "actual": "已取消",
+      "expected": "已取消"
+    },
+    {
+      "name": "toast.cancel.chipToneNeutral",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "status-chip tone-neutral status-cancelled"
+    },
+    {
+      "name": "toast.cancel.dark.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 7.578
+    },
+    {
+      "name": "toast.cancel.dark.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(125, 182, 232)",
+        "effectiveBackground": "rgb(27, 32, 40)"
+      }
+    },
+    {
+      "name": "toast.cancel.colorNotDanger",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "rgb(125, 182, 232)"
+    },
+    {
+      "name": "toast.cancel.autoDismissedWithinWindow",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 4537
+    },
+    {
+      "name": "toast.history.role",
+      "pass": true,
+      "actual": "status",
+      "expected": "status"
+    },
+    {
+      "name": "toast.history.light.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 5.362
+    },
+    {
+      "name": "toast.history.light.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(22, 121, 90)",
+        "effectiveBackground": "rgb(255, 255, 255)"
+      }
+    },
+    {
+      "name": "toast.history.successColor",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "rgb(22, 121, 90)"
+    },
+    {
+      "name": "toast.historyDetail.hasCode",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "TLS 证书校验失败，未建立安全连接。 (TLS_ERROR)"
+    },
+    {
+      "name": "toast.historyDetail.role",
+      "pass": true,
+      "actual": "alert",
+      "expected": "alert"
+    },
+    {
+      "name": "toast.historyDetail.responseNoDuplicate",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": "该执行没有正文"
+    },
+    {
+      "name": "toast.historyDetail.chipLabel",
+      "pass": true,
+      "actual": "TLS 错误",
+      "expected": "TLS 错误"
+    },
+    {
+      "name": "toast.historyDetail.light.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 5.697
+    },
+    {
+      "name": "toast.historyDetail.light.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(180, 60, 74)",
+        "effectiveBackground": "rgb(255, 255, 255)"
+      }
+    },
+    {
+      "name": "toast.historyDetail.dark.contrast>=4.5",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": 6.434
+    },
+    {
+      "name": "toast.historyDetail.dark.textDiffersFromBackground",
+      "pass": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "text": "rgb(235, 133, 139)",
+        "effectiveBackground": "rgb(27, 32, 40)"
+      }
+    },
+    {
+      "name": "consoleErrors",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    },
+    {
+      "name": "failedRequests",
+      "pass": true,
+      "actual": [],
+      "expected": []
+    }
+  ],
+  "steps": [],
+  "metrics": {
+    "toast": {
+      "contrasts": {
+        "saveSuccessDark": {
+          "selector": ".toast[data-toast-key=\"save\"] .toast-message",
+          "text": "rgb(104, 201, 149)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderLeftColor": "rgb(104, 201, 149)",
+          "effectiveBackground": "rgb(27, 32, 40)",
+          "effectiveBackgroundRgb": {
+            "r": 27,
+            "g": 32,
+            "b": 40
+          },
+          "contrast": 8.083,
+          "fontSize": "13px",
+          "fontWeight": "500",
+          "lineHeight": "20px",
+          "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+          "className": "toast toast-success",
+          "rect": {
+            "x": 742.4000244140625,
+            "y": 665.2000122070312,
+            "w": 276.8000183105469,
+            "h": 20
+          },
+          "tone": "success",
+          "textContent": "保存成功"
+        },
+        "saveSuccessLight": {
+          "selector": ".toast[data-toast-key=\"save\"] .toast-message",
+          "text": "rgb(22, 121, 90)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderLeftColor": "rgb(22, 121, 90)",
+          "effectiveBackground": "rgb(255, 255, 255)",
+          "effectiveBackgroundRgb": {
+            "r": 255,
+            "g": 255,
+            "b": 255
+          },
+          "contrast": 5.362,
+          "fontSize": "13px",
+          "fontWeight": "500",
+          "lineHeight": "20px",
+          "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+          "className": "toast toast-success",
+          "rect": {
+            "x": 742.4000244140625,
+            "y": 665.2000122070312,
+            "w": 276.8000183105469,
+            "h": 20
+          },
+          "tone": "success",
+          "textContent": "保存成功"
+        },
+        "tlsDark": {
+          "selector": ".toast[data-toast-key=\"execute\"] .toast-message",
+          "text": "rgb(235, 133, 139)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderLeftColor": "rgb(235, 133, 139)",
+          "effectiveBackground": "rgb(27, 32, 40)",
+          "effectiveBackgroundRgb": {
+            "r": 27,
+            "g": 32,
+            "b": 40
+          },
+          "contrast": 6.434,
+          "fontSize": "13px",
+          "fontWeight": "500",
+          "lineHeight": "20px",
+          "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+          "className": "toast-message",
+          "rect": {
+            "x": 742.4000244140625,
+            "y": 649.2000122070312,
+            "w": 276.8000183105469,
+            "h": 40
+          }
+        },
+        "tlsLight": {
+          "selector": ".toast[data-toast-key=\"execute\"] .toast-message",
+          "text": "rgb(180, 60, 74)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderLeftColor": "rgb(180, 60, 74)",
+          "effectiveBackground": "rgb(255, 255, 255)",
+          "effectiveBackgroundRgb": {
+            "r": 255,
+            "g": 255,
+            "b": 255
+          },
+          "contrast": 5.697,
+          "fontSize": "13px",
+          "fontWeight": "500",
+          "lineHeight": "20px",
+          "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+          "className": "toast-message",
+          "rect": {
+            "x": 742.4000244140625,
+            "y": 649.2000122070312,
+            "w": 276.8000183105469,
+            "h": 40
+          }
+        },
+        "historySuccessLight": {
+          "selector": ".toast[data-toast-key=\"history\"] .toast-message",
+          "text": "rgb(22, 121, 90)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderLeftColor": "rgb(22, 121, 90)",
+          "effectiveBackground": "rgb(255, 255, 255)",
+          "effectiveBackgroundRgb": {
+            "r": 255,
+            "g": 255,
+            "b": 255
+          },
+          "contrast": 5.362,
+          "fontSize": "13px",
+          "fontWeight": "500",
+          "lineHeight": "20px",
+          "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+          "className": "toast toast-success",
+          "rect": {
+            "x": 742.4000244140625,
+            "y": 665.2000122070312,
+            "w": 276.8000183105469,
+            "h": 20
+          },
+          "tone": "success",
+          "textContent": "历史已刷新"
+        },
+        "historyDetailLight": {
+          "selector": ".toast[data-toast-key=\"history-detail\"] .toast-message",
+          "text": "rgb(180, 60, 74)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderLeftColor": "rgb(180, 60, 74)",
+          "effectiveBackground": "rgb(255, 255, 255)",
+          "effectiveBackgroundRgb": {
+            "r": 255,
+            "g": 255,
+            "b": 255
+          },
+          "contrast": 5.697,
+          "fontSize": "13px",
+          "fontWeight": "500",
+          "lineHeight": "20px",
+          "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+          "className": "toast-message",
+          "rect": {
+            "x": 742.4000244140625,
+            "y": 649.2000122070312,
+            "w": 276.8000183105469,
+            "h": 40
+          }
+        },
+        "historyDetailDark": {
+          "selector": ".toast[data-toast-key=\"history-detail\"] .toast-message",
+          "text": "rgb(235, 133, 139)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderLeftColor": "rgb(235, 133, 139)",
+          "effectiveBackground": "rgb(27, 32, 40)",
+          "effectiveBackgroundRgb": {
+            "r": 27,
+            "g": 32,
+            "b": 40
+          },
+          "contrast": 6.434,
+          "fontSize": "13px",
+          "fontWeight": "500",
+          "lineHeight": "20px",
+          "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+          "className": "toast-message",
+          "rect": {
+            "x": 742.4000244140625,
+            "y": 649.2000122070312,
+            "w": 276.8000183105469,
+            "h": 40
+          }
+        }
+      },
+      "autoDismiss": {
+        "successDarkMs": 3116,
+        "cancelInfoMs": 4537
+      },
+      "dedup": {
+        "saveConflictRepeated": [
+          {
+            "key": "save",
+            "tone": "error",
+            "role": "alert",
+            "className": "toast toast-error",
+            "text": "保存失败: 保存冲突：请求已被其他变更修改，当前草稿未保存。 重新加载最新版本",
+            "rect": {
+              "x": 704,
+              "y": 596.4000244140625,
+              "w": 360,
+              "h": 105.5999984741211,
+              "right": 1064,
+              "bottom": 702.0000228881836
+            }
+          }
+        ]
+      },
+      "conflict": {
+        "conflictZh": {
+          "key": "save",
+          "tone": "error",
+          "role": "alert",
+          "className": "toast toast-error",
+          "text": "保存失败: 保存冲突：请求已被其他变更修改，当前草稿未保存。 重新加载最新版本",
+          "rect": {
+            "x": 704,
+            "y": 596.4000244140625,
+            "w": 360,
+            "h": 105.5999984741211,
+            "right": 1064,
+            "bottom": 702.0000228881836
+          }
+        },
+        "conflictEn": {
+          "key": "save",
+          "tone": "error",
+          "role": "alert",
+          "className": "toast toast-error",
+          "text": "Save failed: Save conflict: the request changed after it was loaded; your draft is still unsaved. Reload latest",
+          "rect": {
+            "x": 704,
+            "y": 596.4000244140625,
+            "w": 360,
+            "h": 105.5999984741211,
+            "right": 1064,
+            "bottom": 702.0000228881836
+          }
+        },
+        "conflictColors": {
+          "selector": ".toast[data-toast-key=\"save\"] .toast-message",
+          "text": "rgb(235, 133, 139)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderLeftColor": "rgb(235, 133, 139)",
+          "effectiveBackground": "rgb(27, 32, 40)",
+          "effectiveBackgroundRgb": {
+            "r": 27,
+            "g": 32,
+            "b": 40
+          },
+          "contrast": 6.434,
+          "fontSize": "13px",
+          "fontWeight": "500",
+          "lineHeight": "20px",
+          "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+          "className": "toast-message",
+          "rect": {
+            "x": 742.4000244140625,
+            "y": 609.2000122070312,
+            "w": 276.8000183105469,
+            "h": 40
+          }
+        },
+        "confirmTrail": [
+          {
+            "step": "initial",
+            "className": "outline-button small-button toast-confirm-keep",
+            "text": "保留草稿（取消重新加载）",
+            "inConfirm": true
+          },
+          {
+            "step": "tab-1",
+            "className": "outline-button small-button toast-danger-action toast-confirm-accept",
+            "text": "确认重新加载（丢弃草稿）",
+            "inConfirm": true
+          },
+          {
+            "step": "tab-2",
+            "className": "outline-button small-button toast-confirm-keep",
+            "text": "保留草稿（取消重新加载）",
+            "inConfirm": true
+          },
+          {
+            "step": "shift-tab-1",
+            "className": "outline-button small-button toast-danger-action toast-confirm-accept",
+            "text": "确认重新加载（丢弃草稿）",
+            "inConfirm": true
+          },
+          {
+            "step": "shift-tab-2",
+            "className": "outline-button small-button toast-confirm-keep",
+            "text": "保留草稿（取消重新加载）",
+            "inConfirm": true
+          }
+        ],
+        "focusAfterEscape": {
+          "tag": "BUTTON",
+          "className": "outline-button small-button toast-reload-button",
+          "text": "重新加载最新版本",
+          "ariaLabel": null,
+          "inConfirm": false,
+          "rect": {
+            "x": 889.6000366210938,
+            "y": 657.2000122070312,
+            "w": 129.60000610351562,
+            "h": 32
+          }
+        }
+      },
+      "r015": {
+        "diskUrl": "http://127.0.0.1:8787/ok?m004=external",
+        "sidebarUrl": "http://127.0.0.1:8787/ok?m004=external"
+      },
+      "field": {
+        "fieldZh": {
+          "key": "field",
+          "tone": "error",
+          "role": "alert",
+          "className": "toast toast-error",
+          "text": "请修正以下字段 url: URL is required",
+          "rect": {
+            "x": 704,
+            "y": 630.4000244140625,
+            "w": 360,
+            "h": 71.5999984741211,
+            "right": 1064,
+            "bottom": 702.0000228881836
+          }
+        },
+        "fieldEn": {
+          "key": "field",
+          "tone": "error",
+          "role": "alert",
+          "className": "toast toast-error",
+          "text": "Fix the following fields url: URL is required",
+          "rect": {
+            "x": 704,
+            "y": 630.4000244140625,
+            "w": 360,
+            "h": 71.5999984741211,
+            "right": 1064,
+            "bottom": 702.0000228881836
+          }
+        },
+        "fieldDarkColors": {
+          "selector": ".toast[data-toast-key=\"field\"] .toast-message",
+          "text": "rgb(235, 133, 139)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "borderLeftColor": "rgb(235, 133, 139)",
+          "effectiveBackground": "rgb(27, 32, 40)",
+          "effectiveBackgroundRgb": {
+            "r": 27,
+            "g": 32,
+            "b": 40
+          },
+          "contrast": 6.434,
+          "fontSize": "13px",
+          "fontWeight": "500",
+          "lineHeight": "20px",
+          "fontFamily": "Geist, \"Segoe UI\", \"Microsoft YaHei\", sans-serif",
+          "className": "toast-message",
+          "rect": {
+            "x": 742.4000244140625,
+            "y": 643.2000122070312,
+            "w": 276.8000183105469,
+            "h": 20
+          }
+        },
+        "fieldLineCount": 1
+      }
+    }
+  },
+  "screenshots": [
+    "M0-004-toast-save-success-dark-zh.png",
+    "M0-004-toast-save-success-light-zh.png",
+    "M0-004-toast-field-error-dark-zh.png",
+    "M0-004-toast-field-error-dark-en.png",
+    "M0-004-toast-conflict-dark-zh.png",
+    "M0-004-toast-conflict-dark-en.png",
+    "M0-004-toast-confirm-dark-zh.png",
+    "M0-004-toast-conflict-kept-dark-zh.png",
+    "M0-004-toast-reload-r015-dark-zh.png",
+    "M0-004-toast-tls-dark-zh.png",
+    "M0-004-toast-tls-light-zh.png",
+    "M0-004-toast-tls-light-en.png",
+    "M0-004-toast-cancelled-dark-zh.png",
+    "M0-004-toast-history-refreshed-light-zh.png",
+    "M0-004-toast-history-detail-light-zh.png",
+    "M0-004-toast-history-detail-dark-zh.png"
+  ],
+  "structuredLog": [
+    {
+      "at": "2026-12-21T14:54:44.674Z",
+      "name": "screenshot",
+      "detail": {
+        "file": "M0-004-toast-save-success-dark-zh.png"
+      }
+    },
+    {
+      "at": "2026-12-21T14:54:47.715Z",
+      "name": "toast-auto-dismiss",
+      "detail": {
+        "key": "save",
+        "tone": "success",
+        "theme": "dark",
+        "dismissedAfterAppearMs": 3116
+      }
+    },
+    {
+      "at": "2026-12-21T14:54:48.280Z",
+      "name": "screenshot",
+      "detail": {
+        "file": "M0-004-toast-save-success-light-zh.png"
+      }
+    },
+    {
+      "at": "2026-12-21T14:54:51.888Z",
+      "name": "screenshot",
+      "detail": {
+        "file": "M0-004-toast-field-error-dark-zh.png"
+      }
+    },
+    {
+      "at": "2026-12-21T14:54:55.704Z",
+      "name": "screenshot",
+      "detail": {
+        "file": "M0-004-toast-field-error-dark-en.png"
+      }
+    },
+    {
+      "at": "2026-12-21T14:54:55.859Z",
+      "name": "toast-field-verified",
+      "detail": {
+        "fieldLineCount": 1,
+        "contrastDark": 6.434,
+        "persistedMs": 3600,
+        "reTranslated": true
+      }
+    },
+    {
+      "at": "2026-12-21T14:54:56.071Z",
+      "name": "screenshot",
+      "detail": {
+        "file": "M0-004-toast-conflict-dark-zh.png"
+      }
+    },
+    {
+      "at": "2026-12-21T14:54:56.281Z",
+      "name": "screenshot",
+      "detail": {
+        "file": "M0-004-toast-conflict-dark-en.png"
+      }
+    },
+    {
+      "at": "2026-12-21T14:54:56.764Z",
+      "name": "toast-dedup",
+      "detail": {
+        "key": "save",
+        "toastsAfterRepeat": [
+          {
+            "key": "save",
+            "tone": "error",
+            "role": "alert",
+            "className": "toast toast-error",
+            "text": "保存失败: 保存冲突：请求已被其他变更修改，当前草稿未保存。 重新加载最新版本",
+            "rect": {
+              "x": 704,
+              "y": 596.4000244140625,
+              "w": 360,
+              "h": 105.5999984741211,
+              "right": 1064,
+              "bottom": 702.0000228881836
+            }
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-12-21T14:54:56.857Z",
+      "name": "screenshot",
+      "detail": {
+        "file": "M0-004-toast-confirm-dark-zh.png"
+      }
+    },
+    {
+      "at": "2026-12-21T14:55:00.803Z",
+      "name": "screenshot",
+      "detail": {
+        "file": "M0-004-toast-conflict-kept-dark-zh.png"
+      }
+    },
+    {
+      "at": "2026-12-21T14:55:00.803Z",
+      "name": "confirm-escape-kept-draft",
+      "detail": {
+        "confirmTrail": [
+          {
+            "step": "initial",
+            "className": "outline-button small-button toast-confirm-keep",
+            "text": "保留草稿（取消重新加载）",
+            "inConfirm": true
+          },
+          {
+            "step": "tab-1",
+            "className": "outline-button small-button toast-danger-action toast-confirm-accept",
+            "text": "确认重新加载（丢弃草稿）",
+            "inConfirm": true
+          },
+          {
+            "step": "tab-2",
+            "className": "outline-button small-button toast-confirm-keep",
+            "text": "保留草稿（取消重新加载）",
+            "inConfirm": true
+          },
+          {
+            "step": "shift-tab-1",
+            "className": "outline-button small-button toast-danger-action toast-confirm-accept",
+            "text": "确认重新加载（丢弃草稿）",
+            "inConfirm": true
+          },
+          {
+            "step": "shift-tab-2",
+            "className": "outline-button small-button toast-confirm-keep",
+            "text": "保留草稿（取消重新加载）",
+            "inConfirm": true
+          }
+        ],
+        "focusAfterEscape": {
+          "tag": "BUTTON",
+          "className": "outline-button small-button toast-reload-button",
+          "text": "重新加载最新版本",
+          "ariaLabel": null,
+          "inConfirm": false,
+          "rect": {
+            "x": 889.6000366210938,
+            "y": 657.2000122070312,
+            "w": 129.60000610351562,
+            "h": 32
+          }
+        },
+        "draft": "http://127.0.0.1:8787/ok?m004=conflict-draft"
+      }
+    },
+    {
+      "at": "2026-12-21T14:55:01.040Z",
+      "name": "screenshot",
+      "detail": {
+        "file": "M0-004-toast-reload-r015-dark-zh.png"
+      }
+    },
+    {
+      "at": "2026-12-21T14:55:01.042Z",
+      "name": "reload-r015",
+      "detail": {
+        "diskUrl": "http://127.0.0.1:8787/ok?m004=external",
+        "editorBefore": "http://127.0.0.1:8787/ok?m004=conflict-draft",
+        "editorAfter": "http://127.0.0.1:8787/ok?m004=external",
+        "sidebarSummaryAfter": "http://127.0.0.1:8787/ok?m004=external",
+        "dirtyBadge": "已保存"
+      }
+    },
+    {
+      "at": "2026-12-21T14:55:04.633Z",
+      "name": "screenshot",
+      "detail": {
+        "file": "M0-004-toast-tls-dark-zh.png"
+      }
+    },
+    {
+      "at": "2026-12-21T14:55:05.020Z",
+      "name": "screenshot",
+      "detail": {
+        "file": "M0-004-toast-tls-light-zh.png"
+      }
+    },
+    {
+      "at": "2026-12-21T14:55:05.234Z",
+      "name": "screenshot",
+      "detail": {
+        "file": "M0-004-toast-tls-light-en.png"
+      }
+    },
+    {
+      "at": "2026-12-21T14:55:09.043Z",
+      "name": "toast-tls-verified",
+      "detail": {
+        "contrastDark": 6.434,
+        "contrastLight": 5.697,
+        "tlsZh": {
+          "key": "execute",
+          "tone": "error",
+          "role": "alert",
+          "className": "toast toast-error",
+          "text": "TLS 证书校验失败，未建立安全连接。 (TLS_ERROR)",
+          "rect": {
+            "x": 704,
+            "y": 636.4000244140625,
+            "w": 360,
+            "h": 65.5999984741211,
+            "right": 1064,
+            "bottom": 702.0000228881836
+          }
+        },
+        "tlsEn": {
+          "key": "execute",
+          "tone": "error",
+          "role": "alert",
+          "className": "toast toast-error",
+          "text": "TLS certificate verification failed; no secure connection was established. (TLS_ERROR)",
+          "rect": {
+            "x": 704,
+            "y": 636.4000244140625,
+            "w": 360,
+            "h": 65.5999984741211,
+            "right": 1064,
+            "bottom": 702.0000228881836
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-21T14:55:09.413Z",
+      "name": "screenshot",
+      "detail": {
+        "file": "M0-004-toast-cancelled-dark-zh.png"
+      }
+    },
+    {
+      "at": "2026-12-21T14:55:13.844Z",
+      "name": "toast-auto-dismiss",
+      "detail": {
+        "key": "response-cancelled",
+        "tone": "info",
+        "dismissedAfterAppearMs": 4537
+      }
+    },
+    {
+      "at": "2026-12-21T14:55:14.365Z",
+      "name": "screenshot",
+      "detail": {
+        "file": "M0-004-toast-history-refreshed-light-zh.png"
+      }
+    },
+    {
+      "at": "2026-12-21T14:55:17.691Z",
+      "name": "screenshot",
+      "detail": {
+        "file": "M0-004-toast-history-detail-light-zh.png"
+      }
+    },
+    {
+      "at": "2026-12-21T14:55:18.086Z",
+      "name": "screenshot",
+      "detail": {
+        "file": "M0-004-toast-history-detail-dark-zh.png"
+      }
+    },
+    {
+      "at": "2026-12-21T14:55:18.097Z",
+      "name": "history-toasts-verified",
+      "detail": {
+        "historyToast": {
+          "key": "history",
+          "tone": "success",
+          "role": "status",
+          "className": "toast toast-success",
+          "text": "历史已刷新",
+          "rect": {
+            "x": 704,
+            "y": 652.4000244140625,
+            "w": 360,
+            "h": 49.60000228881836,
+            "right": 1064,
+            "bottom": 702.0000267028809
+          }
+        },
+        "detailToast": {
+          "key": "history-detail",
+          "tone": "error",
+          "role": "alert",
+          "className": "toast toast-error",
+          "text": "TLS 证书校验失败，未建立安全连接。 (TLS_ERROR)",
+          "rect": {
+            "x": 704,
+            "y": 636.4000244140625,
+            "w": 360,
+            "h": 65.5999984741211,
+            "right": 1064,
+            "bottom": 702.0000228881836
+          }
+        },
+        "detailState": {
+          "phase": "cancelled",
+          "handshake": "settled",
+          "chipLabel": "TLS 错误",
+          "chipClass": "status-chip tone-danger status-transportFailed",
+          "summaryText": "TLS 错误耗时 7ms大小 0 字节",
+          "responseContentText": "该执行没有正文",
+          "hasResponseBody": false,
+          "inputValue": "http://127.0.0.1:8787/hang-headers",
+          "dirty": "未保存",
+          "summaryRequest": "",
+          "values": {
+            "save": "保存",
+            "send": "发送"
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-21T14:55:18.636Z",
+      "name": "workspace-request-restored",
+      "detail": {
+        "url": "http://127.0.0.1:8787/ok",
+        "revision": "rev-12caf8a72470ae1bcb3c7efff57325fc"
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "consoleLog": [
+    "debug: [vite] connecting...",
+    "debug: [vite] connected.",
+    "info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold",
+    "debug: [vite] connecting...",
+    "debug: [vite] connected.",
+    "info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+  ],
+  "failedRequests": [],
+  "redaction": {
+    "appliedBeforeWrite": true,
+    "rules": ["sensitive-query-param", "bearer-literal", "authorization-literal"],
+    "checks": [
+      {
+        "label": "screenshot:M0-004-toast-save-success-dark-zh.png:visible-text",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-save-success-dark-zh.png:visible-html",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-save-success-light-zh.png:visible-text",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-save-success-light-zh.png:visible-html",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-field-error-dark-zh.png:visible-text",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-field-error-dark-zh.png:visible-html",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-field-error-dark-en.png:visible-text",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-field-error-dark-en.png:visible-html",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-conflict-dark-zh.png:visible-text",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-conflict-dark-zh.png:visible-html",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-conflict-dark-en.png:visible-text",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-conflict-dark-en.png:visible-html",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-confirm-dark-zh.png:visible-text",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-confirm-dark-zh.png:visible-html",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-conflict-kept-dark-zh.png:visible-text",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-conflict-kept-dark-zh.png:visible-html",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-reload-r015-dark-zh.png:visible-text",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-reload-r015-dark-zh.png:visible-html",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-tls-dark-zh.png:visible-text",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-tls-dark-zh.png:visible-html",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-tls-light-zh.png:visible-text",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-tls-light-zh.png:visible-html",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-tls-light-en.png:visible-text",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-tls-light-en.png:visible-html",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-cancelled-dark-zh.png:visible-text",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-cancelled-dark-zh.png:visible-html",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-history-refreshed-light-zh.png:visible-text",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-history-refreshed-light-zh.png:visible-html",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-history-detail-light-zh.png:visible-text",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-history-detail-light-zh.png:visible-html",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-history-detail-dark-zh.png:visible-text",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "screenshot:M0-004-toast-history-detail-dark-zh.png:visible-html",
+        "pass": true,
+        "patternHits": []
+      },
+      {
+        "label": "final-json",
+        "pass": true,
+        "patternHits": []
+      }
+    ]
+  }
+}

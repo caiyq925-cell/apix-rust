@@ -1,6 +1,6 @@
-# APIX M0-002 / M0-003 开发指南
+# APIX M0-002 / M0-003 / M0-004 开发指南
 
-> 范围：M0 最小业务闭环 Walking Skeleton + M0-003 加固与验收。已打通：本地 YAML 工作区创建/打开（OS 跨进程锁、多文件事务恢复、陈旧 `.tmp` 清理）→ 编辑/保存请求 → 重新加载 → 统一应用层执行 HTTP/HTTPS（GET/POST、有序 Headers、JSON/Raw Body、超时、TLS 证书错误分类）→ Tauri Channel 流式事件与有界预览 → Blob 持久化正文与区间读取 → 取消 → SQLite 历史元数据与分页 → 启动清理（实例锁 + 孤儿 Blob 回收）→ 最小 React 工作台（冲突确认框键盘可访问、TLS 失败可区分文案）。完整契约修正、文件格式、IPC 事件与已知限制分别见 `docs/ipc-events.md`、`docs/workspace-format.md` 和本文件末尾。
+> 范围：M0 最小业务闭环 Walking Skeleton + M0-003 加固与验收 + M0-004 视觉基线 v1.0 落地与统一 Toast。已打通：本地 YAML 工作区创建/打开（OS 跨进程锁、多文件事务恢复、陈旧 `.tmp` 清理）→ 编辑/保存请求 → 重新加载 → 统一应用层执行 HTTP/HTTPS（GET/POST、有序 Headers、JSON/Raw Body、超时、TLS 证书错误分类）→ Tauri Channel 流式事件与有界预览 → Blob 持久化正文与区间读取 → 取消 → SQLite 历史元数据与分页 → 启动清理（实例锁 + 孤儿 Blob 回收）→ 05 视觉基线全量 Token 化 React 工作台（48px 活动栏、明/暗/system 主题、状态胶囊、R-015 列表摘要刷新）与 06 统一右下角 Toast（含交互确认 Toast 键盘）。完整契约修正、文件格式、IPC 事件与已知限制分别见 `docs/ipc-events.md`、`docs/workspace-format.md` 和本文件末尾。
 >
 > 项目根目录：`D:\Users\AI\apix-rust`。在根目录运行以下命令。
 
@@ -100,7 +100,7 @@ Windows 默认 Rust 为 GNU 时，把 Rust 命令放在加载了 `vcvars64.bat` 
 
 ### 视觉样式基线（2026-12-21 冻结）
 
-所有新页面、组件与样式改动必须先读并严格遵守 `docs/governance/05-visual-style-baseline.md`（方案 01「石墨工作台」v1.0；规范 Token 提取 `docs/governance/assets/apix-style-v1.0-tokens.css`，源文档归档 `docs/governance/assets/APIX-UI-Style-Guide-Scheme01-v1.0.docx`）。当前 `src/styles.css` 仍使用旧 `.app` Token（Split Workbench 时代）与旧视觉，全量迁移由 M0-004（ready，提示词 `docs/prompts/M0-004-visual-migration-and-toast.md`）承接；迁移前的 UI 改动不得新增裸色值、裸字号、裸圆角、裸阴影，并须在总结中列明待迁移项。旧 `docs/design-system/`（Split Workbench 1.0）、`design-demos/` 与 `src/design-*` 非基线原型不得作为实现依据；`05-visual-style-baseline.md` §11 列出了全部冲突位置与同步要求；三项落地决策（引入 48px 活动栏、方法选择保留原生 `<select>`、分屏可保留但视觉按 05）见该文件 §11.4；统一右下角 Toast 通知方案见 `docs/governance/06-notification-toast-design.md`（D-013，归 M0-004 实现，已写入提示词）。
+所有新页面、组件与样式改动必须先读并严格遵守 `docs/governance/05-visual-style-baseline.md`（方案 01「石墨工作台」v1.0；规范 Token 提取 `docs/governance/assets/apix-style-v1.0-tokens.css`，源文档归档 `docs/governance/assets/APIX-UI-Style-Guide-Scheme01-v1.0.docx`）。M0-004 已完成全量迁移：`src/tokens.css` 逐项复制规范 §9.3–9.6 取值（由 `src/styles.css` 顶部 `@import "./tokens.css";` 引入），删除旧 `.app` 变量与裸色/裸字号/裸圆角/裸阴影；`src/styles.css` 仅消费 `--apix-*` Token，并有静态守护测试 `src/styles.guard.test.ts`。根节点为 `<div className="app apix-app" data-theme={theme}>`：dark 为默认（同时覆盖 `[data-theme="dark"]`）并设 `color-scheme: dark`；light 映射到 `[data-theme="light"]`（`color-scheme: light`）；`system` 在 `prefers-color-scheme: light` 媒体查询下映射整套 light 取值与 `color-scheme: light`，暗偏好继续用默认 dark 块。旧 `docs/design-system/`（Split Workbench 1.0）、`design-demos/` 与 `src/design-*` 非基线原型不得作为实现依据，保持原状不引用；`docs/governance/` 全文只读。05/06 的准确条目、受控偏差与未验证项见 `docs/reviews/M0-004-summary.md`。
 
 ### 检查范围（biome.json）
 
@@ -132,7 +132,8 @@ M0-001-R1 已排除宿主运行时 `.box-agent/`、`.box-agent-scratch/`、无�
 - 仓库内 smoke JSON/YAML 快照在序列化前统一脱敏：Authorization/Cookie 等敏感 Header 值替换为 `[REDACTED]`，敏感 query（token/secret/key/password 等）值替换为 `[REDACTED]`。已有 M0-002 证据中的字面量测试值已原地脱敏，不改变检查项结果；R1 新 smoke 在写 JSON 前强制过红并断言序列化文本不含测试凭据。
 - M0-003（C1-1 收口）：历史 M0-002/R1 截图中仍可见的本地合成测试字面量（`smoke-secret` 及 R1 合成 token 前缀，共 9 张 PNG）已原地做像素级脱敏——仅用同背景色覆盖敏感子串并绘制 `[REDACTED]`，其余像素与全部检查项结果不变；对应 JSON 早已为 `[REDACTED]`。M0-003 新 smoke 的种子 URL、冲突外部修改 URL、TLS URL 与截图均不含任何敏感 query 值或 Authorization 字面量（使用 `http://127.0.0.1:8787/ok`、`http://127.0.0.1:8789/ok`、`/external`、`https://127.0.0.1:9443/ok`）；每张截图写入前断言页面 `document.body.innerText`，写 JSON 前断言整个序列化文本，命中 `token=/key=/secret=/password=/auth=/signature=` 非 `[REDACTED]` 值、`Bearer <非 [REDACTED]>` 或 `Authorization:` 字面量即判失败（`[REDACTED]` 允许）。证据的 `redaction.checks` 逐条记录断言标签与结果。
 - 历史与日志脱敏由独立 Rust 集成测试 `history_pagination_validation_and_redaction_hold_end_to_end` 持续证明（原始 SQLite/WAL 字节不含测试 Header/query 凭据，摘要为 `[REDACTED]`；错误只含固定脱敏消息），不是依赖 smoke 证据脱敏来证明。
-- 真实桌面 smoke 使用独立临时 Tauri 配置（覆盖 `identifier` 为 `dev.apix.desktop.r1smoke`，冲突脱敏重跑使用全新 `dev.apix.desktop.r1smoke2` 独立工作区；Vite `1422`、CDP `9334`、测试服务 `8788`），不读取/清理既有 `dev.apix.desktop` 工作区，也不占用并发会话的 `1420`；仓库 `src-tauri/tauri.conf.json` 保持 `1420` 不变。
+- 真实桌面 smoke 使用独立临时 Tauri 配置（M0-002-R1 为 `dev.apix.desktop.r1smoke`/`r1smoke2` + Vite `1422`/CDP `9334`/服务 `8788`；M0-003 为 `dev.apix.desktop.m003smoke` + `1423`/`9335`/`9443`；M0-004 为 `dev.apix.desktop.m004smoke` + `1424`/`9336`/`8787`+`9443`），不读取/清理既有 `dev.apix.desktop` 工作区，也不占用并发会话的 `1420`；仓库 `src-tauri/tauri.conf.json` 保持 `1420` 不变。
+- M0-004（C2）：新 smoke 的种子/保存/冲突/外部修改/TLS URL 均不含敏感 query 或 Authorization 字面量（仅 `?m004=save-dark`、`?m004=save-light`、`?m004=conflict-draft`、`?m004=external` 与 `/ok`、`/status/*`、`/hang-headers`、`https://127.0.0.1:9443/ok`）；每张截图写盘前断言页面 `document.body.innerText` 与 `document.body.innerHTML`，写 JSON 前断言整个序列化文本，三条敏感模式（敏感 query 参数、`Bearer` 字面量、`Authorization` 字面量；`[REDACTED]` 允许）命中即失败；`redaction.checks` 在 `layout/tokens/chips/toast/compact` 分别为 9/1/11/33/17 条全部通过，且五份 JSON `consoleErrors=[]`、`failedRequests=[]`。M0-002/M0-003 历史证据与脱敏结果保持原样、未被覆盖。
 
 ### R1 真实桌面 smoke 复现与证据（R1 一次性脚本/临时配置已于交付前清理）
 
@@ -192,6 +193,18 @@ pnpm tauri dev --config <临时配置路径>
 - 日志类证据（`M0-003-*.log`）被用户全局 gitignore（`*.log`）忽略，`git status` 不显示；如提交基线需 `git add -f`（与 M0-002 基线一致）。`pnpm format:check`（`biome format .`）会检查 `docs/reviews/evidence/*.json`，smoke 写出证据后须先 `pnpm exec biome format --write docs/reviews/evidence/M0-003-smoke-*.json`（仅空白排版）再跑门禁，禁止把证据目录加入 biome 忽略项。
 - C1-6 清理后 `.box-agent-scratch/` 已整体删除（含 M0-002/M0-002-R1 遗留的 smoke 脚本、临时 Tauri 配置、启动 `.bat`、pid、日志与 `resize-apix-window-800x600.py`）；一次性脚本的清单与重建要点见 `docs/reviews/M0-003-summary.md` 第 10 节，仓库内不保留这些脚本。
 
+## M0-004 视觉迁移、Toast 与前端测试入口
+
+- **Token 接入与 `system` 映射**：`src/tokens.css` 逐项复制 `docs/governance/assets/apix-style-v1.0-tokens.css` 的 §9.3–9.6 取值（不改数值），`src/styles.css` 以 `@import "./tokens.css";` 引入，样式规则只消费 `--apix-*`。根节点 `className="app apix-app"` + `data-theme="dark"|"light"|"system"`：dark 为 `.apix-app` 默认；light 在 `.apix-app[data-theme="light"]`；`system` 在 `@media (prefers-color-scheme: light)` 下映射整套 light Token 并设 `color-scheme: light`，暗偏好保持默认 dark。共享输入规则使用 `.apix-app :where(input[type="text"], select, textarea)` 降低优先级，让 `.field-url input`、`.kv-key/.kv-value`、`.timeout-input`、`.body-textarea` 的等宽字体与尺寸生效；URL 输入框显式 `type="text"`。无新增 npm/Rust 依赖，未改 Rust 业务代码与 IPC 契约（`src/workbench.ts`、`src/contract/` 未改）。
+- **裸值扫描与静态守护**：`pnpm exec vitest run src/styles.guard.test.ts --reporter=verbose`（4 项）。断言 `tokens.css` 关键暗/明 Token 取值（`bg-canvas` 暗 `#111419`/明 `#f4f6f9`、`text-primary`、`accent-default`、`status-success`、`status-danger` 等）与 `system` 媒体映射存在；`styles.css` 以 `@import "./tokens.css";` 开头、无旧 `.app` 变量、无内联提示旧类名；`stripComments(stylesCss)` 后无裸 hex/`rgb()`、`font-size`/`line-height`/`border-radius` 必须为 `var(--apix-*)`、`box-shadow` 仅允许 `var(--apix-shadow-*)`、focus ring（`0 0 0 var(--apix-border-width-focus) var(--apix-color-focus-(ring|danger))`）、活动栏 2px 内嵌指示和面板 1px 内嵌分隔线；间距规则优先 Token，`0` 与 `1px` 边框宽度为允许例外（守护测试只扫描颜色/字号/行高/圆角/阴影，未做间距白名单断言）。真实扫描结果：0 命中、白名单即上述 4 类阴影模式；证据见 `docs/reviews/evidence/M0-004-frontend-gates.log`。
+- **Toast 机制（06 / D-013）**：`src/toast.ts` 提供纯函数状态层：稳定 key（`workspace`、`save`、`confirm`、`field`、`request`、`execute`、`history`、`history-detail`、`reload`、`history-page`、`history-binary`、`history-truncated`、`history-headers`、`response-truncated`、`response-binary`、`response-cancelled`、`health`）；结构化消息（`plain`/`api`/`fields`/`historyPage`/`confirm`）渲染时按当前语言翻译，切换语言后已显示 Toast 文本随之更新；生命周期 `success` 3200ms、`info` 4500ms、`warning` 5500ms，`error` 常驻（`autoDismissMs=null`）；鼠标悬停或焦点在 Toast 内时暂停计时；同 key 替换旧条并重置计时；最多 4 条，溢出先移出最旧自动消失项，再移出最旧常驻非确认项，`confirm` 永不驱逐且置顶。交互确认 Toast 为 `role="alertdialog"` + `aria-modal="true"` + 确认问题 `aria-label`，无遮罩；打开时焦点落在“保留草稿（取消重新加载）”，Tab/Shift+Tab 在两个按钮间循环，Escape 等同保留草稿，关闭后焦点回到“重新加载最新版本”。内联 `.notice/.error-banner/.info-banner/.warn-banner/.field-error-banner/.field-errors/.conflict-confirm/.sidebar-note.error-text` 渲染与旧样式全部删除。状态胶囊视觉分类由 `src/presentation.ts` 纯函数给出（2xx/success、3xx/info、4xx/warning、5xx/danger、失败/danger、取消/neutral、运行中/accent），不改 `workbench.ts` 状态机。
+- **测试入口与 fake timers**：`pnpm test` 现有 6 个测试文件、73 项全部通过：`App.test.tsx` 43 项（基线 22 项 + M0-004 新增 21 项：Toast 生命周期/去重/语言切换重译/06 §2 各场景/活动栏/R-015/dirty 圆点/状态胶囊/冲突链路）、`workbench.test.ts` 9 项与 `contract/client.test.ts` 6 项（与基线一致）、`presentation.test.ts` 5 项（胶囊 tone 与历史/实时一致性）、`toast.test.ts` 6 项（生命周期、去重、上限驱逐、确认置顶）、`styles.guard.test.ts` 4 项。自动消失、常驻与确认不消失均用 `vi.useFakeTimers()` + `vi.advanceTimersByTime()` / `vi.runAllTimers()` 驱动（不 sleep 轮询）；真实桌面再实测等待验证。旧 M0-003 的呈现断言仅迁移为 Toast 的 role/key/DOM 查询（例如旧 `.notice`/`.error-banner` 查询改为 `role="alert"` + `data-toast-key`），行为断言全部保留（基线逐文件比对移除 0 项）。旧 `M0-003-*` 截图/JSON 是历史证据保持原样，不覆盖不引用为 M0-004 结果。
+- **真实桌面证据（Windows 11 + WebView2，隔离标识符 `dev.apix.desktop.m004smoke`）**：
+  - 复现步骤（一次性配置/脚本已于交付前清理）：启动 `target/debug/apix-test-server.exe 8787` 与 `--tls 9443`、`pnpm exec vite --host 127.0.0.1 --port 1424 --strictPort`；临时 Tauri 配置覆盖 `identifier=dev.apix.desktop.m004smoke`、`devUrl=http://127.0.0.1:1424`、`beforeDevCommand=""` 与 CSP，设置 `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9336` 后 `pnpm tauri dev --config <临时配置>`；由 CDP 驱动真实 WebView2 页面依次执行 `layout`/`tokens`/`chips`/`toast`（1080×740，原生客户区 1350×925 物理像素，DPI 120、DPR 1.25）与 `compact`（用 Win32 `SetWindowPos` 将客户区设为 1000×750 物理像素 = 800×600 CSS px 后）。隔离工作区 `%APPDATA%\dev.apix.desktop.m004smoke\workspace` 独立于用户 `dev.apix.desktop`；结束后停止全部进程、释放端口并删除隔离 app-data。
+  - 模式结果：`layout` 305 项（暗/明 × 中/英，1080×740 计算值：顶栏/活动栏 48、侧栏 232、标签/子标签 36、状态栏 26、控件/列表行 32；Token 色值、无溢出/裁切/重叠、无 9–10.5px 字）；`tokens` 202 项（dark/light/system-dark/system-light 四组合各自的 48 个 Token 计算值 + `theme`/`colorScheme`，以及末尾 `consoleErrors`/`failedRequests` 断言）；`chips` 121 项（2xx/3xx/4xx/5xx/取消/TLS/连接失败与历史 chip 对比度）；`toast` 89 项（保存成功暗/明自动消失、字段错误常驻与语言切换、冲突红色 Toast + 重复保存不堆叠、确认 Toast 键盘轨迹/Escape/焦点归还、TLS 红色 Toast 暗/明/英文、取消信息 Toast 自动消失、历史刷新成功、失败历史详情错误 Toast、R-015 侧栏摘要）；`compact` 305 项（800×600 中英暗明四组合 + 错误/成功 Toast 几何不遮挡保存/发送/取消、边距 16/38、对比度）。
+  - 证据：`docs/reviews/evidence/M0-004-{layout,tokens,chips,toast,compact}.json`（均 `status=PASS`、`consoleErrors=[]`、`failedRequests=[]`、含 `structuredLog` 与 `redaction.checks`）、`M0-004-{frontend,rust}-gates.log`、`M0-004-isolated-m0-build.log`、`M0-004-native-resize-800x600.txt`、`M0-004-tauri-dev.log`、`M0-004-vite-1424.log`、`M0-004-test-server-{http,tls}.log` 与 33 张 `M0-004-*.png`（`base-*` 8 张覆盖 1080×740/800×600 × 暗/明 × 中/英；`chips-*` 5；`toast-*` 16；`compact-*` 4 张 800×600 Toast 截图）。`pnpm format:check` 会检查证据 JSON，生成后需先 `pnpm exec biome format --write docs/reviews/evidence/M0-004-*.json`（仅空白排版）再跑门禁。`*.log` 被全局 gitignore 忽略，提交基线需 `git add -f`。
+- **M0-004 关闭项**：05 视觉 Token 全量接入与 `system` 映射；48px 活动栏与按模块显示历史；状态胶囊视觉分类；裸值静态守护；06 消息映射（06 §2 全表）与内联提示清理；Toast 生命周期、去重、上限与确认置顶；R-015 请求列表摘要随 `request_load`/冲突重载刷新。仍存在限制：原生 `<select>` 弹出层由 OS/WebView2 绘制（受控偏差）；无 Inspector/控制台/可拖拽分隔，无通知中心/Toast 持久化/跨重启重放；11px 微标签仅用于 `brand small`、`local-pill`、`sidebar-footnote`；`cancelling` 瞬态、历史保留清理、macOS/Linux 未验证等仍沿用 M0-003 末节说明。
+
 ## 目录与依赖方向
 
 ```text
@@ -230,8 +243,14 @@ src/                                  React + TypeScript web 工作台
   contract/client.ts                  唯一类型化 IPC 客户端（含 Channel）
   contract/client.test.ts             有参 Command 参数键/返回/错误透传契约测试
   workbench.ts / workbench.test.ts    草稿、事件 reducer、序列去重、预览封顶、错误归一化
-  App.tsx / styles.css / i18n.ts      紧凑 IDE 工作台、语义 token、中英文案（含 TLS/锁文案）
-  App.test.tsx                        UI 状态/保存冲突（键盘可访问）/校验/流式/取消/历史/竞态/TLS 文案测试
+  presentation.ts / presentation.test.ts  状态胶囊视觉分类纯函数（不触碰状态机/存储）
+  toast.ts / toast.test.ts            结构化 Toast 状态、生命周期时长、去重/上限/确认置顶纯函数
+  Toasts.tsx                          Toast 视图（aria-live、role=status/alert、确认 alertdialog 与焦点管理）
+  icons.tsx                           内联 SVG 图标（活动栏、Toast、刷新等，无图标依赖）
+  tokens.css                          05 规范 Token（§9.3–9.6 原文取值 + light/system 映射）
+  App.tsx / styles.css / i18n.ts      05 视觉工作台（48px 活动栏、语义 Token 样式）、中英文案（含 Toast/TLS/锁文案）
+  App.test.tsx                        UI 状态/保存冲突（键盘可访问）/校验/流式/取消/历史/竞态/TLS 文案/Toast/活动栏/R-015 测试
+  styles.guard.test.ts                Token 取值、system 映射、旧类清理与裸值静态守护
 docs/workspace-format.md              工作区 YAML 布局、OS 锁、事务恢复、启动清理、迁移方案
 docs/ipc-events.md                    u64/时间/单判别事件/Command/正文分页/断连语义/新错误码/上限
 ```
@@ -278,6 +297,7 @@ React UI → src/contract/client.ts（唯一 invoke + Channel）
 | `apix-test-server` 内部 crate（`serde_json`、tokio net/io-util/time、rustls、tokio-rustls） | 测试 | 本地可控 HTTP/HTTPS 场景，不依赖公网；`testdata/` 固定测试证书夹具 | 仅测试/开发使用 |
 | `tempfile` 3.27.0（dev） | 测试 | 临时工作区/数据库 | 仅测试 |
 | 前端 | — | 未新增 npm 依赖；使用现有 `@tauri-apps/api` 的 `Channel` | — |
+| M0-003 / M0-004 | — | 未新增 npm 依赖；M0-003 的 Rust 依赖见上表，M0-004 未改 Rust 代码、Cargo 依赖、IPC 契约与工作区格式 | — |
 
 ## Tauri 权限与安全
 
@@ -288,7 +308,7 @@ React UI → src/contract/client.ts（唯一 invoke + Channel）
 
 ## 测试布局与当前限制
 
-Rust 共 3 个业务 crate + 桌面 crate：`apix-core` 单元测试（领域校验/脱敏、预览有界 UTF-8、契约 u64/时间/单 tag/转换、错误码常量契约）、`apix-adapters` 单元+集成测试（YAML 往返/冲突/并发、OS 锁与恢复日志单测、SQLite WAL/迁移/分页/重建、Blob 路径校验、HTTP 各场景/大正文/取消/超时/脱敏/断连、故障注入不变量、TLS 本地握手、启动清理与孤儿回收、真实双进程锁竞争），`apix-desktop` Command 契约测试。前端 3 个测试文件覆盖 typed client 契约、事件 reducer、工作台状态、冲突框键盘可访问性、过期异步结果守卫与 TLS/锁文案。M0-003 新增测试与计数见上一节；M0-002 基线次数与结果见 `docs/reviews/M0-002-summary.md`，本轮结果见 `docs/reviews/M0-003-summary.md`。
+Rust 共 3 个业务 crate + 桌面 crate：`apix-core` 单元测试（领域校验/脱敏、预览有界 UTF-8、契约 u64/时间/单 tag/转换、错误码常量契约）、`apix-adapters` 单元+集成测试（YAML 往返/冲突/并发、OS 锁与恢复日志单测、SQLite WAL/迁移/分页/重建、Blob 路径校验、HTTP 各场景/大正文/取消/超时/脱敏/断连、故障注入不变量、TLS 本地握手、启动清理与孤儿回收、真实双进程锁竞争），`apix-desktop` Command 契约测试。前端 6 个测试文件（73 项）覆盖 typed client 契约、事件 reducer、工作台状态、冲突框键盘可访问性、过期异步结果守卫、TLS/锁文案、胶囊视觉分类、Toast 生命周期/去重/上限/语言重译、06 §2 各消息场景、活动栏、R-015 与裸值静态守护。M0-003 测试与计数见上一节；M0-004 新增/总数见“M0-004 视觉迁移、Toast 与前端测试入口”；M0-002 基线次数与结果见 `docs/reviews/M0-002-summary.md`，本轮结果见 `docs/reviews/M0-004-summary.md`。
 
 已关闭的 M0-002 限制（M0-003 加固）：
 
@@ -298,6 +318,13 @@ Rust 共 3 个业务 crate + 桌面 crate：`apix-core` 单元测试（领域校
 - Blob/历史写入各阶段失败的持久化不变量由端口级故障注入与真实适配器失败用例锁定：唯一终态 `failed`（`STORAGE_ERROR`），失败 blob 尽力删除，历史插入失败时终态 `bodySizeBytes=0` 且无历史行（详见 `docs/ipc-events.md` 与 `docs/workspace-format.md` 第 8 节）。
 - HTTPS 证书失败归类为 `TLS_ERROR`（`retryable=false`），与 `CONNECT_FAILED`/`TIMEOUT` 区分；错误消息与事件不含证书细节/query/凭据；UI 提供独立中英文文案与 chip（详见 `docs/ipc-events.md` 第 9 节）。生产信任库保持 rustls+webpki-roots，仅测试构造器 seam 注入测试根 CA，不提供任何跳过校验开关。
 - R1/C1 前端竞态与可访问性关闭：冲突确认框初始焦点落在“保留草稿”、Escape 保留草稿、焦点陷阱与关闭后归还触发按钮；过期保存错误按草稿上下文过滤；过期工作区刷新不清除新请求 loading；直接 `running→cancelled` 终态语义保留并披露。
+
+已关闭的 M0-003 视觉与提示遗留（M0-004）：
+
+- 05 视觉基线全量落地：`src/tokens.css` + 重建的 `src/styles.css`（无旧 `.app` 变量、无裸值），明/暗/system 三主题实测；48px 活动栏（请求工作区/历史，`aria-current` + 键盘切换）、232px 侧栏、36px 标签、26px 状态栏、32px 控件/列表行；状态胶囊按 2xx/3xx/4xx/5xx/失败/取消/运行中映射 `success/info/warning/danger/neutral/accent`；未保存圆点与徽标绑定 dirty。
+- 06 统一右下角 Toast：结构化消息与稳定 key、成功/信息/警告自动消失与错误常驻、同 key 去重、最多 4 条且确认置顶、悬停/聚焦暂停、语言切换即时重译；所有旧内联横幅与确认块已删除（静态守护断言无旧类名）；冲突确认 Toast 键盘（初始焦点保留草稿、Tab 循环、Escape、焦点归还）在 jsdom 与真实 WebView2 验证。
+- R-015：`loadRequestById` 成功后按同一序号守卫把返回的 `RequestDefinition` 摘要（method/url/revision）写回 `workspace.requests`，冲突重载后侧栏摘要与编辑器/磁盘一致。
+- M0-003 遗留的“03/05 迁移待办”已关闭；未改 Rust、未新增依赖、未改 IPC 契约。
 
 未关闭限制与临时实现（M0 范围）：
 
@@ -310,5 +337,8 @@ Rust 共 3 个业务 crate + 桌面 crate：`apix-core` 单元测试（领域校
 - `cancelling` 为瞬态：后端若在取消请求发出后直接到达终态，前端可直接 `running→cancelled`，不伪造取消中帧、不加 sleep；`workbench.test.ts` 同时覆盖 `cancelling` 与直接终态两条路径。
 - 预览与正文分页上限固定为 65536/16384 字节，未做用户配置；响应压缩未解码（未启用 gzip/brotli 特性），`Content-Encoding` 若存在则按原始字节保存。
 - 历史保留策略、按时间清理旧历史、清理 UI 不在 M0 范围，登记为 v0.1 项。
+- 原生 `<select>` 弹出层由 OS/WebView2 绘制（05 D-012 受控偏差，不实现自定义菜单）；无 Inspector、控制台、旧断点或可拖拽分隔；无通知中心/声音/托盘，Toast 不落盘、不写 SQLite、不新增 IPC、不跨重启重放，WebView 重载后 Toast 不恢复。
+- 11px 仅限非关键微标签（`brand small`、`local-pill`、`sidebar-footnote`）；其余正文/标签/表头/元数据/按钮 ≥12px（真实桌面布局断言扫描全页文字，无 9–10.5px 与其余 <12px）。活动栏仅承载“请求工作区/历史”两个真实模块，无占位/即将上线入口。
+- `system` 主题的真实桌面验证通过 CDP `Emulation.setEmulatedMedia` 模拟 `prefers-color-scheme` dark/light；与真实 OS 主题切换的联动、浅色主题的大规模真实桌面组合仅覆盖版式与 Toast 场景（`layout`/`compact`），macOS/Linux 与安装包仍未验证。
 - 仅 Windows 11 + WebView2 实际验证；macOS/Linux 未实机验证，正式安装包/自动更新未验证；高 DPI 布局（M0-002 的 1080×740 与 800×600 为 DPI 1.25 原生窗口，M0-003 另做 800×600 回归）之外未验证。
 - `vite.config.ts` 在本任务会话期间被并发工作区修改为包含 `design-demos/index.html` 入口；该文件与 `src/design-concepts/`、`src/design-main.tsx`、`design-demos/`、`output/`、`docs/design-system/`、`.workbuddy/` 不是 M0 产物，未修改/覆盖；`src/` 应用源码继续在 fmt/lint/typecheck 门禁内，排除项未新增。

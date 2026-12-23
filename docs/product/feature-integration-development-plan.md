@@ -211,9 +211,10 @@ APIX 本地优先内核
 - 提示词：`docs/prompts/V0.1-007-request-editor-and-window-stability.md`。
 - 前置：V0.1-006 accepted；继续使用 `formatVersion: 1`，不引入 v2 信封。
 - 请求侧：Path 参数（`:name` / `{name}` + `pathParams`）、multipart 文本/文件字段、Text/XML/Binary/GraphQL Body、Headers enabled 语义与 Bulk Edit。
+- 路线约束：本批 GraphQL 仅是 HTTP POST 的 JSON Body 编码，不改变 **D-023**；协议级 GraphQL 仍归 v0.2。
 - 响应侧：HTML 安全 Preview、正文 Search/Highlight、Filter、Wrap、Download，以及从当前 completed 响应直接创建 Example 的 Save Response。
 - 窗口稳定性：按 §0.6 以原生 Win32 窗口矩形和 WebView 视口/滚动指标关闭 BUG-001；不得用 CDP 视口模拟替代原生测量。
-- 兼容边界：旧请求与旧 Example 缺省新字段时按空值读取且不改写字节；二进制内容采用有上限的 base64 自包含存储，不引入本地路径引用或任意文件写接口。
+- 兼容边界：旧请求与旧 Example 缺省新字段时按空值读取且不改写字节；Binary/multipart 文件必须由用户显式选择，发送前不得静默读取导入文件中的任意路径，也不新增任意路径写接口。本批采用的有界自包含表示只是 D-073 下的 v1 最小增量，不构成 v0.2 通用 `fileRef`/资产层决策。
 
 ### 5.3 Wave 1 退出条件
 

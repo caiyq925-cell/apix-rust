@@ -435,7 +435,7 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 
 ## 13. 当前一句话交接
 
-**M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已 accepted 并提交基线（依次 `f660c88`、`799f681`、`b12909e`、`2795d52`），并已推送至 GitHub `caiyq925-cell/apix-rust`（main）。v0.1 已由总监推动完成 5 个任务——V0.1-001 请求编辑器补强、V0.1-002 环境与变量、V0.1-003 密钥管理与认证、V0.1-004 敏感变量、V0.1-005 集合树（含 R1 返工复核）——全部 accepted；V0.1-001~004 基线为 `11100f5`（未 push），V0.1-005 当前未提交。视觉基线当前生效为 **05 §14 v3.0 Route A 精密工业极客风**（2026-12-22，取代 §12 v1.1 / §13 Dracula；实现真相源 `src/tokens.css`，浅色同步冷中性+深青）。当前进度、下一步与边界见 §15。`docs/design-system/` 已按用户要求更新为 Route A v3.0 退役指向；未跟踪的 `design-demos/`、`src/design-*`、`output/`、`docs/proposals/` 保持原状不触碰。**
+**M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已 accepted 并提交基线（依次 `f660c88`、`799f681`、`b12909e`、`2795d52`），并已推送至 GitHub `caiyq925-cell/apix-rust`（main）。v0.1 已由总监推动完成 5 个任务——V0.1-001 请求编辑器补强、V0.1-002 环境与变量、V0.1-003 密钥管理与认证、V0.1-004 敏感变量、V0.1-005 集合树（含 R1 返工复核）——全部 accepted；V0.1-001~004 基线为 `11100f5`，V0.1-005 基线为 `cedb439`（均未 push）。视觉基线当前生效为 **05 §14 v3.0 Route A 精密工业极客风**（2026-12-22，取代 §12 v1.1 / §13 Dracula；实现真相源 `src/tokens.css`，浅色同步冷中性+深青）。当前进度、下一步与边界见 §15。`docs/design-system/` 已按用户要求更新为 Route A v3.0 退役指向；未跟踪的 `design-demos/`、`src/design-*`、`output/`、`docs/proposals/` 保持原状不触碰。**
 
 ---
 
@@ -469,7 +469,8 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 ### 14.4 边界与注意事项
 
 - 现有仓库 `D://Users//AI//apix-rust` 即 apix-rust 仓库，**不新建仓库、不重排目录**（D-058）；现有 crate 边界保留；新增 `apix-agent`/`apix-mcp` 等到设计定稿后再建。
-- **未提交/未跟踪**：`docs/proposals/`、`docs/product/`、`docs/tdd/`、`docs/engineering/`、`docs/governance/*`（含 05 §14 Route A、02/06/README/00/04 更新）、`docs/design-system/`（已同步 Route A）、`README.md` 等仍未提交；`M vite.config.ts` 与旧未跟踪原型/`.workbuddy/` 等继续不触碰。
+- **已提交 `cedb439`**：V0.1-005 代码/证据/总结/复核、Route A v3.0 视觉与治理基线、Apifox/Postman 基线及融合开发计划、V0.1-005/R1/V0.1-006 提示词。
+- **仍未提交/未跟踪**：`docs/product/PRD.md`、`docs/proposals/`、`docs/tdd/`、`docs/engineering/`、`docs/design-system/`、`docs/adr/`、`docs/reviews/TDD-*`、`README.md` 等；`git status` 中 `vite.config.ts` 与旧未跟踪原型/`.workbuddy/` 等继续不触碰。
 - 既有 M0 基线（`f660c88`/`799f681`/`b12909e`/`2795d52`）已推送远端；本轮只改文档，未提交未 push。
 
 
@@ -500,12 +501,12 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 
 ### 15.3 下一步（总监建议，待永哥确认）
 
-1. **V0.1-005 集合树**：R1 返工复核**通过**（`docs/reviews/V0.1-005-R1-review.md`），状态 accepted；当前工作树未提交、未推送。
+1. **V0.1-005 集合树**：R1 返工复核**通过**（`docs/reviews/V0.1-005-R1-review.md`），状态 accepted；基线已提交为 `cedb439`，尚未推送。
 2. **下一步**：生成并下发 **V0.1-006 Saved Example / DebugCase** 提示词；之后按融合计划 Wave 1 B02–B07 推进。
 3. v0.1 过 Gate A 后才进入 Wave 2 的 v0.2 资产层；脚本与性能任务分别等待 POC-JS-001、POC-PERF-001。
 
 ### 15.4 边界与当前事实（承接 §14.4）
 
-- V0.1-001~004 与当时视觉基线（§12/§13）已于 2026-12-22 提交为基线 `11100f5`（144 文件），并由 `e13236d` 记录交接；当前 Route A v3.0 视觉/布局重构与文档更新位于工作树未提交（`main` ahead 2，未 push 新增提交）。
+- V0.1-001~004 基线为 `11100f5`（144 文件），并由 `e13236d` 记录交接；V0.1-005 与当前 Route A v3.0 视觉/治理/产品基线的验收提交为 `cedb439`（90 文件，main ahead 3，未 push）。
 - 受保护路径：`design-demos/`、`output/`、`src/design-*`、`.workbuddy/`、`vite.config.ts` 的 design 入口、`src-tauri/tauri.v01001release.conf.json` 等不触碰；`docs/design-system/` 仅按用户要求更新为 Route A v3.0 镜像/退役指向，不再保留旧 Split Workbench 规格；既有 M0 基线与 2026-12-22 治理文档均保留。
 - 每个任务的提示词 / 开发总结 / 复核 / 证据均落在 `docs/prompts/` 与 `docs/reviews/`，新 AI 按 §12 索引 + 本表即可续接，无需重读全部历史。

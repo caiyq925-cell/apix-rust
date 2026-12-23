@@ -62,7 +62,7 @@
 
 ### 0.5 当前下一步
 
-1. **V0.1-006 已 accepted**；等待用户明确要求后提交验收基线。
+1. **V0.1-006 已 accepted 并提交验收基线 `1a08d67`**（未 push）。
 2. **V0.1-007 请求编辑器补全 + BUG-001 窗口稳定性** 提示词已生成（`docs/prompts/V0.1-007-request-editor-and-window-stability.md`），待转交开发；完成后按 V0.1-008→012 顺序推进 Wave 1。
 3. Wave 1 完成并通过 Gate A 后，才进入 Wave 2 的 v0.2 资产层。
 

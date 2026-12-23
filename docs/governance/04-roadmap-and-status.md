@@ -128,7 +128,7 @@ M0-001 和 M0-002 必须串行。M0-003 的具体目标在评审前两项后下�
 
 ## 6. 下一次状态更新条件
 
-M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已通过总监复核并 accepted，基线依次 `f660c88`、`799f681`、`b12909e`、`2795d52` 已提交并推送至 GitHub `caiyq925-cell/apix-rust`（main）。v0.1 已按 **D-072** 提前启动并完成 4 个任务（V0.1-001~004，均 accepted，改动未提交）；当前进度与下一步见 `docs/HANDOFF.md` §15。视觉基线已推进至 05 §12 v1.1 + §13 v2.0 Dracula。
+M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已通过总监复核并 accepted，基线依次 `f660c88`、`799f681`、`b12909e`、`2795d52` 已提交并推送至 GitHub `caiyq925-cell/apix-rust`（main）。v0.1 已按 **D-072** 提前启动并完成 4 个任务（V0.1-001~004，均 accepted，改动未提交）；当前进度与下一步见 `docs/HANDOFF.md` §15。视觉基线当前生效为 **05 §14 v3.0 Route A 精密工业极客风**（2026-12-22，取代 §13 Dracula 与旧方案 01 的配色/圆角/阴影/布局定义；实现真相源 `src/tokens.css`）。
 
 ## 7. M0-003 必须承接的 M0-002 遗留项（非阻塞 P2，来自 `M0-002-R1-review.md` 第 5 节）
 
@@ -147,10 +147,10 @@ M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已通过总�
 
 - **提示词与复核**：`docs/prompts/M0-004-visual-migration-and-toast.md`（已执行）；开发总结 `docs/reviews/M0-004-summary.md`；总监复核 `docs/reviews/M0-004-review.md`（通过）。M0-004 基线 `2795d52` 已提交并推送。
 
-- **唯一基线**：`docs/governance/05-visual-style-baseline.md`（方案 01「石墨工作台」v1.0，2026-12-21 冻结），源文档归档 `docs/governance/assets/APIX-UI-Style-Guide-Scheme01-v1.0.docx`，规范 Token 提取 `docs/governance/assets/apix-style-v1.0-tokens.css`。
-- **强制规则**：任何后续开发（含正在进行的 M0-003 中新增/改动的可见样式）必须先遵循 05：使用 `--apix-*` 语义/组件 Token 与方案 01 取值，不得新增裸色值、裸字号、裸圆角、裸阴影；不得继续引入 Split Workbench 旧配色/尺寸；不得借视觉迁移修改功能逻辑、交互行为、数据、接口或流程。
-- **已同步**：`02-product-ui-baseline.md` §3、`governance/README.md`、`HANDOFF.md`、M0-003 提示词补充、路线图/风险（R-014）；**M0-004 已全量落地**：`src/tokens.css`/`src/styles.css` 全 Token、48px 活动栏、原生 select 受控偏差、状态胶囊语义映射、统一右下角 Toast、`src/styles.guard.test.ts` 静态守护、明暗×双尺寸×中英真实桌面证据（`M0-004-*`）。
-- **待同步（M0-004）**：`src/styles.css`（33 处裸 hex、旧 `.app` token、9–11.5px 过小字号、3/4/5px 圆角、42px topbar/238px sidebar/30px tab/28px statusbar/25px rows、仅边框的状态胶囊、Primary 按钮与输入/菜单状态缺失等）、`src/App.tsx`（根 `.apix-app` 挂载、非 2xx 状态视觉映射 3xx/4xx/5xx、未保存圆点、方法颜色）；旧设计资料（`docs/design-system/`、`design-demos/`、`src/design-*`）**保持原状、不修改/不删除**，仅治理声明其非基线并禁止生产引用（退役声明由总监复核后更新，不触碰未跟踪文件）；旧证据截图/断言保留为历史，M0-004 重拍 `M0-004-*` 并按新 Token 重算对比度。完整位置与行号见 05 §11。
+- **唯一基线**：`docs/governance/05-visual-style-baseline.md`。**当前生效标准为 §14 v3.0「Route A 精密工业极客风」**（2026-12-22，冷炭黑 + 钛银白 + 电光青 + 2/4/6px 微倒角 + 1px 微光装配线；深色默认/浅色冷中性+深青；实现真相源 `src/tokens.css`）。§1–§13（方案 01 石墨工作台、§12 v1.1、§13 Dracula）仅保留为历史记录，冲突处一律以 §14 为准；归档源 docx 与 `apix-style-v1.0-tokens.css` 仅作历史参考。
+- **强制规则**：任何后续开发必须遵循 05 §14 与 `src/tokens.css`：使用 `--apix-*` 语义/组件 Token 与 Route A 取值，不得新增裸色值、裸字号、裸行高、裸圆角、裸阴影；禁止旧紫色 Hex（`#a78bfa/#8b5cf6/#7c3aed/#bd93f9` 等）、`9999px`/`--apix-radius-full` 胶囊圆角与模糊阴影；不得继续引入 Split Workbench 旧配色/尺寸；不得借视觉调整修改功能逻辑、数据、接口或流程。
+- **已同步**：`02-product-ui-baseline.md` §3、`06-notification-toast-design.md` §3.3、`governance/README.md`、`docs/design-system/`、`docs/development.md`、`docs/tdd/01-system-architecture.md`、`HANDOFF.md` 均已更新为 05 §14 Route A v3.0；**M0-004 历史成果**：`src/tokens.css`/`src/styles.css` 全 Token、48px 活动栏、原生 select 受控偏差、统一右下角 Toast、`src/styles.guard.test.ts` 静态守护（已按 Route A 更新断言）。当前 UI 已进一步按 Route A 完成品牌/Header、一体化地址栏、数据网格、可拖拽分割条与响应面板标题栏重构。
+- **历史记录（M0-004 当时状态）**：该阶段的 05 §11 石墨工作台/Dracula 取值与旧 `src/styles.css` 问题已由 M0-004 解决，并进一步被 2026-12-22 **05 §14 v3.0 Route A** 取代；`docs/design-system/` 已按用户要求同步更新为 Route A 镜像/退役指向；`design-demos/`、`src/design-*`、`output/` 仍为非基线未跟踪资料，不触碰。当前视觉标准一律以 05 §14 与 `src/tokens.css` 为准。
 - **已决策（2026-12-21，05 §11.4）**：① 引入真实 48px 活动栏，只承载“请求/历史”两个已有模块，不放占位入口；② 方法选择保留原生 `<select>`，仅触发器 Token 化，原生弹出层为唯一受控偏差；③ 请求/响应分屏结构可以保留（受控产品扩展），分隔线/面板/间距按 05 Token，不沿用旧 Split Workbench 配色尺寸，M0-004 不强制改为 45/55 双栏。三项均归 M0-004 落地，M0-003 不扩围。
 - **仍未确认 / 不做**：Inspector、控制台（112/32 折叠）、旧断点规格不引入、不宣称 05 要求；不加自定义方法菜单；不因视觉迁移改功能逻辑/交互语义。
 - **通知机制（2026-12-21 决策 D-013，设计见 `06-notification-toast-design.md`）**：已在 M0-004 实现并验收——统一右下角 Toast（成功绿色文字、错误红色文字），移除页面内提示条/错误横幅/内联确认条及展示逻辑；保存冲突两步确认改为常驻交互 Toast（保留 `role="alertdialog"`、默认焦点安全项、Escape、焦点归还，不自动丢草稿）；错误常驻、成功/信息自动消失；`未保存/已保存`、状态胶囊、空态属持续状态保留。不改 IPC/数据/状态机；旧 `M0-003-*` 证据保留为历史，新证据 `M0-004-*`。
@@ -197,3 +197,33 @@ M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已通过总�
 - ~~v0.1 不得开工~~ 已由 **D-072** 修正：v0.1 提前启动，不再等待 D-062 的 1–3（TDD 11–14 标 provisional 搁置）；~~v0.1 直接采用请求模型 v2~~ 已由 **D-073** 修正：v0.1 在 v1 上做最小向后兼容扩展，v2 信封推迟到 v0.2。
 - 每轮任务仍按 `03-delivery-governance.md`：1–2 目标、开发总结含「临时脚本与残留清理」、真实证据入 `docs/reviews/evidence/`、accepted 后才提交。
 - D-072/D-073 已登记于 `07-decision-register.md` §2.8；v0.1 已推进 4 个任务（V0.1-001~004，均 accepted），进度见 `docs/HANDOFF.md` §15。
+
+## 10. Apifox + Postman 功能融合开发计划（2026-12-22）
+
+- 主计划：`docs/product/feature-integration-development-plan.md`
+- 功能基线：`docs/product/apifox-feature-baseline.md`
+- 执行约束：继续遵守 D-072/D-073、D-048（每批 1–2 目标）、D-051（可重复 + 反例故障 + 证据）、Route A v3.0 视觉基线与本地优先边界。
+
+### 10.1 版本波次
+
+| 波次 | 版本 | 建议任务 | 目标 |
+| --- | --- | --- | --- |
+| Wave 1 | v0.1 | V0.1-006~012 | 日常 HTTP 调试闭环：Saved Example、请求编辑器、变量作用域、网络/Cookie、OAuth2/JWT、导入导出、多标签/搜索 |
+| Wave 2 | v0.2 | V0.2-001~006 | API 资产层：v2 迁移、Endpoint、DataModel、Apifox 原生导入、Postman v3/ProjectSettings、Spec Hub、Lint/Readiness/文档 |
+| Wave 3 | v0.2 | V0.2-007~014 | 自动化：Runner、Dataset、JS 沙箱、Mock、Simulation/Monitor、CLI/CI、Performance、数据库步骤 |
+| Wave 4 | v0.3 | V0.3-001~006 | 工程化：Git/分支/v3 投影、Proxy/Capture、GraphQL/WS/SSE/Webhook、gRPC/MQTT/Kafka、治理/文档站、SDK/Webhook/Runner |
+| Wave 5 | v0.3 | V0.3-007~010 | AI：Tool Runtime/Harness、MCP、Agent/Context Graph/Flows、A2A/AI 分支/插件门禁 |
+| Wave 6 | 服务端独立线 | 待独立立项 | 云同步、云 Mock/Monitor/Performance、Shared Vault、API Catalog、SSO/RBAC 等 |
+
+### 10.2 当前立即顺序
+
+1. **V0.1-005 集合树** 已完成 R1 返工并复审通过（`docs/reviews/V0.1-005-R1-review.md`），状态 accepted。
+2. 下一步生成并下发 **V0.1-006 Saved Example / DebugCase** 提示词。
+3. V0.1-006 accepted 后按 Wave 1 B02–B07 逐批推进。
+4. Wave 1 通过 Gate A 后才进入 V0.2-001 的 v2/Endpoint 迁移。
+5. 脚本执行、性能任务分别以 POC-JS-001、POC-PERF-001 为门禁。
+
+### 10.3 计划状态
+
+- 2026-12-22：V0.1-005 总监复核为 **驳回返工**（P0 草稿数据丢失 ×1、P1 同父级移入失败 ×1、P2 严格 null 解析 ×1、P2 证据自洽 ×1）；V0.1-005 为 `changes_required`，V0.1-006~012 未下发。
+- 2026-12-23：V0.1-005-R1 复核 **通过**（Rust 189+1、前端 123、真实桌面 88/88），C1–C4 全部关闭；V0.1-005 accepted，V0.1-006 已解锁，等待生成提示词。

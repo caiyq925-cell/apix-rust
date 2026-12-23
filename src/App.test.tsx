@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { desktopClient } from './contract/client';
@@ -40,6 +40,14 @@ vi.mock('./contract/client', () => ({
     authDelete: vi.fn(),
     authSetSecret: vi.fn(),
     authClearSecret: vi.fn(),
+    collectionCreate: vi.fn(),
+    collectionUpdate: vi.fn(),
+    collectionDelete: vi.fn(),
+    folderCreate: vi.fn(),
+    folderUpdate: vi.fn(),
+    folderDelete: vi.fn(),
+    treeMove: vi.fn(),
+    requestDelete: vi.fn(),
   },
   createEventChannel: vi.fn(),
 }));
@@ -71,7 +79,15 @@ const baseWorkspace: WorkspaceOpenResponse = {
   workspaceId: 'ws-1',
   workspaceName: 'Local Workspace',
   formatVersion: 1,
-  collections: [{ id: 'col-default', name: 'Default', requestIds: ['req-1'] }],
+  collections: [
+    {
+      id: 'col-default',
+      name: 'Default',
+      revision: null,
+      nodes: [{ kind: 'request', requestId: 'req-1' }],
+      requestIds: ['req-1'],
+    },
+  ],
   requests: [{ id: 'req-1', method: 'GET', url: 'http://127.0.0.1:8787/ok', revision: 'rev-1' }],
 };
 
@@ -269,6 +285,14 @@ describe('M0-002 workbench', () => {
     vi.mocked(desktopClient.authDelete).mockReset().mockResolvedValue(baseAuthList);
     vi.mocked(desktopClient.authSetSecret).mockReset().mockResolvedValue(baseAuthList);
     vi.mocked(desktopClient.authClearSecret).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.collectionCreate).mockReset();
+    vi.mocked(desktopClient.collectionUpdate).mockReset();
+    vi.mocked(desktopClient.collectionDelete).mockReset();
+    vi.mocked(desktopClient.folderCreate).mockReset();
+    vi.mocked(desktopClient.folderUpdate).mockReset();
+    vi.mocked(desktopClient.folderDelete).mockReset();
+    vi.mocked(desktopClient.treeMove).mockReset();
+    vi.mocked(desktopClient.requestDelete).mockReset();
     Object.defineProperty(window, '__TAURI_INTERNALS__', {
       configurable: true,
       value: {},
@@ -459,7 +483,18 @@ describe('M0-002 workbench', () => {
   it('ignores a slow request load that resolves after a newer selection', async () => {
     const workspace: WorkspaceOpenResponse = {
       ...baseWorkspace,
-      collections: [{ id: 'col-default', name: 'Default', requestIds: ['req-1', 'req-2'] }],
+      collections: [
+        {
+          id: 'col-default',
+          name: 'Default',
+          revision: null,
+          nodes: [
+            { kind: 'request', requestId: 'req-1' },
+            { kind: 'request', requestId: 'req-2' },
+          ],
+          requestIds: ['req-1', 'req-2'],
+        },
+      ],
       requests: [
         { id: 'req-1', method: 'GET', url: 'http://127.0.0.1:8787/a', revision: 'rev-a' },
         { id: 'req-2', method: 'POST', url: 'http://127.0.0.1:8787/b', revision: 'rev-b' },
@@ -613,9 +648,9 @@ describe('M0-002 workbench', () => {
     expect(toastElement('response-truncated')?.getAttribute('data-toast-tone')).toBe('info');
     expect(toastElement('response-binary')?.getAttribute('data-toast-tone')).toBe('warning');
     expect(hasInlinePromptElement()).toBe(false);
-    expect(screen.getByText(/状态码 200/)).toBeTruthy();
-    expect(screen.getByText(/耗时 12ms/)).toBeTruthy();
-    expect(screen.getByText(/大小 1048576 字节/)).toBeTruthy();
+    expect(screen.getByText(/200 OK/)).toBeTruthy();
+    expect(screen.getByText(/12 ms/)).toBeTruthy();
+    expect(screen.getByText(/1\.0 MB/)).toBeTruthy();
     expect(screen.getByRole('button', { name: '发送' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('tab', { name: '响应头' }));
@@ -718,7 +753,7 @@ describe('M0-002 workbench', () => {
       });
     });
     await waitFor(() => expect(screen.getByText('已完成')).toBeTruthy());
-    expect(screen.getByText(/状态码 404/)).toBeTruthy();
+    expect(screen.getByText(/404 Not Found/)).toBeTruthy();
     expect(document.querySelector('.response-summary .status-chip')?.className).toContain(
       'tone-warning',
     );
@@ -854,7 +889,7 @@ describe('M0-002 workbench', () => {
     expect((screen.getByRole('button', { name: '取消' }) as HTMLButtonElement).disabled).toBe(true);
     act(() => calls[0].onEvent(completedEvent('exec-8', 2, 200)));
     await waitFor(() => expect(screen.getByText('已完成')).toBeTruthy());
-    expect(screen.getByText(/状态码 200/)).toBeTruthy();
+    expect(screen.getByText(/200 OK/)).toBeTruthy();
   });
 
   it('loads history items and reads a bounded body slice for the selected history entry', async () => {
@@ -913,7 +948,7 @@ describe('M0-002 workbench', () => {
   it('switches language and theme without breaking controls', async () => {
     await renderLoaded();
     fireEvent.change(screen.getByLabelText('语言'), { target: { value: 'en' } });
-    expect(screen.getByText('Request workbench')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'New tab' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Theme'), { target: { value: 'light' } });
@@ -1018,7 +1053,18 @@ describe('M0-002 workbench', () => {
   it('does not surface a stale save failure on a request selected while the save was pending', async () => {
     const workspace: WorkspaceOpenResponse = {
       ...baseWorkspace,
-      collections: [{ id: 'col-default', name: 'Default', requestIds: ['req-1', 'req-2'] }],
+      collections: [
+        {
+          id: 'col-default',
+          name: 'Default',
+          revision: null,
+          nodes: [
+            { kind: 'request', requestId: 'req-1' },
+            { kind: 'request', requestId: 'req-2' },
+          ],
+          requestIds: ['req-1', 'req-2'],
+        },
+      ],
       requests: [
         { id: 'req-1', method: 'GET', url: 'http://127.0.0.1:8787/a', revision: 'rev-a' },
         { id: 'req-2', method: 'GET', url: 'http://127.0.0.1:8787/b', revision: 'rev-b' },
@@ -1317,6 +1363,14 @@ describe('M0-004 visual migration and unified toast', () => {
     vi.mocked(desktopClient.authDelete).mockReset().mockResolvedValue(baseAuthList);
     vi.mocked(desktopClient.authSetSecret).mockReset().mockResolvedValue(baseAuthList);
     vi.mocked(desktopClient.authClearSecret).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.collectionCreate).mockReset();
+    vi.mocked(desktopClient.collectionUpdate).mockReset();
+    vi.mocked(desktopClient.collectionDelete).mockReset();
+    vi.mocked(desktopClient.folderCreate).mockReset();
+    vi.mocked(desktopClient.folderUpdate).mockReset();
+    vi.mocked(desktopClient.folderDelete).mockReset();
+    vi.mocked(desktopClient.treeMove).mockReset();
+    vi.mocked(desktopClient.requestDelete).mockReset();
     Object.defineProperty(window, '__TAURI_INTERNALS__', {
       configurable: true,
       value: {},
@@ -1927,18 +1981,18 @@ describe('M0-004 visual migration and unified toast', () => {
     };
     vi.mocked(desktopClient.requestSave).mockResolvedValueOnce(saved);
     await renderLoaded();
-    expect(document.querySelector('.tab-dot')?.className).not.toContain('is-dirty');
+    expect(document.querySelector('.tab-dot')).toBeNull();
     expect(document.querySelector('.dirty-badge')?.className).not.toContain('is-dirty');
     expect(screen.getByText('已保存')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('请求 URL'), {
       target: { value: 'http://127.0.0.1:8787/saved' },
     });
-    expect(document.querySelector('.tab-dot')?.className).toContain('is-dirty');
+    expect(document.querySelector('.tab-dot.is-dirty')?.className).toContain('is-dirty');
     expect(document.querySelector('.dirty-badge')?.className).toContain('is-dirty');
     expect(screen.getByText('未保存')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '保存' }));
     await waitFor(() => expect(screen.getByText('已保存')).toBeTruthy());
-    expect(document.querySelector('.tab-dot')?.className).not.toContain('is-dirty');
+    expect(document.querySelector('.tab-dot')).toBeNull();
     expect(document.querySelector('.dirty-badge')?.className).not.toContain('is-dirty');
   });
 
@@ -2147,7 +2201,7 @@ describe('M0-004 visual migration and unified toast', () => {
       emit?.(startedEvent('exec-ok', 1));
       emit?.(completedEvent('exec-ok', 2, 200));
     });
-    await waitFor(() => expect(screen.getByText(/状态码 200/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/200 OK/)).toBeTruthy());
     expect(toastElements()).toHaveLength(0);
     expect(hasInlinePromptElement()).toBe(false);
   });
@@ -2246,6 +2300,14 @@ describe('V0.1-001 request editor enhancements', () => {
     vi.mocked(desktopClient.authDelete).mockReset().mockResolvedValue(baseAuthList);
     vi.mocked(desktopClient.authSetSecret).mockReset().mockResolvedValue(baseAuthList);
     vi.mocked(desktopClient.authClearSecret).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.collectionCreate).mockReset();
+    vi.mocked(desktopClient.collectionUpdate).mockReset();
+    vi.mocked(desktopClient.collectionDelete).mockReset();
+    vi.mocked(desktopClient.folderCreate).mockReset();
+    vi.mocked(desktopClient.folderUpdate).mockReset();
+    vi.mocked(desktopClient.folderDelete).mockReset();
+    vi.mocked(desktopClient.treeMove).mockReset();
+    vi.mocked(desktopClient.requestDelete).mockReset();
     Object.defineProperty(window, '__TAURI_INTERNALS__', {
       configurable: true,
       value: {},
@@ -2557,6 +2619,14 @@ describe('V0.1-002 environments and variables', () => {
     vi.mocked(desktopClient.authDelete).mockReset().mockResolvedValue(baseAuthList);
     vi.mocked(desktopClient.authSetSecret).mockReset().mockResolvedValue(baseAuthList);
     vi.mocked(desktopClient.authClearSecret).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.collectionCreate).mockReset();
+    vi.mocked(desktopClient.collectionUpdate).mockReset();
+    vi.mocked(desktopClient.collectionDelete).mockReset();
+    vi.mocked(desktopClient.folderCreate).mockReset();
+    vi.mocked(desktopClient.folderUpdate).mockReset();
+    vi.mocked(desktopClient.folderDelete).mockReset();
+    vi.mocked(desktopClient.treeMove).mockReset();
+    vi.mocked(desktopClient.requestDelete).mockReset();
     Object.defineProperty(window, '__TAURI_INTERNALS__', {
       configurable: true,
       value: {},
@@ -2997,6 +3067,14 @@ describe('V0.1-003 authentication and keychain', () => {
     vi.mocked(desktopClient.authDelete).mockReset().mockResolvedValue(baseAuthList);
     vi.mocked(desktopClient.authSetSecret).mockReset().mockResolvedValue(baseAuthList);
     vi.mocked(desktopClient.authClearSecret).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.collectionCreate).mockReset();
+    vi.mocked(desktopClient.collectionUpdate).mockReset();
+    vi.mocked(desktopClient.collectionDelete).mockReset();
+    vi.mocked(desktopClient.folderCreate).mockReset();
+    vi.mocked(desktopClient.folderUpdate).mockReset();
+    vi.mocked(desktopClient.folderDelete).mockReset();
+    vi.mocked(desktopClient.treeMove).mockReset();
+    vi.mocked(desktopClient.requestDelete).mockReset();
     Object.defineProperty(window, '__TAURI_INTERNALS__', {
       configurable: true,
       value: {},
@@ -3419,6 +3497,14 @@ describe('V0.1-004 secret environment variables', () => {
     vi.mocked(desktopClient.authDelete).mockReset().mockResolvedValue(baseAuthList);
     vi.mocked(desktopClient.authSetSecret).mockReset().mockResolvedValue(baseAuthList);
     vi.mocked(desktopClient.authClearSecret).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.collectionCreate).mockReset();
+    vi.mocked(desktopClient.collectionUpdate).mockReset();
+    vi.mocked(desktopClient.collectionDelete).mockReset();
+    vi.mocked(desktopClient.folderCreate).mockReset();
+    vi.mocked(desktopClient.folderUpdate).mockReset();
+    vi.mocked(desktopClient.folderDelete).mockReset();
+    vi.mocked(desktopClient.treeMove).mockReset();
+    vi.mocked(desktopClient.requestDelete).mockReset();
     Object.defineProperty(window, '__TAURI_INTERNALS__', {
       configurable: true,
       value: {},
@@ -3685,6 +3771,1279 @@ describe('V0.1-004 secret environment variables', () => {
     fireEvent.click(screen.getByRole('button', { name: '保存' }));
     await waitFor(() =>
       expect(toastElement('save')?.textContent).toContain('系统 Keychain 不可用，密钥未写入'),
+    );
+  });
+});
+
+describe('IDE workbench layout', () => {
+  beforeEach(() => {
+    vi.mocked(desktopClient.healthCheck).mockReset().mockResolvedValue(healthOk);
+    vi.mocked(desktopClient.workspaceOpen).mockReset().mockResolvedValue(baseWorkspace);
+    vi.mocked(desktopClient.requestLoad).mockReset().mockResolvedValue(baseDefinition);
+    vi.mocked(desktopClient.requestSave).mockReset().mockResolvedValue(baseDefinition);
+    vi.mocked(desktopClient.requestExecute).mockReset().mockResolvedValue({
+      executionId: 'exec-1',
+    });
+    vi.mocked(desktopClient.requestCancel).mockReset().mockResolvedValue({
+      executionId: 'exec-1',
+      outcome: 'requested',
+    });
+    vi.mocked(desktopClient.historyList)
+      .mockReset()
+      .mockResolvedValue({ items: [], nextCursor: null });
+    vi.mocked(desktopClient.executionReadBody).mockReset();
+    vi.mocked(desktopClient.environmentList).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentCreate).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentUpdate).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentDelete).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentSetActive)
+      .mockReset()
+      .mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentSetSecret)
+      .mockReset()
+      .mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.environmentClearSecret)
+      .mockReset()
+      .mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.authList).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authCreate).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authUpdate).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authDelete).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authSetSecret).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.authClearSecret).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.collectionCreate).mockReset();
+    vi.mocked(desktopClient.collectionUpdate).mockReset();
+    vi.mocked(desktopClient.collectionDelete).mockReset();
+    vi.mocked(desktopClient.folderCreate).mockReset();
+    vi.mocked(desktopClient.folderUpdate).mockReset();
+    vi.mocked(desktopClient.folderDelete).mockReset();
+    vi.mocked(desktopClient.treeMove).mockReset();
+    vi.mocked(desktopClient.requestDelete).mockReset();
+    Object.defineProperty(window, '__TAURI_INTERNALS__', {
+      configurable: true,
+      value: {},
+    });
+    window.localStorage.removeItem('apix.workbench.splitRatio');
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    Reflect.deleteProperty(window, '__TAURI_INTERNALS__');
+    window.localStorage.removeItem('apix.workbench.splitRatio');
+  });
+
+  it('renders request tab identity, close/new tab controls and response TPS/Cookies tabs', async () => {
+    const calls = mockDeferredExecute();
+    await renderLoaded();
+    expect(screen.getByRole('tab', { name: /8787\/ok/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '关闭标签页' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '新建标签页' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: '实时吞吐 (TPS)' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Cookies' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: '实时吞吐 (TPS)' }));
+    expect(screen.getByText('暂无吞吐数据')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    await act(async () => {
+      calls[0].resolve({ executionId: 'exec-1' });
+      await Promise.resolve();
+    });
+    act(() => {
+      calls[0].onEvent(startedEvent('exec-1', 1));
+      calls[0].onEvent({
+        type: 'responseMetadata',
+        executionId: 'exec-1',
+        sequence: '2',
+        timestamp: '2026-12-21T00:00:00Z',
+        statusCode: 200,
+        headers: [{ key: 'Set-Cookie', value: 'sid=demo; Path=/', enabled: true }],
+      });
+      calls[0].onEvent({
+        type: 'completed',
+        executionId: 'exec-1',
+        sequence: '3',
+        timestamp: '2026-12-21T00:00:00Z',
+        statusCode: 200,
+        durationMs: '10',
+        bodySizeBytes: '2048',
+        previewTruncated: false,
+        previewInvalidUtf8: false,
+      });
+    });
+    await waitFor(() => expect(screen.getByText(/200 OK/)).toBeTruthy());
+    fireEvent.click(screen.getByRole('tab', { name: 'Cookies' }));
+    expect(screen.getByText('Set-Cookie')).toBeTruthy();
+    expect(screen.getByText('sid=demo; Path=/')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: '实时吞吐 (TPS)' }));
+    expect(screen.getByText('100.00')).toBeTruthy();
+    expect(screen.getByText('200.0 KB/s')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: '新建标签页' }));
+    expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe('');
+  });
+
+  it('persists splitter ratio via keyboard/pointer and supports Enter to append grid rows', async () => {
+    await renderLoaded();
+    const splitter = screen.getByRole('separator', { name: '调整请求与响应区域高度' });
+    expect(splitter.getAttribute('aria-valuenow')).toBe('48');
+    fireEvent.keyDown(splitter, { key: 'ArrowDown' });
+    expect(splitter.getAttribute('aria-valuenow')).toBe('52');
+    expect(window.localStorage.getItem('apix.workbench.splitRatio')).toBe('0.5200');
+    fireEvent.pointerDown(splitter, { button: 0, clientY: 100 });
+    fireEvent.pointerMove(window, { clientY: 220 });
+    fireEvent.pointerUp(window);
+    expect(Number(window.localStorage.getItem('apix.workbench.splitRatio'))).toBeGreaterThan(0.52);
+
+    const firstHeader = screen.getByLabelText('请求头名称 1') as HTMLInputElement;
+    firstHeader.focus();
+    fireEvent.keyDown(firstHeader, { key: 'Enter' });
+    await waitFor(() => expect(screen.getByLabelText('请求头名称 2')).toBeTruthy());
+    expect(document.activeElement).toBe(screen.getByLabelText('请求头名称 2'));
+  });
+});
+
+describe('V0.1-005 collection tree', () => {
+  const folderAuth = 'fld-11111111111111111111111111111111';
+  const folderLogin = 'fld-22222222222222222222222222222222';
+  const folderEmpty = 'fld-33333333333333333333333333333333';
+
+  const treeDefinitions: Record<string, RequestDefinition> = {
+    'req-1': {
+      ...baseDefinition,
+      id: 'req-1',
+      name: 'Sign in',
+      revision: 'rev-r1',
+      method: 'POST',
+      url: 'http://127.0.0.1:8787/login',
+    },
+    'req-2': {
+      ...baseDefinition,
+      id: 'req-2',
+      name: undefined,
+      revision: 'rev-r2',
+      method: 'GET',
+      url: 'http://127.0.0.1:8787/me',
+    },
+    'req-3': {
+      ...baseDefinition,
+      id: 'req-3',
+      name: 'A very long request name that must stay on one line with a readable title',
+      revision: 'rev-r3',
+      method: 'DELETE',
+      url: 'http://127.0.0.1:8787/items',
+    },
+    'req-new': {
+      ...baseDefinition,
+      id: 'req-new',
+      name: undefined,
+      revision: 'rev-new',
+      method: 'POST',
+      url: 'http://127.0.0.1:8787/new',
+    },
+  };
+
+  const treeWorkspace: WorkspaceOpenResponse = {
+    workspaceId: 'ws-1',
+    workspaceName: 'Local Workspace',
+    formatVersion: 1,
+    collections: [
+      {
+        id: 'col-default',
+        name: 'Default',
+        revision: 'rev-col-1',
+        nodes: [
+          {
+            kind: 'folder',
+            id: folderAuth,
+            name: 'Auth',
+            children: [
+              {
+                kind: 'folder',
+                id: folderLogin,
+                name: 'Login',
+                children: [{ kind: 'request', requestId: 'req-1' }],
+              },
+              { kind: 'request', requestId: 'req-2' },
+            ],
+          },
+          { kind: 'request', requestId: 'req-3' },
+        ],
+        requestIds: ['req-1', 'req-2', 'req-3'],
+      },
+    ],
+    requests: [
+      {
+        id: 'req-1',
+        name: 'Sign in',
+        method: 'POST',
+        url: 'http://127.0.0.1:8787/login',
+        revision: 'rev-r1',
+      },
+      { id: 'req-2', method: 'GET', url: 'http://127.0.0.1:8787/me', revision: 'rev-r2' },
+      {
+        id: 'req-3',
+        name: 'A very long request name that must stay on one line with a readable title',
+        method: 'DELETE',
+        url: 'http://127.0.0.1:8787/items',
+        revision: 'rev-r3',
+      },
+    ],
+  };
+
+  function mockTreeClient(workspace: WorkspaceOpenResponse = treeWorkspace): void {
+    vi.mocked(desktopClient.healthCheck).mockReset().mockResolvedValue(healthOk);
+    vi.mocked(desktopClient.workspaceOpen).mockReset().mockResolvedValue(workspace);
+    vi.mocked(desktopClient.requestLoad)
+      .mockReset()
+      .mockImplementation(async ({ requestId }) => treeDefinitions[requestId]);
+    vi.mocked(desktopClient.requestSave).mockReset().mockResolvedValue(baseDefinition);
+    vi.mocked(desktopClient.historyList)
+      .mockReset()
+      .mockResolvedValue({ items: [], nextCursor: null });
+    vi.mocked(desktopClient.environmentList).mockReset().mockResolvedValue(baseEnvironmentList);
+    vi.mocked(desktopClient.authList).mockReset().mockResolvedValue(baseAuthList);
+    vi.mocked(desktopClient.collectionCreate).mockReset();
+    vi.mocked(desktopClient.collectionUpdate).mockReset();
+    vi.mocked(desktopClient.collectionDelete).mockReset();
+    vi.mocked(desktopClient.folderCreate).mockReset();
+    vi.mocked(desktopClient.folderUpdate).mockReset();
+    vi.mocked(desktopClient.folderDelete).mockReset();
+    vi.mocked(desktopClient.treeMove).mockReset();
+    vi.mocked(desktopClient.requestDelete).mockReset();
+  }
+
+  function treeItem(key: string): HTMLElement {
+    const element = document.querySelector<HTMLElement>(`[data-tree-key="${key}"]`);
+    if (element === null) throw new Error(`missing tree item ${key}`);
+    return element;
+  }
+  function treeMore(key: string): HTMLElement {
+    const element = document.querySelector<HTMLElement>(
+      `[data-tree-key="${key}"] > .tree-row .tree-more`,
+    );
+    if (element === null) throw new Error(`missing more button for ${key}`);
+    return element;
+  }
+
+  function treeLabel(key: string, selector: string): HTMLElement {
+    const element = document.querySelector<HTMLElement>(
+      `[data-tree-key="${key}"] > .tree-row ${selector}`,
+    );
+    if (element === null) throw new Error(`missing label for ${key}`);
+    return element;
+  }
+
+  async function renderTree(): Promise<void> {
+    render(<App />);
+    await waitFor(() => expect(healthStatus().textContent).toContain('已连接'));
+    await waitFor(() =>
+      expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
+        'http://127.0.0.1:8787/login',
+      ),
+    );
+  }
+
+  beforeEach(() => {
+    mockTreeClient();
+    Object.defineProperty(window, '__TAURI_INTERNALS__', {
+      configurable: true,
+      value: {},
+    });
+    window.localStorage.removeItem('apix.tree.collapsed');
+    window.localStorage.removeItem('apix.workbench.splitRatio');
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    Reflect.deleteProperty(window, '__TAURI_INTERNALS__');
+    window.localStorage.removeItem('apix.tree.collapsed');
+    window.localStorage.removeItem('apix.workbench.splitRatio');
+  });
+
+  it('renders the collapsible tree, fallback labels, titles and arrow-key/F2 keyboard navigation', async () => {
+    await renderTree();
+    const tree = screen.getByRole('tree', { name: '集合' });
+    expect(tree).toBeTruthy();
+    expect(screen.getAllByRole('treeitem').length).toBe(6);
+    expect(treeItem('collection:col-default').getAttribute('aria-level')).toBe('1');
+    expect(treeItem('collection:col-default').getAttribute('aria-expanded')).toBe('true');
+    expect(treeItem(`folder:${folderAuth}`).getAttribute('aria-level')).toBe('2');
+    expect(treeItem(`request:req-2`).getAttribute('aria-level')).toBe('3');
+    expect(screen.getAllByText('Sign in').length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: /GET.*8787\/me/ })).toBeTruthy();
+    const longButton = screen.getByRole('button', {
+      name: /A very long request name/,
+    });
+    expect(longButton.getAttribute('title')).toBe(
+      'A very long request name that must stay on one line with a readable title',
+    );
+    const longName = longButton.querySelector('.tree-name, .item-url');
+    expect(longName?.textContent).toContain('A very long request name');
+
+    // Collapse via arrow button hides descendants; ArrowRight expands and enters first child.
+    fireEvent.click(screen.getAllByRole('button', { name: '折叠 Default' })[0]);
+    expect(treeItem('collection:col-default').getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('Auth')).toBeNull();
+    const collectionItem = treeItem('collection:col-default');
+    collectionItem.focus();
+    fireEvent.keyDown(collectionItem, { key: 'ArrowRight' });
+    await waitFor(() => expect(screen.getByText('Auth')).toBeTruthy());
+    await waitFor(() =>
+      expect((document.activeElement as HTMLElement).dataset.treeKey).toBe(`folder:${folderAuth}`),
+    );
+    // ArrowDown navigates visible nodes, ArrowLeft collapses folder, second ArrowLeft goes parent.
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'ArrowDown' });
+    await waitFor(() =>
+      expect((document.activeElement as HTMLElement).dataset.treeKey).toBe(`folder:${folderLogin}`),
+    );
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'ArrowLeft' });
+    expect(treeItem(`folder:${folderLogin}`).getAttribute('aria-expanded')).toBe('false');
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'ArrowLeft' });
+    await waitFor(() =>
+      expect((document.activeElement as HTMLElement).dataset.treeKey).toBe(`folder:${folderAuth}`),
+    );
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'ArrowRight' });
+    await waitFor(() =>
+      expect((document.activeElement as HTMLElement).dataset.treeKey).toBe(`folder:${folderLogin}`),
+    );
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'ArrowRight' });
+    await waitFor(() =>
+      expect((document.activeElement as HTMLElement).dataset.treeKey).toBe('request:req-1'),
+    );
+    // Enter opens the focused request.
+    const loadCallsBefore = vi.mocked(desktopClient.requestLoad).mock.calls.length;
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'Enter' });
+    await waitFor(() =>
+      expect(vi.mocked(desktopClient.requestLoad).mock.calls.length).toBeGreaterThan(
+        loadCallsBefore,
+      ),
+    );
+    // F2 opens the inline rename input prefilled with the request name; Escape cancels.
+    fireEvent.keyDown(treeItem('request:req-1'), { key: 'F2' });
+    const renameInput = await screen.findByLabelText('重命名');
+    expect((renameInput as HTMLInputElement).value).toBe('Sign in');
+    fireEvent.keyDown(renameInput, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByLabelText('重命名')).toBeNull());
+    expect((document.activeElement as HTMLElement).dataset.treeKey).toBe('request:req-1');
+  });
+
+  it('creates collections/folders and saves a new request with placement context', async () => {
+    vi.mocked(desktopClient.workspaceOpen).mockReset().mockResolvedValue(baseWorkspace);
+    vi.mocked(desktopClient.requestLoad).mockReset().mockResolvedValue(baseDefinition);
+    const workCollectionId = 'col-0123456789abcdef0123456789abcdef';
+    const newFolderId = 'fld-0123456789abcdef0123456789abcdef';
+    const afterCollection: WorkspaceOpenResponse = {
+      ...baseWorkspace,
+      collections: [
+        ...baseWorkspace.collections,
+        {
+          id: workCollectionId,
+          name: 'Work',
+          revision: 'rev-work-1',
+          nodes: [],
+          requestIds: [],
+        },
+      ],
+    };
+    const afterFolder: WorkspaceOpenResponse = {
+      ...afterCollection,
+      collections: [
+        baseWorkspace.collections[0],
+        {
+          id: workCollectionId,
+          name: 'Work',
+          revision: 'rev-work-2',
+          nodes: [
+            {
+              kind: 'folder',
+              id: newFolderId,
+              name: 'Auth',
+              children: [],
+            },
+          ],
+          requestIds: [],
+        },
+      ],
+    };
+    const createdDefinition: RequestDefinition = {
+      ...treeDefinitions['req-new'],
+      url: 'http://127.0.0.1:8787/new',
+    };
+    const afterSave: WorkspaceOpenResponse = {
+      ...afterFolder,
+      collections: [
+        baseWorkspace.collections[0],
+        {
+          id: workCollectionId,
+          name: 'Work',
+          revision: 'rev-work-3',
+          nodes: [
+            {
+              kind: 'folder',
+              id: newFolderId,
+              name: 'Auth',
+              children: [{ kind: 'request', requestId: 'req-new' }],
+            },
+          ],
+          requestIds: ['req-new'],
+        },
+      ],
+      requests: [
+        ...baseWorkspace.requests,
+        {
+          id: 'req-new',
+          method: 'POST',
+          url: 'http://127.0.0.1:8787/new',
+          revision: 'rev-new',
+        },
+      ],
+    };
+    vi.mocked(desktopClient.collectionCreate).mockResolvedValueOnce(afterCollection);
+    vi.mocked(desktopClient.folderCreate).mockResolvedValueOnce(afterFolder);
+    vi.mocked(desktopClient.requestSave).mockResolvedValueOnce(createdDefinition);
+    await renderLoaded();
+
+    // New collection dialog.
+    fireEvent.click(screen.getByRole('button', { name: '新建集合' }));
+    const collectionDialog = await screen.findByRole('dialog', { name: '新建集合' });
+    fireEvent.change(within(collectionDialog).getByLabelText('名称'), {
+      target: { value: 'Work' },
+    });
+    fireEvent.click(within(collectionDialog).getByRole('button', { name: '创建' }));
+    await waitFor(() =>
+      expect(desktopClient.collectionCreate).toHaveBeenCalledWith({ name: 'Work' }),
+    );
+    await waitFor(() => expect(screen.getByText('Work')).toBeTruthy());
+    expect(toastElement('tree')?.textContent).toContain('集合已创建');
+
+    // New folder in the selected collection context.
+    fireEvent.click(screen.getByRole('button', { name: '新建文件夹' }));
+    const folderDialog = await screen.findByRole('dialog', { name: '新建文件夹' });
+    fireEvent.change(within(folderDialog).getByLabelText('名称'), {
+      target: { value: 'Auth' },
+    });
+    fireEvent.click(within(folderDialog).getByRole('button', { name: '创建' }));
+    await waitFor(() =>
+      expect(desktopClient.folderCreate).toHaveBeenCalledWith({
+        collectionId: workCollectionId,
+        parentFolderId: null,
+        name: 'Auth',
+        baseRevision: 'rev-work-1',
+      }),
+    );
+    await waitFor(() => expect(screen.getByText('Auth')).toBeTruthy());
+
+    // Select the folder as the new-request context; the save includes placement.
+    fireEvent.click(treeLabel(`folder:${newFolderId}`, '.folder-label'));
+    vi.mocked(desktopClient.workspaceOpen).mockReset().mockResolvedValueOnce(afterSave);
+    fireEvent.click(screen.getByRole('button', { name: '新建' }));
+    fireEvent.change(screen.getByLabelText('请求 URL'), {
+      target: { value: 'http://127.0.0.1:8787/new' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await waitFor(() =>
+      expect(desktopClient.requestSave).toHaveBeenCalledWith({
+        draft: expect.objectContaining({
+          id: null,
+          baseRevision: null,
+          url: 'http://127.0.0.1:8787/new',
+        }),
+        placement: {
+          collectionId: workCollectionId,
+          parentFolderId: newFolderId,
+          index: null,
+          baseRevision: 'rev-work-2',
+        },
+      }),
+    );
+    await waitFor(() => expect(treeItem('request:req-new')).toBeTruthy());
+    expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
+      'http://127.0.0.1:8787/new',
+    );
+  });
+
+  it('renames collections, folders and requests through menu/F2 and shows success toasts', async () => {
+    await renderTree();
+    // Folder rename via F2.
+    const afterFolder: WorkspaceOpenResponse = {
+      ...treeWorkspace,
+      collections: [
+        {
+          ...treeWorkspace.collections[0],
+          revision: 'rev-col-2',
+          nodes: [
+            {
+              kind: 'folder',
+              id: folderAuth,
+              name: '认证',
+              children:
+                treeWorkspace.collections[0].nodes[0].kind === 'folder'
+                  ? treeWorkspace.collections[0].nodes[0].children
+                  : [],
+            },
+            { kind: 'request', requestId: 'req-3' },
+          ],
+        },
+      ],
+    };
+    vi.mocked(desktopClient.folderUpdate).mockResolvedValueOnce(afterFolder);
+    const authItem = treeItem(`folder:${folderAuth}`);
+    authItem.focus();
+    fireEvent.keyDown(authItem, { key: 'F2' });
+    const renameInput = await screen.findByLabelText('重命名');
+    expect((renameInput as HTMLInputElement).value).toBe('Auth');
+    fireEvent.change(renameInput, { target: { value: '认证' } });
+    const renameForm = renameInput.closest('form') as HTMLFormElement;
+    fireEvent.submit(renameForm);
+    await waitFor(() =>
+      expect(desktopClient.folderUpdate).toHaveBeenCalledWith({
+        collectionId: 'col-default',
+        folderId: folderAuth,
+        name: '认证',
+        baseRevision: 'rev-col-1',
+      }),
+    );
+    await waitFor(() => expect(treeItem(`folder:${folderAuth}`).textContent).toContain('认证'));
+    expect(toastElement('tree')?.textContent).toContain('文件夹已重命名');
+
+    // Collection rename via actions menu.
+    const afterCollection: WorkspaceOpenResponse = {
+      ...treeWorkspace,
+      collections: [{ ...treeWorkspace.collections[0], name: 'Primary', revision: 'rev-col-2' }],
+    };
+    vi.mocked(desktopClient.collectionUpdate).mockResolvedValueOnce(afterCollection);
+    fireEvent.click(treeMore('collection:col-default'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: '重命名' }));
+    const collectionRename = await screen.findByLabelText('重命名');
+    fireEvent.change(collectionRename, { target: { value: 'Primary' } });
+    fireEvent.submit(collectionRename.closest('form') as HTMLFormElement);
+    await waitFor(() =>
+      expect(desktopClient.collectionUpdate).toHaveBeenCalledWith({
+        collectionId: 'col-default',
+        name: 'Primary',
+        baseRevision: 'rev-col-2',
+      }),
+    );
+    await waitFor(() => expect(screen.getByText('Primary')).toBeTruthy());
+
+    // Request rename via actions menu: loads definition, saves with request baseRevision,
+    // and refreshes the workspace summary.
+    cleanup();
+    mockTreeClient();
+    await renderLoaded('http://127.0.0.1:8787/login');
+    vi.mocked(desktopClient.workspaceOpen).mockReset().mockResolvedValue(treeWorkspace);
+    vi.mocked(desktopClient.requestLoad).mockImplementation(
+      async ({ requestId }) => treeDefinitions[requestId],
+    );
+    vi.mocked(desktopClient.requestSave).mockResolvedValueOnce({
+      ...treeDefinitions['req-2'],
+      name: 'My Profile',
+      revision: 'rev-r2b',
+    });
+    vi.mocked(desktopClient.workspaceOpen).mockResolvedValue({
+      ...treeWorkspace,
+      requests: treeWorkspace.requests.map((request) =>
+        request.id === 'req-2' ? { ...request, name: 'My Profile', revision: 'rev-r2b' } : request,
+      ),
+    });
+    fireEvent.click(treeMore('request:req-2'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: '重命名' }));
+    const requestRename = await screen.findByLabelText('重命名');
+    expect((requestRename as HTMLInputElement).value).toBe('');
+    fireEvent.change(requestRename, { target: { value: 'My Profile' } });
+    fireEvent.submit(requestRename.closest('form') as HTMLFormElement);
+    await waitFor(() =>
+      expect(desktopClient.requestSave).toHaveBeenCalledWith({
+        draft: expect.objectContaining({
+          id: 'req-2',
+          baseRevision: 'rev-r2',
+          name: 'My Profile',
+        }),
+      }),
+    );
+    await waitFor(() => expect(screen.getByText('My Profile')).toBeTruthy());
+    expect(toastElement('tree')?.textContent).toContain('请求已重命名');
+  });
+
+  it('keeps the active unsaved draft when renaming via the actions menu', async () => {
+    await renderLoaded('http://127.0.0.1:8787/login');
+    fireEvent.change(screen.getByLabelText('请求 URL'), {
+      target: { value: 'http://127.0.0.1:8787/menu-draft' },
+    });
+    fireEvent.change(screen.getByLabelText('请求头值 1'), {
+      target: { value: 'text/plain' },
+    });
+    fireEvent.click(screen.getByRole('tab', { name: '请求正文' }));
+    fireEvent.change(screen.getByLabelText('正文类型'), { target: { value: 'raw' } });
+    fireEvent.change(screen.getByLabelText('正文内容'), { target: { value: '{"draft":true}' } });
+    expect(screen.getByText('未保存')).toBeTruthy();
+
+    const renamed: RequestDefinition = {
+      ...treeDefinitions['req-1'],
+      name: 'Menu Rename',
+      revision: 'rev-r1b',
+    };
+    const savedDraft: RequestDefinition = {
+      ...renamed,
+      revision: 'rev-r1c',
+      url: 'http://127.0.0.1:8787/menu-draft',
+      headers: [{ key: 'Accept', value: 'text/plain', enabled: true }],
+      bodyKind: 'raw',
+      body: '{"draft":true}',
+    };
+    vi.mocked(desktopClient.requestSave)
+      .mockResolvedValueOnce(renamed)
+      .mockResolvedValueOnce(savedDraft);
+    fireEvent.click(treeMore('request:req-1'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: '重命名' }));
+    const renameInput = await screen.findByLabelText('重命名');
+    expect((renameInput as HTMLInputElement).value).toBe('Sign in');
+    fireEvent.change(renameInput, { target: { value: 'Menu Rename' } });
+    fireEvent.submit(renameInput.closest('form') as HTMLFormElement);
+    await waitFor(() => expect(desktopClient.requestSave).toHaveBeenCalledTimes(1));
+    expect(desktopClient.requestSave).toHaveBeenNthCalledWith(1, {
+      draft: expect.objectContaining({
+        id: 'req-1',
+        baseRevision: 'rev-r1',
+        name: 'Menu Rename',
+        url: 'http://127.0.0.1:8787/login',
+      }),
+    });
+    await waitFor(() => expect(toastElement('tree')?.textContent).toContain('请求已重命名'));
+    expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
+      'http://127.0.0.1:8787/menu-draft',
+    );
+    expect((screen.getByLabelText('正文内容') as HTMLTextAreaElement).value).toBe('{"draft":true}');
+    fireEvent.click(screen.getByRole('tab', { name: '请求头' }));
+    expect((screen.getByLabelText('请求头值 1') as HTMLInputElement).value).toBe('text/plain');
+    expect(screen.getByText('未保存')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await waitFor(() => expect(desktopClient.requestSave).toHaveBeenCalledTimes(2));
+    expect(desktopClient.requestSave).toHaveBeenNthCalledWith(2, {
+      draft: expect.objectContaining({
+        id: 'req-1',
+        baseRevision: 'rev-r1b',
+        name: 'Menu Rename',
+        url: 'http://127.0.0.1:8787/menu-draft',
+        headers: [{ key: 'Accept', value: 'text/plain', enabled: true }],
+        bodyKind: 'raw',
+        body: '{"draft":true}',
+      }),
+    });
+    await waitFor(() => expect(screen.getByText('已保存')).toBeTruthy());
+  });
+
+  it('keeps the active unsaved draft when renaming via F2', async () => {
+    await renderLoaded('http://127.0.0.1:8787/login');
+    fireEvent.change(screen.getByLabelText('请求 URL'), {
+      target: { value: 'http://127.0.0.1:8787/f2-draft' },
+    });
+    fireEvent.change(screen.getByLabelText('请求头值 1'), {
+      target: { value: 'application/xml' },
+    });
+    fireEvent.click(screen.getByRole('tab', { name: '请求正文' }));
+    fireEvent.change(screen.getByLabelText('正文类型'), { target: { value: 'raw' } });
+    fireEvent.change(screen.getByLabelText('正文内容'), { target: { value: '<draft/>' } });
+    expect(screen.getByText('未保存')).toBeTruthy();
+
+    const renamed: RequestDefinition = {
+      ...treeDefinitions['req-1'],
+      name: 'F2 Rename',
+      revision: 'rev-r1b',
+    };
+    const savedDraft: RequestDefinition = {
+      ...renamed,
+      revision: 'rev-r1c',
+      url: 'http://127.0.0.1:8787/f2-draft',
+      headers: [{ key: 'Accept', value: 'application/xml', enabled: true }],
+      bodyKind: 'raw',
+      body: '<draft/>',
+    };
+    vi.mocked(desktopClient.requestSave)
+      .mockResolvedValueOnce(renamed)
+      .mockResolvedValueOnce(savedDraft);
+    const requestItem = treeItem('request:req-1');
+    requestItem.focus();
+    fireEvent.keyDown(requestItem, { key: 'F2' });
+    const renameInput = await screen.findByLabelText('重命名');
+    expect((renameInput as HTMLInputElement).value).toBe('Sign in');
+    fireEvent.change(renameInput, { target: { value: 'F2 Rename' } });
+    fireEvent.submit(renameInput.closest('form') as HTMLFormElement);
+    await waitFor(() => expect(desktopClient.requestSave).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(toastElement('tree')?.textContent).toContain('请求已重命名'));
+    expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
+      'http://127.0.0.1:8787/f2-draft',
+    );
+    expect((screen.getByLabelText('正文内容') as HTMLTextAreaElement).value).toBe('<draft/>');
+    fireEvent.click(screen.getByRole('tab', { name: '请求头' }));
+    expect((screen.getByLabelText('请求头值 1') as HTMLInputElement).value).toBe('application/xml');
+    expect(screen.getByText('未保存')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await waitFor(() => expect(desktopClient.requestSave).toHaveBeenCalledTimes(2));
+    expect(desktopClient.requestSave).toHaveBeenNthCalledWith(2, {
+      draft: expect.objectContaining({
+        id: 'req-1',
+        baseRevision: 'rev-r1b',
+        name: 'F2 Rename',
+        url: 'http://127.0.0.1:8787/f2-draft',
+        headers: [{ key: 'Accept', value: 'application/xml', enabled: true }],
+        bodyKind: 'raw',
+        body: '<draft/>',
+      }),
+    });
+    await waitFor(() => expect(screen.getByText('已保存')).toBeTruthy());
+  });
+
+  it('keeps edits made while a request rename is in flight', async () => {
+    await renderLoaded('http://127.0.0.1:8787/login');
+    const pendingRename = deferred<RequestDefinition>();
+    const savedDraft: RequestDefinition = {
+      ...treeDefinitions['req-1'],
+      name: 'In Flight',
+      revision: 'rev-r1c',
+      url: 'http://127.0.0.1:8787/during-rename',
+      headers: [{ key: 'Accept', value: 'text/event-stream', enabled: true }],
+      bodyKind: 'raw',
+      body: 'after-rename',
+    };
+    vi.mocked(desktopClient.requestSave)
+      .mockReturnValueOnce(pendingRename.promise)
+      .mockResolvedValueOnce(savedDraft);
+    fireEvent.click(treeMore('request:req-1'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: '重命名' }));
+    const renameInput = await screen.findByLabelText('重命名');
+    fireEvent.change(renameInput, { target: { value: 'In Flight' } });
+    fireEvent.submit(renameInput.closest('form') as HTMLFormElement);
+    await waitFor(() => expect(desktopClient.requestSave).toHaveBeenCalledTimes(1));
+
+    fireEvent.change(screen.getByLabelText('请求 URL'), {
+      target: { value: 'http://127.0.0.1:8787/during-rename' },
+    });
+    fireEvent.change(screen.getByLabelText('请求头值 1'), {
+      target: { value: 'text/event-stream' },
+    });
+    fireEvent.click(screen.getByRole('tab', { name: '请求正文' }));
+    fireEvent.change(screen.getByLabelText('正文类型'), { target: { value: 'raw' } });
+    fireEvent.change(screen.getByLabelText('正文内容'), { target: { value: 'after-rename' } });
+    expect(screen.getByText('未保存')).toBeTruthy();
+
+    await act(async () => {
+      pendingRename.resolve({
+        ...treeDefinitions['req-1'],
+        name: 'In Flight',
+        revision: 'rev-r1b',
+      });
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(toastElement('tree')?.textContent).toContain('请求已重命名'));
+    expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
+      'http://127.0.0.1:8787/during-rename',
+    );
+    expect((screen.getByLabelText('正文内容') as HTMLTextAreaElement).value).toBe('after-rename');
+    fireEvent.click(screen.getByRole('tab', { name: '请求头' }));
+    expect((screen.getByLabelText('请求头值 1') as HTMLInputElement).value).toBe(
+      'text/event-stream',
+    );
+    expect(screen.getByText('未保存')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+    await waitFor(() => expect(desktopClient.requestSave).toHaveBeenCalledTimes(2));
+    expect(desktopClient.requestSave).toHaveBeenNthCalledWith(2, {
+      draft: expect.objectContaining({
+        id: 'req-1',
+        baseRevision: 'rev-r1b',
+        name: 'In Flight',
+        url: 'http://127.0.0.1:8787/during-rename',
+        headers: [{ key: 'Accept', value: 'text/event-stream', enabled: true }],
+        bodyKind: 'raw',
+        body: 'after-rename',
+      }),
+    });
+    await waitFor(() => expect(screen.getByText('已保存')).toBeTruthy());
+  });
+
+  it('leaves the active draft untouched when renaming an inactive request and still refreshes clean active renames', async () => {
+    await renderLoaded('http://127.0.0.1:8787/login');
+    fireEvent.change(screen.getByLabelText('请求 URL'), {
+      target: { value: 'http://127.0.0.1:8787/keep-active' },
+    });
+    expect(screen.getByText('未保存')).toBeTruthy();
+
+    vi.mocked(desktopClient.requestSave).mockResolvedValueOnce({
+      ...treeDefinitions['req-2'],
+      name: 'My Profile',
+      revision: 'rev-r2b',
+    });
+    fireEvent.click(treeMore('request:req-2'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: '重命名' }));
+    const renameInput = await screen.findByLabelText('重命名');
+    fireEvent.change(renameInput, { target: { value: 'My Profile' } });
+    fireEvent.submit(renameInput.closest('form') as HTMLFormElement);
+    await waitFor(() => expect(desktopClient.requestSave).toHaveBeenCalledTimes(1));
+    expect(desktopClient.requestSave).toHaveBeenCalledWith({
+      draft: expect.objectContaining({
+        id: 'req-2',
+        baseRevision: 'rev-r2',
+        name: 'My Profile',
+      }),
+    });
+    await waitFor(() => expect(toastElement('tree')?.textContent).toContain('请求已重命名'));
+    expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
+      'http://127.0.0.1:8787/keep-active',
+    );
+    expect(treeItem('request:req-1').getAttribute('aria-selected')).toBe('true');
+    expect(treeItem('request:req-2').getAttribute('aria-selected')).toBe('false');
+    expect(screen.getByText('未保存')).toBeTruthy();
+
+    // Active clean rename still replaces the draft with the saved definition and clears dirty.
+    cleanup();
+    mockTreeClient();
+    await renderLoaded('http://127.0.0.1:8787/login');
+    vi.mocked(desktopClient.requestSave).mockResolvedValueOnce({
+      ...treeDefinitions['req-1'],
+      name: 'Clean Rename',
+      revision: 'rev-r1b',
+    });
+    fireEvent.click(treeMore('request:req-1'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: '重命名' }));
+    const cleanRenameInput = await screen.findByLabelText('重命名');
+    fireEvent.change(cleanRenameInput, { target: { value: 'Clean Rename' } });
+    fireEvent.submit(cleanRenameInput.closest('form') as HTMLFormElement);
+    await waitFor(() => expect(desktopClient.requestSave).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(toastElement('tree')?.textContent).toContain('请求已重命名'));
+    expect(desktopClient.requestSave).toHaveBeenCalledWith({
+      draft: expect.objectContaining({
+        id: 'req-1',
+        baseRevision: 'rev-r1',
+        name: 'Clean Rename',
+      }),
+    });
+    expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
+      'http://127.0.0.1:8787/login',
+    );
+    expect(screen.getByText('已保存')).toBeTruthy();
+  });
+
+  it('moves nodes up/down and opens the move dialog with descendants excluded', async () => {
+    await renderTree();
+    // Move req-3 up at root: index 1 -> targetIndex 0 (post-removal semantics).
+    const afterUp: WorkspaceOpenResponse = {
+      ...treeWorkspace,
+      collections: [
+        {
+          ...treeWorkspace.collections[0],
+          revision: 'rev-col-2',
+          nodes: [{ kind: 'request', requestId: 'req-3' }, treeWorkspace.collections[0].nodes[0]],
+        },
+      ],
+    };
+    vi.mocked(desktopClient.treeMove).mockResolvedValueOnce(afterUp);
+    fireEvent.click(treeMore('request:req-3'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: '上移' }));
+    await waitFor(() =>
+      expect(desktopClient.treeMove).toHaveBeenCalledWith({
+        collectionId: 'col-default',
+        nodeKind: 'request',
+        nodeId: 'req-3',
+        targetParentFolderId: null,
+        targetIndex: 0,
+        baseRevision: 'rev-col-1',
+      }),
+    );
+    expect(toastElement('tree')?.textContent).toContain('已移动');
+
+    // Move Login folder down inside Auth: index 0 -> targetIndex 1.
+    cleanup();
+    mockTreeClient();
+    await renderLoaded('http://127.0.0.1:8787/login');
+    vi.mocked(desktopClient.treeMove).mockResolvedValueOnce(treeWorkspace);
+    fireEvent.click(treeMore(`folder:${folderLogin}`));
+    fireEvent.click(await screen.findByRole('menuitem', { name: '下移' }));
+    await waitFor(() =>
+      expect(desktopClient.treeMove).toHaveBeenCalledWith({
+        collectionId: 'col-default',
+        nodeKind: 'folder',
+        nodeId: folderLogin,
+        targetParentFolderId: folderAuth,
+        targetIndex: 1,
+        baseRevision: 'rev-col-1',
+      }),
+    );
+
+    // Move req-1 into the root; the target list excludes nothing for requests and appends.
+    cleanup();
+    mockTreeClient();
+    await renderLoaded('http://127.0.0.1:8787/login');
+    vi.mocked(desktopClient.treeMove).mockResolvedValueOnce(treeWorkspace);
+    fireEvent.click(treeMore('request:req-1'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: '移入…' }));
+    const moveDialog = await screen.findByRole('dialog', { name: '移入文件夹' });
+    const select = within(moveDialog).getByLabelText('目标位置') as HTMLSelectElement;
+    const optionLabels = Array.from(select.options).map((option) => option.textContent);
+    expect(optionLabels).toContain('根层');
+    expect(optionLabels).toContain('Auth');
+    fireEvent.change(select, { target: { value: '' } });
+    fireEvent.click(within(moveDialog).getByRole('button', { name: '移动' }));
+    await waitFor(() =>
+      expect(desktopClient.treeMove).toHaveBeenCalledWith({
+        collectionId: 'col-default',
+        nodeKind: 'request',
+        nodeId: 'req-1',
+        targetParentFolderId: null,
+        targetIndex: 2,
+        baseRevision: 'rev-col-1',
+      }),
+    );
+
+    // Moving a folder excludes itself and its descendants from target folders.
+    cleanup();
+    mockTreeClient();
+    await renderLoaded('http://127.0.0.1:8787/login');
+    fireEvent.click(treeMore(`folder:${folderAuth}`));
+    fireEvent.click(await screen.findByRole('menuitem', { name: '移入…' }));
+    const folderMoveDialog = await screen.findByRole('dialog', { name: '移入文件夹' });
+    const folderSelect = within(folderMoveDialog).getByLabelText('目标位置') as HTMLSelectElement;
+    const folderOptions = Array.from(folderSelect.options).map((option) => option.textContent);
+    expect(folderOptions).toEqual(['根层']);
+    fireEvent.keyDown(folderMoveDialog, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '移入文件夹' })).toBeNull());
+  });
+
+  it('appends same-parent move dialog targets using the post-removal index', async () => {
+    const moveWorkspace: WorkspaceOpenResponse = {
+      ...treeWorkspace,
+      collections: [
+        {
+          id: 'col-default',
+          name: 'Default',
+          revision: 'rev-col-1',
+          nodes: [
+            {
+              kind: 'folder',
+              id: folderAuth,
+              name: 'Auth',
+              children: [
+                { kind: 'request', requestId: 'req-1' },
+                { kind: 'request', requestId: 'req-2' },
+                { kind: 'folder', id: folderLogin, name: 'Login', children: [] },
+              ],
+            },
+            { kind: 'request', requestId: 'req-3' },
+            { kind: 'folder', id: folderEmpty, name: 'Empty', children: [] },
+          ],
+          requestIds: ['req-1', 'req-2', 'req-3'],
+        },
+      ],
+    };
+    const openMoveAndConfirm = async (key: string, targetValue: string) => {
+      fireEvent.click(treeMore(key));
+      fireEvent.click(await screen.findByRole('menuitem', { name: '移入…' }));
+      const dialog = await screen.findByRole('dialog', { name: '移入文件夹' });
+      const select = within(dialog).getByLabelText('目标位置') as HTMLSelectElement;
+      fireEvent.change(select, { target: { value: targetValue } });
+      fireEvent.click(within(dialog).getByRole('button', { name: '移动' }));
+    };
+
+    // 1. Root request moved to root: root has 3 siblings, post-removal append index is 2.
+    mockTreeClient(moveWorkspace);
+    await renderLoaded('http://127.0.0.1:8787/login');
+    vi.mocked(desktopClient.treeMove).mockResolvedValueOnce(moveWorkspace);
+    await openMoveAndConfirm('request:req-3', '');
+    await waitFor(() =>
+      expect(desktopClient.treeMove).toHaveBeenCalledWith({
+        collectionId: 'col-default',
+        nodeKind: 'request',
+        nodeId: 'req-3',
+        targetParentFolderId: null,
+        targetIndex: 2,
+        baseRevision: 'rev-col-1',
+      }),
+    );
+    await waitFor(() => expect(toastElement('tree')?.textContent).toContain('已移动'));
+
+    // 2. Root folder moved to root: same parent, append index is siblingCount - 1 = 2.
+    cleanup();
+    mockTreeClient(moveWorkspace);
+    await renderLoaded('http://127.0.0.1:8787/login');
+    vi.mocked(desktopClient.treeMove).mockResolvedValueOnce(moveWorkspace);
+    await openMoveAndConfirm(`folder:${folderEmpty}`, '');
+    await waitFor(() =>
+      expect(desktopClient.treeMove).toHaveBeenCalledWith({
+        collectionId: 'col-default',
+        nodeKind: 'folder',
+        nodeId: folderEmpty,
+        targetParentFolderId: null,
+        targetIndex: 2,
+        baseRevision: 'rev-col-1',
+      }),
+    );
+
+    // 3. Request moved to its current folder: that folder has 3 children, append index is 2.
+    cleanup();
+    mockTreeClient(moveWorkspace);
+    await renderLoaded('http://127.0.0.1:8787/login');
+    vi.mocked(desktopClient.treeMove).mockResolvedValueOnce(moveWorkspace);
+    await openMoveAndConfirm('request:req-1', folderAuth);
+    await waitFor(() =>
+      expect(desktopClient.treeMove).toHaveBeenCalledWith({
+        collectionId: 'col-default',
+        nodeKind: 'request',
+        nodeId: 'req-1',
+        targetParentFolderId: folderAuth,
+        targetIndex: 2,
+        baseRevision: 'rev-col-1',
+      }),
+    );
+
+    // 4. Different parent still appends at the target's current direct child count (root = 3).
+    cleanup();
+    mockTreeClient(moveWorkspace);
+    await renderLoaded('http://127.0.0.1:8787/login');
+    vi.mocked(desktopClient.treeMove).mockResolvedValueOnce(moveWorkspace);
+    await openMoveAndConfirm('request:req-2', '');
+    await waitFor(() =>
+      expect(desktopClient.treeMove).toHaveBeenCalledWith({
+        collectionId: 'col-default',
+        nodeKind: 'request',
+        nodeId: 'req-2',
+        targetParentFolderId: null,
+        targetIndex: 3,
+        baseRevision: 'rev-col-1',
+      }),
+    );
+
+    // 5. SAVE_CONFLICT stays localized and keeps the move dialog open.
+    cleanup();
+    mockTreeClient(moveWorkspace);
+    await renderLoaded('http://127.0.0.1:8787/login');
+    vi.mocked(desktopClient.treeMove).mockRejectedValueOnce(apiError('SAVE_CONFLICT', 'conflict'));
+    await openMoveAndConfirm('request:req-3', '');
+    await waitFor(() => expect(toastElement('tree')?.textContent).toContain('保存冲突'));
+    expect(screen.getByRole('dialog', { name: '移入文件夹' })).toBeTruthy();
+  });
+
+  it('confirms active dirty request deletion via safe Toast, handles Escape/Tab and falls back to next request', async () => {
+    const simpleWorkspace: WorkspaceOpenResponse = {
+      ...treeWorkspace,
+      collections: [
+        {
+          id: 'col-default',
+          name: 'Default',
+          revision: 'rev-col-1',
+          nodes: [
+            { kind: 'request', requestId: 'req-1' },
+            { kind: 'request', requestId: 'req-2' },
+          ],
+          requestIds: ['req-1', 'req-2'],
+        },
+      ],
+      requests: treeWorkspace.requests.filter((request) => request.id !== 'req-3'),
+    };
+    vi.mocked(desktopClient.workspaceOpen).mockReset().mockResolvedValue(simpleWorkspace);
+    await renderLoaded('http://127.0.0.1:8787/login');
+    fireEvent.change(screen.getByLabelText('请求 URL'), {
+      target: { value: 'http://127.0.0.1:8787/dirty' },
+    });
+    expect(screen.getByText('未保存')).toBeTruthy();
+    fireEvent.click(treeMore('request:req-1'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: '删除' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog.textContent).toContain('未保存');
+    expect(dialog.textContent).toContain('Sign in');
+    const cancel = within(dialog).getByRole('button', { name: '取消删除' });
+    const accept = within(dialog).getByRole('button', { name: '确认删除请求' });
+    expect(document.activeElement).toBe(cancel);
+    fireEvent.keyDown(dialog, { key: 'Tab' });
+    expect(document.activeElement).toBe(accept);
+    fireEvent.keyDown(dialog, { key: 'Tab' });
+    expect(document.activeElement).toBe(cancel);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() =>
+      expect((document.activeElement as HTMLElement).dataset.treeKey).toBe('request:req-1'),
+    );
+    expect(desktopClient.requestDelete).not.toHaveBeenCalled();
+    expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
+      'http://127.0.0.1:8787/dirty',
+    );
+    expect(screen.getByText('未保存')).toBeTruthy();
+
+    const afterDelete: WorkspaceOpenResponse = {
+      ...simpleWorkspace,
+      collections: [
+        {
+          ...simpleWorkspace.collections[0],
+          revision: 'rev-col-2',
+          nodes: [{ kind: 'request', requestId: 'req-2' }],
+          requestIds: ['req-2'],
+        },
+      ],
+      requests: simpleWorkspace.requests.filter((request) => request.id === 'req-2'),
+    };
+    vi.mocked(desktopClient.requestDelete).mockResolvedValueOnce(afterDelete);
+    fireEvent.click(treeMore('request:req-1'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: '删除' }));
+    const secondDialog = await screen.findByRole('alertdialog');
+    fireEvent.click(within(secondDialog).getByRole('button', { name: '确认删除请求' }));
+    await waitFor(() =>
+      expect(desktopClient.requestDelete).toHaveBeenCalledWith({ requestId: 'req-1' }),
+    );
+    await waitFor(() =>
+      expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
+        'http://127.0.0.1:8787/me',
+      ),
+    );
+    expect(toastElement('tree')?.textContent).toContain('请求已删除');
+    expect(screen.getByText('已保存')).toBeTruthy();
+
+    // Deleting the last remaining active request clears the workbench to the empty state.
+    const emptyView: WorkspaceOpenResponse = {
+      ...afterDelete,
+      collections: [
+        {
+          ...afterDelete.collections[0],
+          revision: 'rev-col-3',
+          nodes: [],
+          requestIds: [],
+        },
+      ],
+      requests: [],
+    };
+    vi.mocked(desktopClient.requestDelete).mockResolvedValueOnce(emptyView);
+    fireEvent.click(treeMore('request:req-2'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: '删除' }));
+    const lastDialog = await screen.findByRole('alertdialog');
+    fireEvent.click(within(lastDialog).getByRole('button', { name: '确认删除请求' }));
+    await waitFor(() =>
+      expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(''),
+    );
+    expect(screen.getByText('暂无请求')).toBeTruthy();
+  });
+
+  it('blocks non-empty/last deletes locally, handles conflicts, refresh and load failures', async () => {
+    const emptyLastWorkspace: WorkspaceOpenResponse = {
+      ...treeWorkspace,
+      collections: [{ ...treeWorkspace.collections[0], nodes: [], requestIds: [] }],
+      requests: [],
+    };
+    vi.mocked(desktopClient.workspaceOpen).mockReset().mockResolvedValue(emptyLastWorkspace);
+    vi.mocked(desktopClient.requestLoad).mockReset();
+    render(<App />);
+    await waitFor(() => expect(healthStatus().textContent).toContain('已连接'));
+    await waitFor(() => expect(screen.getByRole('tree')).toBeTruthy());
+    fireEvent.click(treeMore('collection:col-default'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: '删除' }));
+    expect(toastElement('tree')?.textContent).toContain('工作区至少保留一个集合');
+    expect(desktopClient.collectionDelete).not.toHaveBeenCalled();
+
+    // Non-empty folder and collection are blocked with localized toasts.
+    cleanup();
+    mockTreeClient();
+    await renderLoaded('http://127.0.0.1:8787/login');
+    fireEvent.click(treeMore(`folder:${folderAuth}`));
+    fireEvent.click(await screen.findByRole('menuitem', { name: '删除' }));
+    expect(toastElement('tree')?.textContent).toContain('文件夹非空，无法删除');
+    expect(desktopClient.folderDelete).not.toHaveBeenCalled();
+    fireEvent.click(treeMore('collection:col-default'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: '删除' }));
+    expect(toastElement('tree')?.textContent).toContain('集合非空，无法删除');
+    expect(desktopClient.collectionDelete).not.toHaveBeenCalled();
+
+    // Empty folder delete succeeds.
+    const withEmptyFolder: WorkspaceOpenResponse = {
+      ...treeWorkspace,
+      collections: [
+        {
+          ...treeWorkspace.collections[0],
+          nodes: [
+            ...treeWorkspace.collections[0].nodes,
+            { kind: 'folder', id: folderEmpty, name: 'Empty', children: [] },
+          ],
+        },
+      ],
+    };
+    cleanup();
+    mockTreeClient(withEmptyFolder);
+    await renderLoaded('http://127.0.0.1:8787/login');
+    const afterEmptyDelete: WorkspaceOpenResponse = {
+      ...withEmptyFolder,
+      collections: [
+        {
+          ...withEmptyFolder.collections[0],
+          revision: 'rev-col-2',
+          nodes: treeWorkspace.collections[0].nodes,
+        },
+      ],
+    };
+    vi.mocked(desktopClient.folderDelete).mockResolvedValueOnce(afterEmptyDelete);
+    fireEvent.click(treeMore(`folder:${folderEmpty}`));
+    fireEvent.click(await screen.findByRole('menuitem', { name: '删除' }));
+    await waitFor(() =>
+      expect(desktopClient.folderDelete).toHaveBeenCalledWith({
+        collectionId: 'col-default',
+        folderId: folderEmpty,
+        baseRevision: 'rev-col-1',
+      }),
+    );
+    await waitFor(() => expect(screen.queryByText('Empty')).toBeNull());
+    expect(toastElement('tree')?.textContent).toContain('文件夹已删除');
+
+    // SAVE_CONFLICT on a tree operation is localized and does not overwrite state.
+    cleanup();
+    mockTreeClient();
+    await renderLoaded('http://127.0.0.1:8787/login');
+    vi.mocked(desktopClient.collectionCreate).mockRejectedValueOnce(
+      apiError('SAVE_CONFLICT', 'conflict'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: '新建集合' }));
+    const dialog = await screen.findByRole('dialog', { name: '新建集合' });
+    fireEvent.change(within(dialog).getByLabelText('名称'), { target: { value: 'Conflict' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: '创建' }));
+    await waitFor(() => expect(toastElement('tree')?.textContent).toContain('保存冲突'));
+    expect(screen.getByRole('dialog', { name: '新建集合' })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole('dialog', { name: '新建集合' }), { key: 'Escape' });
+
+    // Refresh failure keeps the current draft and dirty state, with localized storage error.
+    fireEvent.change(screen.getByLabelText('请求 URL'), {
+      target: { value: 'http://127.0.0.1:8787/dirty-refresh' },
+    });
+    vi.mocked(desktopClient.workspaceOpen).mockRejectedValueOnce(
+      apiError('STORAGE_ERROR', 'Failed to read collection file'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: '刷新工作区' }));
+    await waitFor(() => expect(toastElement('tree')?.textContent).toContain('存储操作失败'));
+    expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
+      'http://127.0.0.1:8787/dirty-refresh',
+    );
+    expect(screen.getByText('未保存')).toBeTruthy();
+
+    // Localized not-found and locked errors for tree operations.
+    vi.mocked(desktopClient.workspaceOpen).mockResolvedValueOnce(treeWorkspace);
+    fireEvent.click(screen.getByRole('button', { name: '刷新工作区' }));
+    await waitFor(() => expect(toastElement('tree')?.textContent).toContain('工作区已刷新'));
+    vi.mocked(desktopClient.collectionCreate).mockRejectedValueOnce(
+      apiError('COLLECTION_NOT_FOUND', 'Collection was not found'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: '新建集合' }));
+    const dialog2 = await screen.findByRole('dialog', { name: '新建集合' });
+    fireEvent.change(within(dialog2).getByLabelText('名称'), { target: { value: 'Missing' } });
+    fireEvent.click(within(dialog2).getByRole('button', { name: '创建' }));
+    await waitFor(() =>
+      expect(toastElement('tree')?.textContent).toContain('集合不存在或已被删除'),
+    );
+    fireEvent.keyDown(dialog2, { key: 'Escape' });
+    vi.mocked(desktopClient.folderCreate).mockRejectedValueOnce(
+      apiError('WORKSPACE_LOCKED', 'Workspace is locked by another process'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: '新建文件夹' }));
+    const dialog3 = await screen.findByRole('dialog', { name: '新建文件夹' });
+    fireEvent.change(within(dialog3).getByLabelText('名称'), { target: { value: 'Locked' } });
+    fireEvent.click(within(dialog3).getByRole('button', { name: '创建' }));
+    await waitFor(() =>
+      expect(toastElement('tree')?.textContent).toContain('工作区被其他进程占用'),
     );
   });
 });

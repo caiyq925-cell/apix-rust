@@ -39,6 +39,14 @@ pub const AUTH_UPDATE_COMMAND: &str = "auth_update";
 pub const AUTH_DELETE_COMMAND: &str = "auth_delete";
 pub const AUTH_SET_SECRET_COMMAND: &str = "auth_set_secret";
 pub const AUTH_CLEAR_SECRET_COMMAND: &str = "auth_clear_secret";
+pub const COLLECTION_CREATE_COMMAND: &str = "collection_create";
+pub const COLLECTION_UPDATE_COMMAND: &str = "collection_update";
+pub const COLLECTION_DELETE_COMMAND: &str = "collection_delete";
+pub const FOLDER_CREATE_COMMAND: &str = "folder_create";
+pub const FOLDER_UPDATE_COMMAND: &str = "folder_update";
+pub const FOLDER_DELETE_COMMAND: &str = "folder_delete";
+pub const TREE_MOVE_COMMAND: &str = "tree_move";
+pub const REQUEST_DELETE_COMMAND: &str = "request_delete";
 
 pub const PREVIEW_LIMIT_BYTES: u64 = limits::PREVIEW_LIMIT_BYTES as u64;
 pub const PREVIEW_EVENT_MAX_BYTES: u64 = limits::PREVIEW_EVENT_MAX_BYTES as u64;
@@ -53,6 +61,8 @@ pub const ENVIRONMENT_NOT_FOUND_ERROR_CODE: &str = domain::error_codes::ENVIRONM
 pub const AUTH_NOT_FOUND_ERROR_CODE: &str = domain::error_codes::AUTH_NOT_FOUND;
 pub const KEYCHAIN_UNAVAILABLE_ERROR_CODE: &str = domain::error_codes::KEYCHAIN_UNAVAILABLE;
 pub const SECRET_NOT_FOUND_ERROR_CODE: &str = domain::error_codes::SECRET_NOT_FOUND;
+pub const COLLECTION_NOT_FOUND_ERROR_CODE: &str = domain::error_codes::COLLECTION_NOT_FOUND;
+pub const FOLDER_NOT_FOUND_ERROR_CODE: &str = domain::error_codes::FOLDER_NOT_FOUND;
 
 /// Rust u64 encoded as a canonical decimal string; rejects overflow, signs, floats and integers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, TS)]
@@ -217,6 +227,9 @@ pub enum BodyKind {
 #[serde(rename_all = "camelCase")]
 pub struct RequestDraft {
     pub id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub name: Option<String>,
     pub method: String,
     pub url: String,
     pub query: Vec<KeyValue>,
@@ -239,6 +252,9 @@ pub struct RequestDefinition {
     pub format_version: u32,
     pub id: String,
     pub revision: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub name: Option<String>,
     pub method: String,
     pub url: String,
     pub query: Vec<KeyValue>,
@@ -258,9 +274,29 @@ pub struct RequestDefinition {
 #[serde(rename_all = "camelCase")]
 pub struct RequestSummary {
     pub id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub name: Option<String>,
     pub method: String,
     pub url: String,
     pub revision: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum CollectionNode {
+    Folder {
+        id: String,
+        name: String,
+        children: Vec<CollectionNode>,
+    },
+    Request {
+        request_id: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -268,7 +304,19 @@ pub struct RequestSummary {
 pub struct CollectionSummary {
     pub id: String,
     pub name: String,
+    pub revision: Option<String>,
+    pub nodes: Vec<CollectionNode>,
+    /// Compatibility projection derived from `nodes` (DFS preorder).
     pub request_ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RequestPlacement {
+    pub collection_id: String,
+    pub parent_folder_id: Option<String>,
+    pub index: Option<u32>,
+    pub base_revision: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -464,6 +512,79 @@ pub struct RequestLoadParams {
 #[serde(rename_all = "camelCase")]
 pub struct RequestSaveParams {
     pub draft: RequestDraft,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub placement: Option<RequestPlacement>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct RequestDeleteParams {
+    pub request_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct CollectionCreateParams {
+    pub name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct CollectionUpdateParams {
+    pub collection_id: String,
+    pub name: String,
+    pub base_revision: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct CollectionDeleteParams {
+    pub collection_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct FolderCreateParams {
+    pub collection_id: String,
+    pub parent_folder_id: Option<String>,
+    pub name: String,
+    pub base_revision: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct FolderUpdateParams {
+    pub collection_id: String,
+    pub folder_id: String,
+    pub name: String,
+    pub base_revision: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct FolderDeleteParams {
+    pub collection_id: String,
+    pub folder_id: String,
+    pub base_revision: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum TreeNodeKind {
+    Folder,
+    Request,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct TreeMoveParams {
+    pub collection_id: String,
+    pub node_kind: TreeNodeKind,
+    pub node_id: String,
+    pub target_parent_folder_id: Option<String>,
+    pub target_index: u32,
+    pub base_revision: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -712,6 +833,7 @@ impl From<RequestDraft> for domain::RequestDraft {
     fn from(value: RequestDraft) -> Self {
         Self {
             id: value.id.map(domain::RequestId),
+            name: value.name,
             method: value.method,
             url: value.url,
             query: value.query.into_iter().map(Into::into).collect(),
@@ -734,6 +856,7 @@ impl From<domain::RequestDraft> for RequestDraft {
     fn from(value: domain::RequestDraft) -> Self {
         Self {
             id: value.id.map(|id| id.0),
+            name: value.name,
             method: value.method,
             url: value.url,
             query: value.query.into_iter().map(Into::into).collect(),
@@ -756,6 +879,7 @@ impl From<domain::RequestDefinition> for RequestDefinition {
             format_version: WORKSPACE_FORMAT_VERSION,
             id: value.id.0,
             revision: value.revision,
+            name: value.name,
             method: value.method,
             url: value.url,
             query: value.query.into_iter().map(Into::into).collect(),
@@ -775,9 +899,36 @@ impl From<domain::RequestSummary> for RequestSummary {
     fn from(value: domain::RequestSummary) -> Self {
         Self {
             id: value.id.0,
+            name: value.name,
             method: value.method,
             url: value.url,
             revision: value.revision,
+        }
+    }
+}
+
+impl From<domain::CollectionNode> for CollectionNode {
+    fn from(value: domain::CollectionNode) -> Self {
+        match value {
+            domain::CollectionNode::Folder { id, name, children } => Self::Folder {
+                id,
+                name,
+                children: children.into_iter().map(Into::into).collect(),
+            },
+            domain::CollectionNode::Request { request_id } => Self::Request { request_id },
+        }
+    }
+}
+
+impl From<CollectionNode> for domain::CollectionNode {
+    fn from(value: CollectionNode) -> Self {
+        match value {
+            CollectionNode::Folder { id, name, children } => Self::Folder {
+                id,
+                name,
+                children: children.into_iter().map(Into::into).collect(),
+            },
+            CollectionNode::Request { request_id } => Self::Request { request_id },
         }
     }
 }
@@ -787,7 +938,20 @@ impl From<domain::Collection> for CollectionSummary {
         Self {
             id: value.id,
             name: value.name,
+            revision: value.revision,
+            nodes: value.nodes.into_iter().map(Into::into).collect(),
             request_ids: value.request_ids,
+        }
+    }
+}
+
+impl From<RequestPlacement> for domain::RequestPlacement {
+    fn from(value: RequestPlacement) -> Self {
+        Self {
+            collection_id: value.collection_id,
+            parent_folder_id: value.parent_folder_id,
+            index: value.index.map(|index| index as usize),
+            base_revision: value.base_revision,
         }
     }
 }
@@ -1568,7 +1732,18 @@ pub fn typescript_bindings() -> String {
         RequestDefinition::decl(&config),
         RequestSummary::decl(&config),
         CollectionSummary::decl(&config),
+        CollectionNode::decl(&config),
+        RequestPlacement::decl(&config),
+        TreeNodeKind::decl(&config),
         WorkspaceOpenResponse::decl(&config),
+        RequestDeleteParams::decl(&config),
+        CollectionCreateParams::decl(&config),
+        CollectionUpdateParams::decl(&config),
+        CollectionDeleteParams::decl(&config),
+        FolderCreateParams::decl(&config),
+        FolderUpdateParams::decl(&config),
+        FolderDeleteParams::decl(&config),
+        TreeMoveParams::decl(&config),
         EnvironmentVariableKind::decl(&config),
         EnvironmentVariable::decl(&config),
         Environment::decl(&config),
@@ -1648,6 +1823,14 @@ pub fn typescript_bindings() -> String {
         ("AUTH_DELETE_COMMAND", AUTH_DELETE_COMMAND),
         ("AUTH_SET_SECRET_COMMAND", AUTH_SET_SECRET_COMMAND),
         ("AUTH_CLEAR_SECRET_COMMAND", AUTH_CLEAR_SECRET_COMMAND),
+        ("COLLECTION_CREATE_COMMAND", COLLECTION_CREATE_COMMAND),
+        ("COLLECTION_UPDATE_COMMAND", COLLECTION_UPDATE_COMMAND),
+        ("COLLECTION_DELETE_COMMAND", COLLECTION_DELETE_COMMAND),
+        ("FOLDER_CREATE_COMMAND", FOLDER_CREATE_COMMAND),
+        ("FOLDER_UPDATE_COMMAND", FOLDER_UPDATE_COMMAND),
+        ("FOLDER_DELETE_COMMAND", FOLDER_DELETE_COMMAND),
+        ("TREE_MOVE_COMMAND", TREE_MOVE_COMMAND),
+        ("REQUEST_DELETE_COMMAND", REQUEST_DELETE_COMMAND),
         ("IPC_CONTRACT_VERSION", IPC_CONTRACT_VERSION),
     ] {
         output.push_str(&format!("export const {name} = '{value}' as const;\n"));
@@ -1874,6 +2057,7 @@ mod tests {
     fn explicit_contract_domain_conversions_preserve_order_duplicates_and_hooks() {
         let dto = RequestDraft {
             id: None,
+            name: None,
             method: "POST".into(),
             url: "http://example.test/x".into(),
             query: vec![KeyValue {
@@ -1919,6 +2103,7 @@ mod tests {
         let definition = domain::RequestDefinition {
             id: domain::RequestId("req-1".into()),
             revision: "rev-1".into(),
+            name: None,
             method: "GET".into(),
             url: "http://example.test/".into(),
             query: vec![],
@@ -1949,6 +2134,7 @@ mod tests {
 
         let dto = RequestDraft {
             id: None,
+            name: None,
             method: "PATCH".into(),
             url: "http://example.test/form".into(),
             query: vec![],
@@ -2071,7 +2257,11 @@ mod tests {
         assert!(generated.contains("export const BODY_PAGE_MAX_BYTES = 65536"));
         assert!(!generated.contains("ExecutionEventType"));
         assert!(!generated.contains("ExecutionPayload"));
-        assert!(!generated.contains("\"kind\""));
+        let event_decl = generated
+            .lines()
+            .find(|line| line.starts_with("export type ExecutionEvent ="))
+            .unwrap();
+        assert!(!event_decl.contains("\"kind\""));
     }
 
     #[test]
@@ -2800,5 +2990,253 @@ mod tests {
             bad_params.try_into();
         let issues = result.unwrap_err();
         assert_eq!(issues[0].field, "variables[0].secretRef");
+    }
+
+    #[test]
+    fn collection_tree_contract_roundtrips_nodes_placement_params_and_commands() {
+        let folder_id = "fld-0123456789abcdef0123456789abcdef";
+        let request_id = "req-0123456789abcdef0123456789abcdef";
+        let revision = "rev-0123456789abcdef0123456789abcdef";
+        let collection = domain::Collection::new(
+            "col-default".into(),
+            "Default".into(),
+            Some(revision.into()),
+            vec![domain::CollectionNode::Folder {
+                id: folder_id.into(),
+                name: "Auth".into(),
+                children: vec![domain::CollectionNode::Request {
+                    request_id: request_id.into(),
+                }],
+            }],
+        );
+        let view = domain::WorkspaceView {
+            workspace_id: "ws-1".into(),
+            workspace_name: "Local".into(),
+            format_version: 1,
+            collections: vec![collection],
+            requests: vec![domain::RequestSummary {
+                id: domain::RequestId(request_id.into()),
+                name: Some("Login".into()),
+                method: "POST".into(),
+                url: "http://example.test/login".into(),
+                revision: "rev-req".into(),
+            }],
+        };
+        let dto: WorkspaceOpenResponse = view.into();
+        let wire = to_value(&dto).unwrap();
+        assert_eq!(wire["collections"][0]["id"], "col-default");
+        assert_eq!(wire["collections"][0]["revision"], revision);
+        assert_eq!(wire["collections"][0]["requestIds"][0], request_id);
+        assert_eq!(wire["collections"][0]["nodes"][0]["kind"], "folder");
+        assert_eq!(
+            wire["collections"][0]["nodes"][0]["children"][0]["kind"],
+            "request"
+        );
+        assert_eq!(
+            wire["collections"][0]["nodes"][0]["children"][0]["requestId"],
+            request_id
+        );
+        assert_eq!(wire["requests"][0]["name"], "Login");
+        let back: WorkspaceOpenResponse = from_value(wire.clone()).unwrap();
+        assert_eq!(to_value(back).unwrap(), wire);
+
+        // Legacy open payload without revision/nodes still deserializes? CollectionSummary
+        // requires the new fields, so old consumers only read requestIds; old collection files
+        // are mapped by the adapter to revision=null and root request nodes.
+        let legacy_collection = to_value(CollectionSummary::from(domain::Collection::new(
+            "col-default".into(),
+            "Default".into(),
+            None,
+            vec![domain::CollectionNode::Request {
+                request_id: request_id.into(),
+            }],
+        )))
+        .unwrap();
+        assert!(legacy_collection["revision"].is_null());
+        assert_eq!(legacy_collection["nodes"][0]["kind"], "request");
+        assert_eq!(legacy_collection["requestIds"][0], request_id);
+
+        // RequestDraft name is optional on the wire; definition/summary omit None.
+        let legacy_draft = json!({
+            "id": null,
+            "method": "GET",
+            "url": "http://example.test/",
+            "query": [],
+            "headers": [],
+            "bodyKind": "none",
+            "body": "",
+            "preRequestScript": null,
+            "postResponseScript": null,
+            "timeoutMs": "30000",
+            "baseRevision": null
+        });
+        let parsed: RequestDraft = from_value(legacy_draft.clone()).unwrap();
+        assert_eq!(parsed.name, None);
+        let with_name: RequestDraft = from_value({
+            let mut value = legacy_draft;
+            value["name"] = json!("Login");
+            value
+        })
+        .unwrap();
+        assert_eq!(with_name.name.as_deref(), Some("Login"));
+        let domain_draft: domain::RequestDraft = with_name.clone().into();
+        assert_eq!(domain_draft.name.as_deref(), Some("Login"));
+        let roundtrip: RequestDraft = domain_draft.into();
+        assert_eq!(roundtrip.name.as_deref(), Some("Login"));
+        let unnamed_definition = RequestDefinition {
+            format_version: 1,
+            id: request_id.into(),
+            revision: "rev-req".into(),
+            name: None,
+            method: "GET".into(),
+            url: "http://example.test/".into(),
+            query: vec![],
+            headers: vec![],
+            body_kind: BodyKind::None,
+            body: String::new(),
+            form_fields: vec![],
+            pre_request_script: None,
+            post_response_script: None,
+            timeout_ms: DecimalU64(30_000),
+            auth_ref: None,
+        };
+        assert!(to_value(&unnamed_definition).unwrap().get("name").is_none());
+        let named_definition = RequestDefinition {
+            name: Some("Named".into()),
+            ..unnamed_definition
+        };
+        assert_eq!(to_value(&named_definition).unwrap()["name"], "Named");
+
+        // RequestSaveParams placement is optional; placement keys are camelCase.
+        let save_without_placement: RequestSaveParams = from_value(json!({
+            "draft": legacy_draft_or_default()
+        }))
+        .unwrap();
+        assert_eq!(save_without_placement.placement, None);
+        let placement: RequestPlacement = from_value(json!({
+            "collectionId": "col-default",
+            "parentFolderId": folder_id,
+            "index": 2,
+            "baseRevision": revision
+        }))
+        .unwrap();
+        let placement_domain: domain::RequestPlacement = placement.clone().into();
+        assert_eq!(placement_domain.collection_id, "col-default");
+        assert_eq!(
+            placement_domain.parent_folder_id.as_deref(),
+            Some(folder_id)
+        );
+        assert_eq!(placement_domain.index, Some(2));
+        let save_with_placement: RequestSaveParams = from_value(json!({
+            "draft": legacy_draft_or_default(),
+            "placement": to_value(&placement).unwrap()
+        }))
+        .unwrap();
+        assert_eq!(save_with_placement.placement, Some(placement));
+        let wire = to_value(save_with_placement).unwrap();
+        assert_eq!(wire["placement"]["collectionId"], "col-default");
+        assert_eq!(wire["placement"]["parentFolderId"], folder_id);
+        assert!(wire["placement"].get("index").is_some());
+
+        let tree_move: TreeMoveParams = from_value(json!({
+            "collectionId": "col-default",
+            "nodeKind": "folder",
+            "nodeId": folder_id,
+            "targetParentFolderId": null,
+            "targetIndex": 0,
+            "baseRevision": revision
+        }))
+        .unwrap();
+        assert_eq!(tree_move.node_kind, TreeNodeKind::Folder);
+        let wire = to_value(TreeMoveParams {
+            node_kind: TreeNodeKind::Request,
+            ..tree_move
+        })
+        .unwrap();
+        assert_eq!(wire["nodeKind"], "request");
+        assert!(from_value::<CollectionNode>(json!({"kind": "unknown"})).is_err());
+
+        // All DTO param shapes accept the frozen JSON keys.
+        let _: CollectionCreateParams = from_value(json!({"name": "X"})).unwrap();
+        let _: CollectionUpdateParams = from_value(json!({
+            "collectionId": "col-default", "name": "X", "baseRevision": null
+        }))
+        .unwrap();
+        let _: CollectionDeleteParams = from_value(json!({"collectionId": "col-default"})).unwrap();
+        let _: FolderCreateParams = from_value(json!({
+            "collectionId": "col-default",
+            "parentFolderId": null,
+            "name": "Auth",
+            "baseRevision": revision
+        }))
+        .unwrap();
+        let _: FolderUpdateParams = from_value(json!({
+            "collectionId": "col-default",
+            "folderId": folder_id,
+            "name": "Auth2",
+            "baseRevision": revision
+        }))
+        .unwrap();
+        let _: FolderDeleteParams = from_value(json!({
+            "collectionId": "col-default",
+            "folderId": folder_id,
+            "baseRevision": revision
+        }))
+        .unwrap();
+        let _: RequestDeleteParams = from_value(json!({"requestId": request_id})).unwrap();
+
+        let generated = typescript_bindings();
+        for needle in [
+            "export type CollectionNode =",
+            "\"kind\": \"folder\"",
+            "requestId: string",
+            "export type RequestPlacement =",
+            "parentFolderId: string | null",
+            "index: number | null",
+            "export type TreeNodeKind = \"folder\" | \"request\";",
+            "export type RequestSaveParams = { draft: RequestDraft, placement?: RequestPlacement, };",
+            "export type CollectionSummary = { id: string, name: string, revision: string | null, nodes: Array<CollectionNode>, ",
+            "name?: string",
+            "COLLECTION_CREATE_COMMAND = 'collection_create'",
+            "COLLECTION_UPDATE_COMMAND = 'collection_update'",
+            "COLLECTION_DELETE_COMMAND = 'collection_delete'",
+            "FOLDER_CREATE_COMMAND = 'folder_create'",
+            "FOLDER_UPDATE_COMMAND = 'folder_update'",
+            "FOLDER_DELETE_COMMAND = 'folder_delete'",
+            "TREE_MOVE_COMMAND = 'tree_move'",
+            "REQUEST_DELETE_COMMAND = 'request_delete'",
+        ] {
+            assert!(generated.contains(needle), "missing: {needle}");
+        }
+        assert_eq!(COLLECTION_NOT_FOUND_ERROR_CODE, "COLLECTION_NOT_FOUND");
+        assert_eq!(FOLDER_NOT_FOUND_ERROR_CODE, "FOLDER_NOT_FOUND");
+        assert!(!domain::AppError::collection_not_found().retryable);
+        assert!(!domain::AppError::folder_not_found().retryable);
+        assert_eq!(
+            domain::AppError::collection_not_found().message,
+            "Collection was not found"
+        );
+        assert_eq!(
+            domain::AppError::folder_not_found().message,
+            "Folder was not found"
+        );
+        assert_eq!(IPC_CONTRACT_VERSION, "2");
+        assert_eq!(WORKSPACE_FORMAT_VERSION, 1);
+    }
+
+    fn legacy_draft_or_default() -> serde_json::Value {
+        json!({
+            "id": null,
+            "method": "GET",
+            "url": "http://example.test/",
+            "query": [],
+            "headers": [],
+            "bodyKind": "none",
+            "body": "",
+            "preRequestScript": null,
+            "postResponseScript": null,
+            "timeoutMs": "30000",
+            "baseRevision": null
+        })
     }
 }

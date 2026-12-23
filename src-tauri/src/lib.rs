@@ -4,12 +4,14 @@ use apix_adapters::compose_with_report;
 use apix_core::application::Application;
 use apix_core::contract::{
     ApiError, AuthClearSecretParams, AuthCreateParams, AuthDeleteParams, AuthListResponse,
-    AuthSetSecretParams, AuthUpdateParams, BodySlice, CancelResponse, EnvironmentClearSecretParams,
+    AuthSetSecretParams, AuthUpdateParams, BodySlice, CancelResponse, CollectionCreateParams,
+    CollectionDeleteParams, CollectionUpdateParams, EnvironmentClearSecretParams,
     EnvironmentCreateParams, EnvironmentDeleteParams, EnvironmentListResponse,
     EnvironmentSetActiveParams, EnvironmentSetSecretParams, EnvironmentUpdateParams,
-    ExecuteResponse, ExecutionEvent as ExecutionEventDto, HealthResponse, HistoryListParams,
-    HistoryPage, ReadBodyParams, RequestCancelParams, RequestExecuteParams, RequestLoadParams,
-    RequestSaveParams, WorkspaceOpenResponse,
+    ExecuteResponse, ExecutionEvent as ExecutionEventDto, FolderCreateParams, FolderDeleteParams,
+    FolderUpdateParams, HealthResponse, HistoryListParams, HistoryPage, ReadBodyParams,
+    RequestCancelParams, RequestDeleteParams, RequestExecuteParams, RequestLoadParams,
+    RequestSaveParams, TreeMoveParams, TreeNodeKind, WorkspaceOpenResponse,
 };
 use apix_core::domain::{self, ExecutionId};
 use apix_core::ports::EventSink;
@@ -192,6 +194,70 @@ async fn auth_clear_secret(
     auth_clear_secret_inner(&state.app, params).await
 }
 
+#[tauri::command]
+async fn collection_create(
+    state: State<'_, DesktopState>,
+    params: CollectionCreateParams,
+) -> Result<WorkspaceOpenResponse, ApiError> {
+    collection_create_inner(&state.app, params).await
+}
+
+#[tauri::command]
+async fn collection_update(
+    state: State<'_, DesktopState>,
+    params: CollectionUpdateParams,
+) -> Result<WorkspaceOpenResponse, ApiError> {
+    collection_update_inner(&state.app, params).await
+}
+
+#[tauri::command]
+async fn collection_delete(
+    state: State<'_, DesktopState>,
+    params: CollectionDeleteParams,
+) -> Result<WorkspaceOpenResponse, ApiError> {
+    collection_delete_inner(&state.app, params).await
+}
+
+#[tauri::command]
+async fn folder_create(
+    state: State<'_, DesktopState>,
+    params: FolderCreateParams,
+) -> Result<WorkspaceOpenResponse, ApiError> {
+    folder_create_inner(&state.app, params).await
+}
+
+#[tauri::command]
+async fn folder_update(
+    state: State<'_, DesktopState>,
+    params: FolderUpdateParams,
+) -> Result<WorkspaceOpenResponse, ApiError> {
+    folder_update_inner(&state.app, params).await
+}
+
+#[tauri::command]
+async fn folder_delete(
+    state: State<'_, DesktopState>,
+    params: FolderDeleteParams,
+) -> Result<WorkspaceOpenResponse, ApiError> {
+    folder_delete_inner(&state.app, params).await
+}
+
+#[tauri::command]
+async fn tree_move(
+    state: State<'_, DesktopState>,
+    params: TreeMoveParams,
+) -> Result<WorkspaceOpenResponse, ApiError> {
+    tree_move_inner(&state.app, params).await
+}
+
+#[tauri::command]
+async fn request_delete(
+    state: State<'_, DesktopState>,
+    params: RequestDeleteParams,
+) -> Result<WorkspaceOpenResponse, ApiError> {
+    request_delete_inner(&state.app, params).await
+}
+
 async fn workspace_open_inner(app: &Application) -> Result<WorkspaceOpenResponse, ApiError> {
     app.workspace_open()
         .await
@@ -214,7 +280,8 @@ async fn request_save_inner(
     params: RequestSaveParams,
 ) -> Result<apix_core::contract::RequestDefinition, ApiError> {
     let draft: domain::RequestDraft = params.draft.into();
-    app.request_save(draft)
+    let placement = params.placement.map(domain::RequestPlacement::from);
+    app.request_save_with_placement(draft, placement)
         .await
         .map(Into::into)
         .map_err(Into::into)
@@ -399,6 +466,111 @@ async fn auth_clear_secret_inner(
         .map_err(Into::into)
 }
 
+async fn collection_create_inner(
+    app: &Application,
+    params: CollectionCreateParams,
+) -> Result<WorkspaceOpenResponse, ApiError> {
+    app.collection_create(params.name)
+        .await
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+async fn collection_update_inner(
+    app: &Application,
+    params: CollectionUpdateParams,
+) -> Result<WorkspaceOpenResponse, ApiError> {
+    app.collection_update(&params.collection_id, params.name, params.base_revision)
+        .await
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+async fn collection_delete_inner(
+    app: &Application,
+    params: CollectionDeleteParams,
+) -> Result<WorkspaceOpenResponse, ApiError> {
+    app.collection_delete(&params.collection_id)
+        .await
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+async fn folder_create_inner(
+    app: &Application,
+    params: FolderCreateParams,
+) -> Result<WorkspaceOpenResponse, ApiError> {
+    app.folder_create(
+        &params.collection_id,
+        params.parent_folder_id,
+        params.name,
+        params.base_revision,
+    )
+    .await
+    .map(Into::into)
+    .map_err(Into::into)
+}
+
+async fn folder_update_inner(
+    app: &Application,
+    params: FolderUpdateParams,
+) -> Result<WorkspaceOpenResponse, ApiError> {
+    app.folder_update(
+        &params.collection_id,
+        &params.folder_id,
+        params.name,
+        params.base_revision,
+    )
+    .await
+    .map(Into::into)
+    .map_err(Into::into)
+}
+
+async fn folder_delete_inner(
+    app: &Application,
+    params: FolderDeleteParams,
+) -> Result<WorkspaceOpenResponse, ApiError> {
+    app.folder_delete(
+        &params.collection_id,
+        &params.folder_id,
+        params.base_revision,
+    )
+    .await
+    .map(Into::into)
+    .map_err(Into::into)
+}
+
+async fn tree_move_inner(
+    app: &Application,
+    params: TreeMoveParams,
+) -> Result<WorkspaceOpenResponse, ApiError> {
+    let node_kind = match params.node_kind {
+        TreeNodeKind::Folder => "folder",
+        TreeNodeKind::Request => "request",
+    };
+    app.tree_move(
+        &params.collection_id,
+        node_kind,
+        &params.node_id,
+        params.target_parent_folder_id,
+        params.target_index as usize,
+        params.base_revision,
+    )
+    .await
+    .map(Into::into)
+    .map_err(Into::into)
+}
+
+async fn request_delete_inner(
+    app: &Application,
+    params: RequestDeleteParams,
+) -> Result<WorkspaceOpenResponse, ApiError> {
+    app.delete_request(&params.request_id)
+        .await
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
@@ -438,7 +610,15 @@ pub fn run() {
             auth_update,
             auth_delete,
             auth_set_secret,
-            auth_clear_secret
+            auth_clear_secret,
+            collection_create,
+            collection_update,
+            collection_delete,
+            folder_create,
+            folder_update,
+            folder_delete,
+            tree_move,
+            request_delete
         ])
         .run(tauri::generate_context!())
         .expect("APIX desktop failed to start");
@@ -458,7 +638,7 @@ mod tests {
     use apix_core::{contract, domain};
     use tempfile::TempDir;
 
-    const ALL_COMMAND_CONSTANTS: [&str; 21] = [
+    const ALL_COMMAND_CONSTANTS: [&str; 29] = [
         contract::HEALTH_CHECK_COMMAND,
         contract::WORKSPACE_OPEN_COMMAND,
         contract::REQUEST_LOAD_COMMAND,
@@ -480,6 +660,14 @@ mod tests {
         contract::AUTH_DELETE_COMMAND,
         contract::AUTH_SET_SECRET_COMMAND,
         contract::AUTH_CLEAR_SECRET_COMMAND,
+        contract::COLLECTION_CREATE_COMMAND,
+        contract::COLLECTION_UPDATE_COMMAND,
+        contract::COLLECTION_DELETE_COMMAND,
+        contract::FOLDER_CREATE_COMMAND,
+        contract::FOLDER_UPDATE_COMMAND,
+        contract::FOLDER_DELETE_COMMAND,
+        contract::TREE_MOVE_COMMAND,
+        contract::REQUEST_DELETE_COMMAND,
     ];
 
     struct CollectSink {
@@ -495,6 +683,7 @@ mod tests {
     fn draft(method: &str, url: &str) -> RequestDraftDto {
         RequestDraftDto {
             id: None,
+            name: None,
             method: method.into(),
             url: url.into(),
             query: vec![],
@@ -602,10 +791,42 @@ mod tests {
             apix_core::contract::AUTH_CLEAR_SECRET_COMMAND,
             stringify!(auth_clear_secret)
         );
-        assert_eq!(ALL_COMMAND_CONSTANTS.len(), 21);
+        assert_eq!(
+            apix_core::contract::COLLECTION_CREATE_COMMAND,
+            stringify!(collection_create)
+        );
+        assert_eq!(
+            apix_core::contract::COLLECTION_UPDATE_COMMAND,
+            stringify!(collection_update)
+        );
+        assert_eq!(
+            apix_core::contract::COLLECTION_DELETE_COMMAND,
+            stringify!(collection_delete)
+        );
+        assert_eq!(
+            apix_core::contract::FOLDER_CREATE_COMMAND,
+            stringify!(folder_create)
+        );
+        assert_eq!(
+            apix_core::contract::FOLDER_UPDATE_COMMAND,
+            stringify!(folder_update)
+        );
+        assert_eq!(
+            apix_core::contract::FOLDER_DELETE_COMMAND,
+            stringify!(folder_delete)
+        );
+        assert_eq!(
+            apix_core::contract::TREE_MOVE_COMMAND,
+            stringify!(tree_move)
+        );
+        assert_eq!(
+            apix_core::contract::REQUEST_DELETE_COMMAND,
+            stringify!(request_delete)
+        );
+        assert_eq!(ALL_COMMAND_CONSTANTS.len(), 29);
         assert_eq!(
             std::collections::BTreeSet::from(ALL_COMMAND_CONSTANTS).len(),
-            21
+            29
         );
     }
 
@@ -679,6 +900,7 @@ mod tests {
             &app,
             RequestSaveParams {
                 draft: invalid_draft,
+                placement: None,
             },
         )
         .await
@@ -705,6 +927,7 @@ mod tests {
             &app,
             RequestSaveParams {
                 draft: create.clone(),
+                placement: None,
             },
         )
         .await
@@ -716,17 +939,29 @@ mod tests {
         update.id = Some(created.id.clone());
         update.base_revision = Some(created.revision.clone());
         update.url = "http://127.0.0.1:8787/echo?updated=1".into();
-        let updated = request_save_inner(&app, RequestSaveParams { draft: update })
-            .await
-            .unwrap();
+        let updated = request_save_inner(
+            &app,
+            RequestSaveParams {
+                draft: update,
+                placement: None,
+            },
+        )
+        .await
+        .unwrap();
         assert_ne!(updated.revision, created.revision);
 
         let mut stale = create;
         stale.id = Some(created.id.clone());
         stale.base_revision = Some(created.revision.clone());
-        let conflict = request_save_inner(&app, RequestSaveParams { draft: stale })
-            .await
-            .unwrap_err();
+        let conflict = request_save_inner(
+            &app,
+            RequestSaveParams {
+                draft: stale,
+                placement: None,
+            },
+        )
+        .await
+        .unwrap_err();
         assert_eq!(conflict.code, domain::error_codes::SAVE_CONFLICT);
         assert_eq!(
             conflict
@@ -1040,9 +1275,15 @@ mod tests {
         let (_temp, app) = temp_app();
         workspace_open_inner(&app).await.unwrap();
         let mut bad = draft("GET", "http://127.0.0.1:8787/{{missing}}");
-        let save_error = request_save_inner(&app, RequestSaveParams { draft: bad.clone() })
-            .await
-            .unwrap_err();
+        let save_error = request_save_inner(
+            &app,
+            RequestSaveParams {
+                draft: bad.clone(),
+                placement: None,
+            },
+        )
+        .await
+        .unwrap_err();
         assert_eq!(save_error.code, domain::error_codes::VARIABLE_UNRESOLVED);
         assert!(!save_error.retryable);
         assert_eq!(save_error.field_errors[0].field, "url");
@@ -1078,9 +1319,15 @@ mod tests {
         .await
         .unwrap();
         bad.url = "http://{{missing}}/ok".into();
-        let saved = request_save_inner(&app, RequestSaveParams { draft: bad })
-            .await
-            .unwrap();
+        let saved = request_save_inner(
+            &app,
+            RequestSaveParams {
+                draft: bad,
+                placement: None,
+            },
+        )
+        .await
+        .unwrap();
         assert_eq!(saved.url, "http://{{missing}}/ok");
     }
 
@@ -1312,9 +1559,15 @@ mod tests {
             value: "Bearer manual".into(),
             enabled: true,
         }];
-        let save_conflict = request_save_inner(&app, RequestSaveParams { draft: conflicting })
-            .await
-            .unwrap_err();
+        let save_conflict = request_save_inner(
+            &app,
+            RequestSaveParams {
+                draft: conflicting,
+                placement: None,
+            },
+        )
+        .await
+        .unwrap_err();
         assert_eq!(save_conflict.code, domain::error_codes::INVALID_INPUT);
         assert_eq!(save_conflict.field_errors[0].field, "headers[0].value");
 
@@ -1324,6 +1577,7 @@ mod tests {
             &app,
             RequestSaveParams {
                 draft: dangling.clone(),
+                placement: None,
             },
         )
         .await
@@ -1597,5 +1851,347 @@ mod tests {
         .unwrap();
         assert!(deleted.environments.is_empty());
         assert!(!keychain.contains(&account));
+    }
+
+    #[tokio::test]
+    async fn collection_folder_tree_and_request_delete_commands_map_params_results_and_errors() {
+        let (_temp, app) = temp_app();
+        let initial = workspace_open_inner(&app).await.unwrap();
+        assert_eq!(initial.collections[0].id, "col-default");
+        assert_eq!(initial.collections[0].revision, None);
+        assert!(matches!(
+            initial.collections[0].nodes[0],
+            contract::CollectionNode::Request { .. }
+        ));
+
+        let created = collection_create_inner(
+            &app,
+            contract::CollectionCreateParams {
+                name: "  Work  ".into(),
+            },
+        )
+        .await
+        .unwrap();
+        let work = created
+            .collections
+            .iter()
+            .find(|collection| collection.name == "Work")
+            .unwrap()
+            .clone();
+        assert!(work.id.starts_with("col-") && work.id.len() == 36);
+        assert!(work.revision.is_some());
+        assert!(work.nodes.is_empty());
+        assert!(work.request_ids.is_empty());
+
+        let renamed = collection_update_inner(
+            &app,
+            contract::CollectionUpdateParams {
+                collection_id: work.id.clone(),
+                name: "Work Two".into(),
+                base_revision: work.revision.clone(),
+            },
+        )
+        .await
+        .unwrap();
+        let work = renamed
+            .collections
+            .iter()
+            .find(|collection| collection.id == work.id)
+            .unwrap()
+            .clone();
+        assert_eq!(work.name, "Work Two");
+        let conflict = collection_update_inner(
+            &app,
+            contract::CollectionUpdateParams {
+                collection_id: work.id.clone(),
+                name: "Stale".into(),
+                base_revision: None,
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(conflict.code, domain::error_codes::SAVE_CONFLICT);
+        assert_eq!(
+            conflict
+                .details
+                .as_ref()
+                .and_then(|details| details.get("currentRevision"))
+                .map(String::as_str),
+            work.revision.as_deref()
+        );
+
+        let missing_collection = folder_create_inner(
+            &app,
+            contract::FolderCreateParams {
+                collection_id: "col-ffffffffffffffffffffffffffffffff".into(),
+                parent_folder_id: None,
+                name: "X".into(),
+                base_revision: None,
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(
+            missing_collection.code,
+            domain::error_codes::COLLECTION_NOT_FOUND
+        );
+
+        let with_auth = folder_create_inner(
+            &app,
+            contract::FolderCreateParams {
+                collection_id: work.id.clone(),
+                parent_folder_id: None,
+                name: "Auth".into(),
+                base_revision: work.revision.clone(),
+            },
+        )
+        .await
+        .unwrap();
+        let work_now = with_auth
+            .collections
+            .iter()
+            .find(|collection| collection.id == work.id)
+            .unwrap()
+            .clone();
+        let auth_id = match &work_now.nodes[0] {
+            contract::CollectionNode::Folder { id, .. } => id.clone(),
+            _ => panic!("expected folder"),
+        };
+        assert!(auth_id.starts_with("fld-") && auth_id.len() == 36);
+        let with_child = folder_create_inner(
+            &app,
+            contract::FolderCreateParams {
+                collection_id: work.id.clone(),
+                parent_folder_id: Some(auth_id.clone()),
+                name: "Login".into(),
+                base_revision: work_now.revision.clone(),
+            },
+        )
+        .await
+        .unwrap();
+        let work_now = with_child
+            .collections
+            .iter()
+            .find(|collection| collection.id == work.id)
+            .unwrap()
+            .clone();
+        let login_id = match &work_now.nodes[0] {
+            contract::CollectionNode::Folder { children, .. } => match &children[0] {
+                contract::CollectionNode::Folder { id, .. } => id.clone(),
+                _ => panic!("expected nested folder"),
+            },
+            _ => panic!("expected folder"),
+        };
+        let updated_folder = folder_update_inner(
+            &app,
+            contract::FolderUpdateParams {
+                collection_id: work.id.clone(),
+                folder_id: login_id.clone(),
+                name: "Sign in".into(),
+                base_revision: work_now.revision.clone(),
+            },
+        )
+        .await
+        .unwrap();
+        let work_now = updated_folder
+            .collections
+            .iter()
+            .find(|collection| collection.id == work.id)
+            .unwrap()
+            .clone();
+
+        let mut placed_draft = draft("POST", "http://127.0.0.1:8787/login");
+        placed_draft.name = Some("Login request".into());
+        let saved = request_save_inner(
+            &app,
+            contract::RequestSaveParams {
+                draft: placed_draft,
+                placement: Some(contract::RequestPlacement {
+                    collection_id: work.id.clone(),
+                    parent_folder_id: Some(login_id.clone()),
+                    index: None,
+                    base_revision: work_now.revision.clone(),
+                }),
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(saved.name.as_deref(), Some("Login request"));
+        let opened = workspace_open_inner(&app).await.unwrap();
+        let summary = opened
+            .requests
+            .iter()
+            .find(|summary| summary.id == saved.id)
+            .unwrap();
+        assert_eq!(summary.name.as_deref(), Some("Login request"));
+        let work_now = opened
+            .collections
+            .iter()
+            .find(|collection| collection.id == work.id)
+            .unwrap()
+            .clone();
+        assert!(work_now.request_ids.contains(&saved.id));
+
+        let non_empty_folder = folder_delete_inner(
+            &app,
+            contract::FolderDeleteParams {
+                collection_id: work.id.clone(),
+                folder_id: auth_id.clone(),
+                base_revision: work_now.revision.clone(),
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(non_empty_folder.code, domain::error_codes::INVALID_INPUT);
+        assert_eq!(non_empty_folder.field_errors[0].field, "folderId");
+
+        let moved = tree_move_inner(
+            &app,
+            contract::TreeMoveParams {
+                collection_id: work.id.clone(),
+                node_kind: contract::TreeNodeKind::Request,
+                node_id: saved.id.clone(),
+                target_parent_folder_id: None,
+                target_index: 0,
+                base_revision: work_now.revision.clone(),
+            },
+        )
+        .await
+        .unwrap();
+        let work_now = moved
+            .collections
+            .iter()
+            .find(|collection| collection.id == work.id)
+            .unwrap()
+            .clone();
+        assert!(matches!(
+            work_now.nodes[0],
+            contract::CollectionNode::Request { .. }
+        ));
+        let missing_folder = tree_move_inner(
+            &app,
+            contract::TreeMoveParams {
+                collection_id: work.id.clone(),
+                node_kind: contract::TreeNodeKind::Folder,
+                node_id: auth_id.clone(),
+                target_parent_folder_id: Some("fld-ffffffffffffffffffffffffffffffff".into()),
+                target_index: 0,
+                base_revision: work_now.revision.clone(),
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(missing_folder.code, domain::error_codes::FOLDER_NOT_FOUND);
+        let bad_index = tree_move_inner(
+            &app,
+            contract::TreeMoveParams {
+                collection_id: work.id.clone(),
+                node_kind: contract::TreeNodeKind::Request,
+                node_id: saved.id.clone(),
+                target_parent_folder_id: None,
+                target_index: 99,
+                base_revision: work_now.revision.clone(),
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(bad_index.code, domain::error_codes::INVALID_INPUT);
+
+        let deleted_request = request_delete_inner(
+            &app,
+            contract::RequestDeleteParams {
+                request_id: saved.id.clone(),
+            },
+        )
+        .await
+        .unwrap();
+        assert!(deleted_request
+            .requests
+            .iter()
+            .all(|summary| summary.id != saved.id));
+        let missing_request = request_delete_inner(
+            &app,
+            contract::RequestDeleteParams {
+                request_id: saved.id.clone(),
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(missing_request.code, domain::error_codes::REQUEST_NOT_FOUND);
+
+        let work_now = workspace_open_inner(&app)
+            .await
+            .unwrap()
+            .collections
+            .into_iter()
+            .find(|collection| collection.id == work.id)
+            .unwrap();
+        let empty_folder = folder_delete_inner(
+            &app,
+            contract::FolderDeleteParams {
+                collection_id: work.id.clone(),
+                folder_id: login_id.clone(),
+                base_revision: work_now.revision.clone(),
+            },
+        )
+        .await
+        .unwrap();
+        let work_now = empty_folder
+            .collections
+            .iter()
+            .find(|collection| collection.id == work.id)
+            .unwrap()
+            .clone();
+        let removed_auth = folder_delete_inner(
+            &app,
+            contract::FolderDeleteParams {
+                collection_id: work.id.clone(),
+                folder_id: auth_id.clone(),
+                base_revision: work_now.revision.clone(),
+            },
+        )
+        .await
+        .unwrap();
+        let work_now = removed_auth
+            .collections
+            .iter()
+            .find(|collection| collection.id == work.id)
+            .unwrap()
+            .clone();
+        assert!(work_now.nodes.is_empty());
+        let deleted_collection = collection_delete_inner(
+            &app,
+            contract::CollectionDeleteParams {
+                collection_id: work.id.clone(),
+            },
+        )
+        .await
+        .unwrap();
+        assert!(deleted_collection
+            .collections
+            .iter()
+            .all(|collection| collection.id != work.id));
+        let _ = work_now;
+    }
+
+    #[test]
+    fn build_manifest_and_permission_files_list_all_commands() {
+        let build_manifest = include_str!("../build.rs");
+        let workspace_permissions = include_str!("../permissions/workspace.toml");
+        let health_permissions = include_str!("../permissions/health.toml");
+        for command in ALL_COMMAND_CONSTANTS {
+            assert!(
+                build_manifest.contains(&format!("\"{command}\"")),
+                "build.rs is missing {command}"
+            );
+            if command == contract::HEALTH_CHECK_COMMAND {
+                assert!(health_permissions.contains(command));
+            } else {
+                assert!(
+                    workspace_permissions.contains(&format!("\"{command}\"")),
+                    "workspace.toml is missing {command}"
+                );
+            }
+        }
     }
 }

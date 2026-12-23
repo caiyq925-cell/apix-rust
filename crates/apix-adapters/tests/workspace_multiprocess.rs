@@ -34,6 +34,7 @@ fn repository(root: &Path, timeout: Duration) -> FileWorkspaceRepository {
 fn draft(id: Option<RequestId>, base_revision: Option<String>, url: &str) -> RequestDraft {
     RequestDraft {
         id,
+        name: None,
         method: "GET".to_owned(),
         url: url.to_owned(),
         query: vec![],

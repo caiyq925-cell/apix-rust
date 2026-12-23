@@ -1,11 +1,16 @@
-# APIX 视觉样式基线（方案 01「石墨工作台 / Graphite Professional」）
+# APIX 视觉样式基线（方案 01「石墨工作台 / Graphite Professional」→ 当前：v3.0 Route A 精密工业极客风）
 
-- 基线版本：v1.0（2026-12-21 冻结）
+- **当前生效版本**：v3.0（2026-12-22，Route A「精密工业极客风」re-baseline）。**§14 为当前唯一生效的实现标准**，取代 §1–§13 中与之冲突的配色、圆角、阴影、布局密度、组件尺寸与状态样式；§1–§13 仅保留为历史变更记录。令牌实现真相源为 `src/tokens.css`，静态守护为 `src/styles.guard.test.ts`。
+- 历史基线版本：v1.0（2026-12-21 冻结）→ §12 v1.1（2026-12-22）→ §13 v2.0 Dracula（2026-12-22，已被 §14 取代）
 - 源文档：`APIX界面样式 规范（方案01·明暗主题）.docx`（用户在工作区外提供，原路径 `C:/Users/baozi/WorkBuddy/2026-12-21-20-22-30/output/9ad3bb74-f221-4c47-acc3-bd8f47b0ea57/stage3/`）
 - 归档副本：`docs/governance/assets/APIX-UI-Style-Guide-Scheme01-v1.0.docx`（SHA-256 `98e04145eb2aa12744b93f4de0d01a6b7955e321368ffd2f23acd130bf43b300`）
 - 规范 Token 提取：`docs/governance/assets/apix-style-v1.0-tokens.css`（§9.3–9.6 CSS 原文逐字提取，**仅 token 参考，尚未接入应用**）
 - 适用范围：APIX 桌面应用全部可见界面（应用外壳、集合/历史导航、请求标签、请求配置、响应查看、状态栏、菜单、弹窗、提示、空态、代码展示及主题切换后的全部视觉表现），以及后续所有新增页面、组件、样式规范。
 - 效力：本文件是 APIX **唯一视觉样式基线**。与 `02-product-ui-baseline.md` 旧 §3、`docs/design-system/`（Split Workbench 1.0）、`design-demos/` 原型、现有 `src/styles.css` 及任何旧样式说明冲突时，**一律以本文件与方案 01 取值/规则为准**；冲突位置见 §11。
+
+> **当前生效标准（2026-12-22）**：§14「v3.0 Route A 精密工业极客风」是唯一生效的视觉实现基线。新页面、新组件、新样式与后续 UI 任务必须遵循 §14 与 `src/tokens.css`；旧 §2/§4（石墨工作台）、§12 v1.1、§13 Dracula 的配色/圆角/阴影/尺寸若与 §14 冲突，一律以 §14 为准。归档源 docx 与 `docs/governance/assets/apix-style-v1.0-tokens.css` 保持 v1.0 原样，仅作历史参考，不再接入实现。
+
+> **历史说明**：以下 §1–§13 为 v1.0（2026-12-21 方案 01 石墨工作台）、§12 v1.1 与 §13 v2.0 Dracula 的历史记录，不再作为当前实现或新 UI 依据；其中与 §14 冲突的配色、圆角、阴影、布局密度与组件样式均已被 §14 取代，**当前唯一生效标准为 §14 v3.0 Route A 精密工业极客风**。
 
 > 硬边界（源规范 §1.2）：本基线只约束视觉样式（颜色、字体、间距、尺寸、圆角、边框、阴影、组件状态、主题映射）。不得据此修改功能逻辑、交互行为（点击/键盘/焦点顺序/拖拽/滚动）、数据结构、接口、路由、快捷键、状态管理、持久化或业务流程。
 
@@ -28,7 +33,7 @@ TL;DR（源规范）：
 
 ---
 
-## 2. 风格定义与视觉原则
+## 2. 风格定义与视觉原则（历史 v1.0，冲突处以 §14 为准）
 
 方案 01 名称：**石墨工作台 / Graphite Professional**。面向长时间、高频率、多面板 API 调试：冷中性深色为默认主题，低饱和靛蓝为唯一主要交互色，通过表面明度、细边框和文字层级建立秩序。
 
@@ -419,7 +424,7 @@ Kimi 原提案以 OKLCH 给出方法色/null 色；角色 B 按 OKLCH→sRGB 换
 
 ---
 
-## 13. v2.0 Dracula 深色 re-baseline（2026-12-22，产品负责人授权）
+## 13. v2.0 Dracula 深色 re-baseline（2026-12-22，历史版本，已被 §14 取代）
 
 > 决策：用户在角色 B 合规复审（报告 §9）后**明确选择「启动 Dracula 正式 re-baseline」**，授权将深色主题由
 > Scheme 01 Graphite 整体迁移到 Dracula。本节为深色视觉的**新权威基线**，取代 §2/§4 中深色（Dark）取值与
@@ -475,3 +480,105 @@ method-get/panel 10.97、method-options/panel 6.99。普通文字与控件边界
   桌面视觉 QA 沿用 §10 要求，本轮为代码级+单测验证。
 - 并发：V0.1-003 auth 进程同期写入 App.tsx/Toasts.tsx/styles.css/i18n.ts；本 re-baseline 仅改 tokens/guard/治理文档，
   未触碰其代码；其 authRef 夹具漂移已自行收口（tsc 现 0 错误）。
+
+---
+
+## 14. v3.0 Route A「精密工业极客风」re-baseline（2026-12-22，当前唯一生效标准）
+
+> **效力**：本节取代 §1–§13 中与本节冲突的全部配色、圆角、阴影、布局密度、品牌呈现与组件样式定义；§1–§13 的品牌/历史记录仅作归档。产品负责人（永哥）2026-12-22 确认：后续所有 UI 一律按本节标准与 `src/tokens.css` 执行。令牌实现值以 `src/tokens.css` 为准，静态守护规则在 `src/styles.guard.test.ts`。
+
+### 14.1 风格方向
+
+- **路线 A「精密工业极客风」**：冷炭黑曜石中性底色 + 钛银冷白文字 + 电光青（Electric Cyan）唯一主强调色 + 精密微倒角（2/4/6px）+ 1px 微光装配线。
+- 对标 Linear / Zed / Cursor 的工程美学：高信息密度、硬朗面板装配感、无营销大标题、无网页表单式大圆角、无柔光模糊阴影。
+- **彻底去紫化**：深色主题禁止任何紫色/靛蓝主色（旧 Dracula `#bd93f9`/`#a77de8`/`#cfb0fa` 与旧 Graphite 靛蓝不再使用；浅色主题主强调色同步迁移为深青色 `#0e7490`）。
+- **彻底去胶囊**：全项目取消 `9999px` 胶囊圆角与 `--apix-radius-full`；除状态小圆点/圆形图标使用 `--apix-radius-circle: 50%` 外，所有圆角收敛到 `2px / 4px / 6px` 三档，任何非圆形组件圆角不得大于 6px。
+- **放弃模糊阴影**：层与层之间用 1px 微光分割线（`--border-subtle: rgba(255,255,255,.08)` / `--border-medium: rgba(255,255,255,.14)`）区分；菜单/浮层/模态阴影统一为 1px 硬边描边（`0 0 0 1px ...`），禁止大范围 blur 投影。
+- 与品牌 Logo（对撞折切 X）深度绑定：左翼钛银冷白 + 右翼银色（同色 45% 透明度），电光青用于主操作、聚焦、激活指示与状态光点。
+
+### 14.2 Design Tokens（实现真相源 `src/tokens.css`）
+
+#### 14.2.1 Route A 原始变量（深色 / 浅色）
+
+| 变量 | 深色（默认 / `[data-theme="dark"]`） | 浅色（`[data-theme="light"]` 与 `system` 浅色） | 用途 |
+| --- | --- | --- | --- |
+| `--bg-app` | `#0d0e11` | `#f4f5f7` | 最底层背景、顶栏底色 |
+| `--bg-sidebar` | `#131418` | `#eef0f4` | 活动栏、侧栏、响应面板标题栏、表格表头 |
+| `--bg-surface` | `#18191e` | `#ffffff` | 工作台主面板/卡片底色 |
+| `--bg-elevated` | `#202228` | `#ffffff` | 输入框、下拉、弹出面板、模态 |
+| `--bg-hover` | `rgba(255, 255, 255, 0.05)` | `rgba(17, 24, 39, 0.04)` | 行/控件悬停底色 |
+| `--border-subtle` | `rgba(255, 255, 255, 0.08)` | `rgba(17, 24, 39, 0.08)` | 1px 分割线/微光装配线 |
+| `--border-medium` | `rgba(255, 255, 255, 0.14)` | `rgba(17, 24, 39, 0.14)` | 控件与次级边界 |
+| `--border-focus` | `rgba(6, 182, 212, 0.45)` | `rgba(8, 145, 178, 0.45)` | 输入框/控件聚焦边框 |
+| `--brand-accent` | `#06b6d4` | `#0e7490` | 主强调色（发送按钮、Checkbox、激活强调） |
+| `--brand-accent-hover` | `#0891b2` | `#155e75` | 主强调悬停 |
+| `--brand-accent-subtle` | `rgba(6, 182, 212, 0.12)` | `rgba(6, 182, 212, 0.12)` | 选中行/品牌徽章浅底 |
+| `--brand-accent-glow` | `#22d3ee` | `#0e7490` | 电光青高亮/品牌徽章文字/激活指示色 |
+| `--brand-accent-border` | `rgba(6, 182, 212, 0.25)` | `rgba(6, 182, 212, 0.25)` | 电光青微徽章描边 |
+| `--text-primary` | `#f4f4f5` | `#111827` | 钛银冷白/核心文本、字标 |
+| `--text-secondary` | `#a1a1aa` | `#4b5563` | 标签名、说明文案 |
+| `--text-muted` | `#52525b` | `#6b7280` | 占位符、次要辅助线、表头小字 |
+| `--color-method-get` | `#10b981` | `#047857` | GET 翠绿 |
+| `--color-method-post` | `#f59e0b` | `#b45309` | POST 琥珀橙 |
+| `--color-method-delete` | `#ef4444` | `#b91c1c` | DELETE 警示红 |
+| `--color-status-ok` | `#10b981` | `#047857` | 成功/2xx 状态 |
+
+#### 14.2.2 语义/组件 Token 映射（仍统一经 `--apix-*` 消费）
+
+| 组 | 深色关键取值 | 浅色关键取值 |
+| --- | --- | --- |
+| 背景 | `bg-canvas/bg-app`、`bg-panel/bg-sidebar`、`bg-surface`、`bg-raised/bg-control = bg-elevated`、`bg-code = #0d0e11`、`bg-selected = brand-accent-subtle`、`bg-disabled = #18191e`、`bg-overlay = rgba(13,14,17,.72)` | `bg-canvas #f4f5f7`、`bg-panel #eef0f4`、`bg-surface/bg-raised/bg-control #ffffff`、`bg-code #f6f7f9`、`bg-disabled #eef0f4`、`bg-overlay rgba(17,24,39,.45)` |
+| 文字 | `primary #f4f4f5`、`secondary #a1a1aa`、`muted #52525b`、`disabled #3f3f46`、`accent/text-accent = brand-accent-glow #22d3ee`、`on-accent #09090b`、`on-danger #ffffff` | `primary #111827`、`secondary #4b5563`、`muted #6b7280`、`disabled #9ca3af`、`accent #0e7490`、`on-accent #ffffff` |
+| 边框 | `subtle .08`、`default = border-medium .14`、`strong rgba(255,255,255,.24)`、`control = border-medium`、`control-hover .28`、`focus = border-focus rgba(6,182,212,.45)` | `subtle .08`、`default .14`、`strong .24`、`control .24`、`control-hover .36`、`focus rgba(8,145,178,.45)` |
+| 强调/焦点 | `accent-default = brand-accent #06b6d4`、`hover #0891b2`、`active #0e7490`、`subtle rgba(6,182,212,.12)`、`focus-ring rgba(6,182,212,.28)`、`focus-danger rgba(239,68,68,.28)` | `accent-default #0e7490`、`hover #155e75`、`active #164e63`、`focus-ring rgba(6,182,212,.22)`、`focus-danger rgba(185,28,28,.22)` |
+| 状态 | `success #10b981`、`warning #f59e0b`、`danger #ef4444`、`danger-solid #dc2626`、`info #22d3ee`、`neutral #a1a1aa`、`neutral-subtle #202228`；subtle 均为对应色 `.12` alpha | `success #047857`、`warning #b45309`、`danger #b91c1c`、`danger-solid #b91c1c`、`info #0369a1`、`neutral #4b5563`、`neutral-subtle #eef0f4` |
+| 方法 | GET `#10b981`、POST `#f59e0b`、PUT `#38bdf8`、DELETE `#ef4444`、PATCH `#f472b6`、HEAD `#facc15`、OPTIONS `#71717a` | GET `#047857`、POST `#b45309`、PUT `#0369a1`、DELETE `#b91c1c`、PATCH `#be185d`、HEAD `#a16207`、OPTIONS `#4b5563` |
+| 代码高亮 | `text #f4f4f5`、`key #22d3ee`、`string #fcd34d`、`number #60a5fa`、`boolean #34d399`、`null #a1a1aa`、`comment #71717a`、`line-number #3f3f46`、`selection rgba(6,182,212,.16)`、`punctuation = text-muted` | `text #111827`、`key #0e7490`、`string #a16207`、`number #1d4ed8`、`boolean #047857`、`null #6b7280`、`comment #6b7280`、`line-number #9ca3af`、`selection rgba(6,182,212,.16)` |
+| 阴影 | 仅 1px 微光描边，无模糊：`menu/popover = 0 0 0 1px rgba(255,255,255,.14)`、`modal = 0 0 0 1px rgba(255,255,255,.24)` | `menu/popover = 0 0 0 1px rgba(17,24,39,.12)`、`modal = 0 0 0 1px rgba(17,24,39,.2)` |
+
+- 旧 `--apix-radius-full` 已删除；圆角 Token 仅保留 `none 0 / xs 2px / sm 4px / md 6px / lg = md / xl = md` 与 `circle 50%`（状态圆点专用）。
+- 组件 Token：`--apix-button-radius = --apix-radius-sm (4px)`、`--apix-input-radius = --apix-radius-sm (4px)`、`--apix-menu-radius = --apix-radius-md (6px)`、`--apix-input-border = --apix-color-border-subtle`、`--apix-tab-indicator = --apix-color-text-accent`。
+- 主题机制保持 `.app.apix-app[data-theme="dark"|"light"|"system"]` + `prefers-color-scheme: light`；Dark 为默认，Light/System-Light 同步使用深青强调色与同一微倒角体系。
+
+### 14.3 字体、尺寸与布局规范
+
+| 项目 | 规范 |
+| --- | --- |
+| 字体 | UI：`"Geist", -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif`；等宽：`"Geist Mono", "Cascadia Code", "SF Mono", Menlo, Consolas, monospace` |
+| 字号 | 默认 13/20；元信息/表格 12/18；微标签与表头 11/16；品牌字标 `--apix-font-size-250: 15px` / `font-weight: 700` / `letter-spacing: -0.02em` / `color: var(--text-primary)` |
+| 顶栏 | 48px，底色 `--bg-app`，底部 1px `--border-subtle`，无阴影 |
+| 活动栏/侧栏 | 48px / 232px（最小 200px），底色 `--bg-sidebar`，边界 1px `--border-subtle` |
+| 文档标签条 | 36px；标签显示 `METHOD + URL` 身份，含关闭 `×` 与 `+` 新建；激活项仅底部 2px 电光青下划线，无额外背景色 |
+| 请求编辑区 | 删除“请求工作台”大标题与副标题；顶部直接进入一体化地址栏；二级 Tab 行高 32px，Tab `padding: 0 12px`，右侧放超时属性 |
+| 响应面板标题栏 | 36px，底色 `--bg-sidebar`，底部 1px `--border-subtle`；左侧 `响应正文｜响应头｜实时吞吐 (TPS)｜Cookies`；右侧状态胶囊 + 状态码圆点（`● 200 OK`，2xx 绿/3xx 青/4xx 橙/5xx 红）+ 耗时（`xx ms`）+ 大小（B/KB/MB），数值等宽 |
+| 分割条 | 请求区与响应区之间 6px 水平可拖拽分割条（`--apix-size-splitter`）；底色 `--bg-app`，中间 1px `border-top: 1px solid var(--apix-color-border-subtle)`；悬停/聚焦整线变 `--apix-color-accent-default`（电光青 `#06b6d4`），`cursor: row-resize`；支持鼠标拖拽与键盘方向键，比例持久化 `localStorage["apix.workbench.splitRatio"]`（默认 0.48，范围 22%–68%） |
+| 侧栏列表 | 请求/历史项 28–32px 紧凑行高；激活项不使用整行底色，左侧显示 2px 电光青指示条（`inset 2px 0 0 var(--apix-color-text-accent)`）；活动栏当前项图标同为电光青 |
+| 控件高度 | 标准按钮/输入框/下拉 32px；小按钮/紧凑控件 28px；Toast 区域/状态栏 26px |
+| 最小窗口 | 800×600 可用；已验证 1280×800 首屏响应区占窗口高度 ≥35%（初始 42.3%），960×600 面板自适应且分割条可拖拽、无页面溢出 |
+
+### 14.4 品牌与 Header 规范
+
+- **Brand Logo**：无底框纯矢量内联 SVG，`22×22`、`viewBox="0 0 24 24"`；左翼主发射箭头 `fill="var(--text-primary, #F4F4F5)"`；右翼折切翼与左翼同色 + `opacity="0.45"`（深色呈现银色；不固定为青色）。品牌标记不使用位图、不使用圆形/圆角黑底框。
+- **字标**：`APIX`，15px / 700 / `-0.02em` / `--text-primary`；布局横向居中 `gap: 8px`。
+- **删除副标题**：不显示 `LOCAL WORKBENCH` 等冗余副标题。
+- **本地模式徽章**（`.local-pill`，取代椭圆胶囊）：`background: var(--brand-accent-subtle)`；`color: var(--brand-accent-glow)`；`border: 1px solid var(--brand-accent-border)`（`rgba(6,182,212,0.25)`）；`border-radius: var(--radius-xs)`（2px）；`font-size: 11px`；`padding: 2px 6px`；不使用 `9999px` 胶囊。
+
+### 14.5 关键组件规范
+
+| 组件 | 规范 |
+| --- | --- |
+| 主按钮（发送） | 背景 `var(--brand-accent)`（`#06b6d4`）、文字 `#09090b`、`font-weight: 600`、悬停 `var(--brand-accent-hover)`、圆角 `var(--radius-sm)`（4px）；取消按钮使用 `danger-solid #dc2626` + 白字 |
+| 次级/幽灵按钮 | 保存按钮为 Ghost：无边框无底色仅图标 + 文本；已保存/禁用时 muted 透明，未保存时高亮为电光青文字 + `--brand-accent-subtle` 微底；普通次级按钮使用 `bg-elevated` + 1px 边框 + 4px 圆角 |
+| 一体化 Omnibar | 外层统一 `1px solid var(--border-subtle)`、4px 圆角、底色 `--bg-elevated`；`GET ▾` 与 URL 输入之间 1px 垂直细线 `--border-subtle`；方法文字按方法色（GET 绿 `#10b981`）粗体、背景透明；URL 输入无额外边框；聚焦 `border-color: var(--border-focus)` + 2px 青色 focus ring |
+| URL 栏状态 | `已保存`：无边框/无背景/无 padding，12px `var(--text-muted)` 微文字；`未保存`：6px 电光青圆点 + 次级文字；不得呈现为输入框样式的边框容器 |
+| 输入框/地址栏 | 高度 32px，底色 `var(--bg-elevated)`，1px `var(--border-subtle)`，圆角 4px；悬停/聚焦按组件 Token；所有输入/选择/文本域统一 4px 圆角 |
+| Checkbox | 自绘 16×16、2px 微倒角；选中背景 `var(--apix-color-accent-default)`（`#06b6d4`），对勾使用高对比 `--apix-color-text-on-accent`（暗 `#09090b` / 浅 `#ffffff`）；未选中为 `bg-elevated` + 1px 控件边框 |
+| 数据网格（参数/请求头/表单字段） | 行高 32px；单元格无边框/透明背景/等宽 13px；整行底部 1px `--border-subtle`；表头高 26px、底色 `--bg-sidebar`、11px 大写 `text-muted`、字距 0.05em；表头首列为与 Checkbox 等宽的 16px 占位，`请求头名称`/`请求头值` 分别与下方输入框文本严格左对齐；行悬停/聚焦 `--bg-hover`，聚焦左侧 2px 电光青内指示条；删除按钮仅在行悬停/聚焦时淡入；底部整行 `+ 添加…` 占位行带虚线底边；支持 Tab 单元格跳转与 Enter 追加新行并聚焦 |
+| 状态胶囊/徽标 | 圆角 `var(--radius-xs)`（2px），取消椭圆胶囊；状态颜色用语义 `status-*` + subtle 底，成功/警告/危险/信息/中性成对；状态圆点允许 `var(--apix-radius-circle)` |
+| 状态栏/Toast | Toast 仍遵循 `06-notification-toast-design.md` 的交互与位置，视觉取值按 §14（`bg-elevated`、1px 边、6px 圆角、1px 微光阴影、成功 `#10b981` / 错误 `#ef4444`、`radius-sm` 按钮） |
+
+### 14.6 对比度与自检门禁
+
+- WCAG 对比度实测：深色主按钮 `#09090b` on `#06b6d4` = **8.19:1**，悬停 `#09090b` on `#0891b2` = **5.40:1**；浅色主按钮 `#ffffff` on `#0e7490` = **5.36:1**；均满足 AA。
+- 静态守护 `src/styles.guard.test.ts`（5 项）必须保持通过：校验 Route A 深/浅/system Token 取值、1px 非模糊阴影、`styles.css` 无裸色/裸字号/裸行高/裸圆角/裸阴影、无 `9999px`/`--apix-radius-full`/`>6px` 非圆形圆角、无旧紫色 Hex 残留（`#a78bfa/#8b5cf6/#7c3aed/#bd93f9/#a77de8/#cfb0fa/#f97316` 与对应 rgb）、所有样式仍消费 `--apix-*` Token。
+- 后续 UI 任务验收必须包含：明暗主题真实桌面截图、800×600/960×600 与 1280×800 视口检查（1280×800 首屏响应区高度 ≥35%）、分割条拖拽与持久化、数据网格键盘操作、旧紫色/大圆角/模糊阴影零残留。

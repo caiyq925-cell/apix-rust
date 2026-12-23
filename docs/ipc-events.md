@@ -1,4 +1,4 @@
-# APIX IPC 契约与执行事件（M0-002 / M0-003 / V0.1-002 / V0.1-003）
+# APIX IPC 契约与执行事件（M0-002 / M0-003 / V0.1-002 / V0.1-003 / V0.1-005）
 
 - 契约唯一来源：`crates/apix-core/src/contract.rs`
 - 生成文件：`src/contract/generated.ts`（`pnpm contract:generate` 生成，`pnpm typecheck` 字节级 `--check` 防漂移）
@@ -307,3 +307,18 @@ executionReadBody({ executionId, offset: "0", length: "65536" })
 - 环境面板变量编辑器每行支持 `valueKind` 切换（plain/secret）；plain 行沿用文本值输入；secret 行为 `type="password"` 输入框 + `保存密钥`/`清除密钥` + 锁标识 + 状态徽标（已设置 success 语义色 / 未设置 muted，均使用 `--apix-*` Token）；输入为空禁用保存、未设置禁用清除、环境未保存时禁用密钥操作并提示先保存环境；写入成功清空输入且永不回显明文；支持覆盖更新、清除与错误 Toast。
 - 删除含 secret 变量的环境时确认 Toast 文案说明会清理系统 Keychain 密钥，交互沿用 `env-confirm`（`role="alertdialog"`、安全默认焦点取消、Tab 循环、Escape、焦点归还）。
 - 启动仍为 `workspace_open` → `environment_list` → `auth_list`；`src/contract/client.ts` 新增 `environmentSetSecret`/`environmentClearSecret`；i18n 中英文覆盖新控件/状态/错误文案；`styles.guard.test.ts` 守护通过。
+
+## 13. V0.1-005 集合树契约（IPC `"2"` / formatVersion `1` 不变）
+
+- **新增 Command（8 个）**：`collection_create`、`collection_update`、`collection_delete`、`folder_create`、`folder_update`、`folder_delete`、`tree_move`、`request_delete`。除 `request_save` 继续返回 `RequestDefinition` 外，8 个新增 Command 均返回最新 `WorkspaceOpenResponse`，供前端一次原子刷新树与请求摘要。Command 已加入 Rust 契约常量、`src-tauri/build.rs` 清单、`src-tauri/permissions/workspace.toml`、`src/contract/client.ts` 与 Rust/前端契约测试。
+- **DTO 扩展**：
+  - `CollectionNode = { kind: "folder"; id; name; children: CollectionNode[] } | { kind: "request"; requestId }`
+  - `CollectionSummary { id, name, revision: string | null, nodes: CollectionNode[], requestIds: string[] }`（`requestIds` 保留并按 `nodes` DFS 前序派生）
+  - `RequestPlacement { collectionId, parentFolderId: string | null, index: number | null, baseRevision: string | null }`
+  - `RequestSaveParams { draft, placement?: RequestPlacement }`（缺省保持旧行为；提供时仅允许 `draft.id == null`）
+  - `RequestDraft` / `RequestDefinition` / `RequestSummary` 新增可选 `name?: string`；旧载荷不传可正常反序列化，缺失即无名称。
+  - `CollectionCreateParams { name }`、`CollectionUpdateParams { collectionId, name, baseRevision }`、`CollectionDeleteParams { collectionId }`、`FolderCreateParams { collectionId, parentFolderId, name, baseRevision }`、`FolderUpdateParams { collectionId, folderId, name, baseRevision }`、`FolderDeleteParams { collectionId, folderId, baseRevision }`、`TreeMoveParams { collectionId, nodeKind: "folder"|"request", nodeId, targetParentFolderId, targetIndex, baseRevision }`、`RequestDeleteParams { requestId }`。
+- **`tree_move` 语义**：同一集合内移动；`targetIndex` 先移除被移动节点、再按目标父节点剩余子项 0-based 插入，`targetIndex == 目标剩余子项数` 为末尾；越界 `INVALID_INPUT`（字段 `targetIndex`）。禁止移入自身/后代、重复引用、超深度；无跨集合移动；不提供自动排序。
+- **集合/文件夹/请求约束**：集合 ID `col-<32hex>`（兼容 `col-default`）、文件夹 ID `fld-<32hex>`（服务端生成）、请求 ID `req-`；名称去除首尾空白后 1..=128 字节、无控制字符；单集合最多 5000 节点，文件夹最大嵌套深度 8。`collection_delete` 仅允许空集合且工作区至少保留一个集合；`folder_delete` 仅允许空文件夹；非空删除返回 `INVALID_INPUT`（字段 `collectionId`/`folderId`）。
+- **新增错误码**：`COLLECTION_NOT_FOUND`（`Collection was not found`）、`FOLDER_NOT_FOUND`（`Folder was not found`），均 `retryable=false`；非法输入统一 `INVALID_INPUT`；并发冲突 `SAVE_CONFLICT`（`details.currentRevision` 为当前 revision，旧集合为 `"null"`）；请求不存在沿用 `REQUEST_NOT_FOUND`；存储/恢复失败 `STORAGE_ERROR`；锁冲突 `WORKSPACE_LOCKED`。
+- **安全与架构**：domain 不依赖 Tauri/适配器；Application 仅调用 `WorkspaceRepository` 端口；React 仅经 `src/contract/client.ts` Tauri Command 访问；不引入任意路径/SQL/网络能力与新依赖。

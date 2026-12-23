@@ -31,6 +31,11 @@ pub mod limits {
     pub const MAX_API_KEY_NAME_BYTES: usize = 128;
     pub const MAX_SECRET_VALUE_BYTES: usize = 4096;
     pub const MAX_SECRET_ACCOUNT_BYTES: usize = 160;
+    pub const MAX_COLLECTION_NODES: usize = 5000;
+    pub const MAX_FOLDER_DEPTH: usize = 8;
+    pub const MAX_COLLECTION_NAME_BYTES: usize = 128;
+    pub const MAX_FOLDER_NAME_BYTES: usize = 128;
+    pub const MAX_REQUEST_NAME_BYTES: usize = 128;
 }
 
 pub mod error_codes {
@@ -53,6 +58,8 @@ pub mod error_codes {
     pub const AUTH_NOT_FOUND: &str = "AUTH_NOT_FOUND";
     pub const KEYCHAIN_UNAVAILABLE: &str = "KEYCHAIN_UNAVAILABLE";
     pub const SECRET_NOT_FOUND: &str = "SECRET_NOT_FOUND";
+    pub const COLLECTION_NOT_FOUND: &str = "COLLECTION_NOT_FOUND";
+    pub const FOLDER_NOT_FOUND: &str = "FOLDER_NOT_FOUND";
 }
 
 /// Fixed OS keychain coordinates. SecretRef is the only persisted representation.
@@ -829,6 +836,8 @@ impl KeyValue {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RequestDraft {
     pub id: Option<RequestId>,
+    /// Optional display name; `None` keeps the legacy behavior of showing `METHOD + URL`.
+    pub name: Option<String>,
     pub method: String,
     pub url: String,
     pub query: Vec<KeyValue>,
@@ -847,6 +856,7 @@ pub struct RequestDraft {
 pub struct RequestDefinition {
     pub id: RequestId,
     pub revision: String,
+    pub name: Option<String>,
     pub method: String,
     pub url: String,
     pub query: Vec<KeyValue>,
@@ -864,6 +874,7 @@ impl RequestDefinition {
     pub fn summary(&self) -> RequestSummary {
         RequestSummary {
             id: self.id.clone(),
+            name: self.name.clone(),
             method: self.method.clone(),
             url: self.url.clone(),
             revision: self.revision.clone(),
@@ -874,16 +885,223 @@ impl RequestDefinition {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RequestSummary {
     pub id: RequestId,
+    pub name: Option<String>,
     pub method: String,
     pub url: String,
     pub revision: String,
+}
+
+/// Ordered collection tree node. Folder and request identity is the stable id, never the name
+/// or array position. The order of `Vec<CollectionNode>` (and folder `children`) is the display
+/// order; there is no numeric sortOrder field.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CollectionNode {
+    Folder {
+        id: String,
+        name: String,
+        children: Vec<CollectionNode>,
+    },
+    Request {
+        request_id: String,
+    },
+}
+
+impl CollectionNode {
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::Folder { .. } => "folder",
+            Self::Request { .. } => "request",
+        }
+    }
+}
+
+/// Pure DFS preorder derivation of the compatibility `requestIds` field.
+pub fn collect_request_ids(nodes: &[CollectionNode], output: &mut Vec<String>) {
+    for node in nodes {
+        match node {
+            CollectionNode::Request { request_id } => output.push(request_id.clone()),
+            CollectionNode::Folder { children, .. } => collect_request_ids(children, output),
+        }
+    }
+}
+
+pub fn collection_request_ids(nodes: &[CollectionNode]) -> Vec<String> {
+    let mut output = Vec::new();
+    collect_request_ids(nodes, &mut output);
+    output
+}
+
+/// Total node count: every folder and every request counts as one node.
+pub fn count_collection_nodes(nodes: &[CollectionNode]) -> usize {
+    nodes
+        .iter()
+        .map(|node| match node {
+            CollectionNode::Request { .. } => 1,
+            CollectionNode::Folder { children, .. } => 1 + count_collection_nodes(children),
+        })
+        .sum()
+}
+
+pub fn find_folder<'a>(nodes: &'a [CollectionNode], folder_id: &str) -> Option<&'a CollectionNode> {
+    for node in nodes {
+        if let CollectionNode::Folder { id, children, .. } = node {
+            if id == folder_id {
+                return Some(node);
+            }
+            if let Some(found) = find_folder(children, folder_id) {
+                return Some(found);
+            }
+        }
+    }
+    None
+}
+
+pub fn folder_contains_folder(nodes: &[CollectionNode], folder_id: &str) -> bool {
+    find_folder(nodes, folder_id).is_some()
+}
+
+pub fn tree_contains_request(nodes: &[CollectionNode], request_id: &str) -> bool {
+    nodes.iter().any(|node| match node {
+        CollectionNode::Request { request_id: id } => id == request_id,
+        CollectionNode::Folder { children, .. } => tree_contains_request(children, request_id),
+    })
+}
+
+/// Validates the structural invariants of one collection tree: node limit, maximum folder depth
+/// (root layer = depth 0, folders are depth 1..=8), safe unique folder ids and unique safe request
+/// ids. Names and request existence are validated by the storage adapter / application layer.
+pub fn validate_collection_tree(nodes: &[CollectionNode]) -> Vec<FieldIssue> {
+    let mut issues = Vec::new();
+    let mut folder_ids = std::collections::BTreeSet::new();
+    let mut request_ids = std::collections::BTreeSet::new();
+    let total = count_collection_nodes(nodes);
+    if total > limits::MAX_COLLECTION_NODES {
+        issues.push(FieldIssue::new(
+            "nodes",
+            format!(
+                "A collection may contain at most {} nodes",
+                limits::MAX_COLLECTION_NODES
+            ),
+        ));
+    }
+    fn visit(
+        nodes: &[CollectionNode],
+        parent_depth: usize,
+        folder_ids: &mut std::collections::BTreeSet<String>,
+        request_ids: &mut std::collections::BTreeSet<String>,
+        issues: &mut Vec<FieldIssue>,
+    ) {
+        for (index, node) in nodes.iter().enumerate() {
+            match node {
+                CollectionNode::Request { request_id } => {
+                    if !is_safe_local_id(request_id) || !request_id.starts_with("req-") {
+                        issues.push(FieldIssue::new(
+                            format!("nodes[{index}].requestId"),
+                            "Request id must be a stable req- identifier",
+                        ));
+                    } else if !request_ids.insert(request_id.clone()) {
+                        issues.push(FieldIssue::new(
+                            format!("nodes[{index}].requestId"),
+                            "Request appears more than once in the collection tree",
+                        ));
+                    }
+                }
+                CollectionNode::Folder { id, children, .. } => {
+                    let depth = parent_depth + 1;
+                    if depth > limits::MAX_FOLDER_DEPTH {
+                        issues.push(FieldIssue::new(
+                            format!("nodes[{index}]"),
+                            format!(
+                                "Folder nesting depth must not exceed {}",
+                                limits::MAX_FOLDER_DEPTH
+                            ),
+                        ));
+                    }
+                    if !is_safe_folder_id(id) {
+                        issues.push(FieldIssue::new(
+                            format!("nodes[{index}].id"),
+                            "Folder id must be fld- followed by 32 lowercase hex characters",
+                        ));
+                    } else if !folder_ids.insert(id.clone()) {
+                        issues.push(FieldIssue::new(
+                            format!("nodes[{index}].id"),
+                            "Folder id appears more than once in the collection tree",
+                        ));
+                    }
+                    visit(children, depth, folder_ids, request_ids, issues);
+                }
+            }
+        }
+    }
+    visit(nodes, 0, &mut folder_ids, &mut request_ids, &mut issues);
+    issues
+}
+
+/// Computes the maximum folder nesting depth of a subtree (a lone request has height 0, a folder
+/// with no children has height 1).
+pub fn subtree_folder_height(node: &CollectionNode) -> usize {
+    match node {
+        CollectionNode::Request { .. } => 0,
+        CollectionNode::Folder { children, .. } => {
+            1 + children
+                .iter()
+                .map(subtree_folder_height)
+                .max()
+                .unwrap_or(0)
+        }
+    }
+}
+
+/// Depth of the parent layer (0 for root).
+pub fn parent_folder_depth(nodes: &[CollectionNode], folder_id: &str) -> Option<usize> {
+    fn visit(nodes: &[CollectionNode], id: &str, depth: usize) -> Option<usize> {
+        for node in nodes {
+            if let CollectionNode::Folder {
+                id: folder,
+                children,
+                ..
+            } = node
+            {
+                if folder == id {
+                    return Some(depth);
+                }
+                if let Some(found) = visit(children, id, depth + 1) {
+                    return Some(found);
+                }
+            }
+        }
+        None
+    }
+    visit(nodes, folder_id, 0)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Collection {
     pub id: String,
     pub name: String,
+    /// `None` only for legacy `requestIds` files that have not been upgraded yet.
+    pub revision: Option<String>,
+    pub nodes: Vec<CollectionNode>,
+    /// Compatibility projection derived as DFS preorder of `nodes`.
     pub request_ids: Vec<String>,
+}
+
+impl Collection {
+    pub fn new(
+        id: String,
+        name: String,
+        revision: Option<String>,
+        nodes: Vec<CollectionNode>,
+    ) -> Self {
+        let request_ids = collection_request_ids(&nodes);
+        Self {
+            id,
+            name,
+            revision,
+            nodes,
+            request_ids,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -893,6 +1111,71 @@ pub struct WorkspaceView {
     pub format_version: u32,
     pub collections: Vec<Collection>,
     pub requests: Vec<RequestSummary>,
+}
+
+/// Placement for a newly created request. Only valid when the request draft has no id.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RequestPlacement {
+    pub collection_id: String,
+    pub parent_folder_id: Option<String>,
+    pub index: Option<usize>,
+    pub base_revision: Option<String>,
+}
+
+/// ID grammar for new collections (`col-<32 lowercase hex>`) plus the legacy `col-default`.
+pub fn is_safe_collection_id(value: &str) -> bool {
+    value == "col-default" || is_prefixed_hex_id(value, "col-")
+}
+
+/// ID grammar for folders: exactly `fld-<32 lowercase hex>`.
+pub fn is_safe_folder_id(value: &str) -> bool {
+    is_prefixed_hex_id(value, "fld-")
+}
+
+fn is_prefixed_hex_id(value: &str, prefix: &str) -> bool {
+    let Some(hex) = value.strip_prefix(prefix) else {
+        return false;
+    };
+    hex.len() == 32
+        && hex
+            .bytes()
+            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// Stable revision grammar generated by the id generator (`rev-<32 lowercase hex>`).
+pub fn is_safe_revision(value: &str) -> bool {
+    is_prefixed_hex_id(value, "rev-")
+}
+
+/// Collection/folder names: trimmed 1..=128 bytes, no control characters. Returns the trimmed
+/// value so callers can persist it consistently.
+pub fn normalize_collection_name(raw: &str) -> Result<String, FieldIssue> {
+    normalize_display_name(raw, limits::MAX_COLLECTION_NAME_BYTES, "name")
+}
+
+pub fn normalize_folder_name(raw: &str) -> Result<String, FieldIssue> {
+    normalize_display_name(raw, limits::MAX_FOLDER_NAME_BYTES, "name")
+}
+
+pub fn normalize_request_name(raw: &str) -> Result<String, FieldIssue> {
+    normalize_display_name(raw, limits::MAX_REQUEST_NAME_BYTES, "name")
+}
+
+fn normalize_display_name(raw: &str, max_bytes: usize, field: &str) -> Result<String, FieldIssue> {
+    if raw.chars().any(char::is_control) {
+        return Err(FieldIssue::new(
+            field,
+            "Name must not contain control characters",
+        ));
+    }
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed.len() > max_bytes {
+        return Err(FieldIssue::new(
+            field,
+            format!("Name must be 1-{max_bytes} bytes after trimming whitespace"),
+        ));
+    }
+    Ok(trimmed.to_owned())
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -963,6 +1246,41 @@ impl AppError {
             field_errors: Vec::new(),
             details,
         }
+    }
+
+    pub fn collection_conflict(current_revision: Option<&str>) -> Self {
+        let mut details = BTreeMap::new();
+        details.insert(
+            "currentRevision".to_owned(),
+            current_revision.unwrap_or("null").to_owned(),
+        );
+        Self {
+            code: error_codes::SAVE_CONFLICT.to_owned(),
+            message: "The collection was changed after it was loaded".to_owned(),
+            retryable: false,
+            field_errors: Vec::new(),
+            details,
+        }
+    }
+
+    pub fn collection_not_found() -> Self {
+        Self::new(
+            error_codes::COLLECTION_NOT_FOUND,
+            "Collection was not found",
+            false,
+        )
+    }
+
+    pub fn folder_not_found() -> Self {
+        Self::new(error_codes::FOLDER_NOT_FOUND, "Folder was not found", false)
+    }
+
+    pub fn request_not_found() -> Self {
+        Self::new(
+            error_codes::REQUEST_NOT_FOUND,
+            "Request was not found",
+            false,
+        )
     }
 
     pub fn environment_not_found() -> Self {
@@ -1265,6 +1583,11 @@ pub fn validate_request_content(draft: &RequestDraft) -> Vec<FieldIssue> {
 /// Save adds optimistic concurrency preconditions to content validation.
 pub fn validate_save_draft(draft: &RequestDraft) -> Vec<FieldIssue> {
     let mut issues = validate_request_content(draft);
+    if let Some(name) = &draft.name {
+        if let Err(issue) = normalize_request_name(name) {
+            issues.push(issue);
+        }
+    }
     match (&draft.id, &draft.base_revision) {
         (Some(id), _) => {
             if !is_safe_local_id(id.as_str()) || !id.as_str().starts_with("req-") {
@@ -1997,6 +2320,7 @@ pub fn resolve_request_draft_variables(
     Ok(ResolvedRequestDraft {
         draft: RequestDraft {
             id: draft.id.clone(),
+            name: draft.name.clone(),
             method: draft.method.clone(),
             url,
             query,
@@ -2332,6 +2656,7 @@ mod tests {
     fn sample_draft() -> RequestDraft {
         RequestDraft {
             id: None,
+            name: None,
             method: "POST".into(),
             url: "http://127.0.0.1:8787/echo".into(),
             query: vec![],
@@ -3498,5 +3823,122 @@ mod tests {
         );
         assert_eq!(forced.headers[0].value, "[REDACTED]");
         assert!(forced.url.contains("REDACTED"));
+    }
+
+    fn folder(id: &str, name: &str, children: Vec<CollectionNode>) -> CollectionNode {
+        CollectionNode::Folder {
+            id: id.to_owned(),
+            name: name.to_owned(),
+            children,
+        }
+    }
+
+    fn request_node(id: &str) -> CollectionNode {
+        CollectionNode::Request {
+            request_id: id.to_owned(),
+        }
+    }
+
+    #[test]
+    fn collection_and_folder_id_grammar_and_name_normalization() {
+        assert!(is_safe_collection_id(
+            "col-0123456789abcdef0123456789abcdef"
+        ));
+        assert!(is_safe_collection_id("col-default"));
+        assert!(!is_safe_collection_id(
+            "col-0123456789ABCDEF0123456789abcdef"
+        ));
+        assert!(!is_safe_collection_id("col-abc"));
+        assert!(!is_safe_collection_id(
+            "col-0123456789abcdef0123456789abcdef/x"
+        ));
+        assert!(is_safe_folder_id("fld-0123456789abcdef0123456789abcdef"));
+        assert!(!is_safe_folder_id("fld-default"));
+        assert!(is_safe_revision("rev-0123456789abcdef0123456789abcdef"));
+        assert!(!is_safe_revision("rev-1"));
+
+        assert_eq!(normalize_collection_name("  Auth  ").unwrap(), "Auth");
+        assert_eq!(normalize_folder_name("  文件夹  ").unwrap(), "文件夹");
+        assert_eq!(normalize_request_name(" Login ").unwrap(), "Login");
+        assert!(normalize_collection_name("   ").is_err());
+        assert!(normalize_folder_name("a\nb").is_err());
+        assert!(normalize_request_name("a\tb").is_err());
+        assert!(normalize_collection_name(&"a".repeat(128)).is_ok());
+        assert!(normalize_collection_name(&"a".repeat(129)).is_err());
+    }
+
+    #[test]
+    fn collection_tree_traversal_derives_dfs_request_ids_and_counts_nodes() {
+        let nodes = vec![
+            folder(
+                "fld-11111111111111111111111111111111",
+                "Auth",
+                vec![
+                    request_node("req-11111111111111111111111111111111"),
+                    folder(
+                        "fld-22222222222222222222222222222222",
+                        "Login",
+                        vec![request_node("req-22222222222222222222222222222222")],
+                    ),
+                ],
+            ),
+            request_node("req-33333333333333333333333333333333"),
+        ];
+        assert_eq!(
+            collection_request_ids(&nodes),
+            vec![
+                "req-11111111111111111111111111111111",
+                "req-22222222222222222222222222222222",
+                "req-33333333333333333333333333333333",
+            ]
+        );
+        assert_eq!(count_collection_nodes(&nodes), 5);
+        assert!(validate_collection_tree(&nodes).is_empty());
+        assert!(tree_contains_request(
+            &nodes,
+            "req-22222222222222222222222222222222"
+        ));
+        assert!(!tree_contains_request(&nodes, "req-missing"));
+        assert!(find_folder(&nodes, "fld-22222222222222222222222222222222").is_some());
+        assert_eq!(
+            parent_folder_depth(&nodes, "fld-22222222222222222222222222222222"),
+            Some(1)
+        );
+        assert_eq!(subtree_folder_height(&nodes[0]), 2);
+        assert_eq!(subtree_folder_height(&nodes[1]), 0);
+    }
+
+    #[test]
+    fn collection_tree_validation_rejects_duplicates_bad_ids_depth_and_node_limit() {
+        let duplicate_folder = vec![
+            folder("fld-11111111111111111111111111111111", "A", vec![]),
+            folder("fld-11111111111111111111111111111111", "B", vec![]),
+        ];
+        assert!(!validate_collection_tree(&duplicate_folder).is_empty());
+
+        let duplicate_request = vec![
+            request_node("req-11111111111111111111111111111111"),
+            request_node("req-11111111111111111111111111111111"),
+        ];
+        assert!(!validate_collection_tree(&duplicate_request).is_empty());
+
+        let bad_request = vec![request_node("req-bad/id")];
+        assert!(!validate_collection_tree(&bad_request).is_empty());
+
+        let mut eight = request_node("req-11111111111111111111111111111111");
+        for index in 0..8 {
+            let id = format!("fld-{:032x}", index + 1);
+            eight = folder(&id, "F", vec![eight]);
+        }
+        assert!(validate_collection_tree(&[eight.clone()]).is_empty());
+
+        let nine = folder("fld-22222222222222222222222222222222", "F", vec![eight]);
+        assert!(!validate_collection_tree(&[nine]).is_empty());
+
+        let many: Vec<CollectionNode> = (0..=limits::MAX_COLLECTION_NODES)
+            .map(|index| request_node(&format!("req-{:032x}", index + 1)))
+            .collect();
+        let issues = validate_collection_tree(&many);
+        assert!(issues.iter().any(|issue| issue.field == "nodes"));
     }
 }

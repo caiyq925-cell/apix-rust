@@ -7,7 +7,7 @@ use crate::domain::{
     AppError, AuthConfig, AuthConfigCreate, AuthConfigDraft, AuthId, BodySlice, Environment,
     EnvironmentDraft, EnvironmentId, EnvironmentList, EnvironmentVariable, ExecutionEvent,
     ExecutionId, ExecutionRecord, HistoryPage, KeychainPort, RequestDefinition, RequestDraft,
-    RequestId, SecretCleanupRecord, Timestamp, WorkspaceView,
+    RequestId, RequestPlacement, SecretCleanupRecord, Timestamp, WorkspaceView,
 };
 
 pub trait Clock: Send + Sync {
@@ -23,6 +23,52 @@ pub trait WorkspaceRepository: Send + Sync {
     async fn open(&self) -> Result<WorkspaceView, AppError>;
     async fn load_request(&self, id: &RequestId) -> Result<RequestDefinition, AppError>;
     async fn save_request(&self, draft: RequestDraft) -> Result<RequestDefinition, AppError>;
+    async fn save_request_with_placement(
+        &self,
+        draft: RequestDraft,
+        placement: Option<RequestPlacement>,
+    ) -> Result<RequestDefinition, AppError>;
+    async fn delete_request(&self, id: &RequestId) -> Result<WorkspaceView, AppError>;
+
+    async fn create_collection(&self, name: String) -> Result<WorkspaceView, AppError>;
+    async fn update_collection(
+        &self,
+        collection_id: &str,
+        name: String,
+        base_revision: Option<String>,
+    ) -> Result<WorkspaceView, AppError>;
+    async fn delete_collection(&self, collection_id: &str) -> Result<WorkspaceView, AppError>;
+
+    async fn create_folder(
+        &self,
+        collection_id: &str,
+        parent_folder_id: Option<String>,
+        name: String,
+        base_revision: Option<String>,
+    ) -> Result<WorkspaceView, AppError>;
+    async fn update_folder(
+        &self,
+        collection_id: &str,
+        folder_id: &str,
+        name: String,
+        base_revision: Option<String>,
+    ) -> Result<WorkspaceView, AppError>;
+    async fn delete_folder(
+        &self,
+        collection_id: &str,
+        folder_id: &str,
+        base_revision: Option<String>,
+    ) -> Result<WorkspaceView, AppError>;
+    async fn move_tree_node(
+        &self,
+        collection_id: &str,
+        node_kind: &str,
+        node_id: &str,
+        target_parent_folder_id: Option<String>,
+        target_index: usize,
+        base_revision: Option<String>,
+    ) -> Result<WorkspaceView, AppError>;
+
     async fn list_environments(&self) -> Result<EnvironmentList, AppError>;
     async fn create_environment(&self, name: String) -> Result<EnvironmentList, AppError>;
     async fn update_environment(

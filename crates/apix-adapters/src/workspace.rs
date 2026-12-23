@@ -9,14 +9,19 @@ use std::time::{Duration, Instant};
 
 use apix_core::domain::limits::WORKSPACE_FORMAT_VERSION;
 use apix_core::domain::{
-    build_auth_config, error_codes, is_safe_auth_id, is_safe_environment_id, is_safe_local_id,
-    is_safe_secret_account, normalize_method, secret_account_prefix_is_valid, validate_auth_config,
-    validate_auth_config_create, validate_auth_config_draft, validate_environment_content,
-    validate_environment_draft, validate_environment_variable_refs, validate_new_environment,
-    ApiKeyLocation, AppError, AuthConfig, AuthConfigCreate, AuthConfigDraft, AuthId, AuthParams,
-    AuthType, BodyKind, Collection, Environment, EnvironmentDraft, EnvironmentId, EnvironmentList,
-    EnvironmentVariable, EnvironmentVariableKind, KeyValue, RequestDefinition, RequestDraft,
-    RequestHooks, RequestId, SecretCleanupRecord, SecretRef, WorkspaceView, DEFAULT_ENVIRONMENT_ID,
+    build_auth_config, collection_request_ids, count_collection_nodes, error_codes, find_folder,
+    is_safe_auth_id, is_safe_collection_id, is_safe_environment_id, is_safe_folder_id,
+    is_safe_local_id, is_safe_revision, is_safe_secret_account, normalize_collection_name,
+    normalize_folder_name, normalize_method, normalize_request_name, parent_folder_depth,
+    secret_account_prefix_is_valid, subtree_folder_height, tree_contains_request,
+    validate_auth_config, validate_auth_config_create, validate_auth_config_draft,
+    validate_collection_tree, validate_environment_content, validate_environment_draft,
+    validate_environment_variable_refs, validate_new_environment, ApiKeyLocation, AppError,
+    AuthConfig, AuthConfigCreate, AuthConfigDraft, AuthId, AuthParams, AuthType, BodyKind,
+    Collection, CollectionNode, Environment, EnvironmentDraft, EnvironmentId, EnvironmentList,
+    EnvironmentVariable, EnvironmentVariableKind, FieldIssue, KeyValue, RequestDefinition,
+    RequestDraft, RequestHooks, RequestId, RequestPlacement, SecretCleanupRecord, SecretRef,
+    WorkspaceView, DEFAULT_ENVIRONMENT_ID,
 };
 use apix_core::ports::{IdGenerator, WorkspaceRepository};
 use async_trait::async_trait;
@@ -36,6 +41,9 @@ const TX_CREATE_ENVIRONMENT: &str = "createEnvironment";
 const TX_DELETE_ENVIRONMENT: &str = "deleteEnvironment";
 const TX_CREATE_AUTH_CONFIG: &str = "createAuthConfig";
 const TX_DELETE_AUTH_CONFIG: &str = "deleteAuthConfig";
+const TX_CREATE_COLLECTION: &str = "createCollection";
+const TX_DELETE_COLLECTION: &str = "deleteCollection";
+const TX_DELETE_REQUEST: &str = "deleteRequest";
 const CLEANUP_RECORD_VERSION: u32 = 1;
 
 /// A recovery record is written atomically before a multi-file mutation starts. Its presence
@@ -77,6 +85,16 @@ enum PendingTx {
     },
     DeleteAuthConfig {
         auth_id: String,
+    },
+    CreateCollection {
+        collection_id: String,
+    },
+    DeleteCollection {
+        collection_id: String,
+    },
+    DeleteRequest {
+        collection_id: String,
+        request_id: String,
     },
 }
 
@@ -159,6 +177,42 @@ impl PendingTransaction {
         }
     }
 
+    fn create_collection(collection_id: &str) -> Self {
+        Self {
+            version: RECOVERY_VERSION,
+            kind: TX_CREATE_COLLECTION.to_owned(),
+            request_id: None,
+            collection_id: Some(collection_id.to_owned()),
+            workspace_id: None,
+            environment_id: None,
+            auth_id: None,
+        }
+    }
+
+    fn delete_collection(collection_id: &str) -> Self {
+        Self {
+            version: RECOVERY_VERSION,
+            kind: TX_DELETE_COLLECTION.to_owned(),
+            request_id: None,
+            collection_id: Some(collection_id.to_owned()),
+            workspace_id: None,
+            environment_id: None,
+            auth_id: None,
+        }
+    }
+
+    fn delete_request(collection_id: &str, request_id: &str) -> Self {
+        Self {
+            version: RECOVERY_VERSION,
+            kind: TX_DELETE_REQUEST.to_owned(),
+            request_id: Some(request_id.to_owned()),
+            collection_id: Some(collection_id.to_owned()),
+            workspace_id: None,
+            environment_id: None,
+            auth_id: None,
+        }
+    }
+
     fn validate(self) -> Result<PendingTx, AppError> {
         if self.version != RECOVERY_VERSION {
             return Err(invalid_recovery_record());
@@ -230,6 +284,39 @@ impl PendingTransaction {
                 } else {
                     Ok(PendingTx::DeleteAuthConfig { auth_id })
                 }
+            }
+            TX_CREATE_COLLECTION | TX_DELETE_COLLECTION => {
+                let collection_id = self.collection_id.ok_or_else(invalid_recovery_record)?;
+                if self.request_id.is_some()
+                    || self.workspace_id.is_some()
+                    || self.environment_id.is_some()
+                    || self.auth_id.is_some()
+                    || !is_safe_collection_id(&collection_id)
+                {
+                    return Err(invalid_recovery_record());
+                }
+                if self.kind == TX_CREATE_COLLECTION {
+                    Ok(PendingTx::CreateCollection { collection_id })
+                } else {
+                    Ok(PendingTx::DeleteCollection { collection_id })
+                }
+            }
+            TX_DELETE_REQUEST => {
+                let request_id = self.request_id.ok_or_else(invalid_recovery_record)?;
+                let collection_id = self.collection_id.ok_or_else(invalid_recovery_record)?;
+                if self.workspace_id.is_some()
+                    || self.environment_id.is_some()
+                    || self.auth_id.is_some()
+                    || !is_safe_collection_id(&collection_id)
+                    || !is_safe_local_id(&request_id)
+                    || !request_id.starts_with("req-")
+                {
+                    return Err(invalid_recovery_record());
+                }
+                Ok(PendingTx::DeleteRequest {
+                    collection_id,
+                    request_id,
+                })
             }
             _ => Err(invalid_recovery_record()),
         }
@@ -692,6 +779,8 @@ struct SecretCleanupFile {
     accounts: Vec<String>,
 }
 
+/// Legacy-shaped collection file kept for existing recovery tests. Production reads go through
+/// `read_collection_structure`, which accepts both legacy `requestIds` and the new `nodes` shape.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct CollectionFile {
@@ -699,6 +788,89 @@ struct CollectionFile {
     id: String,
     name: String,
     request_ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+enum CollectionNodeFile {
+    Folder {
+        id: String,
+        name: String,
+        children: Vec<CollectionNodeFile>,
+    },
+    Request {
+        request_id: String,
+    },
+}
+
+impl From<CollectionNode> for CollectionNodeFile {
+    fn from(value: CollectionNode) -> Self {
+        match value {
+            CollectionNode::Folder { id, name, children } => Self::Folder {
+                id,
+                name,
+                children: children.into_iter().map(Into::into).collect(),
+            },
+            CollectionNode::Request { request_id } => Self::Request { request_id },
+        }
+    }
+}
+
+impl From<CollectionNodeFile> for CollectionNode {
+    fn from(value: CollectionNodeFile) -> Self {
+        match value {
+            CollectionNodeFile::Folder { id, name, children } => Self::Folder {
+                id,
+                name,
+                children: children.into_iter().map(Into::into).collect(),
+            },
+            CollectionNodeFile::Request { request_id } => Self::Request { request_id },
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct CollectionFileRead {
+    format_version: u32,
+    id: String,
+    name: String,
+    #[serde(default)]
+    revision: Option<String>,
+    #[serde(default)]
+    nodes: Option<Vec<CollectionNodeFile>>,
+    #[serde(default)]
+    request_ids: Option<Vec<String>>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CollectionFileWrite<'a> {
+    format_version: u32,
+    id: &'a str,
+    name: &'a str,
+    revision: &'a str,
+    nodes: &'a [CollectionNodeFile],
+}
+
+#[derive(Debug, Clone)]
+struct ParsedCollection {
+    id: String,
+    name: String,
+    /// `None` only for legacy `requestIds` files that were never rewritten.
+    revision: Option<String>,
+    nodes: Vec<CollectionNode>,
+}
+
+impl ParsedCollection {
+    fn request_ids(&self) -> Vec<String> {
+        collection_request_ids(&self.nodes)
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -767,6 +939,8 @@ struct RequestFile {
     format_version: u32,
     id: String,
     revision: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    name: Option<String>,
     method: String,
     url: String,
     query: Vec<KeyValueFile>,
@@ -798,9 +972,17 @@ impl RequestFile {
         if self.revision.is_empty() {
             return Err(AppError::storage("Stored request has an empty revision"));
         }
+        if let Some(name) = &self.name {
+            let normalized = normalize_request_name(name)
+                .map_err(|_| AppError::storage("Stored request has an invalid name"))?;
+            if normalized != *name {
+                return Err(AppError::storage("Stored request has an invalid name"));
+            }
+        }
         Ok(RequestDefinition {
             id: RequestId(self.id),
             revision: self.revision,
+            name: self.name,
             method: normalize_method(&self.method),
             url: self.url,
             query: self.query.into_iter().map(Into::into).collect(),
@@ -821,6 +1003,7 @@ impl RequestFile {
     fn from_parts(
         id: String,
         revision: String,
+        name: Option<String>,
         method: String,
         url: String,
         query: &[KeyValue],
@@ -836,6 +1019,7 @@ impl RequestFile {
             format_version: WORKSPACE_FORMAT_VERSION,
             id,
             revision,
+            name,
             method: normalize_method(&method),
             url,
             query: query.iter().map(Into::into).collect(),
@@ -1048,6 +1232,7 @@ impl FileWorkspaceRepository {
         RequestFile::from_parts(
             request_id.to_owned(),
             self.ids.next_id("rev"),
+            None,
             "GET".to_owned(),
             "http://127.0.0.1:8787/ok".to_owned(),
             &[],
@@ -1131,6 +1316,16 @@ impl FileWorkspaceRepository {
             }
             PendingTx::CreateAuthConfig { auth_id } => self.recover_create_auth_config(&auth_id),
             PendingTx::DeleteAuthConfig { auth_id } => self.recover_delete_auth_config(&auth_id),
+            PendingTx::CreateCollection { collection_id } => {
+                self.recover_create_collection(&collection_id)
+            }
+            PendingTx::DeleteCollection { collection_id } => {
+                self.recover_delete_collection(&collection_id)
+            }
+            PendingTx::DeleteRequest {
+                collection_id,
+                request_id,
+            } => self.recover_delete_request(&collection_id, &request_id),
         }
     }
 
@@ -1299,17 +1494,25 @@ impl FileWorkspaceRepository {
         collection_id: &str,
         request_id: &str,
     ) -> Result<(), AppError> {
-        match self.read_collection_file(collection_id) {
+        match self.read_collection_structure(collection_id) {
             Ok(mut collection) => {
-                if collection.request_ids.iter().any(|id| id == request_id) {
+                if tree_contains_request(&collection.nodes, request_id) {
                     if self.read_request_file(collection_id, request_id).is_ok() {
                         // Collection pointer + valid request file: the create committed.
                         return self.remove_journal_if_exists();
                     }
                     // Dangling reference created by this transaction: drop the reference and
-                    // overwrite the collection atomically before clearing the record.
-                    collection.request_ids.retain(|id| id != request_id);
-                    self.write_yaml_checked(&self.collection_path(collection_id), &collection)?;
+                    // overwrite the collection atomically (upgraded to the new format) before
+                    // clearing the record.
+                    remove_node_from_tree(&mut collection.nodes, "request", request_id);
+                    if !validate_collection_tree(&collection.nodes).is_empty() {
+                        return Err(AppError::storage("Collection tree is invalid"));
+                    }
+                    self.write_collection_nodes(
+                        collection_id,
+                        &collection.name,
+                        &collection.nodes,
+                    )?;
                     let _ = fs::remove_file(self.request_path(collection_id, request_id));
                     self.remove_journal_if_exists()
                 } else {
@@ -1556,27 +1759,206 @@ impl FileWorkspaceRepository {
         Ok(configs)
     }
 
-    fn read_collection_file(&self, collection_id: &str) -> Result<CollectionFile, AppError> {
-        if !is_safe_local_id(collection_id) {
+    fn read_collection_structure(&self, collection_id: &str) -> Result<ParsedCollection, AppError> {
+        if !is_safe_collection_id(collection_id) {
             return Err(AppError::storage("Workspace collection id is invalid"));
         }
         let raw = fs::read_to_string(self.collection_path(collection_id))
             .map_err(|_| AppError::storage("Failed to read collection file"))?;
-        let collection: CollectionFile = serde_yaml_ng::from_str(&raw)
+        // Presence of keys must be checked on the raw YAML mapping: serde deserializes both a
+        // missing key and an explicit `null` into `Option::None`, while the format requires
+        // distinguishing absent, present-null and present-value.
+        let raw_value: serde_yaml_ng::Value = serde_yaml_ng::from_str(&raw)
             .map_err(|_| AppError::storage("Collection file is not valid YAML"))?;
-        if collection.format_version != WORKSPACE_FORMAT_VERSION {
+        let mapping = raw_value
+            .as_mapping()
+            .ok_or_else(|| AppError::storage("Collection file is not valid YAML"))?;
+        let mut has_revision = false;
+        let mut has_nodes = false;
+        let mut has_request_ids = false;
+        for key in mapping.keys() {
+            match key.as_str() {
+                Some("revision") => has_revision = true,
+                Some("nodes") => has_nodes = true,
+                Some("requestIds") => has_request_ids = true,
+                _ => {}
+            }
+        }
+        let read: CollectionFileRead = serde_yaml_ng::from_str(&raw)
+            .map_err(|_| AppError::storage("Collection file is not valid YAML"))?;
+        if read.format_version != WORKSPACE_FORMAT_VERSION {
             return Err(AppError::new(
                 error_codes::UNSUPPORTED_FORMAT,
                 "Collection formatVersion is not supported",
                 false,
             ));
         }
-        if collection.id != collection_id {
+        if read.id != collection_id {
             return Err(AppError::storage(
                 "Collection file id does not match its layout",
             ));
         }
-        Ok(collection)
+        let name = normalize_collection_name(&read.name)
+            .map_err(|_| AppError::storage("Collection file has an invalid name"))?;
+        if name != read.name {
+            return Err(AppError::storage("Collection file has an invalid name"));
+        }
+        let (revision, nodes) = if has_nodes == has_request_ids {
+            return Err(AppError::storage(
+                "Collection file must contain exactly one of nodes or requestIds",
+            ));
+        } else if has_nodes {
+            let revision = read
+                .revision
+                .filter(|revision| is_safe_revision(revision))
+                .ok_or_else(|| {
+                    AppError::storage("Collection file has a missing or invalid revision")
+                })?;
+            let nodes = read
+                .nodes
+                .ok_or_else(|| AppError::storage("Collection file nodes must be a list"))?;
+            let nodes: Vec<CollectionNode> = nodes.into_iter().map(Into::into).collect();
+            let issues = validate_collection_tree(&nodes);
+            if !issues.is_empty() {
+                return Err(AppError::storage("Collection tree is invalid"));
+            }
+            validate_collection_node_names(&nodes)?;
+            (Some(revision), nodes)
+        } else {
+            if has_revision {
+                return Err(AppError::storage(
+                    "Legacy collection file must not contain a revision",
+                ));
+            }
+            let request_ids = read
+                .request_ids
+                .ok_or_else(|| AppError::storage("Collection file requestIds must be a list"))?;
+            let mut seen = std::collections::BTreeSet::new();
+            let mut nodes = Vec::with_capacity(request_ids.len());
+            for request_id in request_ids {
+                if !is_safe_local_id(&request_id) || !request_id.starts_with("req-") {
+                    return Err(AppError::storage(
+                        "Collection file contains an invalid request id",
+                    ));
+                }
+                if !seen.insert(request_id.clone()) {
+                    return Err(AppError::storage(
+                        "Collection file contains duplicate request ids",
+                    ));
+                }
+                nodes.push(CollectionNode::Request { request_id });
+            }
+            let issues = validate_collection_tree(&nodes);
+            if !issues.is_empty() {
+                return Err(AppError::storage("Collection tree is invalid"));
+            }
+            (None, nodes)
+        };
+        if count_collection_nodes(&nodes) > apix_core::domain::limits::MAX_COLLECTION_NODES {
+            return Err(AppError::storage("Collection contains too many nodes"));
+        }
+        Ok(ParsedCollection {
+            id: read.id,
+            name,
+            revision,
+            nodes,
+        })
+    }
+
+    fn validate_collection_requests(
+        &self,
+        collection_id: &str,
+        nodes: &[CollectionNode],
+    ) -> Result<(), AppError> {
+        for request_id in collection_request_ids(nodes) {
+            self.read_request_file(collection_id, &request_id)
+                .map_err(|_| AppError::storage("Collection references an unreadable request"))?;
+        }
+        Ok(())
+    }
+
+    fn read_collection(&self, collection_id: &str) -> Result<ParsedCollection, AppError> {
+        let parsed = self.read_collection_structure(collection_id)?;
+        self.validate_collection_requests(collection_id, &parsed.nodes)?;
+        Ok(parsed)
+    }
+
+    /// Legacy-shaped view used by existing transaction tests. Production code uses
+    /// `read_collection` so tree nodes/revision are preserved.
+    #[cfg(test)]
+    fn read_collection_file(&self, collection_id: &str) -> Result<CollectionFile, AppError> {
+        let parsed = self.read_collection_structure(collection_id)?;
+        let request_ids = parsed.request_ids();
+        Ok(CollectionFile {
+            format_version: WORKSPACE_FORMAT_VERSION,
+            id: parsed.id,
+            name: parsed.name,
+            request_ids,
+        })
+    }
+
+    fn write_collection_nodes(
+        &self,
+        collection_id: &str,
+        name: &str,
+        nodes: &[CollectionNode],
+    ) -> Result<String, AppError> {
+        let revision = self.ids.next_id("rev");
+        let file_nodes: Vec<CollectionNodeFile> = nodes.iter().cloned().map(Into::into).collect();
+        let file = CollectionFileWrite {
+            format_version: WORKSPACE_FORMAT_VERSION,
+            id: collection_id,
+            name,
+            revision: &revision,
+            nodes: &file_nodes,
+        };
+        self.write_yaml_checked(&self.collection_path(collection_id), &file)?;
+        Ok(revision)
+    }
+
+    fn check_collection_revision(
+        collection: &ParsedCollection,
+        base_revision: &Option<String>,
+    ) -> Result<(), AppError> {
+        if collection.revision != *base_revision {
+            return Err(AppError::collection_conflict(
+                collection.revision.as_deref(),
+            ));
+        }
+        Ok(())
+    }
+
+    fn build_workspace_view(&self) -> Result<WorkspaceView, AppError> {
+        let workspace = self.read_workspace_file()?;
+        let mut collections = Vec::with_capacity(workspace.collections.len());
+        let mut requests = Vec::new();
+        let mut seen_requests = std::collections::BTreeSet::new();
+        for collection_id in &workspace.collections {
+            let collection = self.read_collection(collection_id)?;
+            let request_ids = collection.request_ids();
+            for request_id in &request_ids {
+                if !seen_requests.insert(request_id.clone()) {
+                    return Err(AppError::storage(
+                        "A request id appears in more than one collection",
+                    ));
+                }
+                let definition = self.read_request_file(collection_id, request_id)?;
+                requests.push(definition.summary());
+            }
+            collections.push(Collection::new(
+                collection.id,
+                collection.name,
+                collection.revision,
+                collection.nodes,
+            ));
+        }
+        Ok(WorkspaceView {
+            workspace_id: workspace.id,
+            workspace_name: workspace.name,
+            format_version: workspace.format_version,
+            collections,
+            requests,
+        })
     }
 
     fn read_request_file(
@@ -1627,17 +2009,145 @@ impl FileWorkspaceRepository {
         }
         let workspace = self.read_workspace_file()?;
         for collection_id in workspace.collections {
-            let collection = self.read_collection_file(&collection_id)?;
-            if collection.request_ids.iter().any(|id| id == request_id) {
+            let collection = self.read_collection_structure(&collection_id)?;
+            if tree_contains_request(&collection.nodes, request_id) {
                 let definition = self.read_request_file(&collection_id, request_id)?;
                 return Ok((collection_id, definition));
             }
         }
-        Err(AppError::new(
-            error_codes::REQUEST_NOT_FOUND,
-            "Request was not found",
-            false,
-        ))
+        Err(AppError::request_not_found())
+    }
+}
+
+/// Removes one node from a collection tree, returning it. Recursively searches folders.
+fn remove_node_from_tree(
+    nodes: &mut Vec<CollectionNode>,
+    node_kind: &str,
+    node_id: &str,
+) -> Option<CollectionNode> {
+    let position = nodes.iter().position(|node| match (node, node_kind) {
+        (CollectionNode::Folder { id, .. }, "folder") => id == node_id,
+        (CollectionNode::Request { request_id }, "request") => request_id == node_id,
+        _ => false,
+    });
+    if let Some(index) = position {
+        return Some(nodes.remove(index));
+    }
+    for node in nodes.iter_mut() {
+        if let CollectionNode::Folder { children, .. } = node {
+            if let Some(removed) = remove_node_from_tree(children, node_kind, node_id) {
+                return Some(removed);
+            }
+        }
+    }
+    None
+}
+
+#[allow(clippy::ptr_arg)]
+fn find_folder_children_mut<'a>(
+    nodes: &'a mut Vec<CollectionNode>,
+    folder_id: &str,
+) -> Option<&'a mut Vec<CollectionNode>> {
+    for node in nodes.iter_mut() {
+        if let CollectionNode::Folder { id, children, .. } = node {
+            if id == folder_id {
+                return Some(children);
+            }
+            if let Some(found) = find_folder_children_mut(children, folder_id) {
+                return Some(found);
+            }
+        }
+    }
+    None
+}
+
+fn insert_node_into_parent(
+    nodes: &mut Vec<CollectionNode>,
+    parent_folder_id: Option<&str>,
+    index: usize,
+    node: CollectionNode,
+) -> Result<(), AppError> {
+    let target = match parent_folder_id {
+        None => nodes,
+        Some(folder_id) => match find_folder_children_mut(nodes, folder_id) {
+            Some(children) => children,
+            None => return Err(AppError::folder_not_found()),
+        },
+    };
+    if index > target.len() {
+        return Err(AppError::validation(
+            "Tree move validation failed",
+            vec![FieldIssue::new(
+                "targetIndex",
+                "targetIndex is out of bounds",
+            )],
+        ));
+    }
+    target.insert(index, node);
+    Ok(())
+}
+
+impl FileWorkspaceRepository {
+    fn remove_collection_dir(&self, collection_id: &str) -> Result<(), AppError> {
+        match fs::remove_dir_all(self.collection_dir(collection_id)) {
+            Ok(()) => Ok(()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(_) => Err(AppError::storage("Failed to remove collection directory")),
+        }
+    }
+
+    fn recover_create_collection(&self, collection_id: &str) -> Result<(), AppError> {
+        let mut workspace = self.read_workspace_file()?;
+        if workspace.collections.iter().any(|id| id == collection_id) {
+            if self.read_collection(collection_id).is_ok() {
+                return self.remove_journal_if_exists();
+            }
+            workspace.collections.retain(|id| id != collection_id);
+            self.write_workspace_file_checked(&workspace)?;
+            self.remove_collection_dir(collection_id)?;
+            self.remove_journal_if_exists()
+        } else {
+            self.remove_collection_dir(collection_id)?;
+            self.remove_journal_if_exists()
+        }
+    }
+
+    fn recover_delete_collection(&self, collection_id: &str) -> Result<(), AppError> {
+        let mut workspace = self.read_workspace_file()?;
+        if workspace.collections.iter().any(|id| id == collection_id) {
+            if self.read_collection(collection_id).is_ok() {
+                return self.remove_journal_if_exists();
+            }
+            workspace.collections.retain(|id| id != collection_id);
+            self.write_workspace_file_checked(&workspace)?;
+            self.remove_collection_dir(collection_id)?;
+            self.remove_journal_if_exists()
+        } else {
+            self.remove_collection_dir(collection_id)?;
+            self.remove_journal_if_exists()
+        }
+    }
+
+    fn recover_delete_request(
+        &self,
+        collection_id: &str,
+        request_id: &str,
+    ) -> Result<(), AppError> {
+        match self.read_collection_structure(collection_id) {
+            Ok(collection) => {
+                if tree_contains_request(&collection.nodes, request_id) {
+                    // Commit point (collection removal) never happened; keep the request file.
+                    return self.remove_journal_if_exists();
+                }
+                self.remove_request_file_for_rollback(collection_id, request_id)?;
+                self.remove_journal_if_exists()
+            }
+            Err(_) => {
+                // Collection missing/unreadable: leave the request file untouched and let the
+                // normal open path surface the collection error.
+                self.remove_journal_if_exists()
+            }
+        }
     }
 }
 
@@ -1646,28 +2156,7 @@ impl WorkspaceRepository for FileWorkspaceRepository {
     async fn open(&self) -> Result<WorkspaceView, AppError> {
         let _guard = self.lock()?;
         self.prepare_workspace()?;
-        let workspace = self.read_workspace_file()?;
-        let mut collections = Vec::new();
-        let mut requests = Vec::new();
-        for collection_id in &workspace.collections {
-            let collection = self.read_collection_file(collection_id)?;
-            for request_id in &collection.request_ids {
-                let definition = self.read_request_file(collection_id, request_id)?;
-                requests.push(definition.summary());
-            }
-            collections.push(Collection {
-                id: collection.id,
-                name: collection.name,
-                request_ids: collection.request_ids,
-            });
-        }
-        Ok(WorkspaceView {
-            workspace_id: workspace.id,
-            workspace_name: workspace.name,
-            format_version: workspace.format_version,
-            collections,
-            requests,
-        })
+        self.build_workspace_view()
     }
 
     async fn load_request(&self, id: &RequestId) -> Result<RequestDefinition, AppError> {
@@ -1677,11 +2166,28 @@ impl WorkspaceRepository for FileWorkspaceRepository {
     }
 
     async fn save_request(&self, draft: RequestDraft) -> Result<RequestDefinition, AppError> {
+        self.save_request_with_placement(draft, None).await
+    }
+
+    async fn save_request_with_placement(
+        &self,
+        draft: RequestDraft,
+        placement: Option<RequestPlacement>,
+    ) -> Result<RequestDefinition, AppError> {
         let _guard = self.lock()?;
         self.prepare_workspace()?;
 
         match &draft.id {
             Some(id) => {
+                if placement.is_some() {
+                    return Err(AppError::validation(
+                        "Request validation failed",
+                        vec![FieldIssue::new(
+                            "placement",
+                            "placement is only allowed when creating a new request",
+                        )],
+                    ));
+                }
                 let request_id = id.as_str().to_owned();
                 let (collection_id, existing) = self.locate_request(&request_id)?;
                 let expected = draft.base_revision.as_deref();
@@ -1692,6 +2198,7 @@ impl WorkspaceRepository for FileWorkspaceRepository {
                 let file = RequestFile::from_parts(
                     request_id.clone(),
                     revision.clone(),
+                    draft.name,
                     draft.method,
                     draft.url,
                     &draft.query,
@@ -1708,17 +2215,83 @@ impl WorkspaceRepository for FileWorkspaceRepository {
             }
             None => {
                 let workspace = self.read_workspace_file()?;
-                let collection_id = workspace
-                    .collections
-                    .first()
-                    .cloned()
-                    .unwrap_or_else(|| DEFAULT_COLLECTION_ID.to_owned());
-                let mut collection = self.read_collection_file(&collection_id)?;
+                let (collection_id, parent_folder_id, index) = if let Some(placement) = placement {
+                    if !workspace
+                        .collections
+                        .iter()
+                        .any(|id| id == &placement.collection_id)
+                    {
+                        return Err(AppError::collection_not_found());
+                    }
+                    if let Some(parent) = placement.parent_folder_id.as_deref() {
+                        if !is_safe_folder_id(parent) {
+                            return Err(AppError::validation(
+                                "Request placement validation failed",
+                                vec![FieldIssue::new(
+                                    "placement.parentFolderId",
+                                    "Invalid folder identifier",
+                                )],
+                            ));
+                        }
+                    }
+                    let collection = self.read_collection(&placement.collection_id)?;
+                    Self::check_collection_revision(&collection, &placement.base_revision)?;
+                    if let Some(parent) = placement.parent_folder_id.as_deref() {
+                        if find_folder(&collection.nodes, parent).is_none() {
+                            return Err(AppError::folder_not_found());
+                        }
+                    }
+                    (
+                        placement.collection_id,
+                        placement.parent_folder_id,
+                        placement.index,
+                    )
+                } else {
+                    let collection_id = workspace
+                        .collections
+                        .first()
+                        .cloned()
+                        .unwrap_or_else(|| DEFAULT_COLLECTION_ID.to_owned());
+                    (collection_id, None, None)
+                };
+                let mut collection = self.read_collection(&collection_id)?;
+                let sibling_len = match parent_folder_id.as_deref() {
+                    None => collection.nodes.len(),
+                    Some(parent) => match find_folder(&collection.nodes, parent) {
+                        Some(CollectionNode::Folder { children, .. }) => children.len(),
+                        _ => return Err(AppError::folder_not_found()),
+                    },
+                };
+                let insert_index = match index {
+                    None => sibling_len,
+                    Some(index) if index <= sibling_len => index,
+                    Some(_) => {
+                        return Err(AppError::validation(
+                            "Request placement validation failed",
+                            vec![FieldIssue::new(
+                                "placement.index",
+                                "index is out of bounds for the target folder",
+                            )],
+                        ))
+                    }
+                };
+                if count_collection_nodes(&collection.nodes)
+                    >= apix_core::domain::limits::MAX_COLLECTION_NODES
+                {
+                    return Err(AppError::validation(
+                        "Request placement validation failed",
+                        vec![FieldIssue::new(
+                            "placement",
+                            "A collection may contain at most 5000 nodes",
+                        )],
+                    ));
+                }
                 let request_id = self.ids.next_id("req");
                 let revision = self.ids.next_id("rev");
                 let file = RequestFile::from_parts(
                     request_id.clone(),
                     revision.clone(),
+                    draft.name,
                     draft.method,
                     draft.url,
                     &draft.query,
@@ -1733,12 +2306,34 @@ impl WorkspaceRepository for FileWorkspaceRepository {
                 let record = PendingTransaction::create_request(&collection_id, &request_id);
                 self.write_journal(&record)?;
                 let request_path = self.request_path(&collection_id, &request_id);
+                let collection_name = collection.name.clone();
                 let write_result = (|| -> Result<(), AppError> {
                     fs::create_dir_all(self.collection_dir(&collection_id).join("requests"))
                         .map_err(|_| AppError::storage("Failed to create request directory"))?;
                     self.write_yaml_checked(&request_path, &file)?;
-                    collection.request_ids.push(request_id.clone());
-                    self.write_yaml_checked(&self.collection_path(&collection_id), &collection)?;
+                    match parent_folder_id.as_deref() {
+                        None => collection.nodes.insert(
+                            insert_index,
+                            CollectionNode::Request {
+                                request_id: request_id.clone(),
+                            },
+                        ),
+                        Some(parent) => {
+                            let children = find_folder_children_mut(&mut collection.nodes, parent)
+                                .ok_or_else(AppError::folder_not_found)?;
+                            children.insert(
+                                insert_index,
+                                CollectionNode::Request {
+                                    request_id: request_id.clone(),
+                                },
+                            );
+                        }
+                    }
+                    self.write_collection_nodes(
+                        &collection_id,
+                        &collection_name,
+                        &collection.nodes,
+                    )?;
                     Ok(())
                 })();
                 match write_result {
@@ -1758,6 +2353,337 @@ impl WorkspaceRepository for FileWorkspaceRepository {
                 }
             }
         }
+    }
+
+    async fn delete_request(&self, id: &RequestId) -> Result<WorkspaceView, AppError> {
+        let _guard = self.lock()?;
+        self.prepare_workspace()?;
+        let request_id = id.as_str().to_owned();
+        let (collection_id, _) = self.locate_request(&request_id)?;
+        let mut collection = self.read_collection(&collection_id)?;
+        let record = PendingTransaction::delete_request(&collection_id, &request_id);
+        self.write_journal(&record)?;
+        remove_node_from_tree(&mut collection.nodes, "request", &request_id)
+            .ok_or_else(AppError::request_not_found)?;
+        let collection_name = collection.name.clone();
+        if let Err(error) =
+            self.write_collection_nodes(&collection_id, &collection_name, &collection.nodes)
+        {
+            // Commit point (collection removal) failed: the request file must stay untouched.
+            let _ = self.remove_journal_if_exists();
+            return Err(error);
+        }
+        // Commit point succeeded: delete the request file. Failure keeps the journal so the
+        // next open retries deletion idempotently.
+        if remove_file_if_exists(&self.request_path(&collection_id, &request_id)).is_err() {
+            return Err(AppError::storage("Failed to delete request file"));
+        }
+        self.remove_journal_if_exists()?;
+        self.build_workspace_view()
+    }
+
+    async fn create_collection(&self, name: String) -> Result<WorkspaceView, AppError> {
+        let _guard = self.lock()?;
+        self.prepare_workspace()?;
+        let mut workspace = self.read_workspace_file()?;
+        let collection_id = self.ids.next_id("col");
+        let record = PendingTransaction::create_collection(&collection_id);
+        self.write_journal(&record)?;
+        let write_result = (|| -> Result<(), AppError> {
+            fs::create_dir_all(self.collection_dir(&collection_id).join("requests"))
+                .map_err(|_| AppError::storage("Failed to create collection directory"))?;
+            self.write_collection_nodes(&collection_id, &name, &[])?;
+            workspace.collections.push(collection_id.clone());
+            self.write_workspace_file_checked(&workspace)
+        })();
+        match write_result {
+            Ok(()) => {
+                let _ = self.remove_journal_if_exists();
+                self.build_workspace_view()
+            }
+            Err(error) => {
+                if self.remove_collection_dir(&collection_id).is_ok() {
+                    let _ = self.remove_journal_if_exists();
+                }
+                Err(error)
+            }
+        }
+    }
+
+    async fn update_collection(
+        &self,
+        collection_id: &str,
+        name: String,
+        base_revision: Option<String>,
+    ) -> Result<WorkspaceView, AppError> {
+        let _guard = self.lock()?;
+        self.prepare_workspace()?;
+        let workspace = self.read_workspace_file()?;
+        if !workspace.collections.iter().any(|id| id == collection_id) {
+            return Err(AppError::collection_not_found());
+        }
+        let collection = self.read_collection(collection_id)?;
+        Self::check_collection_revision(&collection, &base_revision)?;
+        self.write_collection_nodes(collection_id, &name, &collection.nodes)?;
+        self.build_workspace_view()
+    }
+
+    async fn delete_collection(&self, collection_id: &str) -> Result<WorkspaceView, AppError> {
+        let _guard = self.lock()?;
+        self.prepare_workspace()?;
+        let mut workspace = self.read_workspace_file()?;
+        if !workspace.collections.iter().any(|id| id == collection_id) {
+            return Err(AppError::collection_not_found());
+        }
+        let collection = self.read_collection(collection_id)?;
+        if !collection.nodes.is_empty() {
+            return Err(AppError::validation(
+                "Collection delete validation failed",
+                vec![FieldIssue::new(
+                    "collectionId",
+                    "Only empty collections can be deleted",
+                )],
+            ));
+        }
+        if workspace.collections.len() <= 1 {
+            return Err(AppError::validation(
+                "Collection delete validation failed",
+                vec![FieldIssue::new(
+                    "collectionId",
+                    "The workspace must keep at least one collection",
+                )],
+            ));
+        }
+        let record = PendingTransaction::delete_collection(collection_id);
+        self.write_journal(&record)?;
+        workspace.collections.retain(|id| id != collection_id);
+        if let Err(error) = self.write_workspace_file_checked(&workspace) {
+            let _ = self.remove_journal_if_exists();
+            return Err(error);
+        }
+        if self.remove_collection_dir(collection_id).is_err() {
+            return Err(AppError::storage("Failed to delete collection directory"));
+        }
+        self.remove_journal_if_exists()?;
+        self.build_workspace_view()
+    }
+
+    async fn create_folder(
+        &self,
+        collection_id: &str,
+        parent_folder_id: Option<String>,
+        name: String,
+        base_revision: Option<String>,
+    ) -> Result<WorkspaceView, AppError> {
+        let _guard = self.lock()?;
+        self.prepare_workspace()?;
+        let workspace = self.read_workspace_file()?;
+        if !workspace.collections.iter().any(|id| id == collection_id) {
+            return Err(AppError::collection_not_found());
+        }
+        let mut collection = self.read_collection(collection_id)?;
+        Self::check_collection_revision(&collection, &base_revision)?;
+        let parent_depth = match parent_folder_id.as_deref() {
+            None => 1,
+            Some(parent) => match find_folder(&collection.nodes, parent) {
+                Some(_) => {
+                    parent_folder_depth(&collection.nodes, parent)
+                        .ok_or_else(AppError::folder_not_found)?
+                        + 2
+                }
+                None => return Err(AppError::folder_not_found()),
+            },
+        };
+        if parent_depth > apix_core::domain::limits::MAX_FOLDER_DEPTH {
+            return Err(AppError::validation(
+                "Folder validation failed",
+                vec![FieldIssue::new(
+                    "parentFolderId",
+                    "Folder nesting depth must not exceed 8",
+                )],
+            ));
+        }
+        if count_collection_nodes(&collection.nodes)
+            >= apix_core::domain::limits::MAX_COLLECTION_NODES
+        {
+            return Err(AppError::validation(
+                "Folder validation failed",
+                vec![FieldIssue::new(
+                    "nodes",
+                    "A collection may contain at most 5000 nodes",
+                )],
+            ));
+        }
+        let folder_id = self.ids.next_id("fld");
+        let folder = CollectionNode::Folder {
+            id: folder_id,
+            name,
+            children: Vec::new(),
+        };
+        match parent_folder_id.as_deref() {
+            None => collection.nodes.push(folder),
+            Some(parent) => find_folder_children_mut(&mut collection.nodes, parent)
+                .ok_or_else(AppError::folder_not_found)?
+                .push(folder),
+        }
+        let issues = validate_collection_tree(&collection.nodes);
+        if !issues.is_empty() {
+            return Err(AppError::validation("Folder validation failed", issues));
+        }
+        self.write_collection_nodes(collection_id, &collection.name, &collection.nodes)?;
+        self.build_workspace_view()
+    }
+
+    async fn update_folder(
+        &self,
+        collection_id: &str,
+        folder_id: &str,
+        name: String,
+        base_revision: Option<String>,
+    ) -> Result<WorkspaceView, AppError> {
+        let _guard = self.lock()?;
+        self.prepare_workspace()?;
+        let workspace = self.read_workspace_file()?;
+        if !workspace.collections.iter().any(|id| id == collection_id) {
+            return Err(AppError::collection_not_found());
+        }
+        let mut collection = self.read_collection(collection_id)?;
+        Self::check_collection_revision(&collection, &base_revision)?;
+        rename_folder_in_tree(&mut collection.nodes, folder_id, &name)
+            .ok_or_else(AppError::folder_not_found)?;
+        self.write_collection_nodes(collection_id, &collection.name, &collection.nodes)?;
+        self.build_workspace_view()
+    }
+
+    async fn delete_folder(
+        &self,
+        collection_id: &str,
+        folder_id: &str,
+        base_revision: Option<String>,
+    ) -> Result<WorkspaceView, AppError> {
+        let _guard = self.lock()?;
+        self.prepare_workspace()?;
+        let workspace = self.read_workspace_file()?;
+        if !workspace.collections.iter().any(|id| id == collection_id) {
+            return Err(AppError::collection_not_found());
+        }
+        let mut collection = self.read_collection(collection_id)?;
+        Self::check_collection_revision(&collection, &base_revision)?;
+        match find_folder(&collection.nodes, folder_id) {
+            None => return Err(AppError::folder_not_found()),
+            Some(CollectionNode::Folder { children, .. }) if !children.is_empty() => {
+                return Err(AppError::validation(
+                    "Folder delete validation failed",
+                    vec![FieldIssue::new(
+                        "folderId",
+                        "Only empty folders can be deleted",
+                    )],
+                ))
+            }
+            Some(_) => {}
+        }
+        remove_node_from_tree(&mut collection.nodes, "folder", folder_id)
+            .ok_or_else(AppError::folder_not_found)?;
+        self.write_collection_nodes(collection_id, &collection.name, &collection.nodes)?;
+        self.build_workspace_view()
+    }
+
+    async fn move_tree_node(
+        &self,
+        collection_id: &str,
+        node_kind: &str,
+        node_id: &str,
+        target_parent_folder_id: Option<String>,
+        target_index: usize,
+        base_revision: Option<String>,
+    ) -> Result<WorkspaceView, AppError> {
+        let _guard = self.lock()?;
+        self.prepare_workspace()?;
+        let workspace = self.read_workspace_file()?;
+        if !workspace.collections.iter().any(|id| id == collection_id) {
+            return Err(AppError::collection_not_found());
+        }
+        let mut collection = self.read_collection(collection_id)?;
+        Self::check_collection_revision(&collection, &base_revision)?;
+        if let Some(parent) = target_parent_folder_id.as_deref() {
+            if find_folder(&collection.nodes, parent).is_none() {
+                return Err(AppError::folder_not_found());
+            }
+        }
+        match node_kind {
+            "folder" => {
+                let Some(CollectionNode::Folder { children, .. }) =
+                    find_folder(&collection.nodes, node_id)
+                else {
+                    return Err(AppError::folder_not_found());
+                };
+                if let Some(target_parent) = target_parent_folder_id.as_deref() {
+                    if target_parent == node_id || find_folder(children, target_parent).is_some() {
+                        return Err(AppError::validation(
+                            "Tree move validation failed",
+                            vec![FieldIssue::new(
+                                "targetParentFolderId",
+                                "A folder cannot be moved into itself or its descendant",
+                            )],
+                        ));
+                    }
+                }
+            }
+            "request" => {
+                if !tree_contains_request(&collection.nodes, node_id) {
+                    return Err(AppError::request_not_found());
+                }
+            }
+            _ => {
+                return Err(AppError::validation(
+                    "Tree move validation failed",
+                    vec![FieldIssue::new(
+                        "nodeKind",
+                        "nodeKind must be folder or request",
+                    )],
+                ))
+            }
+        }
+        let node =
+            remove_node_from_tree(&mut collection.nodes, node_kind, node_id).ok_or_else(|| {
+                if node_kind == "folder" {
+                    AppError::folder_not_found()
+                } else {
+                    AppError::request_not_found()
+                }
+            })?;
+        let target_parent_depth = match target_parent_folder_id.as_deref() {
+            None => 0,
+            Some(parent) => {
+                parent_folder_depth(&collection.nodes, parent)
+                    .ok_or_else(AppError::folder_not_found)?
+                    + 1
+            }
+        };
+        if node_kind == "folder"
+            && target_parent_depth + subtree_folder_height(&node)
+                > apix_core::domain::limits::MAX_FOLDER_DEPTH
+        {
+            return Err(AppError::validation(
+                "Tree move validation failed",
+                vec![FieldIssue::new(
+                    "targetParentFolderId",
+                    "Folder nesting depth must not exceed 8",
+                )],
+            ));
+        }
+        insert_node_into_parent(
+            &mut collection.nodes,
+            target_parent_folder_id.as_deref(),
+            target_index,
+            node,
+        )?;
+        let issues = validate_collection_tree(&collection.nodes);
+        if !issues.is_empty() {
+            return Err(AppError::validation("Tree move validation failed", issues));
+        }
+        self.write_collection_nodes(collection_id, &collection.name, &collection.nodes)?;
+        self.build_workspace_view()
     }
 
     async fn list_environments(&self) -> Result<EnvironmentList, AppError> {
@@ -2178,6 +3104,45 @@ impl WorkspaceRepository for FileWorkspaceRepository {
     }
 }
 
+fn rename_folder_in_tree(nodes: &mut [CollectionNode], folder_id: &str, name: &str) -> Option<()> {
+    for node in nodes.iter_mut() {
+        if let CollectionNode::Folder {
+            id,
+            name: current,
+            children,
+        } = node
+        {
+            if id == folder_id {
+                *current = name.to_owned();
+                return Some(());
+            }
+            if rename_folder_in_tree(children, folder_id, name).is_some() {
+                return Some(());
+            }
+        }
+    }
+    None
+}
+
+fn validate_collection_node_names(nodes: &[CollectionNode]) -> Result<(), AppError> {
+    for node in nodes {
+        match node {
+            CollectionNode::Request { .. } => {}
+            CollectionNode::Folder { name, children, .. } => {
+                let normalized = normalize_folder_name(name)
+                    .map_err(|_| AppError::storage("Collection file has an invalid folder name"))?;
+                if normalized != *name {
+                    return Err(AppError::storage(
+                        "Collection file has an invalid folder name",
+                    ));
+                }
+                validate_collection_node_names(children)?;
+            }
+        }
+    }
+    Ok(())
+}
+
 fn definition_from_file(
     request_id: String,
     revision: String,
@@ -2186,6 +3151,7 @@ fn definition_from_file(
     RequestDefinition {
         id: RequestId(request_id),
         revision,
+        name: file.name,
         method: normalize_method(&file.method),
         url: file.url,
         query: file.query.into_iter().map(Into::into).collect(),
@@ -2331,6 +3297,7 @@ mod tests {
     fn sample_draft(method: &str, url: &str) -> RequestDraft {
         RequestDraft {
             id: None,
+            name: None,
             method: method.to_owned(),
             url: url.to_owned(),
             query: vec![
@@ -4467,5 +5434,286 @@ mod tests {
             .await
             .unwrap();
         assert!(!repo.secret_cleanup_path().exists());
+    }
+
+    #[tokio::test]
+    async fn collection_create_write_failures_roll_back_without_orphans_or_journal() {
+        for allowed_writes in [0usize, 1usize] {
+            let temp = TempDir::new().unwrap();
+            let repo = repository(temp.path());
+            repo.open().await.unwrap();
+            let apix_before = fs::read(repo.workspace_path()).unwrap();
+            repo.fail_yaml_writes_after(allowed_writes);
+            let error = repo.create_collection("Second".into()).await.unwrap_err();
+            assert_eq!(error.code, error_codes::STORAGE_ERROR);
+            assert_eq!(
+                fs::read(repo.workspace_path()).unwrap(),
+                apix_before,
+                "apix.yaml must stay intact after failure at write {allowed_writes}"
+            );
+            assert!(!repo.journal_path().exists());
+            let entries: Vec<PathBuf> = fs::read_dir(temp.path().join("collections"))
+                .unwrap()
+                .flatten()
+                .map(|entry| entry.path())
+                .collect();
+            assert_eq!(entries.len(), 1, "no orphan collection dir may remain");
+            let view = repository(temp.path()).open().await.unwrap();
+            assert_eq!(view.collections.len(), 1);
+        }
+    }
+
+    #[tokio::test]
+    async fn delete_collection_commit_failure_and_crash_recovery() {
+        let temp = TempDir::new().unwrap();
+        let repo = repository(temp.path());
+        repo.open().await.unwrap();
+        let view = repo.create_collection("Empty".into()).await.unwrap();
+        let collection_id = view
+            .collections
+            .iter()
+            .find(|collection| collection.name == "Empty")
+            .unwrap()
+            .id
+            .clone();
+        let apix_before = fs::read(repo.workspace_path()).unwrap();
+
+        // Commit point (apix.yaml) failure must leave the collection untouched and clear the journal.
+        repo.fail_yaml_writes_after(0);
+        let error = repo.delete_collection(&collection_id).await.unwrap_err();
+        assert_eq!(error.code, error_codes::STORAGE_ERROR);
+        assert_eq!(fs::read(repo.workspace_path()).unwrap(), apix_before);
+        assert!(repo.collection_path(&collection_id).exists());
+        assert!(!repo.journal_path().exists());
+
+        // Crash before commit: apix.yaml still references the collection -> journal cleared, data kept.
+        repo.write_journal(&PendingTransaction::delete_collection(&collection_id))
+            .unwrap();
+        let view = repository(temp.path()).open().await.unwrap();
+        assert!(view
+            .collections
+            .iter()
+            .any(|collection| collection.id == collection_id));
+        assert!(!repo.journal_path().exists());
+
+        // Crash after commit: apix.yaml no longer references it -> directory removed, journal cleared.
+        let mut workspace = repo.read_workspace_file().unwrap();
+        workspace.collections.retain(|id| id != &collection_id);
+        write_yaml_atomic(&repo.workspace_path(), &workspace.to_write()).unwrap();
+        repo.write_journal(&PendingTransaction::delete_collection(&collection_id))
+            .unwrap();
+        let view = repository(temp.path()).open().await.unwrap();
+        assert!(view
+            .collections
+            .iter()
+            .all(|collection| collection.id != collection_id));
+        assert!(!repo.collection_dir(&collection_id).exists());
+        assert!(!repo.journal_path().exists());
+    }
+
+    #[tokio::test]
+    async fn create_collection_crash_recovery_handles_orphans_commits_and_dangling_refs() {
+        // Orphan directory + journal, apix.yaml does not reference it -> removed.
+        let temp = TempDir::new().unwrap();
+        let repo = repository(temp.path());
+        repo.open().await.unwrap();
+        let orphan_id = "col-00000000000000000000000000000001";
+        fs::create_dir_all(repo.collection_dir(orphan_id).join("requests")).unwrap();
+        repo.write_journal(&PendingTransaction::create_collection(orphan_id))
+            .unwrap();
+        let view = repository(temp.path()).open().await.unwrap();
+        assert_eq!(view.collections.len(), 1);
+        assert!(!repo.collection_dir(orphan_id).exists());
+        assert!(!repo.journal_path().exists());
+
+        // Dangling reference (apix.yaml references it but file is missing) -> reference dropped.
+        let dangling_id = "col-00000000000000000000000000000002";
+        let mut workspace = repo.read_workspace_file().unwrap();
+        workspace.collections.push(dangling_id.to_owned());
+        write_yaml_atomic(&repo.workspace_path(), &workspace.to_write()).unwrap();
+        repo.write_journal(&PendingTransaction::create_collection(dangling_id))
+            .unwrap();
+        let view = repository(temp.path()).open().await.unwrap();
+        assert!(view
+            .collections
+            .iter()
+            .all(|collection| collection.id != dangling_id));
+        assert!(!repo.journal_path().exists());
+
+        // Committed create: apix.yaml references a valid collection -> kept, journal cleared.
+        let committed_id = "col-00000000000000000000000000000003";
+        fs::create_dir_all(repo.collection_dir(committed_id).join("requests")).unwrap();
+        repo.write_collection_nodes(committed_id, "Committed", &[])
+            .unwrap();
+        let mut workspace = repo.read_workspace_file().unwrap();
+        workspace.collections.push(committed_id.to_owned());
+        write_yaml_atomic(&repo.workspace_path(), &workspace.to_write()).unwrap();
+        repo.write_journal(&PendingTransaction::create_collection(committed_id))
+            .unwrap();
+        let view = repository(temp.path()).open().await.unwrap();
+        assert!(view
+            .collections
+            .iter()
+            .any(|collection| collection.id == committed_id));
+        assert!(!repo.journal_path().exists());
+    }
+
+    #[tokio::test]
+    async fn delete_request_failure_keeps_file_and_recovery_rules_hold() {
+        let temp = TempDir::new().unwrap();
+        let repo = repository(temp.path());
+        repo.open().await.unwrap();
+        let created = repo
+            .save_request(sample_draft("GET", "http://127.0.0.1:8787/del"))
+            .await
+            .unwrap();
+        let collection_before = fs::read(repo.collection_path(DEFAULT_COLLECTION_ID)).unwrap();
+        let request_before =
+            fs::read(repo.request_path(DEFAULT_COLLECTION_ID, created.id.as_str())).unwrap();
+
+        // Commit point (collection write) failure: request file must not be deleted.
+        repo.fail_yaml_writes_after(0);
+        let error = repo.delete_request(&created.id).await.unwrap_err();
+        assert_eq!(error.code, error_codes::STORAGE_ERROR);
+        assert_eq!(
+            fs::read(repo.collection_path(DEFAULT_COLLECTION_ID)).unwrap(),
+            collection_before
+        );
+        assert_eq!(
+            fs::read(repo.request_path(DEFAULT_COLLECTION_ID, created.id.as_str())).unwrap(),
+            request_before
+        );
+        assert!(!repo.journal_path().exists());
+
+        // Crash before commit: collection still references request -> file kept, journal cleared.
+        repo.write_journal(&PendingTransaction::delete_request(
+            DEFAULT_COLLECTION_ID,
+            created.id.as_str(),
+        ))
+        .unwrap();
+        let view = repository(temp.path()).open().await.unwrap();
+        assert!(view.requests.iter().any(|summary| summary.id == created.id));
+        assert!(repo
+            .request_path(DEFAULT_COLLECTION_ID, created.id.as_str())
+            .exists());
+        assert!(!repo.journal_path().exists());
+
+        // Crash after commit: collection no longer references request -> leftover file removed.
+        let mut collection = repo
+            .read_collection_structure(DEFAULT_COLLECTION_ID)
+            .unwrap();
+        remove_node_from_tree(&mut collection.nodes, "request", created.id.as_str());
+        repo.write_collection_nodes(DEFAULT_COLLECTION_ID, &collection.name, &collection.nodes)
+            .unwrap();
+        repo.write_journal(&PendingTransaction::delete_request(
+            DEFAULT_COLLECTION_ID,
+            created.id.as_str(),
+        ))
+        .unwrap();
+        let view = repository(temp.path()).open().await.unwrap();
+        assert!(view.requests.iter().all(|summary| summary.id != created.id));
+        assert!(!repo
+            .request_path(DEFAULT_COLLECTION_ID, created.id.as_str())
+            .exists());
+        assert!(!repo.journal_path().exists());
+    }
+
+    #[tokio::test]
+    async fn placement_create_request_failure_and_recovery_use_tree_references() {
+        let temp = TempDir::new().unwrap();
+        let repo = repository(temp.path());
+        repo.open().await.unwrap();
+        let created = repo.create_collection("Second".into()).await.unwrap();
+        let collection_id = created
+            .collections
+            .iter()
+            .find(|collection| collection.name == "Second")
+            .unwrap()
+            .id
+            .clone();
+        let base_revision = created
+            .collections
+            .iter()
+            .find(|collection| collection.id == collection_id)
+            .unwrap()
+            .revision
+            .clone();
+        let collection_before = fs::read(repo.collection_path(&collection_id)).unwrap();
+        for allowed in [0usize, 1usize] {
+            let mut draft = sample_draft("POST", "http://127.0.0.1:8787/placed");
+            draft.name = Some("Placed".into());
+            repo.fail_yaml_writes_after(allowed);
+            let error = repo
+                .save_request_with_placement(
+                    draft,
+                    Some(RequestPlacement {
+                        collection_id: collection_id.clone(),
+                        parent_folder_id: None,
+                        index: None,
+                        base_revision: base_revision.clone(),
+                    }),
+                )
+                .await
+                .unwrap_err();
+            assert_eq!(error.code, error_codes::STORAGE_ERROR);
+            assert_eq!(
+                fs::read(repo.collection_path(&collection_id)).unwrap(),
+                collection_before
+            );
+            assert!(!repo.journal_path().exists());
+            let requests_dir = repo.collection_dir(&collection_id).join("requests");
+            let count = fs::read_dir(&requests_dir).unwrap().count();
+            assert_eq!(
+                count, 0,
+                "no orphan request file after failure at write {allowed}"
+            );
+        }
+
+        // New-format collection commit recovery: reference exists + valid file -> keep both.
+        let request_id = "req-00000000000000000000000000000009";
+        let file = repo.seed_request(request_id);
+        write_yaml_atomic(&repo.request_path(&collection_id, request_id), &file).unwrap();
+        let mut nodes = vec![CollectionNode::Request {
+            request_id: request_id.to_owned(),
+        }];
+        repo.write_collection_nodes(&collection_id, "Second", &nodes)
+            .unwrap();
+        repo.write_journal(&PendingTransaction::create_request(
+            &collection_id,
+            request_id,
+        ))
+        .unwrap();
+        let view = repository(temp.path()).open().await.unwrap();
+        assert!(view
+            .requests
+            .iter()
+            .any(|summary| summary.id.0 == request_id));
+        assert!(!repo.journal_path().exists());
+
+        // Dangling tree reference in new format is repaired by dropping the node.
+        let dangling_id = "req-0000000000000000000000000000000a";
+        nodes.push(CollectionNode::Request {
+            request_id: dangling_id.to_owned(),
+        });
+        repo.write_collection_nodes(&collection_id, "Second", &nodes)
+            .unwrap();
+        repo.write_journal(&PendingTransaction::create_request(
+            &collection_id,
+            dangling_id,
+        ))
+        .unwrap();
+        let view = repository(temp.path()).open().await.unwrap();
+        assert!(view
+            .requests
+            .iter()
+            .all(|summary| summary.id.0 != dangling_id));
+        let repaired = repository(temp.path()).open().await.unwrap();
+        let collection = repaired
+            .collections
+            .iter()
+            .find(|collection| collection.id == collection_id)
+            .unwrap();
+        assert_eq!(collection.request_ids, vec![request_id.to_owned()]);
+        assert!(!repo.journal_path().exists());
     }
 }

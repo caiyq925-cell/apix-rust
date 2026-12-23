@@ -29,93 +29,124 @@ function blockAfter(css: string, selector: string, fromIndex = 0): string {
   throw new Error(`unterminated block for: ${selector}`);
 }
 
-describe('M0-004 visual token guard', () => {
-  it('defines canonical dark/light token values and a system light mapping', () => {
+describe('Route A visual token guard', () => {
+  it('defines canonical Route A dark/light token values and a system light mapping', () => {
     const darkBlock = blockAfter(
       tokensCss,
       '.apix-app,\n.apix-app[data-theme="dark"]',
       tokensCss.indexOf('§9.4 暗色主题 Token — 背景、文字'),
     );
     expect(darkBlock).toContain('color-scheme: dark;');
-    // v2.0 Dracula dark re-baseline (05 §13); light/system below remain Graphite v1.0.
-    expect(darkBlock).toContain('--apix-color-bg-canvas: #21222c;');
-    expect(darkBlock).toContain('--apix-color-bg-surface: #282a36;');
-    expect(darkBlock).toContain('--apix-color-text-primary: #f8f8f2;');
-    expect(darkBlock).toContain('--apix-color-text-muted: #a8b0cc;');
+    // Route A dark primitives: cold charcoal + titanium white + electric cyan.
+    expect(darkBlock).toContain('--bg-app: #0d0e11;');
+    expect(darkBlock).toContain('--bg-sidebar: #131418;');
+    expect(darkBlock).toContain('--bg-surface: #18191e;');
+    expect(darkBlock).toContain('--bg-elevated: #202228;');
+    expect(darkBlock).toContain('--brand-accent: #06b6d4;');
+    expect(darkBlock).toContain('--brand-accent-glow: #22d3ee;');
+    expect(darkBlock).toContain('--border-focus: rgba(6, 182, 212, 0.45);');
+    expect(darkBlock).toContain('--text-primary: #f4f4f5;');
+    expect(darkBlock).toContain('--text-secondary: #a1a1aa;');
+    expect(darkBlock).toContain('--text-muted: #52525b;');
+    expect(darkBlock).toContain('--color-method-get: #10b981;');
+    expect(darkBlock).toContain('--color-method-post: #f59e0b;');
+    expect(darkBlock).toContain('--color-method-delete: #ef4444;');
+    expect(darkBlock).toContain('--color-status-ok: #10b981;');
+    expect(darkBlock).toContain('--apix-color-bg-canvas: var(--bg-app);');
+    expect(darkBlock).toContain('--apix-color-bg-panel: var(--bg-sidebar);');
+    expect(darkBlock).toContain('--apix-color-bg-surface: var(--bg-surface);');
+    expect(darkBlock).toContain('--apix-color-text-primary: var(--text-primary);');
+    expect(darkBlock).toContain('--apix-color-text-muted: var(--text-muted);');
 
     const darkAccent = blockAfter(
       tokensCss,
       '.apix-app,\n.apix-app[data-theme="dark"]',
-      tokensCss.indexOf('§9.4 暗色主题 Token — 边框、强调、焦点环、阴影'),
+      tokensCss.indexOf('§9.4 暗色主题 Token — 边框、强调、焦点环、1px 微光阴影'),
     );
-    expect(darkAccent).toContain('--apix-color-accent-default: #bd93f9;');
-    expect(darkAccent).toContain('--apix-color-border-focus: #bd93f9;');
-    expect(darkAccent).toContain('--apix-color-border-control: #8291bd;');
-    expect(darkAccent).toContain('--apix-color-focus-ring: rgba(189, 147, 249, 0.28);');
+    expect(darkAccent).toContain('--apix-color-accent-default: var(--brand-accent);');
+    expect(darkAccent).toContain('--apix-color-border-focus: var(--border-focus);');
+    expect(darkAccent).toContain('--apix-color-border-control: var(--border-medium);');
+    expect(darkAccent).toContain('--apix-color-focus-ring: rgba(6, 182, 212, 0.28);');
+    // Crisp 1px hairlines instead of blurred drop shadows.
+    expect(darkAccent).toContain(
+      '--apix-theme-shadow-popover: 0 0 0 1px rgba(255, 255, 255, 0.14);',
+    );
+    expect(darkAccent).not.toMatch(/\d+px\s+\d+px/);
 
     const darkStatus = blockAfter(
       tokensCss,
       '.apix-app,\n.apix-app[data-theme="dark"]',
       tokensCss.indexOf('§9.4 暗色主题 Token — 状态、方法、代码'),
     );
-    expect(darkStatus).toContain('--apix-color-status-success: #50fa7b;');
-    expect(darkStatus).toContain('--apix-color-status-danger: #ff7a7a;');
-    expect(darkStatus).toContain('--apix-color-status-danger-solid: #c93f50;');
-    expect(darkStatus).toContain('--apix-color-status-info: #8ce9fd;');
-    expect(darkStatus).toContain('--apix-color-method-get: #50fa7b;');
-    // v2.0 Dracula (05 §13): PATCH purple / HEAD yellow / OPTIONS comment; JSON cyan/yellow/purple/pink.
-    expect(darkStatus).toContain('--apix-color-method-patch: #bd93f9;');
-    expect(darkStatus).toContain('--apix-color-method-head: #f1fa8c;');
-    expect(darkStatus).toContain('--apix-color-method-options: #a8b0cc;');
-    expect(darkStatus).toContain('--apix-color-code-key: #8ce9fd;');
-    expect(darkStatus).toContain('--apix-color-code-string: #f1fa8c;');
-    expect(darkStatus).toContain('--apix-color-code-number: #bd93f9;');
-    expect(darkStatus).toContain('--apix-color-code-boolean: #ff79c6;');
-    expect(darkStatus).toContain('--apix-color-code-null: #a8b0cc;');
+    expect(darkStatus).toContain('--apix-color-status-success: var(--color-status-ok);');
+    expect(darkStatus).toContain('--apix-color-status-danger: #ef4444;');
+    expect(darkStatus).toContain('--apix-color-status-danger-solid: #dc2626;');
+    expect(darkStatus).toContain('--apix-color-status-info: #22d3ee;');
+    expect(darkStatus).toContain('--apix-color-method-get: var(--color-method-get);');
+    expect(darkStatus).toContain('--apix-color-method-delete: var(--color-method-delete);');
+    expect(darkStatus).toContain('--apix-color-method-patch: #f472b6;');
+    expect(darkStatus).toContain('--apix-color-method-head: #facc15;');
+    expect(darkStatus).toContain('--apix-color-method-options: #71717a;');
+    expect(darkStatus).toContain('--apix-color-code-key: #22d3ee;');
+    expect(darkStatus).toContain('--apix-color-code-string: #fcd34d;');
+    expect(darkStatus).toContain('--apix-color-code-number: #60a5fa;');
+    expect(darkStatus).toContain('--apix-color-code-boolean: #34d399;');
+    expect(darkStatus).toContain('--apix-color-code-null: #a1a1aa;');
 
     const lightIndex = tokensCss.indexOf('§9.5 明色主题 Token — 背景、文字');
     const lightBlock = blockAfter(tokensCss, '.apix-app[data-theme="light"]', lightIndex);
     expect(lightBlock).toContain('color-scheme: light;');
-    expect(lightBlock).toContain('--apix-color-bg-canvas: #f4f6f9;');
-    expect(lightBlock).toContain('--apix-color-text-primary: #17202b;');
+    expect(lightBlock).toContain('--bg-app: #f4f5f7;');
+    expect(lightBlock).toContain('--brand-accent: #0e7490;');
+    expect(lightBlock).toContain('--apix-color-bg-canvas: var(--bg-app);');
+    expect(lightBlock).toContain('--apix-color-text-primary: var(--text-primary);');
+    expect(lightBlock).toContain('--text-primary: #111827;');
 
     const lightAccent = blockAfter(
       tokensCss,
       '.apix-app[data-theme="light"]',
-      tokensCss.indexOf('§9.5 明色主题 Token — 边框、强调、焦点环、阴影'),
+      tokensCss.indexOf('§9.5 明色主题 Token — 边框、强调、焦点环、1px 微光阴影'),
     );
-    expect(lightAccent).toContain('--apix-color-accent-default: #475dcf;');
-    expect(lightAccent).toContain('--apix-color-border-focus: #475dcf;');
+    expect(lightAccent).toContain('--apix-color-accent-default: var(--brand-accent);');
+    expect(lightAccent).toContain('--apix-color-border-focus: var(--border-focus);');
+    expect(lightAccent).toContain('--apix-theme-shadow-popover: 0 0 0 1px rgba(17, 24, 39, 0.12);');
 
     const lightStatus = blockAfter(
       tokensCss,
       '.apix-app[data-theme="light"]',
       tokensCss.indexOf('§9.5 明色主题 Token — 状态、方法、代码'),
     );
-    expect(lightStatus).toContain('--apix-color-status-success: #16795a;');
-    expect(lightStatus).toContain('--apix-color-status-danger: #b43c4a;');
-    expect(lightStatus).toContain('--apix-color-method-get: #16795a;');
-    expect(lightStatus).toContain('--apix-color-method-patch: #7a3dbb;');
-    expect(lightStatus).toContain('--apix-color-method-head: #37697b;');
-    expect(lightStatus).toContain('--apix-color-method-options: #5b6575;');
-    expect(lightStatus).toContain('--apix-color-code-boolean: #7a3dbb;');
-    expect(lightStatus).toContain('--apix-color-code-null: #647184;');
+    expect(lightStatus).toContain('--apix-color-status-success: var(--color-status-ok);');
+    expect(lightStatus).toContain('--apix-color-status-danger: #b91c1c;');
+    expect(lightStatus).toContain('--apix-color-method-get: var(--color-method-get);');
+    expect(lightStatus).toContain('--apix-color-method-patch: #be185d;');
+    expect(lightStatus).toContain('--apix-color-method-head: #a16207;');
+    expect(lightStatus).toContain('--apix-color-method-options: #4b5563;');
+    expect(lightStatus).toContain('--apix-color-code-boolean: #047857;');
+    expect(lightStatus).toContain('--apix-color-code-null: #6b7280;');
 
     const mediaIndex = tokensCss.indexOf('@media (prefers-color-scheme: light)');
     expect(mediaIndex).toBeGreaterThan(-1);
     const systemBlock = blockAfter(tokensCss, '.apix-app[data-theme="system"]', mediaIndex);
     expect(systemBlock).toContain('color-scheme: light;');
-    expect(systemBlock).toContain('--apix-color-bg-canvas: #f4f6f9;');
-    expect(systemBlock).toContain('--apix-color-bg-surface: #ffffff;');
-    expect(systemBlock).toContain('--apix-color-text-primary: #17202b;');
-    expect(systemBlock).toContain('--apix-color-accent-default: #475dcf;');
-    expect(systemBlock).toContain('--apix-color-status-success: #16795a;');
-    expect(systemBlock).toContain('--apix-color-status-danger: #b43c4a;');
-    expect(systemBlock).toContain('--apix-color-focus-ring: rgba(71, 93, 207, 0.22);');
-    expect(systemBlock).toContain('--apix-color-method-patch: #7a3dbb;');
-    expect(systemBlock).toContain('--apix-color-code-null: #647184;');
+    expect(systemBlock).toContain('--bg-app: #f4f5f7;');
+    expect(systemBlock).toContain('--apix-color-bg-canvas: var(--bg-app);');
+    expect(systemBlock).toContain('--apix-color-bg-surface: var(--bg-surface);');
+    expect(systemBlock).toContain('--apix-color-text-primary: var(--text-primary);');
+    expect(systemBlock).toContain('--apix-color-accent-default: var(--brand-accent);');
+    expect(systemBlock).toContain('--apix-color-status-success: var(--color-status-ok);');
+    expect(systemBlock).toContain('--apix-color-status-danger: #b91c1c;');
+    expect(systemBlock).toContain('--apix-color-focus-ring: rgba(6, 182, 212, 0.22);');
+    expect(systemBlock).toContain('--apix-color-method-patch: #be185d;');
+    expect(systemBlock).toContain('--apix-color-code-null: #6b7280;');
+    expect(tokensCss).toContain('--radius-xs: 2px;');
+    expect(tokensCss).toContain('--radius-sm: 4px;');
+    expect(tokensCss).toContain('--radius-md: 6px;');
     expect(tokensCss).toContain('--apix-size-control-xs: 24px;');
     expect(tokensCss).toContain('--apix-color-code-punctuation: var(--apix-color-text-muted);');
+    expect(stripComments(tokensCss)).not.toContain('9999px');
+    expect(stripComments(tokensCss)).not.toContain('--apix-radius-full');
+    expect(tokensCss).not.toMatch(/\d+px\s+\d+px\s+\d+px\s+rgba\(/);
   });
 
   it('imports tokens.css and consumes key shell and status tokens in styles.css', () => {
@@ -130,7 +161,8 @@ describe('M0-004 visual token guard', () => {
       '--apix-button-height',
       '--apix-input-height',
       '--apix-size-row-md',
-      '--apix-radius-full',
+      '--apix-radius-xs',
+      '--apix-color-bg-canvas',
       '--apix-shadow-popover',
       '--apix-color-bg-raised',
       '--apix-color-bg-panel',
@@ -175,7 +207,7 @@ describe('M0-004 visual token guard', () => {
     expect(radii.length).toBeGreaterThan(0);
     for (const value of radii) {
       expect(value).toMatch(
-        /^var\(--apix-(radius-(none|xs|sm|md|lg|xl|full)|input-radius|button-radius|menu-radius)\)$/,
+        /^var\(--(apix-)?(radius-(none|xs|sm|md|lg|xl|circle)|input-radius|button-radius|menu-radius)\)$/,
       );
     }
 
@@ -184,7 +216,8 @@ describe('M0-004 visual token guard', () => {
     const allowedShadow = [
       /^var\(--apix-shadow-(menu|popover|modal)\)$/,
       /^0 0 0 var\(--apix-border-width-focus\) var\(--apix-color-focus-(ring|danger)\)$/,
-      /^inset var\(--apix-border-width-focus\) 0 0 0 var\(--apix-color-accent-default\)$/,
+      /^inset var\(--apix-border-width-focus\) 0 0 0 var\(--apix-color-(accent-default|text-accent)\)$/,
+      /^none$/,
       /^inset 0 calc\(-1 \* var\(--apix-border-width-default\)\) 0 0\s+var\(--apix-color-border-default\)$/,
     ];
     for (const value of shadows) {
@@ -202,5 +235,52 @@ describe('M0-004 visual token guard', () => {
     expect(toastsSource).not.toMatch(legacyInline);
     expect(appSource).toContain('className="app apix-app"');
     expect(appSource).toContain('data-theme={theme}');
+  });
+
+  it('removes pill radii and consumes Route A primitives through semantic tokens', () => {
+    const legacyPurpleHexes = [
+      ['#a78b', 'fa'],
+      ['#8b5c', 'f6'],
+      ['#7c3a', 'ed'],
+      ['#bd93', 'f9'],
+      ['#a77d', 'e8'],
+      ['#cfb0', 'fa'],
+      ['#f973', '16'],
+      ['rgb(167, 139, ', '250)'],
+      ['rgb(189, 147, ', '249)'],
+    ].map((parts) => parts.join(''));
+    for (const legacyHex of legacyPurpleHexes) {
+      expect(tokensCss.toLowerCase()).not.toContain(legacyHex);
+      expect(stylesCss.toLowerCase()).not.toContain(legacyHex);
+      expect(appSource.toLowerCase()).not.toContain(legacyHex);
+    }
+    expect(tokensCss).toContain('--apix-font-size-250: 15px;');
+    expect(tokensCss).toContain('--apix-font-weight-bold: 700;');
+    expect(tokensCss).toContain('--apix-color-accent-border: var(--brand-accent-border);');
+    expect(stylesCss).toContain('var(--apix-color-accent-border)');
+    expect(stylesCss).toContain('var(--radius-xs)');
+    expect(stylesCss).not.toContain('var(--apix-radius-full)');
+    expect(stylesCss).not.toMatch(/9999px/);
+    expect(stylesCss).not.toMatch(/border-radius:\s*50%/);
+    for (const primitive of [
+      '--bg-app',
+      '--bg-sidebar',
+      '--bg-surface',
+      '--bg-elevated',
+      '--border-subtle',
+      '--border-medium',
+      '--border-focus',
+      '--brand-accent',
+      '--brand-accent-glow',
+      '--text-primary',
+      '--text-secondary',
+      '--text-muted',
+      '--color-method-get',
+      '--color-method-post',
+      '--color-method-delete',
+      '--color-status-ok',
+    ]) {
+      expect(tokensCss).toContain(`${primitive}:`);
+    }
   });
 });

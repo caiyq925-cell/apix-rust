@@ -82,7 +82,7 @@ APIX 是一个本地优先、跨平台的 API 调试与设计工具，目标是�
 | D-008 | Tauri 只是桌面宿主，Command 薄化；CLI/MCP/Agent 复用 Application |
 | D-009 | 大正文不进入 SQLite、React 全量状态或无界 IPC |
 | D-010 | Agent 默认生成草稿，执行需权限检查与审批 |
-| D-011 | **视觉样式唯一基线为方案 01「石墨工作台 / Graphite Professional」v1.0**（`docs/governance/05-visual-style-baseline.md`，源文档归档与规范 Token CSS 在 `docs/governance/assets/`）。仅约束视觉样式，不改功能/交互/数据/接口/流程；与旧 `docs/design-system/`（Split Workbench 1.0）、`design-demos/` 原型、现有 `src/styles.css` 冲突时以 05 为准；后续新增/改动界面必须消费 `--apix-*` Token，禁止裸色/裸字号/裸圆角/裸阴影；全量迁移已由 M0-004 完成并 accepted（`docs/prompts/M0-004-visual-migration-and-toast.md`） |
+| D-011 | **视觉样式唯一基线为 `docs/governance/05-visual-style-baseline.md`；当前生效 §14 v3.0「Route A 精密工业极客风」（2026-12-22 永哥确认）**，取代原方案 01/Dracula 的配色、圆角、阴影与布局密度定义。仅约束视觉样式，不改功能/交互/数据/接口/流程；与旧 `docs/design-system/`、`design-demos/` 原型或历史文档冲突时以 05 §14 为准；后续新增/改动界面必须消费 `src/tokens.css` 与 `--apix-*` Token，禁止裸色/裸字号/裸圆角/裸阴影、旧紫色 Hex、`9999px` 胶囊与模糊阴影；实现真相源 `src/tokens.css`，静态守护 `src/styles.guard.test.ts` |
 | D-012 | **视觉基线三项落地决策**（2026-12-21，详见 05 §11.4）：① 引入真实 48px 活动栏，仅承载“请求/历史”已有模块，归 M0-004；② 方法选择保留原生 `<select>`，仅触发器 Token 化，原生弹出层为受控偏差；③ 请求/响应分屏结构可保留（受控扩展），视觉按 05 Token，不强制 45/55 双栏。Inspector/控制台等其它旧结构仍未确认、不引入 |
 | D-013 | **统一 Toast 通知机制**（2026-12-21，永哥；设计见 `docs/governance/06-notification-toast-design.md`）：所有点击操作产生的成功提示、异常信息及原本的内联提示条/错误横幅/确认条/弹框提示统一改为右下角 Toast；成功绿色文字（`status-success`）、异常/错误红色文字（`status-danger`）；移除页面内提示内容与展示逻辑，同一消息只出现一次；保存冲突两步确认改为常驻交互 Toast（保留 `role="alertdialog"`、安全默认焦点、Escape、焦点归还，不自动丢草稿）；错误常驻、成功/信息自动消失；`未保存/已保存` 徽标、状态胶囊、空态属持续状态保留不迁入；不改 IPC/数据/状态机。**归 M0-004 实现，M0-003 不实现** |
 
@@ -320,7 +320,7 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 
 - `vite.config.ts` 中由其他会话加入的 design-demos 构建入口（文件保持修改状态，未纳入任何 M0 基线）。
 - `design-demos/`、`output/`、`src/design-concepts/`、`src/design-main.tsx`。
-- `docs/design-system/`：旧 **Split Workbench 1.0** 设计系统（`README.md`、`tokens.css`、两份 prompts）。已被 `docs/governance/05-visual-style-baseline.md` 方案 01 取代，**不得作为新 UI 依据**；保持未跟踪原状，不修改/不删除，退役仅作治理声明。
+- `docs/design-system/`：原 **Split Workbench 1.0** 设计系统（`README.md`、`tokens.css`、两份 prompts）已于 2026-12-22 按用户要求**同步更新为当前 Route A v3.0 标准**：README 重写为 05 §14 摘要并声明退役旧规格，`tokens.css` 镜像 `src/tokens.css`，两份提示词更新为 Route A 布局/Token；历史旧配色规格已清除，生产代码仍以 `src/tokens.css` 与 05 §14 为准。
 - `.workbuddy/`（总监记忆目录，不纳入产品提交）。
 
 ### 不属于当前开发任务，禁止误删/误改/混入提交
@@ -329,7 +329,7 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 - `output/`
 - `src/design-concepts/`
 - `src/design-main.tsx`
-- `docs/design-system/`（旧设计系统，已被 05 取代，待退役/重写）
+- `docs/design-system/`（已按 Route A v3.0 更新并声明退役旧 Split Workbench 规格，指向 05 §14 与 `src/tokens.css`）
 - `vite.config.ts` 中由其他会话加入的 design-demos 构建入口
 - `.workbuddy/`（总监记忆，禁止删除）
 
@@ -349,9 +349,9 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 
 - **M0-003（accepted，基线 `b12909e` 已提交）**：`docs/reviews/M0-003-summary.md` + `docs/reviews/M0-003-review.md`。已完成工作区多进程 OS 锁与恢复、Blob/历史故障注入与启动清理、TLS 本地实测与 `TLS_ERROR`、UI 断连语义、M0-002 全部 6 项遗留 P2 与 M0 总验收。复核通过后按用户要求选择性提交（同批含 05/06 治理文档与 9 张历史 PNG 脱敏，证据日志 `git add -f`）。
 - **M0-004（accepted，基线 `2795d52` 已提交）**：提示词 `docs/prompts/M0-004-visual-migration-and-toast.md`；总结 `docs/reviews/M0-004-summary.md`；复核 `docs/reviews/M0-004-review.md`（通过）。已实现 05 §11 全量视觉迁移（Token/主题含 `system` 映射、48px 活动栏仅请求/历史真实模块、232/min 200 侧栏、36 标签、26 状态栏、32 控件/行、按钮/输入/方法色/状态胶囊 3xx/4xx/5xx/取消/超时、未保存圆点、代码区 Token、裸值静态守护测试）、D-012 三项决策（活动栏/原生 `<select>` 受控偏差/分屏 Token 化不强制 45/55）、D-013 统一右下角 Toast（`06-notification-toast-design.md`）、R-015 摘要刷新修复、浅色主题真实桌面证据与明暗×双尺寸×中英截图/对比度实测；删除内联提示与死样式；未修改未跟踪的 `docs/design-system/`、`design-demos/`、`src/design-*` 等文件。基线 62 个文件（前端新/改、tsconfig.m0.json、development.md、总结/复核与 46 个 `M0-004-*` 证据，7 个 `*.log` 以 `git add -f` 纳入）。
-- **视觉唯一基线（D-011）**：`docs/governance/05-visual-style-baseline.md`（方案 01 石墨工作台 v1.0）——Token、组件状态、明暗主题、落地检查与 §11 冲突同步清单；源文档归档 `docs/governance/assets/APIX-UI-Style-Guide-Scheme01-v1.0.docx`；规范 Token CSS `docs/governance/assets/apix-style-v1.0-tokens.css`。后续任何新页面/组件/样式调整下发任务时必须写明“先读 05 并严格遵守”。
+- **视觉唯一基线（D-011）**：`docs/governance/05-visual-style-baseline.md`；**当前生效 §14 v3.0「Route A 精密工业极客风」**（冷炭黑 + 钛银白 + 电光青 + 2/4/6px 微倒角 + 1px 微光装配线；深色默认/浅色冷中性+深青；实现真相源 `src/tokens.css`，静态守护 `src/styles.guard.test.ts`）。§1–§13（方案 01/§12 v1.1/§13 Dracula）仅作历史记录；`docs/governance/assets/` 中 v1.0 docx/Token CSS 仅归档参考。后续任何新页面/组件/样式调整下发任务时必须写明“先读 05 §14 与 `src/tokens.css` 并严格遵守”。
 - **通知与反馈设计（D-013）**：`docs/governance/06-notification-toast-design.md`——所有点击操作成功/异常提示与确认统一改为右下角 Toast（成功绿色文字 `status-success`、错误红色文字 `status-danger`，错误常驻、成功/信息自动消失），移除页面内提示条/错误横幅/内联确认条及展示逻辑；保存冲突两步确认改为常驻交互 Toast（保留 `role="alertdialog"`、安全默认焦点、Escape、焦点归还、不丢草稿）；`未保存/已保存` 徽标、状态胶囊、空态属持续状态保留不迁入 Toast；不改 IPC/数据/状态机。
-- **旧设计资料**：`docs/design-system/`（Split Workbench 1.0）、`design-demos/`、`src/design-*`、`output/` 为未跟踪/非任务文件，保持原状不触碰；治理层已声明其非基线，生产代码不得引用。
+- **旧设计资料**：`docs/design-system/` 已同步为 Route A v3.0 摘要/镜像并退役旧规格；`design-demos/`、`src/design-*`、`output/` 为未跟踪/非任务文件，保持原状不触碰；生产代码只引用 `src/tokens.css` 与 05 §14。
 
 历史规划方向（已并入 M0-003 或后续 v0.1）：
 
@@ -409,7 +409,11 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 | 产品/UI 基线 | `docs/governance/02-product-ui-baseline.md` |
 | 交付治理 | `docs/governance/03-delivery-governance.md` |
 | 实时路线图/风险 | `docs/governance/04-roadmap-and-status.md` |
-| 视觉唯一基线（方案 01 v1.0） | `docs/governance/05-visual-style-baseline.md`（§11 冲突同步清单） |
+| Apifox + Postman 功能基线 | `docs/product/apifox-feature-baseline.md` |
+| Apifox + Postman 融合开发计划 | `docs/product/feature-integration-development-plan.md` |
+| V0.1-005 集合树初审 | `docs/reviews/V0.1-005-review.md`（驳回返工） |
+| V0.1-005-R1 返工复核 | `docs/reviews/V0.1-005-R1-review.md`（通过，accepted） |
+| 视觉唯一基线（当前 §14 v3.0 Route A） | `docs/governance/05-visual-style-baseline.md`（§14 生效；§1–§13 历史）；实现真相源 `src/tokens.css`；静态守护 `src/styles.guard.test.ts` |
 | 通知与反馈设计（统一 Toast，已在 M0-004 实现） | `docs/governance/06-notification-toast-design.md`（D-013） |
 | 视觉规范源文档归档 / Token CSS | `docs/governance/assets/APIX-UI-Style-Guide-Scheme01-v1.0.docx`、`docs/governance/assets/apix-style-v1.0-tokens.css` |
 | 开发与运行指南 | `docs/development.md` |
@@ -431,7 +435,7 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 
 ## 13. 当前一句话交接
 
-**M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已 accepted 并提交基线（依次 `f660c88`、`799f681`、`b12909e`、`2795d52`），并已推送至 GitHub `caiyq925-cell/apix-rust`（main）。v0.1 已由总监推动完成 4 个任务——V0.1-001 请求编辑器补强、V0.1-002 环境与变量、V0.1-003 密钥管理与认证、V0.1-004 敏感变量——全部 accepted（已提交基线 `11100f5`，未 push）。视觉基线已推进至 05 §12 v1.1 增补 + §13 v2.0 Dracula 深色 re-baseline（深色 Dracula、浅色 Graphite）。当前进度、下一步与边界见 §15。未跟踪的 `docs/design-system/`、`design-demos/`、`src/design-*`、`output/`、`docs/proposals/` 保持原状不触碰。**
+**M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已 accepted 并提交基线（依次 `f660c88`、`799f681`、`b12909e`、`2795d52`），并已推送至 GitHub `caiyq925-cell/apix-rust`（main）。v0.1 已由总监推动完成 5 个任务——V0.1-001 请求编辑器补强、V0.1-002 环境与变量、V0.1-003 密钥管理与认证、V0.1-004 敏感变量、V0.1-005 集合树（含 R1 返工复核）——全部 accepted；V0.1-001~004 基线为 `11100f5`（未 push），V0.1-005 当前未提交。视觉基线当前生效为 **05 §14 v3.0 Route A 精密工业极客风**（2026-12-22，取代 §12 v1.1 / §13 Dracula；实现真相源 `src/tokens.css`，浅色同步冷中性+深青）。当前进度、下一步与边界见 §15。`docs/design-system/` 已按用户要求更新为 Route A v3.0 退役指向；未跟踪的 `design-demos/`、`src/design-*`、`output/`、`docs/proposals/` 保持原状不触碰。**
 
 ---
 
@@ -465,7 +469,7 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 ### 14.4 边界与注意事项
 
 - 现有仓库 `D://Users//AI//apix-rust` 即 apix-rust 仓库，**不新建仓库、不重排目录**（D-058）；现有 crate 边界保留；新增 `apix-agent`/`apix-mcp` 等到设计定稿后再建。
-- **未提交/未跟踪**：`docs/proposals/`、`docs/product/`、`docs/tdd/`、`docs/engineering/`、`docs/governance/00~03`、`README.md`、`docs/reviews/TDD-V0.2-core-03-04-05-06-review.md` 等 2026-12-22 治理文档仍未提交；`M vite.config.ts` 与旧未跟踪原型/`docs/design-system/`/`.workbuddy/`、logo 相关未跟踪文件继续不触碰。
+- **未提交/未跟踪**：`docs/proposals/`、`docs/product/`、`docs/tdd/`、`docs/engineering/`、`docs/governance/*`（含 05 §14 Route A、02/06/README/00/04 更新）、`docs/design-system/`（已同步 Route A）、`README.md` 等仍未提交；`M vite.config.ts` 与旧未跟踪原型/`.workbuddy/` 等继续不触碰。
 - 既有 M0 基线（`f660c88`/`799f681`/`b12909e`/`2795d52`）已推送远端；本轮只改文档，未提交未 push。
 
 
@@ -488,18 +492,20 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 | V0.1-002 | 环境与变量：多环境 CRUD、环境级变量、`{{var}}` 引用解析、未解析报错 | `docs/prompts/V0.1-002-environments-variables.md` | `docs/reviews/V0.1-002-review.md` | Rust +21 / 前端 +10 |
 | V0.1-003 | 密钥管理与认证：OS Keychain（keyring 3.6.3）、SecretRef、Bearer/Basic/API Key | `docs/prompts/V0.1-003-auth-and-keychain.md` | `docs/reviews/V0.1-003-review.md` | Rust +36 / 前端 +8 |
 | V0.1-004 | 敏感变量：环境变量 secret 类型、SecretRef 解析、敏感值集合脱敏 | `docs/prompts/V0.1-004-secret-variables.md` | `docs/reviews/V0.1-004-review.md` | Rust +11 / 前端 +4 |
+| V0.1-005 | 集合树：新旧 `collection.yaml` 兼容升级、集合/文件夹/请求 CRUD、placement、tree_move、乐观并发、事务恢复、Route A 树 UI、Toast 删除确认；含 R1 草稿保护/同父级移入/严格解析/证据返工 | `docs/prompts/V0.1-005-collection-tree.md`、`docs/prompts/V0.1-005-R1-review-fixes.md` | `docs/reviews/V0.1-005-R1-review.md` | Rust 169→189（+20，含 R1 +1）；前端 108→123（+15，含 R1 +5） |
 
-- **当前门禁基线**：Rust 169 passed + 1 ignored；前端 7 文件 108 passed；真实桌面均 PASS（V0.1-001/002/003/004 依次 62/69/91/87 项检查）。
-- **当前能力闭环**：能建请求（方法/参数/Header/Body/Form 全）→ 配环境（含敏感变量）→ 配认证 → 执行 HTTP → 看响应（JSON 高亮/格式化/空态）→ 看历史；安全体系（Keychain + SecretRef + 三铁律 + 敏感值脱敏）已完整落地。
-- **视觉基线现状**：`05-visual-style-baseline.md` §12 v1.1 增补 + §13 v2.0 Dracula 深色 re-baseline（深色 Dracula `#21222c`/`#bd93f9`/`#50fa7b`、浅色保留 Graphite，受控偏差经永哥授权）；`src/tokens.css`/`styles.css` 已落地，**后续一切 UI 一律按此消费 `var(--apix-*)` Token**。落地审查见 `docs/reviews/APIX-视觉提案合规审查与落地报告.md`。
+- **当前门禁基线**：Rust 189 passed + 1 ignored；前端 7 文件 123 passed；V0.1-005 真实桌面 R1 88 项 PASS，原 V0.1-001~004 桌面证据均保留通过。
+- **当前能力闭环**：能建多集合/递归文件夹/请求并排序移动 → 保存请求用例与响应示例的前置基础（请求 name/placement 已具备）→ 配环境（含敏感变量）→ 配认证 → 执行 HTTP → 看响应（JSON 高亮/格式化/空态）→ 看历史；V0.1-006 Saved Example 尚未实现。
+- **视觉基线现状**：**`05-visual-style-baseline.md` §14 v3.0「Route A 精密工业极客风」为当前唯一生效标准**（冷炭黑 `#0d0e11`/钛银白 `#f4f4f5`/电光青 `#06b6d4`+`#22d3ee`、2/4/6px 微倒角、1px 微光装配线、无模糊阴影/无 `9999px` 胶囊/无紫色；浅色冷中性+深青 `#0e7490`），取代 §12 v1.1 与 §13 Dracula。`src/tokens.css` 为 Token 真相源，`src/styles.css` 仅消费 Token，`src/styles.guard.test.ts` 5 项守护；已完成品牌/Header（22px 银色右翼 SVG、去 `LOCAL WORKBENCH`、电光青微徽章）、一体化 Omnibar、紧凑数据网格、6px 可拖拽分割条与持久化、36px 响应面板标题栏（含 TPS/Cookies）及 1280×800/960×600 布局验证。此前历史审查 `docs/reviews/APIX-视觉提案合规审查与落地报告.md` 仅作记录。
 
 ### 15.3 下一步（总监建议，待永哥确认）
 
-1. **Collection 集合树**（PRD 阶段 1 核心交付物，当前最大短板，请求仍平铺在默认集合）：建议拆两个子任务——先「文件夹 + 树 + 排序」数据结构与 CRUD，再「多标签 + 拖拽」交互增强。
-2. 后续候选（按价值）：请求历史增强（大响应分页）、JSON 编辑器（CodeMirror 6）、项目导出备份（本项目格式 / cURL）、OAuth2、动态变量 `{{$dynamic.*}}`、集合/全局变量作用域。
+1. **V0.1-005 集合树**：R1 返工复核**通过**（`docs/reviews/V0.1-005-R1-review.md`），状态 accepted；当前工作树未提交、未推送。
+2. **下一步**：生成并下发 **V0.1-006 Saved Example / DebugCase** 提示词；之后按融合计划 Wave 1 B02–B07 推进。
+3. v0.1 过 Gate A 后才进入 Wave 2 的 v0.2 资产层；脚本与性能任务分别等待 POC-JS-001、POC-PERF-001。
 
 ### 15.4 边界与当前事实（承接 §14.4）
 
-- V0.1-001~004 与视觉基线（§12/§13）的全部改动已于 2026-12-22 提交为基线 `11100f5`（144 文件），**尚未 push**（`main` ahead 1）。
-- 受保护路径不变：`design-demos/`、`output/`、`src/design-*`、`docs/design-system/`、`.workbuddy/`、`vite.config.ts` 的 design 入口、`src-tauri/tauri.v01001release.conf.json` 等不触碰；既有 M0 基线与 2026-12-22 治理文档均保留。
+- V0.1-001~004 与当时视觉基线（§12/§13）已于 2026-12-22 提交为基线 `11100f5`（144 文件），并由 `e13236d` 记录交接；当前 Route A v3.0 视觉/布局重构与文档更新位于工作树未提交（`main` ahead 2，未 push 新增提交）。
+- 受保护路径：`design-demos/`、`output/`、`src/design-*`、`.workbuddy/`、`vite.config.ts` 的 design 入口、`src-tauri/tauri.v01001release.conf.json` 等不触碰；`docs/design-system/` 仅按用户要求更新为 Route A v3.0 镜像/退役指向，不再保留旧 Split Workbench 规格；既有 M0 基线与 2026-12-22 治理文档均保留。
 - 每个任务的提示词 / 开发总结 / 复核 / 证据均落在 `docs/prompts/` 与 `docs/reviews/`，新 AI 按 §12 索引 + 本表即可续接，无需重读全部历史。

@@ -1,8 +1,9 @@
 # APIX 架构基线
 
-- 基线版本：Baseline 0.1
-- 日期：2026-12-21
+- 基线版本：Baseline 0.2
+- 日期：2026-12-22（0.1 冻结于 2026-12-21；0.2 追加 2026-12-22 确认的架构约束）
 - 适用范围：M0 起全部开发任务
+- 关联：决策映射 `07-decision-register.md`（D-014–D-063）；目标设计 `docs/tdd/01`–`10`
 
 ## 1. 架构原则
 
@@ -140,3 +141,51 @@ Validate → Resolve → Policy → Snapshot → PreHook(disabled)
 - UI 可使用轻量组件，不提前建设完整设计系统。
 
 所有简化必须写入开发总结，不得以“长期架构”为名隐藏临时实现。
+
+## 11. 2026-12-22 确认的架构约束（D-014–D-063，摘要；完整见 `07-decision-register.md`）
+
+### 11.1 分层与调用链（D-016/D-017/D-028/D-046）
+
+- 五层逻辑架构：Presentation（React+TS）→ Application Services（用例）→ Domain → Execution（执行器/引擎）→ Infrastructure；另设 Intelligence（Harness/MCP/Tool Runtime）。
+- 外部入口三条路径共用同一套 Application Services：`UI → Tauri Command → Application`、`MCP → Tool Runtime → Application`、`Agent → Harness → Tool Runtime → Application`；Plugin 经 Plugin Host 受限 IPC → Application。
+- **Tool Runtime** 只做“ToolSpec 校验 + 权限裁决（Policy）+ 审批 + 审计”，不承载执行/压测/Mock 调度；**Permission Manager 是策略裁决服务**，不是 Application 与 Executor 之间的中间层。
+- **Tauri capabilities 只管 WebView→Command 入口，不是进程内信任边界**：Domain/Application/Execution/Agent/MCP/Plugin/外部引擎都需在模块内显式强制安全边界（路径、白名单、脱敏、权限）。
+- 架构守护测试：每个 ToolSpec 恰好映射一个 Application 用例；新增 Command/Tool 必须声明映射；禁止绕过用例直达 Executor。
+
+### 11.2 多协议执行模型（D-020/D-022/D-023）
+
+- 统一资产外壳 + 协议判别扩展体（`protocol` 枚举 + 每协议结构体 + JSON Schema）；`assertions` 移出 `RequestDefinition`，由 `TestCase` 引用 `requestId`；`scripts` 保留不执行直到沙箱评审（D-006 仍有效）。
+- 执行内核与结果出口拆分：`InteractiveSink`（预览+Blob+历史）/`BatchSink`（测试/压测聚合）/`AgentSink`（摘要+executionId 引用）/`DryRunSink`；测试/压测/Agent 不复用 `Application::request_execute`。
+- 格式升级 `formatVersion: 2` 独立里程碑（迁移器 + 备份 + 旧格式只读）；v0.1 仅 HTTP 适配器，模型预留 8 协议枚举。
+
+### 11.3 MCP（D-024–D-027）
+
+- 独立 MCP Server 进程（STDIO，stdout 仅 JSON-RPC 帧，日志走 stderr）；经 Local IPC（Named Pipe / UDS，不用裸 loopback TCP）连 Core owner。
+- v0.1 Core owner = 方案 A：MCP 只附着已运行 Core（未运行返回明确错误）；v0.2 评估 B（headless core，Tauri 与 MCP 都做客户端）；**禁止 C（MCP 内嵌 Core 直连工作区）**。
+- 能力点（`namespace.动作`）+ 默认拒绝 + 未授权工具从 `tools/list` 隐藏 + 执行期强制；每客户端 profile + 会话令牌；Agent 任务权限 = 调用者 ∩ 任务 ∩ 全局上限，冻结不可回涨；对外工具名用下划线（`api_execute`），内部 `namespace.action`；审计 append-only。
+
+### 11.4 Harness 与 Model Gateway（D-028–D-032）
+
+- 自建 Rust Harness Core（`apix-agent`）；Model Gateway 与 Harness 分离；外部 Agent 框架只经进程边界适配，不内嵌 Python/Node 运行时；Agent 跑在 Core 宿主进程。
+- 完整任务状态集（CREATED/PLANNING/EXECUTING/VERIFYING/COMPLETED/FAILED/DIAGNOSING/RETRYING/WAITING_APPROVAL/PAUSED/CANCELLED/NEEDS_INPUT）；挂起态可中途进入并记精确断点；`tool_operations` 表（started/succeeded/failed/unknown）先写意图再执行，`unknown` 禁止自动重放；COMPLETED 过 VERIFYING 或显式记录跳过；重试有界。
+- 三种模式是 Policy 输入不是豁免；预授权为结构化对象（工具/范围/上限/过期）；可自动降级不可升级；硬限制不由模式豁免。
+- Gateway：能力注册表（工具调用/结构化输出/上下文/流式/缓存）+ 进上下文前统一脱敏 + 不做跨任务语义缓存 + 故障切换仅可重试错误；密钥只进 Keychain；首批 OpenAI Compatible 先行。
+
+### 11.5 测试 / Mock / 压测（D-033–D-041）
+
+- 测试：DAG + 有界循环（`maxIterations` 强制）+ 受限条件表达式 + 作用域隔离；独立 `test_runs`/`test_run_steps`/`test_reports` 表；中断不自动续跑；JUnit XML；JS 后置到沙箱 PoC 后，先声明式断言/提取/表达式（测试与 Mock 共用）。
+- Mock：Core 托管 Axum，仅 127.0.0.1，每项目一端口；规则 `mocks/`、日志 SQLite；规则优先级+特异性；未匹配 404+诊断；动态数据 seed 可复现；场景状态机与 JS 规则后置；Agent 生成=草稿+审批。
+- 压测：`PerformancePlan` 唯一模型；Native 默认 + JMeter L1/L2/L3 + 外部引擎进程适配器；**不做 JMX 无损承诺**；JMeter 按等级/文件选引擎（不按组件混合执行）；四量分别上报；可合并直方图；独立 `load_runs` 表；七项硬限制；外部引擎无法被本机白名单约束须明示；k6 许可确认前不打包。
+
+### 11.6 数据与安全（D-014/D-015/D-018/D-045）
+
+- 项目资产真相源 = YAML 文件（逐请求）+ 项目目录 + `project.json` 元数据（YAML 内核不换 JSON）；运行态（锁/恢复/Blob/SQLite）留 `.apix/`；`MyWorkspace/` 多项目布局迁移单独立项（W0）。
+- 敏感值只存 SecretRef，明文进 OS Keychain；统一脱敏层覆盖日志/事件/报告/审计/Agent 上下文/导出；项目快照备份（时间戳+哈希清单+二次确认）；审计 append-only（Agent 无删除权）；SQLite WAL 不上共享盘，团队协作走服务端 API。
+- 三条禁令：SQLite WAL 不用于共享网络盘；Agent/MCP 不得绕过 Tool Runtime 与 Application 直接操作 SQLite/项目文件/Keychain/传输层；敏感变量/密钥不得明文写入 Git 友好项目文件。
+
+### 11.7 技术选型与命名（D-019/D-052）
+
+- 选型按 v0.1 需要逐项加：`tracing`、`keyring` 先行，CodeMirror 6 次之；不引 Tailwind（与 05 Token 冲突）；SQLite 继续 `rusqlite`（不轻易换 SQLx）；i18n 继续现有 `src/i18n.ts`。
+- 显示名 `apix-rust`；crate `apix-*`、`apix.yaml`、`.apix/` 保留；Tauri identifier/安装包 productName/可执行文件名在首次对外分发前一次性确定；导航模块名保留 “API Studio”。
+
+> 以上为摘要，条款全文以 `07-decision-register.md` 与 `docs/proposals/2026-12-22-*.md` 为准；与本文 1–10 节冲突时，以本文 1–10 节的既有硬约束为准并回写本节。

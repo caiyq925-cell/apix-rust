@@ -3,10 +3,10 @@
 - 文档编号：06
 - 状态：产品方案已确认（2026-12-21，永哥；决策 D-013），**已纳入 M0-004 提示词（`docs/prompts/M0-004-visual-migration-and-toast.md`，ready，待开发实现）**
 - 适用范围：APIX 桌面应用全部操作反馈、异常信息与确认提示
-- 关联基线：`02-product-ui-baseline.md`（§2/§6/§8）、`05-visual-style-baseline.md`（§4/§7.7 的 Token 与反馈视觉）、`01-architecture-baseline.md`（不改 IPC/存储）
+- 关联基线：`02-product-ui-baseline.md`（§2/§6/§8）、`05-visual-style-baseline.md`（当前生效 **§14 v3.0 Route A** 的 Token 与反馈视觉；§4/§7.7 仅历史参考）、`01-architecture-baseline.md`（不改 IPC/存储）
 - 实现归属：**M0-004（已实现并 accepted，复核 `docs/reviews/M0-004-review.md`）**；M0-003 已完成收口，不实现本方案、不移除现有提示。
 
-> 本文是产品交互与呈现规范，不改变任何功能逻辑、数据结构、IPC 契约、执行/取消状态机或保存冲突判定。与 05 视觉基线冲突时，颜色/字体/尺寸取值以 05 为准；本文只规定"什么消息在哪里、以什么方式出现"。
+> 本文是产品交互与呈现规范，不改变任何功能逻辑、数据结构、IPC 契约、执行/取消状态机或保存冲突判定。与 05 视觉基线冲突时，颜色/字体/尺寸取值以 05 §14 v3.0 Route A 为准；本文只规定"什么消息在哪里、以什么方式出现"。
 
 ---
 
@@ -70,22 +70,22 @@
 
 ### 3.3 视觉（严格消费 05 Token，不新增裸色值）
 
-| 项 | 规范 |
+| 项 | 规范（当前 Route A v3.0，见 05 §14；旧 Dracula/Graphite 色值已废止） |
 | --- | --- |
-| 表面 | `--apix-color-bg-raised`；不透明背景，避免内容透出影响阅读 |
-| 边框/圆角/阴影 | 1px `--apix-color-border-strong`；`--apix-radius-lg`（8px）；`--apix-shadow-popover` |
+| 表面 | `--apix-color-bg-raised`（深 `#202228` / 浅 `#ffffff`）；不透明背景，避免内容透出影响阅读 |
+| 边框/圆角/阴影 | 1px `--apix-color-border-strong`（深 `rgba(255,255,255,.24)` / 浅 `rgba(17,24,39,.24)`）；`--apix-radius-md`（6px，微倒角，非胶囊）；`--apix-shadow-popover`（1px 硬边微光 `0 0 0 1px`，无模糊投影） |
 | 内边距/间距 | 12px；图标与文字间距 8px；动作按钮间距 8px；4px 网格 |
 | 正文 | `--apix-font-size-300` 13px / `--apix-line-height-300` 20px；错误码、路径等可等宽；正文最小不低于 12px |
-| 成功文字 | `--apix-color-status-success`（暗 `#68c995` / 明 `#16795a`）；左侧 3px 状态条与成功图标同色 |
-| 错误文字 | `--apix-color-status-danger`（暗 `#eb858b` / 明 `#b43c4a`）；左侧 3px 状态条与错误图标同色 |
-| 信息 / 警告 | 文字分别用 `--apix-color-status-info` / `--apix-color-status-warning`，配套 subtle 底或左侧条；中性取消提示可按信息类处理，不得用红色 |
+| 成功文字 | `--apix-color-status-success`（深 `#10b981` / 浅 `#047857`）；左侧 3px 状态条与成功图标同色 |
+| 错误文字 | `--apix-color-status-danger`（深 `#ef4444` / 浅 `#b91c1c`）；左侧 3px 状态条与错误图标同色 |
+| 信息 / 警告 | 文字分别用 `--apix-color-status-info`（深 `#22d3ee` / 浅 `#0369a1`）与 `--apix-color-status-warning`（深 `#f59e0b` / 浅 `#b45309`），配套 subtle 底或左侧条；中性取消提示按信息类处理，不得用红色 |
 | 关闭按钮 | Ghost 图标按钮（×），默认 `text-muted`，悬停 `bg-hover` + `text-primary`，可聚焦且有 aria-label（中英文） |
-| 动作按钮 | 按 05 次要/危险按钮 Token（32px 高、radius 6、"保留草稿"为安全默认，"确认重新加载（丢弃草稿）"不得做成默认强调色）；按钮文字不遮挡消息正文 |
+| 动作按钮 | 按 05 §14 幽灵/次级/危险按钮 Token（32px 高、`--apix-button-radius` = 4px 微倒角、1px 边框；“保留草稿”为安全默认焦点；“确认重新加载（丢弃草稿）”不得做成默认强调色）；按钮文字不遮挡消息正文 |
 | 对比度 | 明暗主题下 Toast 文字与 `bg-raised` 对比度 ≥ 4.5:1，验收需实测并记录 |
 | 主题 | 跟随 `.app[data-theme]`（dark/light/system 保持现有机制）；明暗截图都要验证，不新增独立主题状态 |
-| 动效 | 可选淡入/轻微位移；遵守 `prefers-reduced-motion`，不阻塞操作、不新增长时间动画 |
+| 动效 | 可选淡入/轻微位移（160ms 淡入 + 4px 位移）；遵守 `prefers-reduced-motion`，不阻塞操作、不新增长时间动画 |
 
-> 注：当前 M0-003 应用仍使用旧 `.app` 变量；M0-004 接入 05 Token 时一并实现 Toast Token（可在 Toast 作用域内先用 `--apix-*` Token 名并接入 05 取值）。禁止在 Toast 样式中写裸 `#xxxxxx` / 裸字号 / 裸圆角。
+> 注：Toast 已接入统一 Token 体系；当前生效取值为 05 §14 v3.0 Route A（`src/tokens.css`），禁止在 Toast 样式中写裸 `#xxxxxx` / 裸字号 / 裸圆角 / 裸阴影；状态与持续状态徽标（如 URL 栏 `已保存/未保存` 辅助文本）仍保留在页面内，不进 Toast。
 
 ### 3.4 可访问性与国际化
 

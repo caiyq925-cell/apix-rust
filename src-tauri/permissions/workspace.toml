@@ -22,4 +22,12 @@ commands.allow = [
     "auth_delete",
     "auth_set_secret",
     "auth_clear_secret",
+    "collection_create",
+    "collection_update",
+    "collection_delete",
+    "folder_create",
+    "folder_update",
+    "folder_delete",
+    "tree_move",
+    "request_delete",
 ]

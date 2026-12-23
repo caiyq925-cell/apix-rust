@@ -1,0 +1,496 @@
+{
+  "task": "V0.1-005-R1",
+  "status": "PASS",
+  "isolatedIdentifier": "dev.apix.desktop.v01005r1smoke",
+  "viewportMatrix": [
+    "1280x800",
+    "960x600",
+    "800x600"
+  ],
+  "themeLanguageMatrix": [
+    "dark-zh",
+    "dark-en",
+    "light-zh",
+    "light-en"
+  ],
+  "viewportSimulationNote": "960x600 and 800x600 are real WebView2 rendering under CDP Emulation.setDeviceMetricsOverride; native window resize is unverified",
+  "checkCount": 88,
+  "phases": [
+    {
+      "phase": "phase1",
+      "status": "PASS",
+      "timestamp": "2026-12-22T15:17:50.363Z",
+      "checkCount": 80,
+      "checks": [
+        {
+          "name": "legacy open shows three root requests in requestIds order without rewriting bytes",
+          "pass": true,
+          "detail": "[\"request:req-0123456789abcdef0123456789ab0001\",\"request:req-0123456789abcdef0123456789ab0002\",\"request:req-0123456789abcdef0123456789ab0003\"]"
+        },
+        {
+          "name": "legacy requests without name fall back to METHOD + URL",
+          "pass": true,
+          "detail": "GEThttp://127.0.0.1:8797/legacy-b"
+        },
+        {
+          "name": "first tree mutation upgrades legacy collection to nodes + revision and keeps request order",
+          "pass": true,
+          "detail": "formatVersion: 1\\nid: col-default\\nname: Default\\nrevision: rev-887743c65d904cf8981a11c466fecdc0\\nnodes:\\n- kind: request\\n  requestId: req-0123456789abcdef0123456789ab0001\\n- kind: request\\n  requestId: req-0123456789abcdef0123456789ab0002\\n- kind:"
+        },
+        {
+          "name": "multi-level folders Auth/Login/Refresh render with levels 2/3/4",
+          "pass": true,
+          "detail": "[\"folder:fld-5b3522a9020f4b55a43fa65e06ab621b:2\",\"folder:fld-3d9eecc6da9d4b6fbae1065def5204c2:3\",\"folder:fld-0be1962dbe444357b69f073c119215a8:4\"]"
+        },
+        {
+          "name": "request created with folder placement appears as last child of Auth",
+          "pass": true,
+          "detail": "[\"folder:fld-3d9eecc6da9d4b6fbae1065def5204c2\",\"request:req-b48e21238d99436b9e67dde48390c456\"]"
+        },
+        {
+          "name": "menu rename of active dirty request keeps unsaved URL, header and body",
+          "pass": true,
+          "detail": "http://127.0.0.1:8797/draft-menu"
+        },
+        {
+          "name": "menu rename keeps unsaved header value and dirty state",
+          "pass": true,
+          "detail": "text/plain / 未保存"
+        },
+        {
+          "name": "save after dirty menu rename succeeds with updated baseRevision and persists draft",
+          "pass": true,
+          "detail": "formatVersion: 1\\nid: req-0123456789abcdef0123456789ab0001\\nrevision: rev-3b6e82def7314bbfb7005a3156a10875\\nname: Legacy B Renamed\\nmethod: GET\\nurl: http://127.0.0.1:8797/draft-menu\\nquery: []\\nheaders:\\n- key: Accept\\n  value: text/plain\\n  enabled: true\\nbodyKind: raw\\nbody: '{\"draft\":\"menu\"}'\\np"
+        },
+        {
+          "name": "F2 rename of active dirty request keeps unsaved URL/header and dirty state",
+          "pass": true,
+          "detail": "http://127.0.0.1:8797/draft-f2 / 未保存"
+        },
+        {
+          "name": "save after dirty F2 rename succeeds without conflict and persists draft",
+          "pass": true,
+          "detail": "formatVersion: 1\\nid: req-0123456789abcdef0123456789ab0002\\nrevision: rev-d7823f9ca8b54426bcd163368aee9c1b\\nname: Legacy A F2\\nmethod: POST\\nurl: http://127.0.0.1:8797/draft-f2\\nquery: []\\nheaders:\\n- key: Accept\\n  value: text/html\\n  enabled: true\\nbodyKind: none\\nbody: ''\\npreRequestScript: null\\"
+        },
+        {
+          "name": "root request moved to root appends at root end (post-removal index accepted)",
+          "pass": true,
+          "detail": "[\"request:req-0123456789abcdef0123456789ab0001\",\"request:req-0123456789abcdef0123456789ab0002\",\"folder:fld-5b3522a9020f4b55a43fa65e06ab621b\",\"request:req-0123456789abcdef0123456789ab0003\"]"
+        },
+        {
+          "name": "folder move dialog excludes self and descendants",
+          "pass": true,
+          "detail": "[{\"value\":\"\",\"label\":\"根层\"}]"
+        },
+        {
+          "name": "root folder moved to root appends at root end (post-removal index accepted)",
+          "pass": true,
+          "detail": "[\"request:req-0123456789abcdef0123456789ab0001\",\"request:req-0123456789abcdef0123456789ab0002\",\"request:req-0123456789abcdef0123456789ab0003\",\"folder:fld-5b3522a9020f4b55a43fa65e06ab621b\"]"
+        },
+        {
+          "name": "folder request moved to its current folder succeeds and stays appended at folder end",
+          "pass": true,
+          "detail": "[\"folder:fld-3d9eecc6da9d4b6fbae1065def5204c2\"]"
+        },
+        {
+          "name": "different-parent move into empty Login folder appends at index 0",
+          "pass": true,
+          "detail": "[{\"key\":\"request:req-0123456789abcdef0123456789ab0001\",\"level\":4,\"expanded\":null,\"selected\":\"false\",\"text\":\"GETLegacy B Renamed\"}]"
+        },
+        {
+          "name": "request moved out of folder to root appends at target root length",
+          "pass": true,
+          "detail": "[\"request:req-0123456789abcdef0123456789ab0002\",\"request:req-0123456789abcdef0123456789ab0003\",\"folder:fld-5b3522a9020f4b55a43fa65e06ab621b\",\"request:req-0123456789abcdef0123456789ab0001\"]"
+        },
+        {
+          "name": "ArrowRight enters first child",
+          "pass": true,
+          "detail": "collection:col-default -> request:req-0123456789abcdef0123456789ab0002"
+        },
+        {
+          "name": "ArrowRight expands folder and enters first child",
+          "pass": true,
+          "detail": "folder:fld-5b3522a9020f4b55a43fa65e06ab621b -> folder:fld-3d9eecc6da9d4b6fbae1065def5204c2"
+        },
+        {
+          "name": "ArrowLeft from request returns to parent folder",
+          "pass": true,
+          "detail": "request:req-b48e21238d99436b9e67dde48390c456 -> folder:fld-5b3522a9020f4b55a43fa65e06ab621b"
+        },
+        {
+          "name": "Enter opens focused request in editor",
+          "pass": true,
+          "detail": "request:req-0123456789abcdef0123456789ab0003"
+        },
+        {
+          "name": "Escape cancels F2 rename and restores tree focus",
+          "pass": true,
+          "detail": "request:req-0123456789abcdef0123456789ab0003"
+        },
+        {
+          "name": "empty folder delete succeeds",
+          "pass": true,
+          "detail": "folder:fld-5fa8aaf300ac4af7a17444a64a277d51"
+        },
+        {
+          "name": "active dirty request delete shows safe confirmation with cancel focused and unsaved warning",
+          "pass": true,
+          "detail": "{\"text\":\"当前请求有未保存的更改。确认删除并丢弃这些更改？DELETE http://127.0.0.1:8797/legacy-c取消删除确认删除请求\",\"active\":\"取消删除\"}"
+        },
+        {
+          "name": "Escape cancels delete confirmation and keeps dirty draft",
+          "pass": true,
+          "detail": "http://127.0.0.1:8797/dirty-delete / 未保存"
+        },
+        {
+          "name": "confirmed delete removes request file and falls back to next available request",
+          "pass": true,
+          "detail": "active=null"
+        },
+        {
+          "name": "no horizontal overflow 1280x800 dark-zh",
+          "pass": true,
+          "detail": "{\"doc\":1280,\"body\":1280,\"inner\":1280}"
+        },
+        {
+          "name": "sidebar stays inside viewport 1280x800 dark-zh",
+          "pass": true,
+          "detail": "{\"width\":232,\"left\":48,\"right\":280,\"overflowY\":\"hidden\"}"
+        },
+        {
+          "name": "tree rows stay 28-32px 1280x800 dark-zh",
+          "pass": true,
+          "detail": "[28,28,28,28,28,28]"
+        },
+        {
+          "name": "active row indicator and tokens 1280x800 dark-zh",
+          "pass": true,
+          "detail": "{\"shadow\":\"rgb(34, 211, 238) 2px 0px 0px 0px inset\",\"accent\":\"#22d3ee\",\"canvas\":\"#0d0e11\",\"ellipsis\":\"ellipsis\",\"title\":\"Default\"}"
+        },
+        {
+          "name": "response pane height >= 35% 1280x800 dark-zh",
+          "pass": true,
+          "detail": "{\"ratio\":0.423,\"right\":1280}"
+        },
+        {
+          "name": "no horizontal overflow 960x600 dark-zh",
+          "pass": true,
+          "detail": "{\"doc\":960,\"body\":960,\"inner\":960}"
+        },
+        {
+          "name": "sidebar stays inside viewport 960x600 dark-zh",
+          "pass": true,
+          "detail": "{\"width\":232,\"left\":48,\"right\":280,\"overflowY\":\"hidden\"}"
+        },
+        {
+          "name": "tree rows stay 28-32px 960x600 dark-zh",
+          "pass": true,
+          "detail": "[28,28,28,28,28,28]"
+        },
+        {
+          "name": "active row indicator and tokens 960x600 dark-zh",
+          "pass": true,
+          "detail": "{\"shadow\":\"rgb(34, 211, 238) 2px 0px 0px 0px inset\",\"accent\":\"#22d3ee\",\"canvas\":\"#0d0e11\",\"ellipsis\":\"ellipsis\",\"title\":\"Default\"}"
+        },
+        {
+          "name": "no horizontal overflow 800x600 dark-zh",
+          "pass": true,
+          "detail": "{\"doc\":800,\"body\":800,\"inner\":800}"
+        },
+        {
+          "name": "sidebar stays inside viewport 800x600 dark-zh",
+          "pass": true,
+          "detail": "{\"width\":232,\"left\":48,\"right\":280,\"overflowY\":\"hidden\"}"
+        },
+        {
+          "name": "tree rows stay 28-32px 800x600 dark-zh",
+          "pass": true,
+          "detail": "[28,28,28,28,28,28]"
+        },
+        {
+          "name": "active row indicator and tokens 800x600 dark-zh",
+          "pass": true,
+          "detail": "{\"shadow\":\"rgb(34, 211, 238) 2px 0px 0px 0px inset\",\"accent\":\"#22d3ee\",\"canvas\":\"#0d0e11\",\"ellipsis\":\"ellipsis\",\"title\":\"Default\"}"
+        },
+        {
+          "name": "no horizontal overflow 1280x800 dark-en",
+          "pass": true,
+          "detail": "{\"doc\":1280,\"body\":1280,\"inner\":1280}"
+        },
+        {
+          "name": "sidebar stays inside viewport 1280x800 dark-en",
+          "pass": true,
+          "detail": "{\"width\":232,\"left\":48,\"right\":280,\"overflowY\":\"hidden\"}"
+        },
+        {
+          "name": "tree rows stay 28-32px 1280x800 dark-en",
+          "pass": true,
+          "detail": "[28,28,28,28,28,28]"
+        },
+        {
+          "name": "active row indicator and tokens 1280x800 dark-en",
+          "pass": true,
+          "detail": "{\"shadow\":\"rgb(34, 211, 238) 2px 0px 0px 0px inset\",\"accent\":\"#22d3ee\",\"canvas\":\"#0d0e11\",\"ellipsis\":\"ellipsis\",\"title\":\"Default\"}"
+        },
+        {
+          "name": "response pane height >= 35% 1280x800 dark-en",
+          "pass": true,
+          "detail": "{\"ratio\":0.423,\"right\":1280}"
+        },
+        {
+          "name": "no horizontal overflow 960x600 dark-en",
+          "pass": true,
+          "detail": "{\"doc\":960,\"body\":960,\"inner\":960}"
+        },
+        {
+          "name": "sidebar stays inside viewport 960x600 dark-en",
+          "pass": true,
+          "detail": "{\"width\":232,\"left\":48,\"right\":280,\"overflowY\":\"hidden\"}"
+        },
+        {
+          "name": "tree rows stay 28-32px 960x600 dark-en",
+          "pass": true,
+          "detail": "[28,28,28,28,28,28]"
+        },
+        {
+          "name": "active row indicator and tokens 960x600 dark-en",
+          "pass": true,
+          "detail": "{\"shadow\":\"rgb(34, 211, 238) 2px 0px 0px 0px inset\",\"accent\":\"#22d3ee\",\"canvas\":\"#0d0e11\",\"ellipsis\":\"ellipsis\",\"title\":\"Default\"}"
+        },
+        {
+          "name": "no horizontal overflow 800x600 dark-en",
+          "pass": true,
+          "detail": "{\"doc\":800,\"body\":800,\"inner\":800}"
+        },
+        {
+          "name": "sidebar stays inside viewport 800x600 dark-en",
+          "pass": true,
+          "detail": "{\"width\":232,\"left\":48,\"right\":280,\"overflowY\":\"hidden\"}"
+        },
+        {
+          "name": "tree rows stay 28-32px 800x600 dark-en",
+          "pass": true,
+          "detail": "[28,28,28,28,28,28]"
+        },
+        {
+          "name": "active row indicator and tokens 800x600 dark-en",
+          "pass": true,
+          "detail": "{\"shadow\":\"rgb(34, 211, 238) 2px 0px 0px 0px inset\",\"accent\":\"#22d3ee\",\"canvas\":\"#0d0e11\",\"ellipsis\":\"ellipsis\",\"title\":\"Default\"}"
+        },
+        {
+          "name": "no horizontal overflow 1280x800 light-zh",
+          "pass": true,
+          "detail": "{\"doc\":1280,\"body\":1280,\"inner\":1280}"
+        },
+        {
+          "name": "sidebar stays inside viewport 1280x800 light-zh",
+          "pass": true,
+          "detail": "{\"width\":232,\"left\":48,\"right\":280,\"overflowY\":\"hidden\"}"
+        },
+        {
+          "name": "tree rows stay 28-32px 1280x800 light-zh",
+          "pass": true,
+          "detail": "[28,28,28,28,28,28]"
+        },
+        {
+          "name": "active row indicator and tokens 1280x800 light-zh",
+          "pass": true,
+          "detail": "{\"shadow\":\"rgb(14, 116, 144) 2px 0px 0px 0px inset\",\"accent\":\"#0e7490\",\"canvas\":\"#f4f5f7\",\"ellipsis\":\"ellipsis\",\"title\":\"Default\"}"
+        },
+        {
+          "name": "response pane height >= 35% 1280x800 light-zh",
+          "pass": true,
+          "detail": "{\"ratio\":0.423,\"right\":1280}"
+        },
+        {
+          "name": "no horizontal overflow 960x600 light-zh",
+          "pass": true,
+          "detail": "{\"doc\":960,\"body\":960,\"inner\":960}"
+        },
+        {
+          "name": "sidebar stays inside viewport 960x600 light-zh",
+          "pass": true,
+          "detail": "{\"width\":232,\"left\":48,\"right\":280,\"overflowY\":\"hidden\"}"
+        },
+        {
+          "name": "tree rows stay 28-32px 960x600 light-zh",
+          "pass": true,
+          "detail": "[28,28,28,28,28,28]"
+        },
+        {
+          "name": "active row indicator and tokens 960x600 light-zh",
+          "pass": true,
+          "detail": "{\"shadow\":\"rgb(14, 116, 144) 2px 0px 0px 0px inset\",\"accent\":\"#0e7490\",\"canvas\":\"#f4f5f7\",\"ellipsis\":\"ellipsis\",\"title\":\"Default\"}"
+        },
+        {
+          "name": "no horizontal overflow 800x600 light-zh",
+          "pass": true,
+          "detail": "{\"doc\":800,\"body\":800,\"inner\":800}"
+        },
+        {
+          "name": "sidebar stays inside viewport 800x600 light-zh",
+          "pass": true,
+          "detail": "{\"width\":232,\"left\":48,\"right\":280,\"overflowY\":\"hidden\"}"
+        },
+        {
+          "name": "tree rows stay 28-32px 800x600 light-zh",
+          "pass": true,
+          "detail": "[28,28,28,28,28,28]"
+        },
+        {
+          "name": "active row indicator and tokens 800x600 light-zh",
+          "pass": true,
+          "detail": "{\"shadow\":\"rgb(14, 116, 144) 2px 0px 0px 0px inset\",\"accent\":\"#0e7490\",\"canvas\":\"#f4f5f7\",\"ellipsis\":\"ellipsis\",\"title\":\"Default\"}"
+        },
+        {
+          "name": "no horizontal overflow 1280x800 light-en",
+          "pass": true,
+          "detail": "{\"doc\":1280,\"body\":1280,\"inner\":1280}"
+        },
+        {
+          "name": "sidebar stays inside viewport 1280x800 light-en",
+          "pass": true,
+          "detail": "{\"width\":232,\"left\":48,\"right\":280,\"overflowY\":\"hidden\"}"
+        },
+        {
+          "name": "tree rows stay 28-32px 1280x800 light-en",
+          "pass": true,
+          "detail": "[28,28,28,28,28,28]"
+        },
+        {
+          "name": "active row indicator and tokens 1280x800 light-en",
+          "pass": true,
+          "detail": "{\"shadow\":\"rgb(14, 116, 144) 2px 0px 0px 0px inset\",\"accent\":\"#0e7490\",\"canvas\":\"#f4f5f7\",\"ellipsis\":\"ellipsis\",\"title\":\"Default\"}"
+        },
+        {
+          "name": "response pane height >= 35% 1280x800 light-en",
+          "pass": true,
+          "detail": "{\"ratio\":0.423,\"right\":1280}"
+        },
+        {
+          "name": "no horizontal overflow 960x600 light-en",
+          "pass": true,
+          "detail": "{\"doc\":960,\"body\":960,\"inner\":960}"
+        },
+        {
+          "name": "sidebar stays inside viewport 960x600 light-en",
+          "pass": true,
+          "detail": "{\"width\":232,\"left\":48,\"right\":280,\"overflowY\":\"hidden\"}"
+        },
+        {
+          "name": "tree rows stay 28-32px 960x600 light-en",
+          "pass": true,
+          "detail": "[28,28,28,28,28,28]"
+        },
+        {
+          "name": "active row indicator and tokens 960x600 light-en",
+          "pass": true,
+          "detail": "{\"shadow\":\"rgb(14, 116, 144) 2px 0px 0px 0px inset\",\"accent\":\"#0e7490\",\"canvas\":\"#f4f5f7\",\"ellipsis\":\"ellipsis\",\"title\":\"Default\"}"
+        },
+        {
+          "name": "no horizontal overflow 800x600 light-en",
+          "pass": true,
+          "detail": "{\"doc\":800,\"body\":800,\"inner\":800}"
+        },
+        {
+          "name": "sidebar stays inside viewport 800x600 light-en",
+          "pass": true,
+          "detail": "{\"width\":232,\"left\":48,\"right\":280,\"overflowY\":\"hidden\"}"
+        },
+        {
+          "name": "tree rows stay 28-32px 800x600 light-en",
+          "pass": true,
+          "detail": "[28,28,28,28,28,28]"
+        },
+        {
+          "name": "active row indicator and tokens 800x600 light-en",
+          "pass": true,
+          "detail": "{\"shadow\":\"rgb(14, 116, 144) 2px 0px 0px 0px inset\",\"accent\":\"#0e7490\",\"canvas\":\"#f4f5f7\",\"ellipsis\":\"ellipsis\",\"title\":\"Default\"}"
+        },
+        {
+          "name": "phase1 screenshots captured",
+          "pass": true,
+          "detail": "[\"V0.1-005-R1-tree-1280x800-dark-zh.png\",\"V0.1-005-R1-tree-960x600-dark-zh.png\",\"V0.1-005-R1-tree-800x600-dark-zh.png\",\"V0.1-005-R1-tree-1280x800-dark-en.png\",\"V0.1-005-R1-tree-960x600-dark-en.png\",\"V0.1-005-R1-tree-800x600-dark-en.png\",\"V0.1-005-R1-tree-1280x800-light-zh.png\",\"V0.1-005-R1-tree-960x600-light-zh.png\",\"V0.1-005-R1-tree-800x600-light-zh.png\",\"V0.1-005-R1-tree-1280x800-light-en.png\",\"V0.1-005-R1-tree-960x600-light-en.png\",\"V0.1-005-R1-tree-800x600-light-en.png\"]"
+        },
+        {
+          "name": "phase1 consoleErrors empty",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "phase1 exceptions empty",
+          "pass": true,
+          "detail": "[]"
+        }
+      ],
+      "screenshots": [
+        "V0.1-005-R1-tree-1280x800-dark-zh.png",
+        "V0.1-005-R1-tree-960x600-dark-zh.png",
+        "V0.1-005-R1-tree-800x600-dark-zh.png",
+        "V0.1-005-R1-tree-1280x800-dark-en.png",
+        "V0.1-005-R1-tree-960x600-dark-en.png",
+        "V0.1-005-R1-tree-800x600-dark-en.png",
+        "V0.1-005-R1-tree-1280x800-light-zh.png",
+        "V0.1-005-R1-tree-960x600-light-zh.png",
+        "V0.1-005-R1-tree-800x600-light-zh.png",
+        "V0.1-005-R1-tree-1280x800-light-en.png",
+        "V0.1-005-R1-tree-960x600-light-en.png",
+        "V0.1-005-R1-tree-800x600-light-en.png"
+      ]
+    },
+    {
+      "phase": "phase2",
+      "status": "PASS",
+      "timestamp": "2026-12-22T15:18:02.909Z",
+      "checkCount": 8,
+      "checks": [
+        {
+          "name": "tree persists across restart with folders, nested request, renamed names and order",
+          "pass": true,
+          "detail": "[\"collection:col-default\",\"request:req-0123456789abcdef0123456789ab0002\",\"folder:fld-5b3522a9020f4b55a43fa65e06ab621b\",\"folder:fld-3d9eecc6da9d4b6fbae1065def5204c2\",\"folder:fld-0be1962dbe444357b69f073c119215a8\",\"request:req-b48e21238d99436b9e67dde48390c456\",\"request:req-0123456789abcdef0123456789ab0001\"]"
+        },
+        {
+          "name": "collection.yaml stays in upgraded nodes + revision format after restart",
+          "pass": true,
+          "detail": "formatVersion: 1\\nid: col-default\\nname: Default\\nrevision: rev-e82ac2c518e54913ac444c3c528a5206\\nnodes:\\n- kind: request\\n  requestId: req-0123456789abcdef0123456789"
+        },
+        {
+          "name": "renamed requests keep saved draft content on disk after restart",
+          "pass": true,
+          "detail": "request yaml verified"
+        },
+        {
+          "name": "saved request content loads after restart with saved state",
+          "pass": true,
+          "detail": "已保存"
+        },
+        {
+          "name": "ArrowRight enters first child (restart)",
+          "pass": true,
+          "detail": "collection:col-default -> request:req-0123456789abcdef0123456789ab0002"
+        },
+        {
+          "name": "phase2 screenshot captured",
+          "pass": true,
+          "detail": "postrestart screenshot"
+        },
+        {
+          "name": "phase2 consoleErrors empty",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "phase2 exceptions empty",
+          "pass": true,
+          "detail": "[]"
+        }
+      ],
+      "screenshots": [
+        "V0.1-005-R1-tree-postrestart-1280x800-dark-zh.png"
+      ]
+    }
+  ],
+  "consoleErrors": [],
+  "exceptions": [],
+  "screenshotCount": 13
+}

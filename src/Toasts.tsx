@@ -25,6 +25,9 @@ interface ToastsProps {
   onAuthConfirmCancel: () => void;
   onAuthConfirmAccept: () => void;
   onAuthConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
+  onTreeConfirmCancel: () => void;
+  onTreeConfirmAccept: () => void;
+  onTreeConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
   reloadButtonRef: RefObject<HTMLButtonElement | null>;
   keepButtonRef: RefObject<HTMLButtonElement | null>;
   acceptButtonRef: RefObject<HTMLButtonElement | null>;
@@ -32,6 +35,8 @@ interface ToastsProps {
   envAcceptButtonRef: RefObject<HTMLButtonElement | null>;
   authCancelButtonRef: RefObject<HTMLButtonElement | null>;
   authAcceptButtonRef: RefObject<HTMLButtonElement | null>;
+  treeCancelButtonRef: RefObject<HTMLButtonElement | null>;
+  treeAcceptButtonRef: RefObject<HTMLButtonElement | null>;
   reloadActionVisible: boolean;
 }
 
@@ -67,6 +72,7 @@ function messageText(
     case 'confirm':
     case 'envDeleteConfirm':
     case 'authDeleteConfirm':
+    case 'treeDeleteConfirm':
       return '';
   }
 }
@@ -74,6 +80,14 @@ function messageText(
 const FIELD_ERROR_KEYS: Record<string, MessageKey> = {
   'Header conflicts with authentication': 'authHeaderConflict',
   'Secret variable was not found in this environment': 'environmentSecretVariableNotFound',
+  'Only empty collections can be deleted': 'collectionDeleteNotEmpty',
+  'The workspace must keep at least one collection': 'collectionDeleteLast',
+  'Only empty folders can be deleted': 'folderDeleteNotEmpty',
+  'targetIndex is out of bounds': 'treeIndexOutOfBounds',
+  'Folder nesting depth must not exceed 8': 'treeDepthExceeded',
+  'Name must not contain control characters': 'treeInvalidName',
+  'Name must be 1-128 bytes after trimming whitespace': 'treeInvalidName',
+  'A collection may contain at most 5000 nodes': 'treeNodeLimit',
 };
 
 function fieldErrorText(message: string, t: (key: MessageKey) => string): string {
@@ -96,6 +110,9 @@ interface ToastCardProps {
   onAuthConfirmCancel: () => void;
   onAuthConfirmAccept: () => void;
   onAuthConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
+  onTreeConfirmCancel: () => void;
+  onTreeConfirmAccept: () => void;
+  onTreeConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
   reloadButtonRef: RefObject<HTMLButtonElement | null>;
   keepButtonRef: RefObject<HTMLButtonElement | null>;
   acceptButtonRef: RefObject<HTMLButtonElement | null>;
@@ -103,6 +120,8 @@ interface ToastCardProps {
   envAcceptButtonRef: RefObject<HTMLButtonElement | null>;
   authCancelButtonRef: RefObject<HTMLButtonElement | null>;
   authAcceptButtonRef: RefObject<HTMLButtonElement | null>;
+  treeCancelButtonRef: RefObject<HTMLButtonElement | null>;
+  treeAcceptButtonRef: RefObject<HTMLButtonElement | null>;
   reloadActionVisible: boolean;
 }
 
@@ -121,6 +140,9 @@ function ToastCard({
   onAuthConfirmCancel,
   onAuthConfirmAccept,
   onAuthConfirmKeyDown,
+  onTreeConfirmCancel,
+  onTreeConfirmAccept,
+  onTreeConfirmKeyDown,
   reloadButtonRef,
   keepButtonRef,
   acceptButtonRef,
@@ -128,57 +150,80 @@ function ToastCard({
   envAcceptButtonRef,
   authCancelButtonRef,
   authAcceptButtonRef,
+  treeCancelButtonRef,
+  treeAcceptButtonRef,
   reloadActionVisible,
 }: ToastCardProps) {
   const [paused, setPaused] = useState(false);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const envConfirm = toast.key === 'env-confirm';
   const authConfirm = toast.key === 'auth-confirm';
-  const interactive = toast.key === 'confirm' || envConfirm || authConfirm;
-  const keepRef = authConfirm
-    ? authCancelButtonRef
-    : envConfirm
-      ? envCancelButtonRef
-      : keepButtonRef;
-  const acceptRef = authConfirm
-    ? authAcceptButtonRef
-    : envConfirm
-      ? envAcceptButtonRef
-      : acceptButtonRef;
-  const handleKeep = authConfirm
-    ? onAuthConfirmCancel
-    : envConfirm
-      ? onEnvConfirmCancel
-      : onConfirmKeep;
-  const handleAccept = authConfirm
-    ? onAuthConfirmAccept
-    : envConfirm
-      ? onEnvConfirmAccept
-      : onConfirmAccept;
-  const handleKeyDown = authConfirm
-    ? onAuthConfirmKeyDown
-    : envConfirm
-      ? onEnvConfirmKeyDown
-      : onConfirmKeyDown;
-  const keepLabel = authConfirm
-    ? t('authDeleteCancel')
-    : envConfirm
-      ? t('environmentDeleteCancel')
-      : t('conflictKeepDraft');
-  const acceptLabel = authConfirm
-    ? t('authDeleteConfirm')
-    : envConfirm
-      ? t('environmentDeleteConfirm')
-      : t('conflictConfirmReload');
+  const treeConfirm = toast.key === 'tree-confirm';
+  const interactive = toast.key === 'confirm' || envConfirm || authConfirm || treeConfirm;
+  const keepRef = treeConfirm
+    ? treeCancelButtonRef
+    : authConfirm
+      ? authCancelButtonRef
+      : envConfirm
+        ? envCancelButtonRef
+        : keepButtonRef;
+  const acceptRef = treeConfirm
+    ? treeAcceptButtonRef
+    : authConfirm
+      ? authAcceptButtonRef
+      : envConfirm
+        ? envAcceptButtonRef
+        : acceptButtonRef;
+  const handleKeep = treeConfirm
+    ? onTreeConfirmCancel
+    : authConfirm
+      ? onAuthConfirmCancel
+      : envConfirm
+        ? onEnvConfirmCancel
+        : onConfirmKeep;
+  const handleAccept = treeConfirm
+    ? onTreeConfirmAccept
+    : authConfirm
+      ? onAuthConfirmAccept
+      : envConfirm
+        ? onEnvConfirmAccept
+        : onConfirmAccept;
+  const handleKeyDown = treeConfirm
+    ? onTreeConfirmKeyDown
+    : authConfirm
+      ? onAuthConfirmKeyDown
+      : envConfirm
+        ? onEnvConfirmKeyDown
+        : onConfirmKeyDown;
+  const keepLabel = treeConfirm
+    ? t('requestDeleteCancel')
+    : authConfirm
+      ? t('authDeleteCancel')
+      : envConfirm
+        ? t('environmentDeleteCancel')
+        : t('conflictKeepDraft');
+  const acceptLabel = treeConfirm
+    ? t('requestDeleteConfirm')
+    : authConfirm
+      ? t('authDeleteConfirm')
+      : envConfirm
+        ? t('environmentDeleteConfirm')
+        : t('conflictConfirmReload');
+  const treePromptKey =
+    toast.message.kind === 'treeDeleteConfirm' && toast.message.unsaved
+      ? 'requestDeleteUnsavedPrompt'
+      : 'requestDeletePrompt';
   const envDeletePromptKey =
     toast.message.kind === 'envDeleteConfirm' && toast.message.hasSecrets === true
       ? 'environmentDeleteSecretPrompt'
       : 'environmentDeletePrompt';
-  const dialogLabel = authConfirm
-    ? t('authDeletePrompt')
-    : envConfirm
-      ? t(envDeletePromptKey)
-      : t('conflictConfirmPrompt');
+  const dialogLabel = treeConfirm
+    ? t(treePromptKey)
+    : authConfirm
+      ? t('authDeletePrompt')
+      : envConfirm
+        ? t(envDeletePromptKey)
+        : t('conflictConfirmPrompt');
 
   // Auto-dismiss is driven by timers only (no polling); hover/focus inside the toast pauses it.
   useEffect(() => {
@@ -250,6 +295,11 @@ function ToastCard({
           ) : message.kind === 'authDeleteConfirm' ? (
             <>
               <p className="toast-message">{t('authDeletePrompt')}</p>
+              <p className="toast-field-list">{message.name}</p>
+            </>
+          ) : message.kind === 'treeDeleteConfirm' ? (
+            <>
+              <p className="toast-message">{t(treePromptKey)}</p>
               <p className="toast-field-list">{message.name}</p>
             </>
           ) : (
@@ -348,6 +398,9 @@ export function Toasts({
   onAuthConfirmCancel,
   onAuthConfirmAccept,
   onAuthConfirmKeyDown,
+  onTreeConfirmCancel,
+  onTreeConfirmAccept,
+  onTreeConfirmKeyDown,
   reloadButtonRef,
   keepButtonRef,
   acceptButtonRef,
@@ -355,6 +408,8 @@ export function Toasts({
   envAcceptButtonRef,
   authCancelButtonRef,
   authAcceptButtonRef,
+  treeCancelButtonRef,
+  treeAcceptButtonRef,
   reloadActionVisible,
 }: ToastsProps) {
   return (
@@ -376,6 +431,9 @@ export function Toasts({
           onAuthConfirmCancel={onAuthConfirmCancel}
           onAuthConfirmAccept={onAuthConfirmAccept}
           onAuthConfirmKeyDown={onAuthConfirmKeyDown}
+          onTreeConfirmCancel={onTreeConfirmCancel}
+          onTreeConfirmAccept={onTreeConfirmAccept}
+          onTreeConfirmKeyDown={onTreeConfirmKeyDown}
           reloadButtonRef={reloadButtonRef}
           keepButtonRef={keepButtonRef}
           acceptButtonRef={acceptButtonRef}
@@ -383,6 +441,8 @@ export function Toasts({
           envAcceptButtonRef={envAcceptButtonRef}
           authCancelButtonRef={authCancelButtonRef}
           authAcceptButtonRef={authAcceptButtonRef}
+          treeCancelButtonRef={treeCancelButtonRef}
+          treeAcceptButtonRef={treeAcceptButtonRef}
           reloadActionVisible={reloadActionVisible}
         />
       ))}

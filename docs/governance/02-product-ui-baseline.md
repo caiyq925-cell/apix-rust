@@ -1,7 +1,7 @@
 # APIX 产品与交互基线
 
-- 基线版本：Baseline 0.1
-- 日期：2026-12-21
+- 基线版本：Baseline 0.2
+- 日期：2026-12-22（0.1 冻结于 2026-12-21；0.2 追加 2026-12-22 确认的导航/双核心/受控扩展）
 
 ## 1. 体验原则
 
@@ -16,8 +16,8 @@
 ```text
 顶栏：工作区 / 全局搜索或命令面板 / 环境 / 设置
 左侧：集合、历史及后续文档、Mock 等模块入口
-中部：请求标签页、Method+URL+Send、请求配置
-下部或右侧：响应状态、Body、Headers、执行信息
+中部：请求标签页（METHOD+URL 身份，可关闭/新建）、一体化地址栏（Method+URL+Send）、请求配置数据网格
+下部：36px 响应面板标题栏（响应正文/响应头/实时吞吐 (TPS)/Cookies + 状态码/耗时/大小）与响应区，中间 6px 可拖拽分割条
 底部：本地状态、代理、执行状态
 通知层：行动反馈、错误与确认统一由右下角 Toast 呈现（见 §8 与 06 设计），不再在页面内放置提示横幅/弹窗
 ```
@@ -26,22 +26,24 @@ M0 只实现支撑闭环的布局，不提前放大量不可用入口。未实�
 
 ## 3. 视觉 token 基线
 
-视觉样式唯一权威基线为 **`docs/governance/05-visual-style-baseline.md`**（方案 01「石墨工作台 / Graphite Professional」v1.0，2026-12-21 冻结；源文档归档 `docs/governance/assets/APIX-UI-Style-Guide-Scheme01-v1.0.docx`，规范 Token 提取 `docs/governance/assets/apix-style-v1.0-tokens.css`）。本节旧近似值已废止；与 `docs/design-system/`（Split Workbench 1.0）、`design-demos/` 原型、`src/styles.css` 旧值或任何旧样式说明冲突时，一律以 05 基线为准。
+视觉样式唯一权威基线为 **`docs/governance/05-visual-style-baseline.md`**；**当前唯一生效标准为 §14 v3.0「Route A 精密工业极客风」re-baseline（2026-12-22 产品负责人确认）**，取代旧方案 01 石墨工作台、§12 v1.1、§13 Dracula 的配色/圆角/阴影/布局密度定义。令牌实现真相源为 `src/tokens.css`，静态守护为 `src/styles.guard.test.ts`。旧 `docs/design-system/`（Split Workbench 1.0）、`design-demos/` 原型与历史评审/总结文档仅作历史记录，不得作为新 UI 依据；与其他旧样式说明冲突时，一律以 05 §14 与 `src/tokens.css` 为准。
 
-| 项目 | 基线 |
+| 项目 | 基线（Route A v3.0） |
 | --- | --- |
-| 风格 | 石墨工作台 Graphite Professional：冷中性深浅灰阶 + 低饱和靛蓝单一强调 |
-| 主题 | Dark 默认；Light 独立调校不做反色；System 沿用现有机制；保留 `.app[data-theme]` 切换与持久化，只替换 Token 注入与取值 |
-| 基础字号 | 13px/20px 默认；12px/18px 元信息/表头/代码；11px 仅非关键微标签；标题 18px/26px、600 字重 |
-| 字体 | UI：`Geist, Segoe UI, Microsoft YaHei, sans-serif`；等宽：`Geist Mono, Cascadia Code, Consolas, monospace`（本地字体，无 CDN） |
-| 顶栏 / 活动栏 | 48px / 48px（活动栏已决策引入，只承载“请求/历史”真实模块入口，归 M0-004 落地；见 05 §11.4） |
-| 集合侧栏 | 232px，视觉最小 200px |
-| 标签页 / 状态栏 | 36px / 26px |
-| 控件 / 列表行 / 菜单项 | 32px / 32px / 32px |
-| 间距 | 4px 基础网格：2/4/8/12/16/20/24/32/40/48 |
-| 圆角 | 面板/标签/代码 0；xs 2；sm 4；标准控件 6；菜单 8；对话框 12；胶囊 9999 |
+| 风格 | 精密工业极客风：冷炭黑曜石中性底色 + 钛银冷白文字 + 电光青（`#06b6d4` / 高亮 `#22d3ee`）唯一主强调色 + 2/4/6px 精密微倒角 + 1px 微光装配线；对标 Linear/Zed/Cursor 工程美学 |
+| 主题 | Dark 默认（冷炭黑）；Light/System-Light 为冷中性浅色 + 深青强调色（`#0e7490`）；保留 `.app.apix-app[data-theme]` 与 `prefers-color-scheme` 机制，不新增主题状态；禁止紫色/靛蓝主色 |
+| 基础字号 | 13px/20px 默认；12px/18px 元信息/表格/代码；11px 仅非关键微标签与表头；品牌字标 15px/700/`-0.02em`；标题 18px/26px/600 |
+| 字体 | UI：`Geist, -apple-system, Segoe UI, Microsoft YaHei, sans-serif`；等宽：`Geist Mono, Cascadia Code, SF Mono, Menlo, Consolas, monospace`（本地字体，无 CDN） |
+| 顶栏 / 活动栏 | 48px / 48px；底色 `--bg-app` / `--bg-sidebar`，1px `--border-subtle` 边界、无阴影；顶栏 Logo 为 22×22 无底框内联 SVG（左翼钛白，右翼同色 45% 透明银色），无 `LOCAL WORKBENCH` 副标题；“本地模式”为电光青微徽章（2px 圆角、11px、2×6px 内边距） |
+| 集合侧栏 | 232px，视觉最小 200px；列表项 28–32px；激活项仅左侧 2px 电光青指示条，无整行底色突出 |
+| 标签页 / 状态栏 | 文档标签 36px / 状态栏 26px；响应面板标题栏 36px（底色 `--bg-sidebar`，左侧 响应正文/响应头/实时吞吐 (TPS)/Cookies，右侧 `● 200 OK`/耗时/大小）；请求/响应间 6px 可拖拽分割条 |
+| 控件 / 列表行 / 菜单项 | 32px / 32px / 32px（小按钮 28px）；发送按钮电光青底 `#06b6d4` + `#09090b` 粗体字 + 4px 圆角；保存为幽灵按钮；输入框 32px、4px 圆角、`--bg-elevated` 底、1px `--border-subtle` |
+| 间距 | 4px 基础网格：2/4/8/12/16/20/24/32/40/48；数据网格行高 32px、表头 26px、单元格无独立边框 |
+| 圆角 | 0 / xs 2px（徽章、状态胶囊）/ sm 4px（控件、输入、按钮）/ md 6px（面板、菜单、浮层；lg/xl 同 6px）；**取消 9999px 胶囊与 `--apix-radius-full`**；仅状态圆点允许 `--apix-radius-circle: 50%`；非圆形圆角不得 >6px |
+| 阴影与边界 | 放弃模糊阴影：菜单/浮层/模态阴影统一为 1px 硬边描边（`0 0 0 1px rgba(255,255,255,.14/.24)` 深色、`rgba(17,24,39,.12/.2)` 浅色）；分割线与组件边界用 1px `--border-subtle`/`--border-medium` |
+| 聚焦与状态 | 聚焦 = `--border-focus`（`rgba(6,182,212,.45)`）+ 2px `--focus-ring`；选中行/激活 Tab/活动栏/响应状态点使用电光青；复选框选中背景 `#06b6d4` + 高对比对勾；状态色 success `#10b981`、warning `#f59e0b`、danger `#ef4444`、info `#22d3ee`（深色）及对应浅色 Token |
 
-颜色与组件状态只能经 `--apix-*` 语义/组件 Token 消费（`--apix-color-bg-*`、`text-*`、`border-*`、`accent-*`、`status-*`、`method-*`、`code-*` 等），禁止组件继续写裸色值、裸字号、裸圆角和裸阴影；请求方法与状态码不能只靠颜色传达（3xx info、4xx warning、5xx danger、取消 neutral、超时 danger，文字+颜色成对）。视觉迁移不得改变功能逻辑、交互行为、数据结构、接口与流程；完整规则、Token 表与现有实现冲突同步清单位于 05 基线。
+颜色、尺寸与组件状态必须经 `--apix-*` 语义/组件 Token 消费（`--apix-color-bg-*`、`text-*`、`border-*`、`accent-*`、`status-*`、`method-*`、`code-*` 等），禁止裸色值、裸字号、裸行高、裸圆角、裸阴影与旧紫色 Hex（`#a78bfa/#8b5cf6/#7c3aed/#bd93f9` 等）；Route A 原始变量（`--bg-app/--bg-sidebar/--bg-surface/--bg-elevated/--border-*/--brand-accent*/--text-*/-radius-*`）定义于 `src/tokens.css` 并映射到统一语义 Token。请求方法与状态码不能只靠颜色传达（3xx info、4xx warning、5xx danger、取消 neutral、超时 danger，文字+颜色成对）。视觉调整不得改变功能逻辑、数据、接口与流程；完整规则、Token 表、组件规范与历史冲突说明见 05 §14。
 
 ## 4. 请求编辑交互
 
@@ -93,8 +95,16 @@ M0 未覆盖的状态必须登记，不得默认视为已处理。
 完整方案、消息映射表、生命周期与验收见 **`docs/governance/06-notification-toast-design.md`**。要点：
 
 - 所有点击操作产生的成功提示、异常信息以及原本的内联提示条/错误横幅/确认条/弹框提示，统一改为**右下角 Toast** 呈现。
-- 成功提示绿色文字（`--apix-color-status-success`），异常/错误提示红色文字（`--apix-color-status-danger`）；信息/警告用对应状态 Token，且不得只靠颜色表意。
+- 成功提示绿色文字（`--apix-color-status-success`，Route A 深色 `#10b981`），异常/错误提示红色文字（`--apix-color-status-danger`，深色 `#ef4444`）；信息/警告用对应状态 Token，且不得只靠颜色表意。
 - 移除当前直接显示在应用内的提示内容和相关展示逻辑；同一消息只出现一次（Toast），不得在页面或对话框重复出现。
 - 错误 Toast 常驻（可手动关闭/由后续成功或上下文消除），成功/信息 Toast 自动消失；保存冲突的两步确认改为常驻交互 Toast（保留 `role="alertdialog"`、安全默认焦点、Escape 保留草稿、焦点归还），不得自动放弃草稿。
 - `未保存/已保存` 徽标、状态胶囊、空态、按钮进行中文案等属于**持续状态**，必须保留，不迁入 Toast。
 - 不改数据/存储/IPC/契约/执行与取消状态机；M0-003 不实现本方案，归 M0-004 落地（随全量视觉迁移一并替换相关测试断言与证据）。
+
+## 9. 2026-12-22 确认的导航与双核心交互（D-042/D-043/D-044，摘要）
+
+- **主导航（D-042）**：活动栏（48px，05）放顶级模块图标（Workspace / API Studio / Automation / Mock / Performance / AI Workspace / MCP Center / Plugin Center / Settings，按版本逐步开放，低频入“更多”）；左侧 232px 资源侧栏按当前模块切换；不叠第二/第三条侧栏；顶栏 48px 只放工作区/环境/主题/语言。**未就绪模块不显示占位入口**（v0.1 保持“请求/历史 + 设置/安全”）。
+- **双核心交互（D-044）**：传统模式与 Agent 模式共享同一项目资产、同一 Application 用例、同一权限与审计；Agent 改动在 UI 标签同步显示（“由 Agent 修改”标记 + revision/冲突提示），用户可随时接管；Agent 挂起时用户手改后恢复须检测外部修改，不得用旧上下文覆盖。
+- **受控扩展（D-043，修订 05 §11.4 受控偏差清单）**：多标签页（每标签独立草稿/revision/执行/取消/订阅，单独立项重构 `workbench.ts` 状态模型并保留 R-011 握手/草稿保护测试）；右侧可折叠 AI 助手（默认收起，宽度另定 Token）；底部可折叠运行区（运行日志/任务状态/执行结果三类内容标签，高度另定 Token，**不照搬旧设计 112/32**）。所有新增样式继续消费 `--apix-*` Token，明暗对比度 ≥4.5、键盘可达。
+- **明确不做**：任意 shell 终端（底部运行区只放日志/任务/结果；受限 CLI 或沙箱脚本另行评审）；旧设计系统的 Inspector/控制台/断点规格不引入。
+- 落地节奏：v0.1 不扩围多标签/AI 面板/底部区（避免破坏已验收的稳定状态机）；多标签与 AI 面板作为 v0.2 中后期独立 UI 里程碑（在 AI Workspace/MCP 就绪前）。

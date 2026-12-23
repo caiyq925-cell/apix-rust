@@ -1,5 +1,8 @@
 import {
+  type CSSProperties,
+  type FormEvent as ReactFormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
   useCallback,
   useEffect,
@@ -17,6 +20,8 @@ import {
   type AuthType,
   BODY_PAGE_MAX_BYTES,
   type BodySlice,
+  type CollectionNode,
+  type CollectionSummary,
   type EnvironmentListResponse,
   type EnvironmentVariable,
   type ExecutionEvent,
@@ -25,11 +30,24 @@ import {
   IPC_CONTRACT_VERSION,
   type KeyValue,
   type RequestDraft,
+  type RequestPlacement,
+  type RequestSummary,
   WORKSPACE_FORMAT_VERSION,
   type WorkspaceOpenResponse,
 } from './contract/generated';
 import { type Language, type MessageKey, translate } from './i18n';
-import { CloseIcon, HistoryIcon, LockIcon, RefreshIcon, RequestsIcon } from './icons';
+import {
+  ChevronIcon,
+  CloseIcon,
+  FolderIcon,
+  HistoryIcon,
+  LockIcon,
+  MoreIcon,
+  PlusIcon,
+  RefreshIcon,
+  RequestsIcon,
+  SaveIcon,
+} from './icons';
 import { chipToneForHistory, chipToneForState, toneForHttpStatus } from './presentation';
 import {
   formatJsonText,
@@ -76,7 +94,7 @@ type HealthState =
 
 type Theme = 'dark' | 'light' | 'system';
 type EditorTab = 'params' | 'headers' | 'body';
-type ResponseTab = 'body' | 'headers';
+type ResponseTab = 'body' | 'headers' | 'tps' | 'cookies';
 type ActiveModule = 'request' | 'history';
 type RequestLoadSource = 'selection' | 'initial' | 'reload';
 
@@ -93,6 +111,333 @@ interface EnvironmentDraftState {
   name: string;
   variables: EnvironmentVariable[];
   baseRevision: string;
+}
+
+const SPLIT_RATIO_STORAGE_KEY = 'apix.workbench.splitRatio';
+const DEFAULT_SPLIT_RATIO = 0.48;
+const MIN_SPLIT_RATIO = 0.22;
+const MAX_SPLIT_RATIO = 0.68;
+
+function clampSplitRatio(value: number): number {
+  return Math.min(MAX_SPLIT_RATIO, Math.max(MIN_SPLIT_RATIO, value));
+}
+
+function loadSplitRatio(): number {
+  try {
+    if (typeof window === 'undefined') return DEFAULT_SPLIT_RATIO;
+    const raw = window.localStorage.getItem(SPLIT_RATIO_STORAGE_KEY);
+    if (raw === null) return DEFAULT_SPLIT_RATIO;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed >= MIN_SPLIT_RATIO && parsed <= MAX_SPLIT_RATIO
+      ? parsed
+      : DEFAULT_SPLIT_RATIO;
+  } catch {
+    return DEFAULT_SPLIT_RATIO;
+  }
+}
+
+function persistSplitRatio(value: number): void {
+  try {
+    if (typeof window === 'undefined') return;
+    window.localStorage.setItem(SPLIT_RATIO_STORAGE_KEY, value.toFixed(4));
+  } catch {
+    // Storage may be unavailable in restricted WebView contexts; dragging still works.
+  }
+}
+
+type TreeSelection = { collectionId: string; folderId: string | null };
+type TreeMenuState = {
+  kind: 'collection' | 'folder' | 'request';
+  id: string;
+  collectionId: string;
+  parentFolderId: string | null;
+  name: string;
+};
+type RenameTarget = {
+  kind: 'collection' | 'folder' | 'request';
+  id: string;
+  collectionId: string;
+  parentFolderId: string | null;
+  name: string;
+};
+type TreeDialogState =
+  | { kind: 'new-collection' }
+  | { kind: 'new-folder'; collectionId: string; parentFolderId: string | null }
+  | {
+      kind: 'move';
+      collectionId: string;
+      nodeKind: 'folder' | 'request';
+      nodeId: string;
+      label: string;
+    };
+interface TreeConfirmTarget {
+  collectionId: string;
+  requestId: string;
+  name: string;
+  unsaved: boolean;
+}
+interface VisibleTreeItem {
+  key: string;
+  kind: 'collection' | 'folder' | 'request';
+  id: string;
+  collectionId: string;
+  parentKey: string | null;
+  parentFolderId: string | null;
+  level: number;
+  name: string;
+  request?: RequestSummary;
+}
+type FolderNode = Extract<CollectionNode, { kind: 'folder' }>;
+
+const TREE_COLLAPSED_STORAGE_KEY = 'apix.tree.collapsed';
+
+function treeCollectionKey(collectionId: string): string {
+  return `collection:${collectionId}`;
+}
+
+function treeFolderKey(folderId: string): string {
+  return `folder:${folderId}`;
+}
+
+function treeRequestKey(requestId: string): string {
+  return `request:${requestId}`;
+}
+
+function loadCollapsedTree(): Set<string> {
+  try {
+    if (typeof window === 'undefined') return new Set();
+    const raw = window.localStorage.getItem(TREE_COLLAPSED_STORAGE_KEY);
+    if (raw === null) return new Set();
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return new Set();
+    return new Set(parsed.filter((item): item is string => typeof item === 'string'));
+  } catch {
+    return new Set();
+  }
+}
+
+function requestNameOf(request: RequestSummary): string | null {
+  const name = request.name?.trim();
+  return name && name.length > 0 ? name : null;
+}
+
+function requestRowText(request: RequestSummary): string {
+  return requestNameOf(request) ?? request.url;
+}
+
+function requestFullTitle(request: RequestSummary): string {
+  return requestNameOf(request) ?? `${request.method} ${request.url}`;
+}
+
+function findFolderInNodes(nodes: CollectionNode[], folderId: string): FolderNode | null {
+  for (const node of nodes) {
+    if (node.kind === 'folder') {
+      if (node.id === folderId) return node;
+      const nested = findFolderInNodes(node.children, folderId);
+      if (nested !== null) return nested;
+    }
+  }
+  return null;
+}
+
+function findFolderAncestorIds(
+  nodes: CollectionNode[],
+  folderId: string,
+  trail: string[] = [],
+): string[] | null {
+  for (const node of nodes) {
+    if (node.kind !== 'folder') continue;
+    const nextTrail = [...trail, node.id];
+    if (node.id === folderId) return nextTrail;
+    const nested = findFolderAncestorIds(node.children, folderId, nextTrail);
+    if (nested !== null) return nested;
+  }
+  return null;
+}
+
+function collectDescendantFolderIds(folder: FolderNode, output: Set<string>): void {
+  for (const child of folder.children) {
+    if (child.kind === 'folder') {
+      output.add(child.id);
+      collectDescendantFolderIds(child, output);
+    }
+  }
+}
+
+function collectFolderPaths(
+  nodes: CollectionNode[],
+  prefix: string,
+  output: { id: string; label: string }[],
+): void {
+  for (const node of nodes) {
+    if (node.kind === 'folder') {
+      const label = prefix === '' ? node.name : `${prefix} / ${node.name}`;
+      output.push({ id: node.id, label });
+      collectFolderPaths(node.children, label, output);
+    }
+  }
+}
+
+interface NodeLocation {
+  parentFolderId: string | null;
+  index: number;
+  siblingCount: number;
+}
+
+function locateNode(
+  collection: CollectionSummary,
+  nodeKind: 'folder' | 'request',
+  nodeId: string,
+): NodeLocation | null {
+  const search = (nodes: CollectionNode[], parentFolderId: string | null): NodeLocation | null => {
+    for (let index = 0; index < nodes.length; index += 1) {
+      const node = nodes[index];
+      if (node.kind === nodeKind) {
+        const matches = node.kind === 'folder' ? node.id === nodeId : node.requestId === nodeId;
+        if (matches) {
+          return { parentFolderId, index, siblingCount: nodes.length };
+        }
+      }
+      if (node.kind === 'folder') {
+        const nested = search(node.children, node.id);
+        if (nested !== null) return nested;
+      }
+    }
+    return null;
+  };
+  return search(collection.nodes, null);
+}
+
+function flattenVisibleTree(
+  collections: CollectionSummary[],
+  requests: RequestSummary[],
+  collapsed: Set<string>,
+): VisibleTreeItem[] {
+  const output: VisibleTreeItem[] = [];
+  const requestMap = new Map<string, RequestSummary>();
+  for (const request of requests) requestMap.set(request.id, request);
+  const walk = (
+    nodes: CollectionNode[],
+    collectionId: string,
+    parentKey: string,
+    parentFolderId: string | null,
+    level: number,
+    requests: Map<string, RequestSummary>,
+  ) => {
+    for (const node of nodes) {
+      if (node.kind === 'folder') {
+        const key = treeFolderKey(node.id);
+        output.push({
+          key,
+          kind: 'folder',
+          id: node.id,
+          collectionId,
+          parentKey,
+          parentFolderId,
+          level,
+          name: node.name,
+        });
+        if (!collapsed.has(key)) {
+          walk(node.children, collectionId, key, node.id, level + 1, requests);
+        }
+      } else {
+        const request = requests.get(node.requestId);
+        output.push({
+          key: treeRequestKey(node.requestId),
+          kind: 'request',
+          id: node.requestId,
+          collectionId,
+          parentKey,
+          parentFolderId,
+          level,
+          name: request !== undefined ? requestRowText(request) : node.requestId,
+          request,
+        });
+      }
+    }
+  };
+  for (const collection of collections) {
+    const key = treeCollectionKey(collection.id);
+    output.push({
+      key,
+      kind: 'collection',
+      id: collection.id,
+      collectionId: collection.id,
+      parentKey: null,
+      parentFolderId: null,
+      level: 1,
+      name: collection.name,
+    });
+    if (!collapsed.has(key)) {
+      walk(collection.nodes, collection.id, key, null, 2, requestMap);
+    }
+  }
+  return output;
+}
+
+function collectRequestIdsFromTree(nodes: CollectionNode[]): string[] {
+  const output: string[] = [];
+  const walk = (items: CollectionNode[]) => {
+    for (const node of items) {
+      if (node.kind === 'request') output.push(node.requestId);
+      else walk(node.children);
+    }
+  };
+  walk(nodes);
+  return output;
+}
+
+function httpReason(status: number): string {
+  switch (status) {
+    case 200:
+      return 'OK';
+    case 201:
+      return 'Created';
+    case 202:
+      return 'Accepted';
+    case 204:
+      return 'No Content';
+    case 301:
+      return 'Moved Permanently';
+    case 302:
+      return 'Found';
+    case 304:
+      return 'Not Modified';
+    case 400:
+      return 'Bad Request';
+    case 401:
+      return 'Unauthorized';
+    case 403:
+      return 'Forbidden';
+    case 404:
+      return 'Not Found';
+    case 405:
+      return 'Method Not Allowed';
+    case 409:
+      return 'Conflict';
+    case 422:
+      return 'Unprocessable Entity';
+    case 429:
+      return 'Too Many Requests';
+    case 500:
+      return 'Internal Server Error';
+    case 502:
+      return 'Bad Gateway';
+    case 503:
+      return 'Service Unavailable';
+    case 504:
+      return 'Gateway Timeout';
+    default:
+      return '';
+  }
+}
+
+function formatByteSize(raw: string): string {
+  const bytes = Number(raw);
+  if (!Number.isFinite(bytes) || bytes < 0) return `${raw} B`;
+  if (bytes < 1024) return `${Math.round(bytes)} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 interface KeyValueEditorProps {
@@ -114,20 +459,40 @@ function KeyValueEditor({
   removeLabel,
   enabledLabel,
 }: KeyValueEditorProps) {
+  const editorRef = useRef<HTMLDivElement | null>(null);
+  const [focusRowIndex, setFocusRowIndex] = useState<number | null>(null);
   const update = (index: number, patch: Partial<KeyValue>) => {
     onChange(rows.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)));
   };
+  const appendRow = () => {
+    setFocusRowIndex(rows.length);
+    onChange([...rows, { key: '', value: '', enabled: true }]);
+  };
+  const handleCellKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      appendRow();
+    }
+  };
+  useEffect(() => {
+    if (focusRowIndex === null) return;
+    const inputs = editorRef.current?.querySelectorAll<HTMLInputElement>('.kv-key');
+    if (inputs && focusRowIndex < inputs.length) {
+      inputs[focusRowIndex].focus();
+      setFocusRowIndex(null);
+    }
+  }, [focusRowIndex]);
   return (
-    <div className="kv-editor">
+    <div className="kv-editor" ref={editorRef}>
       <div className="kv-header" aria-hidden="true">
-        <span />
-        <span>{nameLabel}</span>
-        <span>{valueLabel}</span>
-        <span />
+        <span className="kv-header-check" />
+        <span className="kv-header-cell">{nameLabel}</span>
+        <span className="kv-header-cell">{valueLabel}</span>
+        <span className="kv-header-remove" />
       </div>
       <div className="kv-rows">
         {rows.map((row, index) => (
-          <div className="kv-row" key={`${index}-${row.key}`}>
+          <div className="kv-row" key={`${index}-${row.key}`} data-kv-row={index}>
             <input
               type="checkbox"
               checked={row.enabled}
@@ -141,6 +506,7 @@ function KeyValueEditor({
               placeholder={nameLabel}
               aria-label={`${nameLabel} ${index + 1}`}
               onChange={(event) => update(index, { key: event.target.value })}
+              onKeyDown={handleCellKeyDown}
             />
             <input
               type="text"
@@ -149,6 +515,7 @@ function KeyValueEditor({
               placeholder={valueLabel}
               aria-label={`${valueLabel} ${index + 1}`}
               onChange={(event) => update(index, { value: event.target.value })}
+              onKeyDown={handleCellKeyDown}
             />
             <button
               type="button"
@@ -160,14 +527,11 @@ function KeyValueEditor({
             </button>
           </div>
         ))}
-      </div>
-      <div className="kv-actions">
-        <button
-          type="button"
-          className="outline-button"
-          onClick={() => onChange([...rows, { key: '', value: '', enabled: true }])}
-        >
-          {addLabel}
+        <button type="button" className="kv-add-row" onClick={appendRow}>
+          <span className="kv-add-plus" aria-hidden="true">
+            +
+          </span>
+          <span>{addLabel}</span>
         </button>
       </div>
     </div>
@@ -419,12 +783,26 @@ export function App() {
   const [editAuthApiKeyLocation, setEditAuthApiKeyLocation] = useState<ApiKeyLocation>('header');
   const [secretInputs, setSecretInputs] = useState<Record<string, string>>({});
   const [pendingAuthDeleteId, setPendingAuthDeleteId] = useState<string | null>(null);
+  const [collapsedTree, setCollapsedTree] = useState<Set<string>>(loadCollapsedTree);
+  const [selectedContext, setSelectedContext] = useState<TreeSelection | null>(null);
+  const [treeMenu, setTreeMenu] = useState<TreeMenuState | null>(null);
+  const [renameTarget, setRenameTarget] = useState<RenameTarget | null>(null);
+  const [renameValue, setRenameValue] = useState('');
+  const [treeDialog, setTreeDialog] = useState<TreeDialogState | null>(null);
+  const [treeDialogName, setTreeDialogName] = useState('');
+  const [treeMoveTargetId, setTreeMoveTargetId] = useState('');
+  const [pendingPlacement, setPendingPlacement] = useState<RequestPlacement | null>(null);
+  const [treeFocusedKey, setTreeFocusedKey] = useState<string | null>(null);
+  const [pendingTreeFocusKey, setPendingTreeFocusKey] = useState<string | null>(null);
+  const [treeConfirmTarget, setTreeConfirmTarget] = useState<TreeConfirmTarget | null>(null);
+  const [treeBusy, setTreeBusy] = useState(false);
   const [draft, setDraft] = useState<RequestDraft>(blankDraft);
   const [activeRequestId, setActiveRequestId] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editorTab, setEditorTab] = useState<EditorTab>('headers');
   const [responseTab, setResponseTab] = useState<ResponseTab>('body');
+  const [splitRatio, setSplitRatio] = useState<number>(loadSplitRatio);
   const [responseView, setResponseView] = useState<ResponseView>('raw');
   const [execution, setExecution] = useState<ExecutionState | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
@@ -436,6 +814,7 @@ export function App() {
   const startedRef = useRef(false);
   const refreshedExecutionRef = useRef<string | null>(null);
   const executionRef = useRef<ExecutionState | null>(null);
+  const contentRef = useRef<HTMLElement | null>(null);
   const runCounterRef = useRef(0);
   const savingRef = useRef(false);
   const draftContextRef = useRef(0);
@@ -464,6 +843,15 @@ export function App() {
   const authConfirmAcceptButtonRef = useRef<HTMLButtonElement | null>(null);
   const authCreateInputRef = useRef<HTMLInputElement | null>(null);
   const historyAnnouncementsRef = useRef<Set<string>>(new Set());
+  const treeItemRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const renameInputRef = useRef<HTMLInputElement | null>(null);
+  const treeDialogInputRef = useRef<HTMLInputElement | null>(null);
+  const treeDialogSelectRef = useRef<HTMLSelectElement | null>(null);
+  const treeDeleteTriggerRef = useRef<HTMLElement | null>(null);
+  const treeConfirmWasOpenRef = useRef(false);
+  const treeConfirmCancelButtonRef = useRef<HTMLButtonElement | null>(null);
+  const treeConfirmAcceptButtonRef = useRef<HTMLButtonElement | null>(null);
+  const treeBusyRef = useRef(false);
 
   const t = (key: MessageKey) => translate(language, key);
   const desktopReady = health.state === 'ready';
@@ -471,6 +859,7 @@ export function App() {
   const confirming = toasts.some((toast) => toast.key === 'confirm');
   const envConfirming = toasts.some((toast) => toast.key === 'env-confirm');
   const authConfirming = toasts.some((toast) => toast.key === 'auth-confirm');
+  const treeConfirming = toasts.some((toast) => toast.key === 'tree-confirm');
   const hasReloadAction = toasts.some((toast) => toast.key === 'save' && toast.action === 'reload');
   const reloadActionVisible = hasReloadAction && draft.id !== null && !confirming;
 
@@ -491,6 +880,74 @@ export function App() {
   const dismissToastKeys = useCallback((keys: ToastKey[]) => {
     setToasts((previous) => dismissToasts(previous, keys));
   }, []);
+
+  const applyWorkspaceView = useCallback((view: WorkspaceOpenResponse) => {
+    // Direct mutation responses are newer than any in-flight read-only refresh.
+    workspaceSeqRef.current += 1;
+    setWorkspace(view);
+  }, []);
+
+  const showTreeError = useCallback(
+    (error: unknown, fallbackKey: MessageKey) => {
+      const apiError = toApiError(error);
+      if (apiError.code === 'SAVE_CONFLICT') {
+        pushToast({
+          key: 'tree',
+          tone: 'error',
+          message: { kind: 'plain', key: 'treeConflict' },
+        });
+        return;
+      }
+      if (apiError.code === 'STORAGE_ERROR') {
+        pushToast({
+          key: 'tree',
+          tone: 'error',
+          message: { kind: 'plain', key: 'treeStorageError' },
+        });
+        return;
+      }
+      if (apiError.fieldErrors.length > 0) {
+        pushToast({
+          key: 'tree',
+          tone: 'error',
+          message: { kind: 'fields', error: apiError },
+        });
+        return;
+      }
+      pushToast({
+        key: 'tree',
+        tone: 'error',
+        message: { kind: 'api', key: fallbackKey, error: apiError },
+      });
+    },
+    [pushToast],
+  );
+
+  const refreshWorkspaceView = useCallback(
+    async (announce: boolean): Promise<WorkspaceOpenResponse | null> => {
+      const seq = ++workspaceSeqRef.current;
+      try {
+        const view = await desktopClient.workspaceOpen();
+        if (seq !== workspaceSeqRef.current) return null;
+        setWorkspace(view);
+        dismissToastKey('workspace');
+        if (announce) {
+          pushToast({
+            key: 'tree',
+            tone: 'success',
+            message: { kind: 'plain', key: 'workspaceRefreshed' },
+          });
+        }
+        return view;
+      } catch (error) {
+        if (seq === workspaceSeqRef.current) {
+          showTreeError(error, 'loadFailed');
+        }
+        return null;
+      }
+    },
+    [dismissToastKey, pushToast, showTreeError],
+  );
 
   const setExecutionState = (next: ExecutionState | null) => {
     executionRef.current = next;
@@ -568,6 +1025,12 @@ export function App() {
         return t('keychainUnavailable');
       case 'SECRET_NOT_FOUND':
         return t('secretNotFound');
+      case 'COLLECTION_NOT_FOUND':
+        return t('collectionNotFound');
+      case 'FOLDER_NOT_FOUND':
+        return t('folderNotFound');
+      case 'REQUEST_NOT_FOUND':
+        return t('requestNotFound');
       default:
         return error.message;
     }
@@ -642,6 +1105,7 @@ export function App() {
         draftContentVersionRef.current += 1;
         setDraft(draftFromDefinition(definition));
         setActiveRequestId(definition.id);
+        setPendingPlacement(null);
         setDirty(false);
         dismissToastKeys([
           'save',
@@ -669,6 +1133,7 @@ export function App() {
               request.id === definition.id
                 ? {
                     ...request,
+                    name: definition.name ?? undefined,
                     method: definition.method,
                     url: definition.url,
                     revision: definition.revision,
@@ -1024,6 +1489,81 @@ export function App() {
     }
   };
 
+  useEffect(() => {
+    try {
+      if (typeof window === 'undefined') return;
+      window.localStorage.setItem(TREE_COLLAPSED_STORAGE_KEY, JSON.stringify([...collapsedTree]));
+    } catch {
+      // Local tree expansion state is best-effort; the server is never written.
+    }
+  }, [collapsedTree]);
+
+  useEffect(() => {
+    if (renameTarget !== null) {
+      renameInputRef.current?.focus();
+      renameInputRef.current?.select();
+    }
+  }, [renameTarget]);
+
+  useEffect(() => {
+    if (treeDialog === null) return;
+    if (treeDialog.kind === 'move') {
+      treeDialogSelectRef.current?.focus();
+    } else {
+      treeDialogInputRef.current?.focus();
+    }
+  }, [treeDialog]);
+
+  useEffect(() => {
+    if (pendingTreeFocusKey === null) return;
+    const element = treeItemRefs.current.get(pendingTreeFocusKey);
+    if (element !== undefined) {
+      element.focus();
+      setTreeFocusedKey(pendingTreeFocusKey);
+      setPendingTreeFocusKey(null);
+    }
+  }, [pendingTreeFocusKey]);
+
+  // Delete-request confirmation uses the 06 safe-default focus contract: cancel receives focus,
+  // Tab/Shift+Tab cycle, Escape cancels, and focus returns to the trigger afterward.
+  useEffect(() => {
+    if (treeConfirming) {
+      treeConfirmWasOpenRef.current = true;
+      treeConfirmCancelButtonRef.current?.focus();
+      return;
+    }
+    if (treeConfirmWasOpenRef.current) {
+      treeConfirmWasOpenRef.current = false;
+      treeDeleteTriggerRef.current?.focus();
+    }
+  }, [treeConfirming]);
+
+  useEffect(() => {
+    if (!treeConfirming) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setTreeConfirmTarget(null);
+        dismissToastKey('tree-confirm');
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [dismissToastKey, treeConfirming]);
+
+  const handleTreeConfirmDialogKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Tab') return;
+    const cancel = treeConfirmCancelButtonRef.current;
+    const accept = treeConfirmAcceptButtonRef.current;
+    if (cancel === null || accept === null) return;
+    event.preventDefault();
+    if (document.activeElement === cancel) {
+      accept.focus();
+    } else {
+      cancel.focus();
+    }
+  };
+
   const updateDraft = (update: (current: RequestDraft) => RequestDraft) => {
     draftContentVersionRef.current += 1;
     setDraft((current) => update(current));
@@ -1058,13 +1598,14 @@ export function App() {
     }
   };
 
-  const handleNewRequest = () => {
+  const resetBlankDraft = (placement: RequestPlacement | null) => {
     loadSeqRef.current += 1;
     draftContextRef.current += 1;
     draftContentVersionRef.current += 1;
     setDraft(blankDraft());
     setActiveRequestId(null);
     setDirty(false);
+    setPendingPlacement(placement);
     dismissToastKeys([
       'save',
       'field',
@@ -1090,16 +1631,498 @@ export function App() {
     setResponseView('raw');
   };
 
+  const expandTreeKeys = (keys: string[]) => {
+    setCollapsedTree((previous) => {
+      if (!keys.some((key) => previous.has(key))) return previous;
+      const next = new Set(previous);
+      for (const key of keys) next.delete(key);
+      return next;
+    });
+  };
+
+  const expandContext = (collectionId: string, folderId: string | null) => {
+    const keys = [treeCollectionKey(collectionId)];
+    if (folderId !== null && workspace !== null) {
+      const collection = workspace.collections.find((item) => item.id === collectionId);
+      if (collection !== undefined) {
+        const ancestors = findFolderAncestorIds(collection.nodes, folderId);
+        if (ancestors !== null) {
+          keys.push(...ancestors.map((id) => treeFolderKey(id)));
+        }
+      }
+    }
+    expandTreeKeys(keys);
+  };
+
+  const toggleTreeKey = (key: string) => {
+    setCollapsedTree((previous) => {
+      const next = new Set(previous);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const runTreeAction = async (action: () => Promise<void>, fallbackKey: MessageKey) => {
+    if (treeBusyRef.current) return;
+    treeBusyRef.current = true;
+    setTreeBusy(true);
+    try {
+      await action();
+    } catch (error) {
+      showTreeError(error, fallbackKey);
+    } finally {
+      treeBusyRef.current = false;
+      setTreeBusy(false);
+    }
+  };
+
+  const handleTreeRefresh = async () => {
+    if (treeBusyRef.current) return;
+    treeBusyRef.current = true;
+    setTreeBusy(true);
+    try {
+      await refreshWorkspaceView(true);
+    } finally {
+      treeBusyRef.current = false;
+      setTreeBusy(false);
+    }
+  };
+
+  const handleNewRequest = (contextOverride?: TreeSelection) => {
+    const context = contextOverride ?? selectedContext;
+    let placement: RequestPlacement | null = null;
+    if (context !== null && workspace !== null) {
+      const collection = workspace.collections.find((item) => item.id === context.collectionId);
+      if (collection !== undefined) {
+        placement = {
+          collectionId: collection.id,
+          parentFolderId: context.folderId,
+          index: null,
+          baseRevision: collection.revision,
+        };
+        setSelectedContext(context);
+        expandContext(context.collectionId, context.folderId);
+      }
+    }
+    setTreeMenu(null);
+    resetBlankDraft(placement);
+  };
+
+  const beginNewCollection = () => {
+    setTreeMenu(null);
+    setTreeDialogName('');
+    setTreeDialog({ kind: 'new-collection' });
+  };
+
+  const beginNewFolder = (collectionId: string, parentFolderId: string | null) => {
+    setTreeMenu(null);
+    setTreeDialogName('');
+    setTreeDialog({ kind: 'new-folder', collectionId, parentFolderId });
+  };
+
+  const beginMoveDialog = (menu: TreeMenuState) => {
+    setTreeMenu(null);
+    setTreeDialog({
+      kind: 'move',
+      collectionId: menu.collectionId,
+      nodeKind: menu.kind === 'folder' ? 'folder' : 'request',
+      nodeId: menu.id,
+      label: menu.name,
+    });
+    setTreeMoveTargetId('');
+  };
+
+  const beginRename = (target: RenameTarget) => {
+    setTreeMenu(null);
+    setRenameTarget(target);
+    setRenameValue(target.name);
+  };
+
+  const targetFocusKey = (target: RenameTarget): string => {
+    if (target.kind === 'collection') return treeCollectionKey(target.id);
+    if (target.kind === 'folder') return treeFolderKey(target.id);
+    return treeRequestKey(target.id);
+  };
+
+  const cancelRename = () => {
+    const target = renameTarget;
+    setRenameTarget(null);
+    if (target !== null) setPendingTreeFocusKey(targetFocusKey(target));
+  };
+
+  const submitRename = async (event: ReactFormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const target = renameTarget;
+    if (target === null || workspace === null) return;
+    const trimmed = renameValue.trim();
+    if (target.kind !== 'request' && trimmed === '') {
+      pushToast({
+        key: 'tree',
+        tone: 'error',
+        message: { kind: 'plain', key: 'treeInvalidName' },
+      });
+      return;
+    }
+    const collection = workspace.collections.find((item) => item.id === target.collectionId);
+    if (target.kind === 'collection') {
+      const collectionTarget = workspace.collections.find((item) => item.id === target.id);
+      if (collectionTarget === undefined) return;
+      await runTreeAction(async () => {
+        const view = await desktopClient.collectionUpdate({
+          collectionId: target.id,
+          name: trimmed,
+          baseRevision: collectionTarget.revision,
+        });
+        applyWorkspaceView(view);
+        setRenameTarget(null);
+        setPendingTreeFocusKey(treeCollectionKey(target.id));
+        pushToast({
+          key: 'tree',
+          tone: 'success',
+          message: { kind: 'plain', key: 'collectionRenamed' },
+        });
+      }, 'collectionRenameFailed');
+      return;
+    }
+    if (collection === undefined) return;
+    if (target.kind === 'folder') {
+      await runTreeAction(async () => {
+        const view = await desktopClient.folderUpdate({
+          collectionId: target.collectionId,
+          folderId: target.id,
+          name: trimmed,
+          baseRevision: collection.revision,
+        });
+        applyWorkspaceView(view);
+        setRenameTarget(null);
+        setPendingTreeFocusKey(treeFolderKey(target.id));
+        pushToast({
+          key: 'tree',
+          tone: 'success',
+          message: { kind: 'plain', key: 'folderRenamed' },
+        });
+      }, 'folderRenameFailed');
+      return;
+    }
+    const wasActive = activeRequestId === target.id;
+    const dirtyAtStart = dirty;
+    const contextAtStart = draftContextRef.current;
+    const contentVersionAtStart = draftContentVersionRef.current;
+    await runTreeAction(async () => {
+      const loaded = await desktopClient.requestLoad({ requestId: target.id });
+      const nextName = trimmed === '' ? undefined : trimmed;
+      const saved = await desktopClient.requestSave({
+        draft: { ...draftFromDefinition(loaded), name: nextName },
+      });
+      if (wasActive && draftContextRef.current === contextAtStart) {
+        if (!dirtyAtStart && draftContentVersionRef.current === contentVersionAtStart) {
+          draftContentVersionRef.current += 1;
+          setDraft(draftFromDefinition(saved));
+          setDirty(false);
+        } else {
+          // Dirty at start or edited while the rename was in flight: the unsaved draft is the
+          // source of truth for request content. Only advance its name and baseRevision.
+          setDraft((current) => ({
+            ...current,
+            name: saved.name ?? undefined,
+            baseRevision: saved.revision,
+          }));
+        }
+        setActiveRequestId(saved.id);
+      }
+      try {
+        const refreshSeq = ++workspaceSeqRef.current;
+        const view = await desktopClient.workspaceOpen();
+        if (refreshSeq === workspaceSeqRef.current) setWorkspace(view);
+      } catch {
+        setWorkspace((current) => {
+          if (current === null) return current;
+          return {
+            ...current,
+            requests: current.requests.map((request) =>
+              request.id === saved.id
+                ? {
+                    ...request,
+                    name: saved.name ?? undefined,
+                    method: saved.method,
+                    url: saved.url,
+                    revision: saved.revision,
+                  }
+                : request,
+            ),
+          };
+        });
+      }
+      setRenameTarget(null);
+      setPendingTreeFocusKey(treeRequestKey(saved.id));
+      pushToast({
+        key: 'tree',
+        tone: 'success',
+        message: { kind: 'plain', key: 'requestRenamed' },
+      });
+    }, 'requestRenameFailed');
+  };
+
+  const submitTreeDialog = async (event: ReactFormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const dialog = treeDialog;
+    if (dialog === null || workspace === null) return;
+    if (dialog.kind === 'new-collection') {
+      const name = treeDialogName.trim();
+      if (name === '') return;
+      await runTreeAction(async () => {
+        const view = await desktopClient.collectionCreate({ name });
+        applyWorkspaceView(view);
+        const created =
+          [...view.collections].reverse().find((collection) => collection.name === name) ??
+          view.collections[view.collections.length - 1];
+        setTreeDialog(null);
+        if (created !== undefined) {
+          expandTreeKeys([treeCollectionKey(created.id)]);
+          setSelectedContext({ collectionId: created.id, folderId: null });
+        }
+        pushToast({
+          key: 'tree',
+          tone: 'success',
+          message: { kind: 'plain', key: 'collectionCreated' },
+        });
+      }, 'collectionCreateFailed');
+      return;
+    }
+    if (dialog.kind === 'new-folder') {
+      const name = treeDialogName.trim();
+      if (name === '') return;
+      const collection = workspace.collections.find((item) => item.id === dialog.collectionId);
+      if (collection === undefined) return;
+      await runTreeAction(async () => {
+        const view = await desktopClient.folderCreate({
+          collectionId: dialog.collectionId,
+          parentFolderId: dialog.parentFolderId,
+          name,
+          baseRevision: collection.revision,
+        });
+        applyWorkspaceView(view);
+        setTreeDialog(null);
+        expandContext(dialog.collectionId, dialog.parentFolderId);
+        setSelectedContext({
+          collectionId: dialog.collectionId,
+          folderId: dialog.parentFolderId,
+        });
+        pushToast({
+          key: 'tree',
+          tone: 'success',
+          message: { kind: 'plain', key: 'folderCreated' },
+        });
+      }, 'folderCreateFailed');
+      return;
+    }
+    const collection = workspace.collections.find((item) => item.id === dialog.collectionId);
+    if (collection === undefined) return;
+    const location = locateNode(collection, dialog.nodeKind, dialog.nodeId);
+    if (location === null) return;
+    const targetFolderId = treeMoveTargetId === '' ? null : treeMoveTargetId;
+    const targetFolder =
+      targetFolderId === null ? null : findFolderInNodes(collection.nodes, targetFolderId);
+    // Backend `tree_move` removes the node before validating/inserting at `targetIndex`.
+    // Moving within the same parent (including root) therefore appends at siblingCount - 1.
+    const targetIndex =
+      location.parentFolderId === targetFolderId
+        ? location.siblingCount - 1
+        : targetFolderId === null
+          ? collection.nodes.length
+          : (targetFolder?.children.length ?? 0);
+    await runTreeAction(async () => {
+      const view = await desktopClient.treeMove({
+        collectionId: dialog.collectionId,
+        nodeKind: dialog.nodeKind,
+        nodeId: dialog.nodeId,
+        targetParentFolderId: targetFolderId,
+        targetIndex,
+        baseRevision: collection.revision,
+      });
+      applyWorkspaceView(view);
+      setTreeDialog(null);
+      expandContext(dialog.collectionId, targetFolderId);
+      setSelectedContext({ collectionId: dialog.collectionId, folderId: targetFolderId });
+      pushToast({
+        key: 'tree',
+        tone: 'success',
+        message: { kind: 'plain', key: 'treeMoved' },
+      });
+    }, 'treeMoveFailed');
+  };
+
+  const handleTreeMoveStep = async (menu: TreeMenuState, direction: 'up' | 'down') => {
+    setTreeMenu(null);
+    if (workspace === null) return;
+    const collection = workspace.collections.find((item) => item.id === menu.collectionId);
+    if (collection === undefined) return;
+    const nodeKind = menu.kind === 'folder' ? 'folder' : 'request';
+    const location = locateNode(collection, nodeKind, menu.id);
+    if (location === null) return;
+    if (direction === 'up' ? location.index <= 0 : location.index >= location.siblingCount - 1) {
+      return;
+    }
+    const targetIndex = direction === 'up' ? location.index - 1 : location.index + 1;
+    await runTreeAction(async () => {
+      const view = await desktopClient.treeMove({
+        collectionId: collection.id,
+        nodeKind,
+        nodeId: menu.id,
+        targetParentFolderId: location.parentFolderId,
+        targetIndex,
+        baseRevision: collection.revision,
+      });
+      applyWorkspaceView(view);
+      setPendingTreeFocusKey(
+        menu.kind === 'folder' ? treeFolderKey(menu.id) : treeRequestKey(menu.id),
+      );
+      pushToast({
+        key: 'tree',
+        tone: 'success',
+        message: { kind: 'plain', key: 'treeMoved' },
+      });
+    }, 'treeMoveFailed');
+  };
+
+  const handleTreeDelete = async (menu: TreeMenuState) => {
+    setTreeMenu(null);
+    if (workspace === null) return;
+    const collection = workspace.collections.find((item) => item.id === menu.collectionId);
+    if (collection === undefined) return;
+    if (menu.kind === 'collection') {
+      if (collection.nodes.length > 0) {
+        pushToast({
+          key: 'tree',
+          tone: 'error',
+          message: { kind: 'plain', key: 'collectionDeleteNotEmpty' },
+        });
+        return;
+      }
+      if (workspace.collections.length <= 1) {
+        pushToast({
+          key: 'tree',
+          tone: 'error',
+          message: { kind: 'plain', key: 'collectionDeleteLast' },
+        });
+        return;
+      }
+      await runTreeAction(async () => {
+        const view = await desktopClient.collectionDelete({ collectionId: collection.id });
+        applyWorkspaceView(view);
+        setSelectedContext((current) =>
+          current !== null && current.collectionId === collection.id ? null : current,
+        );
+        pushToast({
+          key: 'tree',
+          tone: 'success',
+          message: { kind: 'plain', key: 'collectionDeleted' },
+        });
+      }, 'collectionDeleteFailed');
+      return;
+    }
+    if (menu.kind === 'folder') {
+      const folder = findFolderInNodes(collection.nodes, menu.id);
+      if (folder === null) return;
+      if (folder.children.length > 0) {
+        pushToast({
+          key: 'tree',
+          tone: 'error',
+          message: { kind: 'plain', key: 'folderDeleteNotEmpty' },
+        });
+        return;
+      }
+      await runTreeAction(async () => {
+        const view = await desktopClient.folderDelete({
+          collectionId: collection.id,
+          folderId: folder.id,
+          baseRevision: collection.revision,
+        });
+        applyWorkspaceView(view);
+        setSelectedContext((current) =>
+          current !== null && current.folderId === folder.id
+            ? { collectionId: collection.id, folderId: null }
+            : current,
+        );
+        pushToast({
+          key: 'tree',
+          tone: 'success',
+          message: { kind: 'plain', key: 'folderDeleted' },
+        });
+      }, 'folderDeleteFailed');
+      return;
+    }
+    const request = workspace.requests.find((item) => item.id === menu.id);
+    const displayName = request !== undefined ? requestFullTitle(request) : menu.name;
+    const unsaved = activeRequestId === menu.id && dirty;
+    treeDeleteTriggerRef.current = treeItemRefs.current.get(treeRequestKey(menu.id)) ?? null;
+    setTreeConfirmTarget({
+      collectionId: collection.id,
+      requestId: menu.id,
+      name: displayName,
+      unsaved,
+    });
+    pushToast({
+      key: 'tree-confirm',
+      tone: 'warning',
+      message: { kind: 'treeDeleteConfirm', name: displayName, unsaved },
+      interactive: true,
+    });
+  };
+
+  const handleTreeConfirmCancel = () => {
+    setTreeConfirmTarget(null);
+    dismissToastKey('tree-confirm');
+  };
+
+  const handleTreeConfirmAccept = () => {
+    const target = treeConfirmTarget;
+    setTreeConfirmTarget(null);
+    dismissToastKey('tree-confirm');
+    if (target === null || workspace === null) return;
+    const order = workspace.collections.flatMap((collection) =>
+      collectRequestIdsFromTree(collection.nodes),
+    );
+    const deletedIndex = order.indexOf(target.requestId);
+    const candidate =
+      deletedIndex >= 0
+        ? (order.slice(deletedIndex + 1).find((id) => id !== target.requestId) ?? null)
+        : null;
+    const wasActive = activeRequestId === target.requestId;
+    void runTreeAction(async () => {
+      const view = await desktopClient.requestDelete({ requestId: target.requestId });
+      applyWorkspaceView(view);
+      if (wasActive) {
+        if (candidate !== null && view.requests.some((request) => request.id === candidate)) {
+          await loadRequestById(candidate);
+        } else {
+          resetBlankDraft(null);
+        }
+      }
+      pushToast({
+        key: 'tree',
+        tone: 'success',
+        message: { kind: 'plain', key: 'requestDeleted' },
+      });
+    }, 'requestDeleteFailed');
+  };
+
   const handleSave = async () => {
     if (!desktopReady || savingRef.current) return;
     const draftToSave = draft;
+    const placementAtStart = draftToSave.id === null ? pendingPlacement : null;
     const contextAtStart = draftContextRef.current;
     const contentVersionAtStart = draftContentVersionRef.current;
     savingRef.current = true;
     setSaving(true);
     dismissToastKeys(['save', 'field', 'confirm', 'reload']);
     try {
-      const saved = await desktopClient.requestSave({ draft: draftToSave });
+      const saved = await desktopClient.requestSave(
+        placementAtStart === null
+          ? { draft: draftToSave }
+          : { draft: draftToSave, placement: placementAtStart },
+      );
       if (draftContextRef.current === contextAtStart) {
         let newerEditsRemain = false;
         if (draftContentVersionRef.current === contentVersionAtStart) {
@@ -1117,6 +2140,14 @@ export function App() {
             baseRevision: saved.revision,
           }));
           setActiveRequestId(saved.id);
+        }
+        if (placementAtStart !== null) {
+          setPendingPlacement(null);
+          expandContext(placementAtStart.collectionId, placementAtStart.parentFolderId);
+          setSelectedContext({
+            collectionId: placementAtStart.collectionId,
+            folderId: placementAtStart.parentFolderId,
+          });
         }
         pushToast({
           key: 'save',
@@ -1143,6 +2174,16 @@ export function App() {
       const apiError = toApiError(error);
       if (apiError.fieldErrors.length > 0) {
         pushToast({ key: 'field', tone: 'error', message: { kind: 'fields', error: apiError } });
+      } else if (
+        apiError.code === 'SAVE_CONFLICT' &&
+        draftToSave.id === null &&
+        placementAtStart !== null
+      ) {
+        pushToast({
+          key: 'tree',
+          tone: 'error',
+          message: { kind: 'plain', key: 'treeConflict' },
+        });
       } else {
         pushToast({
           key: 'save',
@@ -2196,6 +3237,728 @@ export function App() {
     );
   };
 
+  const renderThroughput = () => {
+    const bytesRaw = historyDetail
+      ? historyDetail.item.bodySizeBytes
+      : (execution?.bodySizeBytes ?? null);
+    const durationRaw = historyDetail
+      ? historyDetail.item.durationMs
+      : (execution?.durationMs ?? null);
+    const bytes = bytesRaw === null ? null : Number(bytesRaw);
+    const durationMs = durationRaw === null ? null : Number(durationRaw);
+    if (
+      bytes === null ||
+      durationMs === null ||
+      !Number.isFinite(bytes) ||
+      !Number.isFinite(durationMs)
+    ) {
+      return (
+        <div className="response-empty">
+          <strong>{t('responseTpsEmpty')}</strong>
+        </div>
+      );
+    }
+    const seconds = durationMs / 1000;
+    const tpsValue = durationMs > 0 ? Math.min(9999, 1000 / durationMs) : 0;
+    const bytesPerSecond = seconds > 0 ? bytes / seconds : 0;
+    const throughput =
+      bytesPerSecond >= 1024 * 1024
+        ? `${(bytesPerSecond / (1024 * 1024)).toFixed(2)} MB/s`
+        : `${(bytesPerSecond / 1024).toFixed(1)} KB/s`;
+    return (
+      <div className="response-scroll">
+        <div className="tps-panel">
+          <div className="tps-metric">
+            <span className="tps-label">{t('responseThroughputTps')}</span>
+            <strong className="tps-value">{tpsValue.toFixed(2)}</strong>
+          </div>
+          <div className="tps-metric">
+            <span className="tps-label">{t('responseThroughputBytes')}</span>
+            <strong className="tps-value">{throughput}</strong>
+          </div>
+          <div className="tps-metric">
+            <span className="tps-label">{t('duration')}</span>
+            <strong className="tps-value">{durationMs} ms</strong>
+          </div>
+          <div className="tps-metric">
+            <span className="tps-label">{t('size')}</span>
+            <strong className="tps-value">{formatByteSize(bytesRaw ?? '0')}</strong>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const renderCookies = () => {
+    if (historyDetail !== null) {
+      return (
+        <div className="response-empty">
+          <strong>{t('responseCookiesEmpty')}</strong>
+          <span>{t('responseCookiesHistoryNote')}</span>
+        </div>
+      );
+    }
+    const cookies = (execution?.headers ?? []).filter(
+      (header) => header.key.toLowerCase() === 'set-cookie',
+    );
+    if (cookies.length === 0) {
+      return (
+        <div className="response-empty">
+          <strong>{t('responseCookiesEmpty')}</strong>
+        </div>
+      );
+    }
+    return (
+      <div className="response-scroll">
+        <div className="header-list">
+          {cookies.map((cookie, index) => (
+            <div className="header-row" key={`${index}-${cookie.value}`}>
+              <span className="header-key">Set-Cookie</span>
+              <span className="header-value">{cookie.value}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  const handleSplitterPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    const container = contentRef.current;
+    if (container === null) return;
+    const rect = container.getBoundingClientRect();
+    const splitterPx = 6;
+    const rangePx = Math.max(1, rect.height - splitterPx);
+    const startY = event.clientY;
+    const startRatio = splitRatio;
+    let latest = startRatio;
+    const previousUserSelect = document.body.style.userSelect;
+    const previousCursor = document.body.style.cursor;
+    document.body.style.userSelect = 'none';
+    document.body.style.cursor = 'row-resize';
+    const onMove = (moveEvent: PointerEvent) => {
+      latest = clampSplitRatio(startRatio + (moveEvent.clientY - startY) / rangePx);
+      setSplitRatio(latest);
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      document.body.style.userSelect = previousUserSelect;
+      document.body.style.cursor = previousCursor;
+      persistSplitRatio(latest);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    event.preventDefault();
+  };
+
+  const handleSplitterKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    let next: number | null = null;
+    if (event.key === 'ArrowUp') next = splitRatio - 0.04;
+    else if (event.key === 'ArrowDown') next = splitRatio + 0.04;
+    else if (event.key === 'Home') next = MIN_SPLIT_RATIO;
+    else if (event.key === 'End') next = MAX_SPLIT_RATIO;
+    if (next === null) return;
+    event.preventDefault();
+    const clamped = clampSplitRatio(next);
+    setSplitRatio(clamped);
+    persistSplitRatio(clamped);
+  };
+
+  const visibleTreeItems = useMemo(
+    () =>
+      flattenVisibleTree(workspace?.collections ?? [], workspace?.requests ?? [], collapsedTree),
+    [workspace, collapsedTree],
+  );
+
+  useEffect(() => {
+    if (treeMenu === null) return;
+    const firstItem = document.querySelector<HTMLButtonElement>(
+      '.tree-menu [role="menuitem"]:not(:disabled)',
+    );
+    firstItem?.focus();
+  }, [treeMenu]);
+
+  const focusTreeItem = (key: string) => {
+    setPendingTreeFocusKey(key);
+  };
+
+  const firstChildKey = (item: VisibleTreeItem): string | null => {
+    if (workspace === null) return null;
+    const collection = workspace.collections.find((entry) => entry.id === item.collectionId);
+    if (collection === undefined) return null;
+    let child: CollectionNode | undefined;
+    if (item.kind === 'collection') {
+      child = collection.nodes[0];
+    } else if (item.kind === 'folder') {
+      const folder = findFolderInNodes(collection.nodes, item.id);
+      child = folder?.children[0];
+    }
+    if (child === undefined) return null;
+    return child.kind === 'folder' ? treeFolderKey(child.id) : treeRequestKey(child.requestId);
+  };
+
+  const handleTreeKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement | null;
+    if (
+      target !== null &&
+      (target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        target.closest('.tree-menu') !== null)
+    ) {
+      return;
+    }
+    if (visibleTreeItems.length === 0) return;
+    const itemElement = target?.closest<HTMLElement>('[data-tree-key]') ?? null;
+    const currentKey = itemElement?.dataset.treeKey ?? treeFocusedKey;
+    let index = visibleTreeItems.findIndex((item) => item.key === currentKey);
+    if (index < 0) index = 0;
+    const current = visibleTreeItems[index];
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault();
+        focusTreeItem(visibleTreeItems[Math.min(visibleTreeItems.length - 1, index + 1)].key);
+        break;
+      case 'ArrowUp':
+        event.preventDefault();
+        focusTreeItem(visibleTreeItems[Math.max(0, index - 1)].key);
+        break;
+      case 'Home':
+        event.preventDefault();
+        focusTreeItem(visibleTreeItems[0].key);
+        break;
+      case 'End':
+        event.preventDefault();
+        focusTreeItem(visibleTreeItems[visibleTreeItems.length - 1].key);
+        break;
+      case 'ArrowRight': {
+        if (current.kind === 'request') break;
+        event.preventDefault();
+        if (collapsedTree.has(current.key)) {
+          toggleTreeKey(current.key);
+        }
+        const childKey = firstChildKey(current);
+        if (childKey !== null) focusTreeItem(childKey);
+        break;
+      }
+      case 'ArrowLeft': {
+        if (current.kind !== 'request' && !collapsedTree.has(current.key)) {
+          event.preventDefault();
+          toggleTreeKey(current.key);
+          break;
+        }
+        if (current.parentKey !== null) {
+          event.preventDefault();
+          focusTreeItem(current.parentKey);
+        }
+        break;
+      }
+      case 'Enter': {
+        event.preventDefault();
+        if (current.kind === 'request') {
+          setTreeMenu(null);
+          setSelectedContext({
+            collectionId: current.collectionId,
+            folderId: current.parentFolderId,
+          });
+          void loadRequestById(current.id);
+        } else {
+          setTreeMenu(null);
+          setSelectedContext({
+            collectionId: current.collectionId,
+            folderId: current.kind === 'folder' ? current.id : null,
+          });
+          toggleTreeKey(current.key);
+        }
+        break;
+      }
+      case 'F2': {
+        if (renameTarget !== null) break;
+        event.preventDefault();
+        let rawName = current.name;
+        if (current.kind === 'request') {
+          const summary = workspace?.requests.find((request) => request.id === current.id);
+          rawName = summary?.name ?? '';
+        }
+        beginRename({
+          kind: current.kind,
+          id: current.id,
+          collectionId: current.collectionId,
+          parentFolderId: current.parentFolderId,
+          name: rawName,
+        });
+        break;
+      }
+      case 'Escape':
+        if (treeMenu !== null) {
+          event.preventDefault();
+          setTreeMenu(null);
+        }
+        break;
+      default:
+        break;
+    }
+  };
+
+  const startRenameFromMenu = (menu: TreeMenuState) => {
+    let rawName = menu.name;
+    if (menu.kind === 'request') {
+      const summary = workspace?.requests.find((request) => request.id === menu.id);
+      rawName = summary?.name ?? '';
+    }
+    beginRename({
+      kind: menu.kind,
+      id: menu.id,
+      collectionId: menu.collectionId,
+      parentFolderId: menu.parentFolderId,
+      name: rawName,
+    });
+  };
+
+  const renderTreeMenu = (menu: TreeMenuState) => {
+    const collection = workspace?.collections.find((item) => item.id === menu.collectionId) ?? null;
+    const nodeKind = menu.kind === 'folder' ? 'folder' : 'request';
+    const location =
+      menu.kind === 'collection' || collection === null
+        ? null
+        : locateNode(collection, nodeKind, menu.id);
+    const canMoveUp = location !== null && location.index > 0;
+    const canMoveDown = location !== null && location.index < location.siblingCount - 1;
+    const menuKey =
+      menu.kind === 'collection'
+        ? treeCollectionKey(menu.id)
+        : menu.kind === 'folder'
+          ? treeFolderKey(menu.id)
+          : treeRequestKey(menu.id);
+    const closeMenu = () => {
+      setTreeMenu(null);
+      setPendingTreeFocusKey(menuKey);
+    };
+    const actionItem = (key: MessageKey, action: () => void, disabled = false, danger = false) => (
+      <button
+        type="button"
+        role="menuitem"
+        className={danger ? 'tree-menu-item is-danger' : 'tree-menu-item'}
+        disabled={disabled}
+        onClick={(event) => {
+          event.stopPropagation();
+          if (disabled) return;
+          action();
+        }}
+      >
+        {t(key)}
+      </button>
+    );
+    return (
+      <div
+        className="tree-menu"
+        role="menu"
+        aria-label={t('treeActions')}
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            closeMenu();
+          }
+        }}
+      >
+        {menu.kind === 'collection' ? (
+          <>
+            {actionItem('treeRename', () => startRenameFromMenu(menu))}
+            {actionItem('treeNewFolder', () => beginNewFolder(menu.collectionId, null))}
+            {actionItem('treeNewRequest', () => {
+              setTreeMenu(null);
+              handleNewRequest({ collectionId: menu.collectionId, folderId: null });
+            })}
+            {actionItem('treeDelete', () => void handleTreeDelete(menu), false, true)}
+          </>
+        ) : (
+          <>
+            {actionItem('treeRename', () => startRenameFromMenu(menu))}
+            {actionItem('treeMoveUp', () => void handleTreeMoveStep(menu, 'up'), !canMoveUp)}
+            {actionItem('treeMoveDown', () => void handleTreeMoveStep(menu, 'down'), !canMoveDown)}
+            {actionItem('treeMoveInto', () => beginMoveDialog(menu))}
+            {menu.kind === 'folder'
+              ? actionItem('treeNewSubfolder', () => beginNewFolder(menu.collectionId, menu.id))
+              : null}
+            {menu.kind === 'folder'
+              ? actionItem('treeNewRequest', () => {
+                  setTreeMenu(null);
+                  handleNewRequest({ collectionId: menu.collectionId, folderId: menu.id });
+                })
+              : null}
+            {actionItem('treeDelete', () => void handleTreeDelete(menu), false, true)}
+          </>
+        )}
+      </div>
+    );
+  };
+
+  const renderRenameRow = (targetKey: string) => (
+    <form className="tree-rename-form" onSubmit={submitRename}>
+      <input
+        ref={renameInputRef}
+        type="text"
+        className="tree-rename-input"
+        aria-label={t('treeRenameInput')}
+        value={renameValue}
+        maxLength={128}
+        onChange={(event) => setRenameValue(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            cancelRename();
+          }
+        }}
+      />
+      <button
+        type="submit"
+        className="outline-button small-button tree-rename-save"
+        disabled={treeBusy}
+      >
+        {t('treeConfirmAction')}
+      </button>
+      <button
+        type="button"
+        className="outline-button small-button tree-rename-cancel"
+        onClick={cancelRename}
+      >
+        {t('treeCancel')}
+      </button>
+      <span className="tree-rename-anchor" data-tree-key={targetKey} hidden />
+    </form>
+  );
+
+  const isRowRenaming = (kind: RenameTarget['kind'], id: string): boolean =>
+    renameTarget !== null && renameTarget.kind === kind && renameTarget.id === id;
+
+  const renderRequestNode = (
+    requestId: string,
+    collection: CollectionSummary,
+    parentFolderId: string | null,
+    level: number,
+  ): ReactNode => {
+    const summary = workspace?.requests.find((item) => item.id === requestId);
+    const key = treeRequestKey(requestId);
+    const isActive = activeRequestId === requestId;
+    const isFirstVisible = visibleTreeItems[0]?.key === key;
+    const label = summary !== undefined ? requestRowText(summary) : requestId;
+    const title = summary !== undefined ? requestFullTitle(summary) : requestId;
+    const tabIndex = treeFocusedKey === key || (treeFocusedKey === null && isFirstVisible) ? 0 : -1;
+    return (
+      <div
+        key={key}
+        role="treeitem"
+        aria-level={level}
+        aria-selected={isActive}
+        data-tree-key={key}
+        className={
+          isActive ? 'tree-node tree-node-request is-active' : 'tree-node tree-node-request'
+        }
+        tabIndex={tabIndex}
+        ref={(element) => {
+          if (element !== null) treeItemRefs.current.set(key, element);
+          else treeItemRefs.current.delete(key);
+        }}
+        onFocus={() => setTreeFocusedKey(key)}
+      >
+        {isRowRenaming('request', requestId) ? (
+          renderRenameRow(key)
+        ) : (
+          <div className="tree-row request-row">
+            <button
+              type="button"
+              className={isActive ? 'request-item selected tree-label' : 'request-item tree-label'}
+              title={title}
+              onClick={() => {
+                setTreeMenu(null);
+                setSelectedContext({ collectionId: collection.id, folderId: parentFolderId });
+                void loadRequestById(requestId);
+              }}
+            >
+              <span className={`method-tag method-${(summary?.method ?? 'GET').toLowerCase()}`}>
+                {summary?.method ?? 'GET'}
+              </span>
+              <span className="item-url">{label}</span>
+            </button>
+            <button
+              type="button"
+              className="icon-button tree-more"
+              aria-label={t('treeActions')}
+              title={`${t('treeActions')} ${title}`}
+              disabled={!desktopReady || treeBusy}
+              onClick={(event) => {
+                event.stopPropagation();
+                const next: TreeMenuState = {
+                  kind: 'request',
+                  id: requestId,
+                  collectionId: collection.id,
+                  parentFolderId,
+                  name: title,
+                };
+                setTreeMenu(
+                  treeMenu !== null &&
+                    treeMenu.kind === next.kind &&
+                    treeMenu.id === next.id &&
+                    treeMenu.collectionId === next.collectionId
+                    ? null
+                    : next,
+                );
+              }}
+            >
+              <MoreIcon className="icon-sm" />
+            </button>
+          </div>
+        )}
+        {treeMenu !== null &&
+        treeMenu.kind === 'request' &&
+        treeMenu.id === requestId &&
+        treeMenu.collectionId === collection.id
+          ? renderTreeMenu(treeMenu)
+          : null}
+      </div>
+    );
+  };
+
+  const renderFolderNode = (
+    folder: FolderNode,
+    collection: CollectionSummary,
+    parentFolderId: string | null,
+    level: number,
+  ): ReactNode => {
+    const key = treeFolderKey(folder.id);
+    const collapsed = collapsedTree.has(key);
+    const selected =
+      selectedContext !== null &&
+      selectedContext.collectionId === collection.id &&
+      selectedContext.folderId === folder.id;
+    const isFirstVisible = visibleTreeItems[0]?.key === key;
+    const tabIndex = treeFocusedKey === key || (treeFocusedKey === null && isFirstVisible) ? 0 : -1;
+    return (
+      <div
+        key={key}
+        role="treeitem"
+        aria-level={level}
+        aria-expanded={!collapsed}
+        aria-selected={selected}
+        data-tree-key={key}
+        className={
+          selected ? 'tree-node tree-node-folder is-context' : 'tree-node tree-node-folder'
+        }
+        tabIndex={tabIndex}
+        ref={(element) => {
+          if (element !== null) treeItemRefs.current.set(key, element);
+          else treeItemRefs.current.delete(key);
+        }}
+        onFocus={() => setTreeFocusedKey(key)}
+      >
+        {isRowRenaming('folder', folder.id) ? (
+          renderRenameRow(key)
+        ) : (
+          <div className="tree-row folder-row">
+            <button
+              type="button"
+              className="tree-toggle"
+              aria-label={`${collapsed ? t('treeExpand') : t('treeCollapse')} ${folder.name}`}
+              title={`${collapsed ? t('treeExpand') : t('treeCollapse')} ${folder.name}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                setTreeMenu(null);
+                toggleTreeKey(key);
+              }}
+            >
+              <ChevronIcon className={collapsed ? 'tree-chevron' : 'tree-chevron is-open'} />
+            </button>
+            <button
+              type="button"
+              className="tree-label folder-label"
+              title={folder.name}
+              onClick={() => {
+                setTreeMenu(null);
+                setSelectedContext({ collectionId: collection.id, folderId: folder.id });
+                toggleTreeKey(key);
+              }}
+            >
+              <FolderIcon className="tree-folder-icon" />
+              <span className="tree-name">{folder.name}</span>
+            </button>
+            <button
+              type="button"
+              className="icon-button tree-more"
+              aria-label={t('treeActions')}
+              title={`${t('treeActions')} ${folder.name}`}
+              disabled={!desktopReady || treeBusy}
+              onClick={(event) => {
+                event.stopPropagation();
+                const next: TreeMenuState = {
+                  kind: 'folder',
+                  id: folder.id,
+                  collectionId: collection.id,
+                  parentFolderId,
+                  name: folder.name,
+                };
+                setTreeMenu(
+                  treeMenu !== null &&
+                    treeMenu.kind === next.kind &&
+                    treeMenu.id === next.id &&
+                    treeMenu.collectionId === next.collectionId
+                    ? null
+                    : next,
+                );
+              }}
+            >
+              <MoreIcon className="icon-sm" />
+            </button>
+          </div>
+        )}
+        {treeMenu !== null &&
+        treeMenu.kind === 'folder' &&
+        treeMenu.id === folder.id &&
+        treeMenu.collectionId === collection.id
+          ? renderTreeMenu(treeMenu)
+          : null}
+        {!collapsed ? (
+          <div className="tree-group">
+            {folder.children.map((child) =>
+              child.kind === 'folder'
+                ? renderFolderNode(child, collection, folder.id, level + 1)
+                : renderRequestNode(child.requestId, collection, folder.id, level + 1),
+            )}
+          </div>
+        ) : null}
+      </div>
+    );
+  };
+
+  const renderCollectionNode = (collection: CollectionSummary): ReactNode => {
+    const key = treeCollectionKey(collection.id);
+    const collapsed = collapsedTree.has(key);
+    const selected =
+      selectedContext !== null &&
+      selectedContext.collectionId === collection.id &&
+      selectedContext.folderId === null;
+    const isFirstVisible = visibleTreeItems[0]?.key === key;
+    const tabIndex = treeFocusedKey === key || (treeFocusedKey === null && isFirstVisible) ? 0 : -1;
+    return (
+      <div
+        key={key}
+        role="treeitem"
+        aria-level={1}
+        aria-expanded={!collapsed}
+        aria-selected={selected}
+        data-tree-key={key}
+        className={
+          selected ? 'tree-node tree-node-collection is-context' : 'tree-node tree-node-collection'
+        }
+        tabIndex={tabIndex}
+        ref={(element) => {
+          if (element !== null) treeItemRefs.current.set(key, element);
+          else treeItemRefs.current.delete(key);
+        }}
+        onFocus={() => setTreeFocusedKey(key)}
+      >
+        {isRowRenaming('collection', collection.id) ? (
+          renderRenameRow(key)
+        ) : (
+          <div className="tree-row collection-row">
+            <button
+              type="button"
+              className="tree-toggle"
+              aria-label={`${collapsed ? t('treeExpand') : t('treeCollapse')} ${collection.name}`}
+              title={`${collapsed ? t('treeExpand') : t('treeCollapse')} ${collection.name}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                setTreeMenu(null);
+                toggleTreeKey(key);
+              }}
+            >
+              <ChevronIcon className={collapsed ? 'tree-chevron' : 'tree-chevron is-open'} />
+            </button>
+            <button
+              type="button"
+              className="tree-label tree-collection-label"
+              title={collection.name}
+              onClick={() => {
+                setTreeMenu(null);
+                setSelectedContext({ collectionId: collection.id, folderId: null });
+                toggleTreeKey(key);
+              }}
+            >
+              <span className="tree-name">{collection.name}</span>
+            </button>
+            <button
+              type="button"
+              className="icon-button tree-more"
+              aria-label={t('treeActions')}
+              title={`${t('treeActions')} ${collection.name}`}
+              disabled={!desktopReady || treeBusy}
+              onClick={(event) => {
+                event.stopPropagation();
+                const next: TreeMenuState = {
+                  kind: 'collection',
+                  id: collection.id,
+                  collectionId: collection.id,
+                  parentFolderId: null,
+                  name: collection.name,
+                };
+                setTreeMenu(
+                  treeMenu !== null &&
+                    treeMenu.kind === next.kind &&
+                    treeMenu.id === next.id &&
+                    treeMenu.collectionId === next.collectionId
+                    ? null
+                    : next,
+                );
+              }}
+            >
+              <MoreIcon className="icon-sm" />
+            </button>
+          </div>
+        )}
+        {treeMenu !== null && treeMenu.kind === 'collection' && treeMenu.id === collection.id
+          ? renderTreeMenu(treeMenu)
+          : null}
+        {!collapsed ? (
+          <div className="tree-group">
+            {collection.nodes.map((node) =>
+              node.kind === 'folder'
+                ? renderFolderNode(node, collection, null, 2)
+                : renderRequestNode(node.requestId, collection, null, 2),
+            )}
+          </div>
+        ) : null}
+      </div>
+    );
+  };
+
+  const moveDialogOptions = (dialog: Extract<TreeDialogState, { kind: 'move' }>) => {
+    const options: { id: string; label: string }[] = [{ id: '', label: t('treeMoveRoot') }];
+    if (workspace === null) return options;
+    const collection = workspace.collections.find((item) => item.id === dialog.collectionId);
+    if (collection === undefined) return options;
+    const excluded = new Set<string>();
+    if (dialog.nodeKind === 'folder') {
+      const folder = findFolderInNodes(collection.nodes, dialog.nodeId);
+      if (folder !== null) {
+        excluded.add(folder.id);
+        collectDescendantFolderIds(folder, excluded);
+      }
+    }
+    const all: { id: string; label: string }[] = [];
+    collectFolderPaths(collection.nodes, '', all);
+    for (const option of all) {
+      if (!excluded.has(option.id)) options.push(option);
+    }
+    return options;
+  };
+
+  const tabTitle = draft.url.trim().length > 0 ? draft.url.trim() : t('requestTab');
+
   const summary = historyDetail
     ? {
         phaseClass: historyDetail.item.status,
@@ -2240,26 +4003,16 @@ export function App() {
             aria-hidden="true"
           >
             <path
-              d="M8.5 4H6.5C5.39543 4 4.5 4.89543 4.5 6V9.5C4.5 10.6046 3.60457 11.5 2.5 11.5C3.60457 11.5 4.5 12.3954 4.5 13.5V17C4.5 18.1046 5.39543 19 6.5 19H8.5"
-              stroke="#E4E4E7"
-              strokeWidth="2"
-              strokeLinecap="square"
-              strokeLinejoin="miter"
+              d="M3.5 3.5L14.5 12L3.5 20.5L7.2 12L3.5 3.5Z"
+              fill="var(--text-primary, #F4F4F5)"
             />
             <path
-              d="M15.5 4H17.5C18.6046 4 19.5 4.89543 19.5 6V9.5C19.5 10.6046 20.3954 11.5 21.5 11.5C20.3954 11.5 19.5 12.3954 19.5 13.5V17C19.5 18.1046 18.6046 19 17.5 19H15.5"
-              stroke="#E4E4E7"
-              strokeWidth="2"
-              strokeLinecap="square"
-              strokeLinejoin="miter"
-            />
-            <path
-              d="M13 5.5L8.5 12.5H12L11 18.5L15.5 11.5H12L13 5.5Z"
-              fill="var(--brand-accent, #F97316)"
+              d="M20.5 4.5L11.8 12.8L13.5 14.8L20.5 19.5L16.8 12L20.5 4.5Z"
+              fill="var(--text-primary, #F4F4F5)"
+              opacity="0.45"
             />
           </svg>
           <span>{t('appName')}</span>
-          <small>{t('edition')}</small>
         </div>
         <div className="topbar-workspace">
           <span className="topbar-label">{t('workspace')}</span>
@@ -2557,45 +4310,78 @@ export function App() {
         >
           {activeModule === 'request' ? (
             <div className="sidebar-section collections-section">
-              <div className="sidebar-heading">
+              <div className="sidebar-heading tree-heading">
                 <span>{t('collections')}</span>
                 <span className="heading-actions">
                   <span className="heading-count">{workspace?.requests.length ?? 0}</span>
                   <button
                     type="button"
+                    className="icon-button tree-heading-button"
+                    aria-label={t('treeNewCollection')}
+                    title={t('treeNewCollection')}
+                    disabled={!desktopReady || treeBusy}
+                    onClick={beginNewCollection}
+                  >
+                    <PlusIcon className="icon-sm" />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-button tree-heading-button"
+                    aria-label={t('treeNewFolder')}
+                    title={t('treeNewFolder')}
+                    disabled={!desktopReady || treeBusy || workspace === null}
+                    onClick={() => {
+                      if (workspace === null) return;
+                      const context = selectedContext;
+                      if (
+                        context !== null &&
+                        workspace.collections.some((item) => item.id === context.collectionId)
+                      ) {
+                        beginNewFolder(context.collectionId, context.folderId);
+                      } else if (workspace.collections.length > 0) {
+                        beginNewFolder(workspace.collections[0].id, null);
+                      }
+                    }}
+                  >
+                    <FolderIcon className="icon-sm" />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-button tree-heading-button"
+                    aria-label={t('treeRefresh')}
+                    title={t('treeRefresh')}
+                    disabled={!desktopReady || treeBusy}
+                    onClick={() => void handleTreeRefresh()}
+                  >
+                    <RefreshIcon className="icon-sm" />
+                  </button>
+                  <button
+                    type="button"
                     className="outline-button small-button new-request-button"
                     disabled={!desktopReady}
-                    onClick={handleNewRequest}
+                    onClick={() => handleNewRequest()}
                   >
                     {t('newRequest')}
                   </button>
                 </span>
               </div>
-              {workspace && workspace.collections.length > 0 ? (
-                <div className="collection-label">{workspace.collections[0].name}</div>
-              ) : null}
-              <div className="sidebar-list request-list">
+              <div className="sidebar-list tree-list">
                 {workspaceLoading && workspace === null ? (
                   <div className="sidebar-note">{t('loading')}</div>
+                ) : null}
+                {workspace !== null ? (
+                  <div
+                    role="tree"
+                    aria-label={t('collections')}
+                    className="collection-tree"
+                    onKeyDown={handleTreeKeyDown}
+                  >
+                    {workspace.collections.map((collection) => renderCollectionNode(collection))}
+                  </div>
                 ) : null}
                 {workspace !== null && workspace.requests.length === 0 ? (
                   <div className="sidebar-note">{t('noRequests')}</div>
                 ) : null}
-                {workspace?.requests.map((request) => (
-                  <button
-                    type="button"
-                    key={request.id}
-                    className={
-                      request.id === activeRequestId ? 'request-item selected' : 'request-item'
-                    }
-                    onClick={() => void loadRequestById(request.id)}
-                  >
-                    <span className={`method-tag method-${request.method.toLowerCase()}`}>
-                      {request.method}
-                    </span>
-                    <span className="item-url">{request.url}</span>
-                  </button>
-                ))}
               </div>
             </div>
           ) : (
@@ -2665,12 +4451,46 @@ export function App() {
           </div>
         </aside>
 
-        <main className="content">
+        <main
+          className="content"
+          ref={contentRef}
+          style={{ '--request-split': `${splitRatio * 100}%` } as CSSProperties}
+        >
           <div className="tab-strip" role="tablist" aria-label={t('requestTitle')}>
-            <div role="tab" aria-selected="true" tabIndex={0} className="request-tab is-active">
-              <span className={dirty ? 'tab-dot is-dirty' : 'tab-dot'} aria-hidden="true" />
-              {t('requestTab')}
+            <div className="request-tab-group is-active">
+              <div
+                role="tab"
+                aria-selected="true"
+                tabIndex={0}
+                className="request-tab is-active"
+                title={tabTitle}
+              >
+                <span className={`method-tag method-${draft.method.toLowerCase()}`}>
+                  {draft.method}
+                </span>
+                <span className="tab-url">{tabTitle}</span>
+                {dirty ? <span className="tab-dot is-dirty" aria-hidden="true" /> : null}
+              </div>
+              <button
+                type="button"
+                className="tab-close"
+                aria-label={t('closeTab')}
+                title={t('closeTab')}
+                onClick={() => handleNewRequest()}
+              >
+                <CloseIcon className="icon-sm" />
+              </button>
             </div>
+            <button
+              type="button"
+              className="tab-new-button"
+              aria-label={t('newTab')}
+              title={t('newTab')}
+              disabled={!desktopReady}
+              onClick={() => handleNewRequest()}
+            >
+              +
+            </button>
             <div className="request-auth-controls">
               <label className="select-control request-auth-control">
                 <span>{t('auth')}</span>
@@ -2991,76 +4811,57 @@ export function App() {
                 : 'request-pane'
             }
           >
-            <div className="pane-heading">
-              <div>
-                <h1>{t('requestTitle')}</h1>
-                <p>{t('requestSubtitle')}</p>
-              </div>
-              <div className="pane-actions">
-                <span className={dirty ? 'dirty-badge is-dirty' : 'dirty-badge'}>
-                  {dirty ? t('dirty') : t('saved')}
-                </span>
-                <label className="timeout-control">
-                  <span>{t('timeout')}</span>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    className="timeout-input"
-                    aria-label={t('timeout')}
-                    value={draft.timeoutMs}
+            <div className="request-bar">
+              <div className="omnibar">
+                <label className="field-method">
+                  <span className="sr-only">{t('method')}</span>
+                  <select
+                    className={`method-select method-${draft.method.toLowerCase()}`}
+                    aria-label={t('method')}
+                    value={draft.method}
                     disabled={!desktopReady}
                     onChange={(event) =>
-                      updateDraft((current) => ({
-                        ...current,
-                        timeoutMs: normalizeTimeoutInput(event.target.value),
-                      }))
+                      updateDraft((current) => ({ ...current, method: event.target.value }))
+                    }
+                  >
+                    <option value="GET">GET</option>
+                    <option value="POST">POST</option>
+                    <option value="PUT">PUT</option>
+                    <option value="DELETE">DELETE</option>
+                    <option value="PATCH">PATCH</option>
+                    <option value="HEAD">HEAD</option>
+                    <option value="OPTIONS">OPTIONS</option>
+                  </select>
+                </label>
+                <span className="omnibar-divider" aria-hidden="true" />
+                <label className="field-url">
+                  <span className="sr-only">{t('url')}</span>
+                  <input
+                    type="text"
+                    aria-label={t('url')}
+                    value={draft.url}
+                    disabled={!desktopReady}
+                    placeholder={t('urlPlaceholder')}
+                    onChange={(event) =>
+                      updateDraft((current) => ({ ...current, url: event.target.value }))
                     }
                   />
                 </label>
-                <button
-                  type="button"
-                  className="outline-button save-button"
-                  disabled={!desktopReady || !dirty || saving}
-                  onClick={() => void handleSave()}
-                >
-                  {saving ? t('saving') : t('save')}
-                </button>
               </div>
-            </div>
-            <div className="request-bar">
-              <label className="field-method">
-                <span className="sr-only">{t('method')}</span>
-                <select
-                  className={`method-select method-${draft.method.toLowerCase()}`}
-                  aria-label={t('method')}
-                  value={draft.method}
-                  disabled={!desktopReady}
-                  onChange={(event) =>
-                    updateDraft((current) => ({ ...current, method: event.target.value }))
-                  }
-                >
-                  <option value="GET">GET</option>
-                  <option value="POST">POST</option>
-                  <option value="PUT">PUT</option>
-                  <option value="DELETE">DELETE</option>
-                  <option value="PATCH">PATCH</option>
-                  <option value="HEAD">HEAD</option>
-                  <option value="OPTIONS">OPTIONS</option>
-                </select>
-              </label>
-              <label className="field-url">
-                <span className="sr-only">{t('url')}</span>
-                <input
-                  type="text"
-                  aria-label={t('url')}
-                  value={draft.url}
-                  disabled={!desktopReady}
-                  placeholder={t('urlPlaceholder')}
-                  onChange={(event) =>
-                    updateDraft((current) => ({ ...current, url: event.target.value }))
-                  }
-                />
-              </label>
+              <span className={dirty ? 'dirty-badge is-dirty' : 'dirty-badge'}>
+                {dirty ? <span className="dirty-dot" aria-hidden="true" /> : null}
+                {dirty ? t('dirty') : t('saved')}
+              </span>
+              <button
+                type="button"
+                className="ghost-button save-button"
+                aria-label={t('save')}
+                disabled={!desktopReady || !dirty || saving}
+                onClick={() => void handleSave()}
+              >
+                <SaveIcon className="icon-md" />
+                <span>{saving ? t('saving') : t('save')}</span>
+              </button>
               {executionRunning ? (
                 <button
                   type="button"
@@ -3085,19 +4886,38 @@ export function App() {
                 </button>
               )}
             </div>
-            <div className="subtabs" role="tablist" aria-label={t('requestTitle')}>
-              {(['params', 'headers', 'body'] as const).map((tab) => (
-                <button
-                  type="button"
-                  key={tab}
-                  role="tab"
-                  aria-selected={editorTab === tab}
-                  className={editorTab === tab ? 'subtab subtab-active' : 'subtab'}
-                  onClick={() => setEditorTab(tab)}
-                >
-                  {tab === 'params' ? t('params') : tab === 'headers' ? t('headers') : t('body')}
-                </button>
-              ))}
+            <div className="subtabs-row">
+              <div className="subtabs" role="tablist" aria-label={t('requestTitle')}>
+                {(['params', 'headers', 'body'] as const).map((tab) => (
+                  <button
+                    type="button"
+                    key={tab}
+                    role="tab"
+                    aria-selected={editorTab === tab}
+                    className={editorTab === tab ? 'subtab subtab-active' : 'subtab'}
+                    onClick={() => setEditorTab(tab)}
+                  >
+                    {tab === 'params' ? t('params') : tab === 'headers' ? t('headers') : t('body')}
+                  </button>
+                ))}
+              </div>
+              <label className="timeout-control">
+                <span>{t('timeout')}</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  className="timeout-input"
+                  aria-label={t('timeout')}
+                  value={draft.timeoutMs}
+                  disabled={!desktopReady}
+                  onChange={(event) =>
+                    updateDraft((current) => ({
+                      ...current,
+                      timeoutMs: normalizeTimeoutInput(event.target.value),
+                    }))
+                  }
+                />
+              </label>
             </div>
             <div className="editor-area">
               {editorTab === 'params' ? (
@@ -3174,6 +4994,21 @@ export function App() {
               ) : null}
             </div>
           </div>
+          {/* biome-ignore lint/a11y/useSemanticElements: draggable pane splitter needs child line */}
+          <div
+            className="splitter"
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label={t('paneSplitter')}
+            aria-valuemin={Math.round(MIN_SPLIT_RATIO * 100)}
+            aria-valuemax={Math.round(MAX_SPLIT_RATIO * 100)}
+            aria-valuenow={Math.round(splitRatio * 100)}
+            tabIndex={0}
+            onPointerDown={handleSplitterPointerDown}
+            onKeyDown={handleSplitterKeyDown}
+          >
+            <span className="splitter-line" aria-hidden="true" />
+          </div>
           <section
             className="response-pane"
             aria-label={t('responseTitle')}
@@ -3184,41 +5019,7 @@ export function App() {
             data-execution-sequence={execution?.lastSequence ?? ''}
           >
             <div className="response-heading">
-              <h2>{t('responseTitle')}</h2>
-              {summary === null ? (
-                <span className="response-summary">{t('inactive')}</span>
-              ) : (
-                <div className="response-summary">
-                  <span className={`status-chip tone-${summary.tone} status-${summary.phaseClass}`}>
-                    {summary.label}
-                  </span>
-                  {summary.httpStatus !== null ? (
-                    <span
-                      className={`http-status-value tone-${toneForHttpStatus(summary.httpStatus)}`}
-                    >
-                      {t('httpStatus')} {summary.httpStatus}
-                    </span>
-                  ) : null}
-                  {summary.durationMs !== null ? (
-                    <span>
-                      {t('duration')} {summary.durationMs}ms
-                    </span>
-                  ) : null}
-                  {summary.bodySizeBytes !== null ? (
-                    <span>
-                      {t('size')} {summary.bodySizeBytes} {t('bytes')}
-                    </span>
-                  ) : null}
-                  {summary.receivedBytes !== null ? (
-                    <span>
-                      {t('received')} {summary.receivedBytes} {t('bytes')}
-                    </span>
-                  ) : null}
-                </div>
-              )}
-            </div>
-            <div className="response-tabs-bar">
-              <div className="subtabs" role="tablist" aria-label={t('responseTitle')}>
+              <div className="response-tabs" role="tablist" aria-label={t('responseTitle')}>
                 <button
                   type="button"
                   role="tab"
@@ -3237,36 +5038,92 @@ export function App() {
                 >
                   {t('responseHeaders')}
                 </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={responseTab === 'tps'}
+                  className={responseTab === 'tps' ? 'subtab subtab-active' : 'subtab'}
+                  onClick={() => setResponseTab('tps')}
+                >
+                  {t('responseTps')}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={responseTab === 'cookies'}
+                  className={responseTab === 'cookies' ? 'subtab subtab-active' : 'subtab'}
+                  onClick={() => setResponseTab('cookies')}
+                >
+                  {t('responseCookies')}
+                </button>
               </div>
-              {canFormatResponseBody ? (
-                <fieldset className="response-view-toggle" aria-label={t('responseViewMode')}>
-                  <button
-                    type="button"
-                    className="view-toggle-button"
-                    aria-pressed={responseViewActive === 'raw'}
-                    onClick={() => handleResponseViewChange('raw')}
-                  >
-                    {t('responseRaw')}
-                  </button>
-                  <button
-                    type="button"
-                    className="view-toggle-button"
-                    aria-pressed={responseViewActive === 'formatted'}
-                    onClick={() => handleResponseViewChange('formatted')}
-                  >
-                    {t('responseFormatted')}
-                  </button>
-                </fieldset>
-              ) : null}
+              <div className="response-header-right">
+                {canFormatResponseBody ? (
+                  <fieldset className="response-view-toggle" aria-label={t('responseViewMode')}>
+                    <button
+                      type="button"
+                      className="view-toggle-button"
+                      aria-pressed={responseViewActive === 'raw'}
+                      onClick={() => handleResponseViewChange('raw')}
+                    >
+                      {t('responseRaw')}
+                    </button>
+                    <button
+                      type="button"
+                      className="view-toggle-button"
+                      aria-pressed={responseViewActive === 'formatted'}
+                      onClick={() => handleResponseViewChange('formatted')}
+                    >
+                      {t('responseFormatted')}
+                    </button>
+                  </fieldset>
+                ) : null}
+                {summary === null ? (
+                  <span className="response-summary">{t('inactive')}</span>
+                ) : (
+                  <div className="response-summary">
+                    <span
+                      className={`status-chip tone-${summary.tone} status-${summary.phaseClass}`}
+                    >
+                      {summary.label}
+                    </span>
+                    {summary.httpStatus !== null ? (
+                      <span
+                        className={`http-status-value response-status-code tone-${toneForHttpStatus(summary.httpStatus)}`}
+                      >
+                        <span className="response-status-dot" aria-hidden="true" />
+                        {summary.httpStatus} {httpReason(summary.httpStatus)}
+                      </span>
+                    ) : null}
+                    {summary.durationMs !== null ? (
+                      <span className="response-metric">{summary.durationMs} ms</span>
+                    ) : null}
+                    {summary.bodySizeBytes !== null ? (
+                      <span className="response-metric">
+                        {formatByteSize(summary.bodySizeBytes)}
+                      </span>
+                    ) : null}
+                    {summary.receivedBytes !== null ? (
+                      <span className="response-metric">
+                        {summary.receivedBytes} {t('bytes')}
+                      </span>
+                    ) : null}
+                  </div>
+                )}
+              </div>
             </div>
             <div className="response-content">
               {responseTab === 'body'
                 ? historyDetail !== null
                   ? renderHistoryBody()
                   : renderExecutionBody()
-                : historyDetail !== null
-                  ? renderHistoryHeaders()
-                  : renderExecutionHeaders()}
+                : responseTab === 'headers'
+                  ? historyDetail !== null
+                    ? renderHistoryHeaders()
+                    : renderExecutionHeaders()
+                  : responseTab === 'tps'
+                    ? renderThroughput()
+                    : renderCookies()}
             </div>
           </section>
         </main>
@@ -3297,6 +5154,94 @@ export function App() {
           <span>{t('desktop')}</span>
         </div>
       </footer>
+      {treeDialog !== null ? (
+        <div className="tree-dialog-backdrop">
+          <div
+            className="tree-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t(
+              treeDialog.kind === 'new-collection'
+                ? 'treeDialogNewCollection'
+                : treeDialog.kind === 'new-folder'
+                  ? 'treeDialogNewFolder'
+                  : 'treeDialogMove',
+            )}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.preventDefault();
+                setTreeDialog(null);
+              }
+            }}
+          >
+            <form className="tree-dialog-form" onSubmit={submitTreeDialog}>
+              <strong className="tree-dialog-title">
+                {t(
+                  treeDialog.kind === 'new-collection'
+                    ? 'treeDialogNewCollection'
+                    : treeDialog.kind === 'new-folder'
+                      ? 'treeDialogNewFolder'
+                      : 'treeDialogMove',
+                )}
+              </strong>
+              {treeDialog.kind === 'move' ? (
+                <>
+                  <p className="tree-dialog-target">{treeDialog.label}</p>
+                  <label className="tree-dialog-field">
+                    <span>{t('treeMoveTarget')}</span>
+                    <select
+                      ref={treeDialogSelectRef}
+                      aria-label={t('treeMoveTarget')}
+                      value={treeMoveTargetId}
+                      disabled={treeBusy}
+                      onChange={(event) => setTreeMoveTargetId(event.target.value)}
+                    >
+                      {moveDialogOptions(treeDialog).map((option) => (
+                        <option key={option.id === '' ? 'root' : option.id} value={option.id}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </>
+              ) : (
+                <label className="tree-dialog-field">
+                  <span>{t('treeNameInput')}</span>
+                  <input
+                    ref={treeDialogInputRef}
+                    type="text"
+                    aria-label={t('treeNameInput')}
+                    placeholder={t('treeNamePlaceholder')}
+                    value={treeDialogName}
+                    maxLength={128}
+                    disabled={treeBusy}
+                    onChange={(event) => setTreeDialogName(event.target.value)}
+                  />
+                </label>
+              )}
+              <div className="tree-dialog-actions">
+                <button
+                  type="button"
+                  className="outline-button small-button tree-dialog-cancel"
+                  disabled={treeBusy}
+                  onClick={() => setTreeDialog(null)}
+                >
+                  {t('treeCancel')}
+                </button>
+                <button
+                  type="submit"
+                  className="outline-button small-button tree-dialog-confirm"
+                  disabled={
+                    treeBusy || (treeDialog.kind !== 'move' && treeDialogName.trim() === '')
+                  }
+                >
+                  {t(treeDialog.kind === 'move' ? 'treeMoveConfirm' : 'treeCreateAction')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
       <Toasts
         toasts={toasts}
         t={t}
@@ -3312,6 +5257,9 @@ export function App() {
         onAuthConfirmCancel={handleAuthConfirmCancel}
         onAuthConfirmAccept={handleAuthConfirmAccept}
         onAuthConfirmKeyDown={handleAuthConfirmDialogKeyDown}
+        onTreeConfirmCancel={handleTreeConfirmCancel}
+        onTreeConfirmAccept={handleTreeConfirmAccept}
+        onTreeConfirmKeyDown={handleTreeConfirmDialogKeyDown}
         reloadButtonRef={conflictReloadButtonRef}
         keepButtonRef={conflictKeepButtonRef}
         acceptButtonRef={conflictConfirmButtonRef}
@@ -3319,6 +5267,8 @@ export function App() {
         envAcceptButtonRef={envConfirmAcceptButtonRef}
         authCancelButtonRef={authConfirmCancelButtonRef}
         authAcceptButtonRef={authConfirmAcceptButtonRef}
+        treeCancelButtonRef={treeConfirmCancelButtonRef}
+        treeAcceptButtonRef={treeConfirmAcceptButtonRef}
         reloadActionVisible={reloadActionVisible}
       />
     </div>

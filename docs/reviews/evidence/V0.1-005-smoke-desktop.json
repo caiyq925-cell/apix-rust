@@ -1,0 +1,885 @@
+{
+  "task": "V0.1-005",
+  "status": "PASS",
+  "isolatedIdentifier": "dev.apix.desktop.v01005smoke",
+  "viewportMatrix": [
+    "1280x800",
+    "960x600",
+    "800x600"
+  ],
+  "themeLanguageMatrix": [
+    "dark-zh",
+    "dark-en",
+    "light-zh",
+    "light-en"
+  ],
+  "checkCount": 164,
+  "phases": [
+    {
+      "phase": "phase1",
+      "status": "PASS",
+      "checkCount": 8,
+      "checks": [
+        {
+          "name": "legacy open shows two root requests",
+          "pass": true,
+          "detail": "[{\"key\":\"request:req-0123456789abcdef0123456789ab0001\",\"level\":2,\"expanded\":null,\"selected\":\"true\",\"text\":\"GEThttp://127.0.0.1:8797/legacy-b\"},{\"key\":\"request:req-0123456789abcdef0123456789ab0002\",\"level\":2,\"expanded\":null,\"selected\":\"false\",\"text\":\"POSThttp://127.0.0.1:8797/legacy-a\"}]"
+        },
+        {
+          "name": "legacy request order preserved (legacy-b then legacy-a)",
+          "pass": true,
+          "detail": "[\"GEThttp://127.0.0.1:8797/legacy-b\",\"POSThttp://127.0.0.1:8797/legacy-a\"]"
+        },
+        {
+          "name": "legacy request without name falls back to METHOD + URL",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "legacy collection bytes unchanged by open",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "first tree mutation keeps request order and appends folder",
+          "pass": true,
+          "detail": "[{\"key\":\"collection:col-default\",\"level\":1,\"expanded\":\"true\",\"selected\":\"true\",\"text\":\"Default\"},{\"key\":\"request:req-0123456789abcdef0123456789ab0001\",\"level\":2,\"expanded\":null,\"selected\":\"true\",\"text\":\"GEThttp://127.0.0.1:8797/legacy-b\"},{\"key\":\"request:req-0123456789abcdef0123456789ab0002\",\"level\":2,\"expanded\":null,\"selected\":\"false\",\"text\":\"POSThttp://127.0.0.1:8797/legacy-a\"},{\"key\":\"folder:fld-7d544614b67643f0a08c0d8c60382852\",\"level\":2,\"expanded\":\"true\",\"selected\":\"false\",\"text\":\"Auth\"}]"
+        },
+        {
+          "name": "legacy collection upgraded to nodes + revision atomically",
+          "pass": true,
+          "detail": "formatVersion: 1\nid: col-default\nname: Default\nrevision: rev-0cecd4609357406b892e09331fbf79b1\nnodes:\n- kind: request\n  requestId: req-0123456789abcdef0123456789ab0001\n- kind: request\n  requestId: req-"
+        },
+        {
+          "name": "consoleErrors empty",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "exceptions empty",
+          "pass": true,
+          "detail": "[]"
+        }
+      ]
+    },
+    {
+      "phase": "phase2",
+      "status": "PASS",
+      "checkCount": 21,
+      "checks": [
+        {
+          "name": "phase1 upgraded tree persists across restart",
+          "pass": true,
+          "detail": "[{\"key\":\"collection:col-default\",\"level\":1,\"expanded\":\"true\",\"selected\":\"false\",\"text\":\"Default\"},{\"key\":\"request:req-0123456789abcdef0123456789ab0001\",\"level\":2,\"expanded\":null,\"selected\":\"true\",\"text\":\"GEThttp://127.0.0.1:8797/legacy-b\"},{\"key\":\"request:req-0123456789abcdef0123456789ab0002\",\"level\":2,\"expanded\":null,\"selected\":\"false\",\"text\":\"POSThttp://127.0.0.1:8797/legacy-a\"},{\"key\":\"folder:fld-7d544614b67643f0a08c0d8c60382852\",\"level\":2,\"expanded\":\"true\",\"selected\":\"false\",\"text\":\"Auth\"}]"
+        },
+        {
+          "name": "phase1 folder child resolves under Default",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "legacy request order persists after restart",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "second collection created",
+          "pass": true,
+          "detail": "collection:col-74f8db0b9e0a4449b5d2e071c3cae394"
+        },
+        {
+          "name": "second collection root folder Auth created",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "nested folder Login created",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "nested folder Refresh created",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "request at collection root saved with placement and renamed",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "second root request created",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "request inside Auth saved",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "request inside Login saved",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "request inside Refresh saved",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "empty folder created at root",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "request moved into folder",
+          "pass": true,
+          "detail": "[{\"key\":\"collection:col-default\",\"level\":1,\"expanded\":\"true\",\"selected\":\"false\",\"text\":\"Legacy\"},{\"key\":\"request:req-0123456789abcdef0123456789ab0002\",\"level\":2,\"expanded\":null,\"selected\":\"false\",\"text\":\"POSTLegacy A\"},{\"key\":\"folder:fld-7d544614b67643f0a08c0d8c60382852\",\"level\":2,\"expanded\":\"true\",\"selected\":\"true\",\"text\":\"Auth Renamed\"},{\"key\":\"request:req-0123456789abcdef0123456789ab0001\",\"level\":3,\"expanded\":null,\"selected\":\"false\",\"text\":\"GEThttp://127.0.0.1:8797/legacy-b\"},{\"key\":\"folder:fld-cfbc6a85e9b349e8a41138de13414666\",\"level\":2,\"expanded\":\"true\",\"selected\":\"false\",\"text\":\"Empty\"},{\"key\":\"collection:col-74f8db0b9e0a4449b5d2e071c3cae394\",\"level\":1,\"expanded\":\"true\",\"selected\":\"false\",\"text\":\"Second\"},{\"key\":\"folder:fld-6b4f48de497749498b47e1251af8bb9c\",\"level\":2,\"expanded\":\"true\",\"selected\":\"false\",\"text\":\"Auth\"},{\"key\":\"folder:fld-e0d670ef4c874a26bd8922d963ef7e25\",\"level\":3,\"expanded\":\"true\",\"selected\":\"false\",\"text\":\"Login\"},{\"key\":\"folder:fld-755d0a02633048c98d32735babbfa724\",\"level\":4,\"expanded\":\"true\",\"selected\":\"false\",\"text\":\"Refresh\"},{\"key\":\"request:req-0baa091aa2bb41adbeefeb934457c62a\",\"level\":5,\"expanded\":null,\"selected\":\"true\",\"text\":\"GETRefresh Req\"},{\"key\":\"request:req-97c7e87da28846f8a434d92f44bb59c6\",\"level\":4,\"expanded\":null,\"selected\":\"false\",\"text\":\"GETLogin Req\"},{\"key\":\"request:req-efb07855e82847a58a5809f4982b5f41\",\"level\":3,\"expanded\":null,\"selected\":\"false\",\"text\":\"GETAuth Req\"},{\"key\":\"request:req-c6d760c024d24896a6f73f6557087a5f\",\"level\":2,\"expanded\":null,\"selected\":\"false\",\"text\":\"GETSecond Root\"},{\"key\":\"request:req-c772bf386b714074981b2a23d432de22\",\"level\":2,\"expanded\":null,\"selected\":\"false\",\"text\":\"GETRoot Two\"}]"
+        },
+        {
+          "name": "request moved back to root",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "empty folder moved into folder",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "empty folder moved back to root",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "collection file contains folders/revision after mutations",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "second collection file exists with revision",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "consoleErrors empty",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "exceptions empty",
+          "pass": true,
+          "detail": "[]"
+        }
+      ]
+    },
+    {
+      "phase": "phase3",
+      "status": "PASS",
+      "checkCount": 131,
+      "checks": [
+        {
+          "name": "renamed collections persist across restart",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "nested request order persists (Legacy, Legacy-b, Refresh, Login, AuthRenamed, SecondRoot, RootTwo)",
+          "pass": true,
+          "detail": "[\"POSTLegacy A\",\"GEThttp://127.0.0.1:8797/legacy-b\",\"GETRefresh Req\",\"GETLogin Req\",\"GETAuth Renamed Req\",\"GETSecond Root\",\"GET超长请求名称_用于验证单行省略与完整标题提示_ABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789\",\"POSThttp://{{host}}/exec\"]"
+        },
+        {
+          "name": "three-level folder nesting persists after restart",
+          "pass": true,
+          "detail": "folder:fld-e0d670ef4c874a26bd8922d963ef7e25 / folder:fld-755d0a02633048c98d32735babbfa724"
+        },
+        {
+          "name": "folder depth levels preserved (level 5 request under 3 folders)",
+          "pass": true,
+          "detail": "{\"refreshItem\":{\"key\":\"folder:fld-755d0a02633048c98d32735babbfa724\",\"level\":4,\"expanded\":\"true\",\"selected\":\"false\",\"text\":\"Refresh\"},\"refreshReqItem\":{\"key\":\"request:req-0baa091aa2bb41adbeefeb934457c62a\",\"level\":5,\"expanded\":null,\"selected\":\"false\",\"text\":\"GETRefresh Req\"}}"
+        },
+        {
+          "name": "long request rename persisted",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "ArrowDown moves focus from collection to first visible child",
+          "pass": true,
+          "detail": "request:req-0123456789abcdef0123456789ab0002"
+        },
+        {
+          "name": "ArrowUp returns focus to parent collection",
+          "pass": true,
+          "detail": "collection:col-default"
+        },
+        {
+          "name": "ArrowRight enters first child",
+          "pass": true,
+          "detail": "request:req-0123456789abcdef0123456789ab0002 != request:req-0123456789abcdef0123456789ab0002"
+        },
+        {
+          "name": "ArrowLeft from request returns to parent",
+          "pass": true,
+          "detail": "collection:col-default"
+        },
+        {
+          "name": "ArrowLeft collapses expanded folder",
+          "pass": true,
+          "detail": "false"
+        },
+        {
+          "name": "ArrowRight expands folder and enters first child",
+          "pass": true,
+          "detail": "true folder:fld-755d0a02633048c98d32735babbfa724"
+        },
+        {
+          "name": "Enter opens focused request in editor",
+          "pass": true,
+          "detail": "http://127.0.0.1:8797/legacy-a"
+        },
+        {
+          "name": "F2 opens inline rename input",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "Escape cancels F2 rename and restores tree focus",
+          "pass": true,
+          "detail": "request:req-0123456789abcdef0123456789ab0002"
+        },
+        {
+          "name": "visual 1280x800-dark-zh: viewport",
+          "pass": true,
+          "detail": "1280x800"
+        },
+        {
+          "name": "visual 1280x800-dark-zh: no horizontal overflow",
+          "pass": true,
+          "detail": "1280/1280"
+        },
+        {
+          "name": "visual 1280x800-dark-zh: sidebar 200-232px and no content overlap",
+          "pass": true,
+          "detail": "{\"w\":232,\"sr\":280,\"cl\":280,\"cr\":1280}"
+        },
+        {
+          "name": "visual 1280x800-dark-zh: tree rows 28-32px and within sidebar",
+          "pass": true,
+          "detail": "[28,28,28,28,28,28,28,28,28,28,28,28,28,28,28]"
+        },
+        {
+          "name": "visual 1280x800-dark-zh: active row has inset cyan indicator",
+          "pass": true,
+          "detail": "rgb(34, 211, 238) 2px 0px 0px 0px inset"
+        },
+        {
+          "name": "visual 1280x800-dark-zh: Route A tokens",
+          "pass": true,
+          "detail": "{\"theme\":\"dark\",\"bg\":\"#0d0e11\",\"accent\":\"#06b6d4\"}"
+        },
+        {
+          "name": "visual 1280x800-dark-zh: long name ellipsis/title/mono-line",
+          "pass": true,
+          "detail": "{\"title\":true,\"overflow\":\"ellipsis\",\"sw\":543,\"cw\":127}"
+        },
+        {
+          "name": "visual 1280x800-dark-zh: heading controls no overlap",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "visual 1280x800-dark-zh: response pane >= 35% first screen",
+          "pass": true,
+          "detail": "338.5249938964844/800"
+        },
+        {
+          "name": "visual 1280x800-dark-en: viewport",
+          "pass": true,
+          "detail": "1280x800"
+        },
+        {
+          "name": "visual 1280x800-dark-en: no horizontal overflow",
+          "pass": true,
+          "detail": "1280/1280"
+        },
+        {
+          "name": "visual 1280x800-dark-en: sidebar 200-232px and no content overlap",
+          "pass": true,
+          "detail": "{\"w\":232,\"sr\":280,\"cl\":280,\"cr\":1280}"
+        },
+        {
+          "name": "visual 1280x800-dark-en: tree rows 28-32px and within sidebar",
+          "pass": true,
+          "detail": "[28,28,28,28,28,28,28,28,28,28,28,28,28,28,28]"
+        },
+        {
+          "name": "visual 1280x800-dark-en: active row has inset cyan indicator",
+          "pass": true,
+          "detail": "rgb(34, 211, 238) 2px 0px 0px 0px inset"
+        },
+        {
+          "name": "visual 1280x800-dark-en: Route A tokens",
+          "pass": true,
+          "detail": "{\"theme\":\"dark\",\"bg\":\"#0d0e11\",\"accent\":\"#06b6d4\"}"
+        },
+        {
+          "name": "visual 1280x800-dark-en: long name ellipsis/title/mono-line",
+          "pass": true,
+          "detail": "{\"title\":true,\"overflow\":\"ellipsis\",\"sw\":543,\"cw\":127}"
+        },
+        {
+          "name": "visual 1280x800-dark-en: heading controls no overlap",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "visual 1280x800-dark-en: response pane >= 35% first screen",
+          "pass": true,
+          "detail": "338.5249938964844/800"
+        },
+        {
+          "name": "visual 1280x800-light-zh: viewport",
+          "pass": true,
+          "detail": "1280x800"
+        },
+        {
+          "name": "visual 1280x800-light-zh: no horizontal overflow",
+          "pass": true,
+          "detail": "1280/1280"
+        },
+        {
+          "name": "visual 1280x800-light-zh: sidebar 200-232px and no content overlap",
+          "pass": true,
+          "detail": "{\"w\":232,\"sr\":280,\"cl\":280,\"cr\":1280}"
+        },
+        {
+          "name": "visual 1280x800-light-zh: tree rows 28-32px and within sidebar",
+          "pass": true,
+          "detail": "[28,28,28,28,28,28,28,28,28,28,28,28,28,28,28]"
+        },
+        {
+          "name": "visual 1280x800-light-zh: active row has inset cyan indicator",
+          "pass": true,
+          "detail": "rgb(14, 116, 144) 2px 0px 0px 0px inset"
+        },
+        {
+          "name": "visual 1280x800-light-zh: Route A tokens",
+          "pass": true,
+          "detail": "{\"theme\":\"light\",\"bg\":\"#f4f5f7\",\"accent\":\"#0e7490\"}"
+        },
+        {
+          "name": "visual 1280x800-light-zh: long name ellipsis/title/mono-line",
+          "pass": true,
+          "detail": "{\"title\":true,\"overflow\":\"ellipsis\",\"sw\":543,\"cw\":127}"
+        },
+        {
+          "name": "visual 1280x800-light-zh: heading controls no overlap",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "visual 1280x800-light-zh: response pane >= 35% first screen",
+          "pass": true,
+          "detail": "338.5249938964844/800"
+        },
+        {
+          "name": "visual 1280x800-light-en: viewport",
+          "pass": true,
+          "detail": "1280x800"
+        },
+        {
+          "name": "visual 1280x800-light-en: no horizontal overflow",
+          "pass": true,
+          "detail": "1280/1280"
+        },
+        {
+          "name": "visual 1280x800-light-en: sidebar 200-232px and no content overlap",
+          "pass": true,
+          "detail": "{\"w\":232,\"sr\":280,\"cl\":280,\"cr\":1280}"
+        },
+        {
+          "name": "visual 1280x800-light-en: tree rows 28-32px and within sidebar",
+          "pass": true,
+          "detail": "[28,28,28,28,28,28,28,28,28,28,28,28,28,28,28]"
+        },
+        {
+          "name": "visual 1280x800-light-en: active row has inset cyan indicator",
+          "pass": true,
+          "detail": "rgb(14, 116, 144) 2px 0px 0px 0px inset"
+        },
+        {
+          "name": "visual 1280x800-light-en: Route A tokens",
+          "pass": true,
+          "detail": "{\"theme\":\"light\",\"bg\":\"#f4f5f7\",\"accent\":\"#0e7490\"}"
+        },
+        {
+          "name": "visual 1280x800-light-en: long name ellipsis/title/mono-line",
+          "pass": true,
+          "detail": "{\"title\":true,\"overflow\":\"ellipsis\",\"sw\":543,\"cw\":127}"
+        },
+        {
+          "name": "visual 1280x800-light-en: heading controls no overlap",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "visual 1280x800-light-en: response pane >= 35% first screen",
+          "pass": true,
+          "detail": "338.5249938964844/800"
+        },
+        {
+          "name": "visual 960x600-dark-zh: viewport",
+          "pass": true,
+          "detail": "960x600"
+        },
+        {
+          "name": "visual 960x600-dark-zh: no horizontal overflow",
+          "pass": true,
+          "detail": "960/960"
+        },
+        {
+          "name": "visual 960x600-dark-zh: sidebar 200-232px and no content overlap",
+          "pass": true,
+          "detail": "{\"w\":232,\"sr\":280,\"cl\":280,\"cr\":960}"
+        },
+        {
+          "name": "visual 960x600-dark-zh: tree rows 28-32px and within sidebar",
+          "pass": true,
+          "detail": "[28,28,28,28,28,28,28,28,28,28,28,28,28,28,28]"
+        },
+        {
+          "name": "visual 960x600-dark-zh: active row has inset cyan indicator",
+          "pass": true,
+          "detail": "rgb(34, 211, 238) 2px 0px 0px 0px inset"
+        },
+        {
+          "name": "visual 960x600-dark-zh: Route A tokens",
+          "pass": true,
+          "detail": "{\"theme\":\"dark\",\"bg\":\"#0d0e11\",\"accent\":\"#06b6d4\"}"
+        },
+        {
+          "name": "visual 960x600-dark-zh: long name ellipsis/title/mono-line",
+          "pass": true,
+          "detail": "{\"title\":true,\"overflow\":\"ellipsis\",\"sw\":543,\"cw\":127}"
+        },
+        {
+          "name": "visual 960x600-dark-zh: heading controls no overlap",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "visual 960x600-dark-en: viewport",
+          "pass": true,
+          "detail": "960x600"
+        },
+        {
+          "name": "visual 960x600-dark-en: no horizontal overflow",
+          "pass": true,
+          "detail": "960/960"
+        },
+        {
+          "name": "visual 960x600-dark-en: sidebar 200-232px and no content overlap",
+          "pass": true,
+          "detail": "{\"w\":232,\"sr\":280,\"cl\":280,\"cr\":960}"
+        },
+        {
+          "name": "visual 960x600-dark-en: tree rows 28-32px and within sidebar",
+          "pass": true,
+          "detail": "[28,28,28,28,28,28,28,28,28,28,28,28,28,28,28]"
+        },
+        {
+          "name": "visual 960x600-dark-en: active row has inset cyan indicator",
+          "pass": true,
+          "detail": "rgb(34, 211, 238) 2px 0px 0px 0px inset"
+        },
+        {
+          "name": "visual 960x600-dark-en: Route A tokens",
+          "pass": true,
+          "detail": "{\"theme\":\"dark\",\"bg\":\"#0d0e11\",\"accent\":\"#06b6d4\"}"
+        },
+        {
+          "name": "visual 960x600-dark-en: long name ellipsis/title/mono-line",
+          "pass": true,
+          "detail": "{\"title\":true,\"overflow\":\"ellipsis\",\"sw\":543,\"cw\":127}"
+        },
+        {
+          "name": "visual 960x600-dark-en: heading controls no overlap",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "visual 960x600-light-zh: viewport",
+          "pass": true,
+          "detail": "960x600"
+        },
+        {
+          "name": "visual 960x600-light-zh: no horizontal overflow",
+          "pass": true,
+          "detail": "960/960"
+        },
+        {
+          "name": "visual 960x600-light-zh: sidebar 200-232px and no content overlap",
+          "pass": true,
+          "detail": "{\"w\":232,\"sr\":280,\"cl\":280,\"cr\":960}"
+        },
+        {
+          "name": "visual 960x600-light-zh: tree rows 28-32px and within sidebar",
+          "pass": true,
+          "detail": "[28,28,28,28,28,28,28,28,28,28,28,28,28,28,28]"
+        },
+        {
+          "name": "visual 960x600-light-zh: active row has inset cyan indicator",
+          "pass": true,
+          "detail": "rgb(14, 116, 144) 2px 0px 0px 0px inset"
+        },
+        {
+          "name": "visual 960x600-light-zh: Route A tokens",
+          "pass": true,
+          "detail": "{\"theme\":\"light\",\"bg\":\"#f4f5f7\",\"accent\":\"#0e7490\"}"
+        },
+        {
+          "name": "visual 960x600-light-zh: long name ellipsis/title/mono-line",
+          "pass": true,
+          "detail": "{\"title\":true,\"overflow\":\"ellipsis\",\"sw\":543,\"cw\":127}"
+        },
+        {
+          "name": "visual 960x600-light-zh: heading controls no overlap",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "visual 960x600-light-en: viewport",
+          "pass": true,
+          "detail": "960x600"
+        },
+        {
+          "name": "visual 960x600-light-en: no horizontal overflow",
+          "pass": true,
+          "detail": "960/960"
+        },
+        {
+          "name": "visual 960x600-light-en: sidebar 200-232px and no content overlap",
+          "pass": true,
+          "detail": "{\"w\":232,\"sr\":280,\"cl\":280,\"cr\":960}"
+        },
+        {
+          "name": "visual 960x600-light-en: tree rows 28-32px and within sidebar",
+          "pass": true,
+          "detail": "[28,28,28,28,28,28,28,28,28,28,28,28,28,28,28]"
+        },
+        {
+          "name": "visual 960x600-light-en: active row has inset cyan indicator",
+          "pass": true,
+          "detail": "rgb(14, 116, 144) 2px 0px 0px 0px inset"
+        },
+        {
+          "name": "visual 960x600-light-en: Route A tokens",
+          "pass": true,
+          "detail": "{\"theme\":\"light\",\"bg\":\"#f4f5f7\",\"accent\":\"#0e7490\"}"
+        },
+        {
+          "name": "visual 960x600-light-en: long name ellipsis/title/mono-line",
+          "pass": true,
+          "detail": "{\"title\":true,\"overflow\":\"ellipsis\",\"sw\":543,\"cw\":127}"
+        },
+        {
+          "name": "visual 960x600-light-en: heading controls no overlap",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "visual 800x600-dark-zh: viewport",
+          "pass": true,
+          "detail": "800x600"
+        },
+        {
+          "name": "visual 800x600-dark-zh: no horizontal overflow",
+          "pass": true,
+          "detail": "800/800"
+        },
+        {
+          "name": "visual 800x600-dark-zh: sidebar 200-232px and no content overlap",
+          "pass": true,
+          "detail": "{\"w\":232,\"sr\":280,\"cl\":280,\"cr\":800}"
+        },
+        {
+          "name": "visual 800x600-dark-zh: tree rows 28-32px and within sidebar",
+          "pass": true,
+          "detail": "[28,28,28,28,28,28,28,28,28,28,28,28,28,28,28]"
+        },
+        {
+          "name": "visual 800x600-dark-zh: active row has inset cyan indicator",
+          "pass": true,
+          "detail": "rgb(34, 211, 238) 2px 0px 0px 0px inset"
+        },
+        {
+          "name": "visual 800x600-dark-zh: Route A tokens",
+          "pass": true,
+          "detail": "{\"theme\":\"dark\",\"bg\":\"#0d0e11\",\"accent\":\"#06b6d4\"}"
+        },
+        {
+          "name": "visual 800x600-dark-zh: long name ellipsis/title/mono-line",
+          "pass": true,
+          "detail": "{\"title\":true,\"overflow\":\"ellipsis\",\"sw\":543,\"cw\":127}"
+        },
+        {
+          "name": "visual 800x600-dark-zh: heading controls no overlap",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "visual 800x600-dark-en: viewport",
+          "pass": true,
+          "detail": "800x600"
+        },
+        {
+          "name": "visual 800x600-dark-en: no horizontal overflow",
+          "pass": true,
+          "detail": "800/800"
+        },
+        {
+          "name": "visual 800x600-dark-en: sidebar 200-232px and no content overlap",
+          "pass": true,
+          "detail": "{\"w\":232,\"sr\":280,\"cl\":280,\"cr\":800}"
+        },
+        {
+          "name": "visual 800x600-dark-en: tree rows 28-32px and within sidebar",
+          "pass": true,
+          "detail": "[28,28,28,28,28,28,28,28,28,28,28,28,28,28,28]"
+        },
+        {
+          "name": "visual 800x600-dark-en: active row has inset cyan indicator",
+          "pass": true,
+          "detail": "rgb(34, 211, 238) 2px 0px 0px 0px inset"
+        },
+        {
+          "name": "visual 800x600-dark-en: Route A tokens",
+          "pass": true,
+          "detail": "{\"theme\":\"dark\",\"bg\":\"#0d0e11\",\"accent\":\"#06b6d4\"}"
+        },
+        {
+          "name": "visual 800x600-dark-en: long name ellipsis/title/mono-line",
+          "pass": true,
+          "detail": "{\"title\":true,\"overflow\":\"ellipsis\",\"sw\":543,\"cw\":127}"
+        },
+        {
+          "name": "visual 800x600-dark-en: heading controls no overlap",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "visual 800x600-light-zh: viewport",
+          "pass": true,
+          "detail": "800x600"
+        },
+        {
+          "name": "visual 800x600-light-zh: no horizontal overflow",
+          "pass": true,
+          "detail": "800/800"
+        },
+        {
+          "name": "visual 800x600-light-zh: sidebar 200-232px and no content overlap",
+          "pass": true,
+          "detail": "{\"w\":232,\"sr\":280,\"cl\":280,\"cr\":800}"
+        },
+        {
+          "name": "visual 800x600-light-zh: tree rows 28-32px and within sidebar",
+          "pass": true,
+          "detail": "[28,28,28,28,28,28,28,28,28,28,28,28,28,28,28]"
+        },
+        {
+          "name": "visual 800x600-light-zh: active row has inset cyan indicator",
+          "pass": true,
+          "detail": "rgb(14, 116, 144) 2px 0px 0px 0px inset"
+        },
+        {
+          "name": "visual 800x600-light-zh: Route A tokens",
+          "pass": true,
+          "detail": "{\"theme\":\"light\",\"bg\":\"#f4f5f7\",\"accent\":\"#0e7490\"}"
+        },
+        {
+          "name": "visual 800x600-light-zh: long name ellipsis/title/mono-line",
+          "pass": true,
+          "detail": "{\"title\":true,\"overflow\":\"ellipsis\",\"sw\":543,\"cw\":127}"
+        },
+        {
+          "name": "visual 800x600-light-zh: heading controls no overlap",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "visual 800x600-light-en: viewport",
+          "pass": true,
+          "detail": "800x600"
+        },
+        {
+          "name": "visual 800x600-light-en: no horizontal overflow",
+          "pass": true,
+          "detail": "800/800"
+        },
+        {
+          "name": "visual 800x600-light-en: sidebar 200-232px and no content overlap",
+          "pass": true,
+          "detail": "{\"w\":232,\"sr\":280,\"cl\":280,\"cr\":800}"
+        },
+        {
+          "name": "visual 800x600-light-en: tree rows 28-32px and within sidebar",
+          "pass": true,
+          "detail": "[28,28,28,28,28,28,28,28,28,28,28,28,28,28,28]"
+        },
+        {
+          "name": "visual 800x600-light-en: active row has inset cyan indicator",
+          "pass": true,
+          "detail": "rgb(14, 116, 144) 2px 0px 0px 0px inset"
+        },
+        {
+          "name": "visual 800x600-light-en: Route A tokens",
+          "pass": true,
+          "detail": "{\"theme\":\"light\",\"bg\":\"#f4f5f7\",\"accent\":\"#0e7490\"}"
+        },
+        {
+          "name": "visual 800x600-light-en: long name ellipsis/title/mono-line",
+          "pass": true,
+          "detail": "{\"title\":true,\"overflow\":\"ellipsis\",\"sw\":543,\"cw\":127}"
+        },
+        {
+          "name": "visual 800x600-light-en: heading controls no overlap",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "environment panel opens",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "environment with plain variable persisted",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "request with variable template saved",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "execution hit local server with resolved host and POST",
+          "pass": true,
+          "detail": "{\"count\":6,\"method\":\"POST\",\"path\":\"/exec\"}"
+        },
+        {
+          "name": "history records executed request",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "auth config persisted without plaintext secret",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "non-empty folder delete blocked with localized Toast",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "non-empty collection delete blocked with localized Toast",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "empty folder present before delete",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "empty folder deleted successfully",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "request delete confirm is alertdialog with safe default focus and unsaved prompt",
+          "pass": true,
+          "detail": "{\"role\":\"alertdialog\",\"text\":\"当前请求有未保存的更改。确认删除并丢弃这些更改？Second Root取消删除确认删除请求\",\"cancelFocused\":true,\"hasCancel\":true,\"hasConfirm\":true}"
+        },
+        {
+          "name": "Tab cycles to confirm button in delete alertdialog",
+          "pass": true,
+          "detail": "确认删除请求"
+        },
+        {
+          "name": "Escape cancels delete, restores focus and keeps dirty draft",
+          "pass": true,
+          "detail": "{\"url\":\"http://127.0.0.1:8797/dirty-delete\",\"activeKey\":\"request:req-c6d760c024d24896a6f73f6557087a5f\",\"dirty\":true}"
+        },
+        {
+          "name": "deleting active request falls back to next request in tree",
+          "pass": true,
+          "detail": "{\"url\":\"http://127.0.0.1:8797/root-two\",\"stillExists\":false}"
+        },
+        {
+          "name": "headless page kept native window metrics",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "consoleErrors empty",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "exceptions empty",
+          "pass": true,
+          "detail": "[]"
+        }
+      ]
+    },
+    {
+      "phase": "phase4",
+      "status": "PASS",
+      "checkCount": 4,
+      "checks": [
+        {
+          "name": "fresh isolated workspace seeded",
+          "pass": true,
+          "detail": ""
+        },
+        {
+          "name": "last collection delete blocked with localized Toast",
+          "pass": true,
+          "detail": "工作区至少保留一个集合"
+        },
+        {
+          "name": "consoleErrors empty",
+          "pass": true,
+          "detail": "[]"
+        },
+        {
+          "name": "exceptions empty",
+          "pass": true,
+          "detail": "[]"
+        }
+      ]
+    }
+  ],
+  "consoleErrors": [],
+  "exceptions": [],
+  "screenshots": [
+    "V0.1-005-legacy-upgraded-zh.png",
+    "V0.1-005-tree-1280x800-dark-en.png",
+    "V0.1-005-tree-1280x800-dark-zh.png",
+    "V0.1-005-tree-1280x800-light-en.png",
+    "V0.1-005-tree-1280x800-light-zh.png",
+    "V0.1-005-tree-800x600-dark-en.png",
+    "V0.1-005-tree-800x600-dark-zh.png",
+    "V0.1-005-tree-800x600-light-en.png",
+    "V0.1-005-tree-800x600-light-zh.png",
+    "V0.1-005-tree-960x600-dark-en.png",
+    "V0.1-005-tree-960x600-dark-zh.png",
+    "V0.1-005-tree-960x600-light-en.png",
+    "V0.1-005-tree-960x600-light-zh.png",
+    "V0.1-005-tree-multi-zh.png"
+  ]
+}

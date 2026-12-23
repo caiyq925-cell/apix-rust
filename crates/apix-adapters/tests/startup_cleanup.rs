@@ -34,6 +34,7 @@ impl EventSink for ChannelSink {
 fn draft(method: &str, url: &str) -> RequestDraft {
     RequestDraft {
         id: None,
+        name: None,
         method: method.to_owned(),
         url: url.to_owned(),
         query: vec![],
@@ -476,6 +477,7 @@ async fn orphan_blobs_are_cleaned_after_sqlite_deleted_and_workspace_yaml_is_unt
         .application
         .request_save(RequestDraft {
             id: Some(saved.id.clone()),
+            name: None,
             method: "GET".to_owned(),
             url: "http://127.0.0.1:1/yaml-still-writable".to_owned(),
             query: vec![],

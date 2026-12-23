@@ -508,6 +508,7 @@ mod tests {
     fn draft() -> RequestDraft {
         RequestDraft {
             id: None,
+            name: None,
             method: "POST".into(),
             url: "http://127.0.0.1:8787/echo".into(),
             query: vec![KeyValue::enabled("x", "1")],

@@ -16,7 +16,7 @@ use crate::domain::{
     EnvironmentDraft, EnvironmentId, EnvironmentList, EnvironmentListView, EnvironmentVariableKind,
     EnvironmentVariableView, EnvironmentView, ExecutionEvent, ExecutionEventKind, ExecutionId,
     ExecutionRecord, ExecutionStatus, FieldIssue, HistoryPage, KeyValue, RequestDefinition,
-    RequestDraft, RequestId, SecretCleanupRecord, Timestamp, WorkspaceView,
+    RequestDraft, RequestId, RequestPlacement, SecretCleanupRecord, Timestamp, WorkspaceView,
 };
 use crate::execution::{prepare_snapshot, ExecutionAuth, ExecutionSnapshot, PreviewState};
 use crate::ports::{
@@ -125,11 +125,36 @@ impl Application {
             .await
     }
 
-    pub async fn request_save(
+    pub async fn request_save(&self, draft: RequestDraft) -> Result<RequestDefinition, AppError> {
+        self.request_save_with_placement(draft, None).await
+    }
+
+    pub async fn request_save_with_placement(
         &self,
         mut draft: RequestDraft,
+        placement: Option<RequestPlacement>,
     ) -> Result<RequestDefinition, AppError> {
         draft.method = domain::normalize_method(&draft.method);
+        if let Some(name) = draft.name.take() {
+            match domain::normalize_request_name(&name) {
+                Ok(trimmed) => draft.name = Some(trimmed),
+                Err(issue) => {
+                    return Err(AppError::validation(
+                        "Request validation failed",
+                        vec![issue],
+                    ))
+                }
+            }
+        }
+        if placement.is_some() && draft.id.is_some() {
+            return Err(AppError::validation(
+                "Request validation failed",
+                vec![FieldIssue::new(
+                    "placement",
+                    "placement is only allowed when creating a new request",
+                )],
+            ));
+        }
         let variables = self
             .inner
             .deps
@@ -186,7 +211,195 @@ impl Application {
                 ))
             }
         }
-        self.inner.deps.workspace.save_request(draft).await
+        self.inner
+            .deps
+            .workspace
+            .save_request_with_placement(draft, placement)
+            .await
+    }
+
+    pub async fn delete_request(&self, id: &str) -> Result<WorkspaceView, AppError> {
+        if !domain::is_safe_local_id(id) || !id.starts_with("req-") {
+            return Err(AppError::validation(
+                "Invalid request id",
+                vec![FieldIssue::new("requestId", "Invalid request identifier")],
+            ));
+        }
+        self.inner
+            .deps
+            .workspace
+            .delete_request(&RequestId(id.to_owned()))
+            .await
+    }
+
+    fn validate_collection_id(collection_id: &str) -> Result<(), AppError> {
+        if !domain::is_safe_collection_id(collection_id) {
+            return Err(AppError::validation(
+                "Collection validation failed",
+                vec![FieldIssue::new(
+                    "collectionId",
+                    "Collection id must be col- followed by 32 lowercase hex characters",
+                )],
+            ));
+        }
+        Ok(())
+    }
+
+    fn validate_folder_id(field: &str, folder_id: &str) -> Result<(), AppError> {
+        if !domain::is_safe_folder_id(folder_id) {
+            return Err(AppError::validation(
+                "Folder validation failed",
+                vec![FieldIssue::new(
+                    field,
+                    "Folder id must be fld- followed by 32 lowercase hex characters",
+                )],
+            ));
+        }
+        Ok(())
+    }
+
+    fn normalize_name(
+        raw: &str,
+        normalizer: fn(&str) -> Result<String, FieldIssue>,
+    ) -> Result<String, AppError> {
+        normalizer(raw)
+            .map_err(|issue| AppError::validation("Collection validation failed", vec![issue]))
+    }
+
+    pub async fn collection_create(&self, name: String) -> Result<WorkspaceView, AppError> {
+        let name = Self::normalize_name(&name, domain::normalize_collection_name)?;
+        self.inner.deps.workspace.create_collection(name).await
+    }
+
+    pub async fn collection_update(
+        &self,
+        collection_id: &str,
+        name: String,
+        base_revision: Option<String>,
+    ) -> Result<WorkspaceView, AppError> {
+        Self::validate_collection_id(collection_id)?;
+        let name = Self::normalize_name(&name, domain::normalize_collection_name)?;
+        self.inner
+            .deps
+            .workspace
+            .update_collection(collection_id, name, base_revision)
+            .await
+    }
+
+    pub async fn collection_delete(&self, collection_id: &str) -> Result<WorkspaceView, AppError> {
+        Self::validate_collection_id(collection_id)?;
+        self.inner
+            .deps
+            .workspace
+            .delete_collection(collection_id)
+            .await
+    }
+
+    pub async fn folder_create(
+        &self,
+        collection_id: &str,
+        parent_folder_id: Option<String>,
+        name: String,
+        base_revision: Option<String>,
+    ) -> Result<WorkspaceView, AppError> {
+        Self::validate_collection_id(collection_id)?;
+        if let Some(parent) = parent_folder_id.as_deref() {
+            Self::validate_folder_id("parentFolderId", parent)?;
+        }
+        let name = Self::normalize_name(&name, domain::normalize_folder_name)?;
+        self.inner
+            .deps
+            .workspace
+            .create_folder(collection_id, parent_folder_id, name, base_revision)
+            .await
+    }
+
+    pub async fn folder_update(
+        &self,
+        collection_id: &str,
+        folder_id: &str,
+        name: String,
+        base_revision: Option<String>,
+    ) -> Result<WorkspaceView, AppError> {
+        Self::validate_collection_id(collection_id)?;
+        Self::validate_folder_id("folderId", folder_id)?;
+        let name = Self::normalize_name(&name, domain::normalize_folder_name)?;
+        self.inner
+            .deps
+            .workspace
+            .update_folder(collection_id, folder_id, name, base_revision)
+            .await
+    }
+
+    pub async fn folder_delete(
+        &self,
+        collection_id: &str,
+        folder_id: &str,
+        base_revision: Option<String>,
+    ) -> Result<WorkspaceView, AppError> {
+        Self::validate_collection_id(collection_id)?;
+        Self::validate_folder_id("folderId", folder_id)?;
+        self.inner
+            .deps
+            .workspace
+            .delete_folder(collection_id, folder_id, base_revision)
+            .await
+    }
+
+    pub async fn tree_move(
+        &self,
+        collection_id: &str,
+        node_kind: &str,
+        node_id: &str,
+        target_parent_folder_id: Option<String>,
+        target_index: usize,
+        base_revision: Option<String>,
+    ) -> Result<WorkspaceView, AppError> {
+        Self::validate_collection_id(collection_id)?;
+        match node_kind {
+            "folder" => Self::validate_folder_id("nodeId", node_id)?,
+            "request" => {
+                if !domain::is_safe_local_id(node_id) || !node_id.starts_with("req-") {
+                    return Err(AppError::validation(
+                        "Tree move validation failed",
+                        vec![FieldIssue::new("nodeId", "Invalid request identifier")],
+                    ));
+                }
+            }
+            _ => {
+                return Err(AppError::validation(
+                    "Tree move validation failed",
+                    vec![FieldIssue::new(
+                        "nodeKind",
+                        "nodeKind must be folder or request",
+                    )],
+                ))
+            }
+        }
+        if let Some(parent) = target_parent_folder_id.as_deref() {
+            Self::validate_folder_id("targetParentFolderId", parent)?;
+        }
+        if target_index > limits::MAX_COLLECTION_NODES {
+            return Err(AppError::validation(
+                "Tree move validation failed",
+                vec![FieldIssue::new(
+                    "targetIndex",
+                    "targetIndex is out of bounds",
+                )],
+            ));
+        }
+        self.inner
+            .deps
+            .workspace
+            .move_tree_node(
+                collection_id,
+                node_kind,
+                node_id,
+                target_parent_folder_id,
+                target_index,
+                base_revision,
+            )
+            .await
     }
 
     pub async fn environment_list(&self) -> Result<EnvironmentListView, AppError> {

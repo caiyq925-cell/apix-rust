@@ -10,6 +10,7 @@ import {
 export function blankDraft(): RequestDraft {
   return {
     id: null,
+    name: undefined,
     method: 'GET',
     url: '',
     query: [],
@@ -28,6 +29,7 @@ export function blankDraft(): RequestDraft {
 export function draftFromDefinition(definition: RequestDefinition): RequestDraft {
   return {
     id: definition.id,
+    name: definition.name ?? undefined,
     method: definition.method,
     url: definition.url,
     query: definition.query.map((row) => ({ ...row })),

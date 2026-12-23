@@ -98,9 +98,15 @@ Windows 默认 Rust 为 GNU 时，把 Rust 命令放在加载了 `vcvars64.bat` 
 
 前端 `pnpm test` 使用 Vitest 4.0.18 + jsdom 27.4.0 + Testing Library 16.3.3，覆盖 UI 状态机与 typed client 契约；jsdom 中 mock 的 IPC 不能代替桌面 smoke。真实桌面证据见 `docs/reviews/evidence/` 的 M0-002 日志/截图。
 
-### 视觉样式基线（2026-12-21 冻结）
+### 视觉样式基线（当前生效：Route A v3.0 精密工业极客风，2026-12-22）
 
-所有新页面、组件与样式改动必须先读并严格遵守 `docs/governance/05-visual-style-baseline.md`（方案 01「石墨工作台」v1.0；规范 Token 提取 `docs/governance/assets/apix-style-v1.0-tokens.css`，源文档归档 `docs/governance/assets/APIX-UI-Style-Guide-Scheme01-v1.0.docx`）。M0-004 已完成全量迁移：`src/tokens.css` 逐项复制规范 §9.3–9.6 取值（由 `src/styles.css` 顶部 `@import "./tokens.css";` 引入），删除旧 `.app` 变量与裸色/裸字号/裸圆角/裸阴影；`src/styles.css` 仅消费 `--apix-*` Token，并有静态守护测试 `src/styles.guard.test.ts`。根节点为 `<div className="app apix-app" data-theme={theme}>`：dark 为默认（同时覆盖 `[data-theme="dark"]`）并设 `color-scheme: dark`；light 映射到 `[data-theme="light"]`（`color-scheme: light`）；`system` 在 `prefers-color-scheme: light` 媒体查询下映射整套 light 取值与 `color-scheme: light`，暗偏好继续用默认 dark 块。旧 `docs/design-system/`（Split Workbench 1.0）、`design-demos/` 与 `src/design-*` 非基线原型不得作为实现依据，保持原状不引用；`docs/governance/` 全文只读。05/06 的准确条目、受控偏差与未验证项见 `docs/reviews/M0-004-summary.md`。
+所有新页面、组件与样式改动必须先读并严格遵守 `docs/governance/05-visual-style-baseline.md` **§14 v3.0「Route A 精密工业极客风」（当前唯一生效标准）**，并以 `src/tokens.css` 为 Token 实现真相源、`src/styles.guard.test.ts` 为静态守护。要点：
+- **风格**：冷炭黑曜石中性底色 + 钛银冷白文字 + 电光青（`#06b6d4` / 高亮 `#22d3ee`）唯一主强调色 + 2/4/6px 精密微倒角 + 1px 微光装配线；深色默认，浅色/系统浅色为冷中性 + 深青强调（`#0e7490`）；彻底去紫化、去 `9999px` 胶囊、去模糊阴影。
+- **Token 架构**：`src/tokens.css` 定义 Route A 原始变量（`--bg-app/--bg-sidebar/--bg-surface/--bg-elevated/--bg-hover/--border-subtle/--border-medium/--border-focus/--brand-accent*/--text-*/--color-method-*/--color-status-ok/-radius-xs|sm|md`）并映射到全部 `--apix-*` 语义/组件 Token；`src/styles.css` 仅消费 Token，不写裸色/裸字号/裸行高/裸圆角/裸阴影；旧紫色 Hex（`#a78bfa/#8b5cf6/#7c3aed/#bd93f9` 等）、`--apix-radius-full`、`9999px` 与其他 >6px 非圆形圆角被守护测试禁止（仅状态圆点允许 `--apix-radius-circle: 50%`）。
+- **主题机制**：根节点 `<div className="app apix-app" data-theme={theme}>`；dark 为默认（同时覆盖 `[data-theme="dark"]`、`color-scheme: dark`）；light 映射到 `[data-theme="light"]`；`system` 在 `prefers-color-scheme: light` 媒体查询下映射整套 light 取值；明暗主题同步使用 Route A 圆角/阴影/密度。
+- **品牌与 Header**：22×22 无底框内联 SVG（左翼钛白、右翼同色 45% 透明银色），字标 `APIX` 15px/700/`-0.02em`，无 `LOCAL WORKBENCH` 副标题；`本地模式` 为电光青微徽章（2px 圆角、11px、2×6px 内边距）。
+- **布局（精密 IDE 工作台）**：文档标签显示 `METHOD + URL` 身份（可关闭 `×` / 新建 `+`，激活仅底部 2px 电光青下划线）；删除请求区大标题；一体化 Omnibar（方法 + 1px 分隔线 + URL，4px 圆角、`--bg-elevated` 底、`--border-subtle` 边框）；保存为 Ghost 按钮，已保存/未保存为无边框辅助状态文本（未保存带圆点）；超时在二级 Tab 行右侧；参数/请求头采用 32px 行高紧凑数据网格（无边框单元格、11px 大写表头、行悬停聚焦 2px 电光青左指示条、删除按钮 hover 淡入、底部虚线 `+ 添加…` 占位、Enter 新增行）；请求/响应间 6px 可拖拽分割条（`row-resize`、悬停整线电光青、比例持久化 `localStorage["apix.workbench.splitRatio"]`）；响应面板标题栏 36px（`--bg-sidebar`，响应正文/响应头/实时吞吐 (TPS)/Cookies + 右侧状态码圆点/耗时/大小）；侧栏激活项左侧 2px 电光青指示条；1280×800 首屏响应区≥35%，960×600 自适应。
+- **历史说明**：M0-004 的 05 §11 石墨工作台 v1.0、§12 v1.1 与 §13 Dracula 均已被 05 §14 取代，仅作历史记录；`docs/governance/assets/` 中 v1.0 源 docx 与 Token CSS 保持归档不接入；`docs/design-system/` 已同步退役指向 05 §14；`docs/governance/05`/`06` 全文作为当前规则读取（不再“只读冻结”）。
 
 ### 检查范围（biome.json）
 
@@ -193,7 +199,9 @@ pnpm tauri dev --config <临时配置路径>
 - 日志类证据（`M0-003-*.log`）被用户全局 gitignore（`*.log`）忽略，`git status` 不显示；如提交基线需 `git add -f`（与 M0-002 基线一致）。`pnpm format:check`（`biome format .`）会检查 `docs/reviews/evidence/*.json`，smoke 写出证据后须先 `pnpm exec biome format --write docs/reviews/evidence/M0-003-smoke-*.json`（仅空白排版）再跑门禁，禁止把证据目录加入 biome 忽略项。
 - C1-6 清理后 `.box-agent-scratch/` 已整体删除（含 M0-002/M0-002-R1 遗留的 smoke 脚本、临时 Tauri 配置、启动 `.bat`、pid、日志与 `resize-apix-window-800x600.py`）；一次性脚本的清单与重建要点见 `docs/reviews/M0-003-summary.md` 第 10 节，仓库内不保留这些脚本。
 
-## M0-004 视觉迁移、Toast 与前端测试入口
+## M0-004 视觉迁移、Toast 与前端测试入口（历史记录；当前样式标准以 05 §14 Route A v3.0 与上一节为准）
+
+> 本节记录 M0-004 当时的石墨工作台 v1.0/Dracula 取值与 4 项守护；这些颜色/圆角/阴影已被 05 §14 Route A v3.0 取代。当前 Token 值为 `src/tokens.css` Route A，守护测试为 5 项（含去紫化、无 9999px 圆角、Route A 取值），前端测试现为 7 文件 111 项。历史证据 `M0-004-*` 保留不作为当前视觉依据。
 
 - **Token 接入与 `system` 映射**：`src/tokens.css` 逐项复制 `docs/governance/assets/apix-style-v1.0-tokens.css` 的 §9.3–9.6 取值（不改数值），`src/styles.css` 以 `@import "./tokens.css";` 引入，样式规则只消费 `--apix-*`。根节点 `className="app apix-app"` + `data-theme="dark"|"light"|"system"`：dark 为 `.apix-app` 默认；light 在 `.apix-app[data-theme="light"]`；`system` 在 `@media (prefers-color-scheme: light)` 下映射整套 light Token 并设 `color-scheme: light`，暗偏好保持默认 dark。共享输入规则使用 `.apix-app :where(input[type="text"], select, textarea)` 降低优先级，让 `.field-url input`、`.kv-key/.kv-value`、`.timeout-input`、`.body-textarea` 的等宽字体与尺寸生效；URL 输入框显式 `type="text"`。无新增 npm/Rust 依赖，未改 Rust 业务代码与 IPC 契约（`src/workbench.ts`、`src/contract/` 未改）。
 - **裸值扫描与静态守护**：`pnpm exec vitest run src/styles.guard.test.ts --reporter=verbose`（4 项）。断言 `tokens.css` 关键暗/明 Token 取值（`bg-canvas` 暗 `#111419`/明 `#f4f6f9`、`text-primary`、`accent-default`、`status-success`、`status-danger` 等）与 `system` 媒体映射存在；`styles.css` 以 `@import "./tokens.css";` 开头、无旧 `.app` 变量、无内联提示旧类名；`stripComments(stylesCss)` 后无裸 hex/`rgb()`、`font-size`/`line-height`/`border-radius` 必须为 `var(--apix-*)`、`box-shadow` 仅允许 `var(--apix-shadow-*)`、focus ring（`0 0 0 var(--apix-border-width-focus) var(--apix-color-focus-(ring|danger))`）、活动栏 2px 内嵌指示和面板 1px 内嵌分隔线；间距规则优先 Token，`0` 与 `1px` 边框宽度为允许例外（守护测试只扫描颜色/字号/行高/圆角/阴影，未做间距白名单断言）。真实扫描结果：0 命中、白名单即上述 4 类阴影模式；证据见 `docs/reviews/evidence/M0-004-frontend-gates.log`。

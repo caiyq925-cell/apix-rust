@@ -1,4 +1,4 @@
-# APIX 工作区文件格式（M0-002 / M0-003 / V0.1-002 / V0.1-003）
+# APIX 工作区文件格式（M0-002 / M0-003 / V0.1-002 / V0.1-003 / V0.1-005）
 
 - 格式版本：`formatVersion: 1`（与 IPC 契约版本独立）
 - 真相源：工作区内的 YAML 文件。SQLite 与 Blob 只保存运行数据；删除 SQLite 不影响集合与请求主数据。
@@ -56,6 +56,26 @@ authConfigs:               # 可选（V0.1-003）；缺失表示旧工作区（�
 
 ## 3. `collections/<collectionId>/collection.yaml`
 
+V0.1-005 起 `formatVersion` 仍为 `1`，集合树支持两种文件形状，读取时**恰好存在一个** `nodes` 或 `requestIds`：
+
+新格式（树 + revision；`collection.yaml` 是集合内树形引用与顺序的唯一真相源）：
+
+```yaml
+formatVersion: 1
+id: col-0123456789abcdef0123456789abcdef
+name: My Collection
+revision: rev-0123456789abcdef0123456789abcdef
+nodes:
+  - kind: request
+    requestId: req-0123456789abcdef0123456789abcdef
+  - kind: folder
+    id: fld-0123456789abcdef0123456789abcdef
+    name: Auth
+    children: []
+```
+
+旧格式（M0 基线沿用；只读兼容）：
+
 ```yaml
 formatVersion: 1
 id: col-default
@@ -64,8 +84,11 @@ requestIds:
   - req-4c6f0e7b2c2d4f6e9d8a1b2c3d4e5f60
 ```
 
-- 目录名必须等于 `id`；新增请求时先把请求文件原子写入，再原子更新 `requestIds`（提交点，见第 6 节事务规则）。
-- `requestIds` 只保存稳定 ID，不保存路径或文件名作为对象身份。
+- 目录名必须等于 `id`；`id` 为历史 `col-default` 或 `col-<32 位小写十六进制>`。
+- **新树模型**：`CollectionNode` 为带 `kind` 判别字段的联合 `{kind: folder, id: fld-<32hex>, name, children: CollectionNode[]}` 或 `{kind: request, requestId: req-...}`。数组顺序就是显示顺序；不使用 `sortOrder` 数字字段。`requestIds` IPC 字段由 `nodes` 按 DFS 前序派生，旧响应消费者仍可读取。
+- **新旧兼容与校验**：同时存在 `nodes` 与 `requestIds`、两者都缺失、旧格式携带 `revision`、新格式缺少/非法 `revision`、未知字段（`deny_unknown_fields`）、非法 ID、文件名与 `id` 不一致、重复文件夹 ID、重复请求 ID、请求引用不存在或请求文件不可读/损坏、非法名称、节点数超过 5000、文件夹嵌套深度超过 8 均返回 `STORAGE_ERROR`（`formatVersion != 1` 仍为 `UNSUPPORTED_FORMAT`），不静默修复。
+- **旧文件只读不改写**：读取旧 `requestIds` 文件时映射为根层 request 节点，顺序严格等于原 `requestIds`，集合 `revision` 为 `null`；仅 `workspace_open`/读取不会重写既有字节。首次树变更（建/删文件夹、树移动、集合重命名、请求删除、新请求保存含 placement 等）或新建请求时原子升级为新格式并生成 `rev-<32hex>`；之后每次 `collection.yaml` 变更推进 revision。
+- 目录/集合与请求文件的关系：请求内容与请求名称的唯一真相源仍是 `collections/<collectionId>/requests/<requestId>.yaml`；`collection.yaml` 只保存请求引用与顺序。
 
 ## 4. `collections/<collectionId>/requests/<requestId>.yaml`
 
@@ -107,6 +130,7 @@ timeoutMs: 30000
 字段语义：
 
 - `formatVersion`：必须等于 `1`。
+- `name`（可选，V0.1-005）：请求显示名，1..=128 字节（去除首尾空白后）、不得含控制字符；旧请求文件缺失即 `None`，重新保存未填 `name` 时保持省略（不写入 `name` 键）。缺名不阻塞旧请求加载或执行，侧栏回退显示 `METHOD + URL`。
 - `id`：稳定字符串 `req-<32 hex>`；文件名必须为 `<id>.yaml`。文件内 `id` 与文件名/`requestIds` 任一不一致都会拒绝加载。ID 只允许 ASCII 字母、数字、`-`、`_` 且必须以 `req-` 开头，防止路径穿越。
 - `revision`：每次成功保存生成新的 `rev-<32 hex>`，用于乐观并发。请求内容更新后 revision 必变。
 - `method`：固定白名单 `GET` / `POST` / `PUT` / `DELETE` / `PATCH` / `HEAD` / `OPTIONS` 七种；校验大小写不敏感，保存、读取与执行快照统一归一化为大写（例如 `patch` → `PATCH`）。空方法或白名单外方法（如 `TRACE`、`CONNECT`、含空格）返回 `INVALID_INPUT`（字段 `method`）；UI 下拉同步提供七项。
@@ -157,7 +181,7 @@ timeoutMs: 30000
 }
 ```
 
-- `version` 必须为 `1`；`kind` 为 `createRequest`、`initWorkspace`、`createEnvironment` 或 `deleteEnvironment`（V0.1-002 追加后两者）；旧记录 JSON 形状保持兼容（未使用字段不序列化，读取时允许缺省）。
+- `version` 必须为 `1`；`kind` 为 `createRequest`、`initWorkspace`、`createEnvironment`、`deleteEnvironment`（V0.1-002）、`createAuthConfig`/`deleteAuthConfig`（V0.1-003），以及 V0.1-005 追加的 `createCollection`、`deleteCollection`、`deleteRequest`；旧记录 JSON 形状保持兼容（未使用字段不序列化，读取时允许缺省）。
 - `requestId` 必须匹配 `req-` 安全 ID；`createRequest` 必须且只能带 `collectionId`（安全 ID），`initWorkspace` 必须且只能带 `workspaceId`（`ws-` 安全 ID），`createEnvironment`/`deleteEnvironment` 必须且只能带 `environmentId`（`env-` 安全 ID）。
 - 记录损坏、版本不符、未知字段、字段缺失/冲突或 ID 非法时：返回 `STORAGE_ERROR`，消息固定 `Workspace recovery record is invalid`；**不触碰任何 YAML、不删除该记录**，保留现场等待人工检查；`open`/`save_request` 显式失败而不是静默覆盖用户数据。
 - 恢复在 `open`/`save_request` 持锁后的 `prepare_workspace()` 中执行（顺序：清理 `.tmp` → 恢复记录 → `ensure_initialized`）。
@@ -378,3 +402,17 @@ apiKeyValueSecretRef: keychain://apix-rust/auth/auth-222222222222222222222222222
 - 生产适配器 `adapters::keychain::KeyringKeychain` 使用 `keyring = 3.6.3`（唯一新增直接依赖，`default-features = false`，启用 `windows-native` / `apple-native`，许可证 `MIT OR Apache-2.0` 已核验并追加至 `docs/governance/license-inventory.md`）：Windows 走 Credential Manager、macOS 走 Keychain。`keyring` 未在 Linux 编译；其他平台（含 Linux）所有操作直接返回 `KeychainError::Unavailable` → `KEYCHAIN_UNAVAILABLE`（`retryable=false`，消息 `OS keychain is unavailable`），**绝不静默降级**到 mock 凭据存储或明文文件。
 - 错误映射：`NotFound → SECRET_NOT_FOUND`（`Secret was not found`）、`Unavailable → KEYCHAIN_UNAVAILABLE`、`Io → STORAGE_ERROR`（`Keychain operation failed`）；消息与 `details` 均不含密钥值、账号以外的内部信息或底层错误串。
 - 测试使用内存 mock `MemoryKeychain`（无 `Debug` 实现，值只在进程内存），覆盖写入/覆盖/读取/删除/不存在/不可用/非法账号；Rust 集成测试还断言执行前后工作区所有文件（YAML/SQLite/Blob/账本）不含任何测试密钥明文。
+
+## 12. V0.1-005 集合树、文件夹与请求排序（formatVersion 1 向后兼容扩展）
+
+- **树模型与顺序**：集合下 `nodes`（以及文件夹 `children`）数组顺序即显示顺序，所有操作保持未涉及节点的相对顺序；新建 sibling 默认按指定 `index` 插入，未指定追加末尾；不按名称自动排序。`requestIds` 仅作为 DFS 前序派生兼容字段。
+- **ID / 名称约束**：新集合 ID `col-<32 低位十六进制>`（兼容 `col-default`），文件夹 ID `fld-<32 低位十六进制>` 由服务端生成（调用方不得传新 ID），请求 ID 沿用 `req-` 安全 ID。集合名、文件夹名、可选请求名：去除首尾空白后 1..=128 字节，禁止控制字符；允许中文、空格、重复名称（ID 才是身份）。单集合最多 5000 个节点，文件夹最大嵌套深度 8（根层深度 0；根层文件夹深度 1；文件夹深度 1..=8），超限返回 `INVALID_INPUT`。
+- **乐观并发**：`CollectionSummary.revision` 为 `string | null`（旧文件 `null`）。`collection_update`、`folder_create`、`folder_update`、`folder_delete`、`tree_move` 的 `baseRevision` 必须与当前集合 revision 完全一致（旧集合双方均为 `null`），否则 `SAVE_CONFLICT` 且 `details.currentRevision` 为当前值（旧集合为字符串 `"null"`），不写入任何字节。`request_save` 提供 `placement`（仅新请求）时同样校验目标集合 `baseRevision`、集合/文件夹存在与 `index` 范围；缺省 `placement` 保持旧行为：新请求追加到第一个集合根层末尾，旧请求仍按自身 `baseRevision` 乐观并发保存。
+- **文件操作与事务**：
+  - `collection_update`、`folder_create`、`folder_update`、`folder_delete`、`tree_move` 只原子替换 `collection.yaml`，成功推进 revision，失败不推进。
+  - `collection_create`：写恢复记录 `createCollection` → 创建集合目录与空 `collection.yaml`（新格式、空 `nodes`、新 revision）→ 更新 `apix.yaml` 追加 id（提交点）→ 删除恢复记录。提交前失败回滚目录并清记录；重复/崩溃恢复：已被 `apix.yaml` 引用且文件有效则清记录；引用但文件缺失/损坏则移除引用并删目录；未被引用则删孤儿目录。
+  - `collection_delete`：仅允许删除空集合（`nodes == []`）且工作区至少保留一个集合，否则 `INVALID_INPUT`（字段 `collectionId`），不删除任何文件。写恢复记录 `deleteCollection` → 更新 `apix.yaml` 移除 id（提交点）→ 删除集合目录 → 删除恢复记录；提交点失败回滚记录；提交后目录删除失败保留记录并由下次 `open` 重试。
+  - `request_save` 新建（含 placement）：写恢复记录 `createRequest` → 写请求文件 → 原子更新 `collection.yaml` 树（提交点，新格式并推进 revision）→ 删除恢复记录；同步失败回滚请求文件；恢复规则按树内引用判断提交/孤儿/悬空引用修复。
+  - `request_delete`：写恢复记录 `deleteRequest` → 从 `collection.yaml` 树中移除引用（提交点，推进 revision）→ 删除请求文件 → 删除恢复记录；提交点前失败不删除请求文件；提交点后删除失败保留恢复记录，下次 `open` 幂等重试删除。
+- **`tree_move` 语义**：只能在同一集合内移动；`targetIndex` 为**先移除被移动节点后**在目标父节点剩余子项中的 0-based 插入位置，等于目标剩余子项数表示末尾；越界返回 `INVALID_INPUT`（字段 `targetIndex`）。同父节点向后移动必须按移除后索引计算（例如 `[A,B,C]` 将 B（index 1）下移使用 `targetIndex=2` 得 `[A,C,B]`，上移使用 `targetIndex=0` 得 `[B,A,C]`）。文件夹不得移入自身或其后代，移动结果不得产生重复/超过深度 8；不提供跨集合移动。
+- **错误码**：新增 `COLLECTION_NOT_FOUND`、`FOLDER_NOT_FOUND`（`retryable=false`，固定脱敏消息 `Collection was not found` / `Folder was not found`）；非法名称/非空删除/最后一个集合/非法索引/自后代移动/深度或节点数超限均 `INVALID_INPUT`；并发冲突 `SAVE_CONFLICT`；请求不存在 `REQUEST_NOT_FOUND`；存储/恢复失败 `STORAGE_ERROR`；锁超时 `WORKSPACE_LOCKED`。所有写操作共用 `.apix/workspace.lock` 与进程内互斥锁，失败不写入任何字节。

@@ -1,0 +1,71 @@
+== cargo test -p apix-adapters --lib workspace::tests --offline ==
+   Compiling apix-adapters v0.1.0 (D:\Users\AI\apix-rust\crates\apix-adapters)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 18.68s
+     Running unittests src\lib.rs (target\debug\deps\apix_adapters-95fd706060dcfce0.exe)
+
+running 44 tests
+test workspace::tests::app_temp_and_blob_name_patterns_are_strict ... ok
+test workspace::tests::creates_workspace_with_collection_and_request_and_reopens_identically ... ok
+test workspace::tests::auth_config_delete_cleanup_failure_keeps_journal_and_retries_on_next_open ... ok
+test workspace::tests::auth_config_update_write_failure_keeps_previous_file_and_revision ... ok
+test workspace::tests::delete_request_failure_keeps_file_and_recovery_rules_hold ... ok
+test workspace::tests::create_collection_crash_recovery_handles_orphans_commits_and_dangling_refs ... ok
+test workspace::tests::auth_config_crash_recovery_handles_orphans_commits_and_dangling_refs ... ok
+test workspace::tests::concurrent_saves_with_same_base_revision_allow_exactly_one_winner ... ok
+test workspace::tests::delete_collection_commit_failure_and_crash_recovery ... ok
+test workspace::tests::environment_crash_recovery_handles_orphans_commits_and_dangling_refs ... ok
+test workspace::tests::collection_create_write_failures_roll_back_without_orphans_or_journal ... ok
+test workspace::tests::auth_config_create_write_failures_roll_back_without_orphans_or_journal ... ok
+test workspace::tests::corrupt_or_untrusted_recovery_record_fails_explicitly_without_touching_yaml ... ok
+test workspace::tests::auth_config_file_validation_rejects_mismatched_ids_versions_extra_fields_and_mixups ... ok
+test workspace::tests::legacy_request_yaml_without_form_or_body_kind_fields_defaults_to_none ... ok
+test workspace::tests::environment_file_validation_rejects_unsupported_versions_and_mismatched_ids ... ok
+test workspace::tests::environment_delete_cleanup_failure_keeps_journal_and_retries_on_next_open ... ok
+test workspace::tests::committed_create_recovers_and_repairs_dangling_references ... ok
+test workspace::tests::environment_create_write_failures_roll_back_without_orphans_or_journal ... ok
+test workspace::tests::interrupted_create_request_is_rolled_back_deterministically_on_open ... ok
+test workspace::tests::explicit_empty_environment_list_is_not_a_legacy_workspace ... ok
+test workspace::tests::create_request_write_failures_roll_back_without_orphans_or_journal ... ok
+test workspace::tests::legacy_workspace_without_environment_fields_initializes_default_without_touching_old_fields ... ok
+test workspace::tests::auth_config_crud_persists_secret_refs_only_and_lists_in_order ... ok
+test workspace::tests::interrupted_initialization_completes_deterministically_on_next_open ... ok
+test workspace::tests::legacy_workspace_without_auth_configs_field_is_compatible_and_stays_untouched ... ok
+test workspace::tests::uncreatable_or_unlockable_state_directory_fails_without_unlocked_fallback ... ok
+test workspace::tests::environment_yaml_roundtrips_secret_rows_and_legacy_files_default_to_plain ... ok
+test workspace::tests::secret_cleanup_ledger_accepts_environment_prefixes_and_rejects_unknown ... ok
+test workspace::tests::environment_writes_respect_workspace_lock_and_active_variables_resolve ... ok
+test workspace::tests::rollback_failure_keeps_recovery_record_and_retries_on_next_open ... ok
+test workspace::tests::save_rejects_missing_base_revision_and_path_traversal_ids ... ok
+test workspace::tests::unsupported_format_version_and_missing_request_fail_clearly ... ok
+test workspace::tests::secret_cleanup_record_roundtrips_validates_and_removes_when_empty ... ok
+test workspace::tests::stale_init_record_with_committed_workspace_is_cleared_without_rewriting ... ok
+test workspace::tests::os_file_lock_conflict_returns_workspace_locked_without_writing ... ok
+test workspace::tests::stale_base_revision_is_rejected_without_overwriting_file ... ok
+test workspace::tests::stale_tmp_cleanup_only_removes_app_pattern_files ... ok
+test workspace::tests::request_auth_ref_roundtrips_and_legacy_requests_default_to_none ... ok
+test workspace::tests::yaml_roundtrip_preserves_duplicates_disabled_rows_order_body_and_hooks ... ok
+test workspace::tests::yaml_roundtrip_preserves_form_fields_enabled_state_and_normalizes_method ... ok
+test workspace::tests::placement_create_request_failure_and_recovery_use_tree_references ... ok
+test workspace::tests::workspace_initializes_default_environment_and_roundtrips_environment_crud ... ok
+test workspace::tests::initialization_failure_rolls_back_and_rebuilds_cleanly_at_each_step ... ok
+
+test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 1.27s
+
+exit=0
+== cargo test -p apix-adapters --test collection_tree --offline ==
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.50s
+     Running tests\collection_tree.rs (target\debug\deps\collection_tree-116a40032dc6ff94.exe)
+
+running 8 tests
+test concurrent_tree_writes_with_same_base_revision_allow_exactly_one_winner ... ok
+test two_independent_views_with_same_base_revision_allow_exactly_one_writer ... ok
+test legacy_collection_bytes_stay_unchanged_until_first_tree_write_upgrades ... ok
+test stored_collection_validation_rejects_malformed_variants ... ok
+test tree_move_uses_post_removal_index_and_rejects_cycles_and_overflow ... ok
+test request_placement_ordering_names_and_delete ... ok
+test collection_and_folder_crud_validation_and_last_collection_rule ... ok
+test lock_contention_blocks_tree_commands_without_writing ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.23s
+
+exit=0

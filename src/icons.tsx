@@ -140,3 +140,71 @@ export function LockIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+export function SaveIcon({ className }: IconProps) {
+  return (
+    <svg
+      {...baseProps}
+      aria-hidden="true"
+      focusable="false"
+      className={iconClass(className, 'icon-md')}
+    >
+      <path d="M5 4h11l3 3v13H5z" />
+      <path d="M8 4v5h7V4M8 20v-6h8v6" />
+    </svg>
+  );
+}
+
+export function PlusIcon({ className }: IconProps) {
+  return (
+    <svg
+      {...baseProps}
+      aria-hidden="true"
+      focusable="false"
+      className={iconClass(className, 'icon-md')}
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+export function FolderIcon({ className }: IconProps) {
+  return (
+    <svg
+      {...baseProps}
+      aria-hidden="true"
+      focusable="false"
+      className={iconClass(className, 'icon-md')}
+    >
+      <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+    </svg>
+  );
+}
+
+export function ChevronIcon({ className }: IconProps) {
+  return (
+    <svg
+      {...baseProps}
+      aria-hidden="true"
+      focusable="false"
+      className={iconClass(className, 'icon-sm')}
+    >
+      <path d="M9 6l6 6-6 6" />
+    </svg>
+  );
+}
+
+export function MoreIcon({ className }: IconProps) {
+  return (
+    <svg
+      {...baseProps}
+      aria-hidden="true"
+      focusable="false"
+      className={iconClass(className, 'icon-sm')}
+    >
+      <circle cx="5" cy="12" r="1.25" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1.25" fill="currentColor" stroke="none" />
+      <circle cx="19" cy="12" r="1.25" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}

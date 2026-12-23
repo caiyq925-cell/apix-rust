@@ -1,0 +1,6 @@
+V0.1-005-R1 smoke desktop: PASS
+checks=88 phases=phase1:80,phase2:8
+screenshots=13
+consoleErrors=0 exceptions=0
+phase1 status=PASS checks=80
+phase2 status=PASS checks=8

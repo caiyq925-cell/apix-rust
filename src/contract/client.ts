@@ -14,6 +14,12 @@ import {
   type AuthUpdateParams,
   type BodySlice,
   type CancelResponse,
+  COLLECTION_CREATE_COMMAND,
+  COLLECTION_DELETE_COMMAND,
+  COLLECTION_UPDATE_COMMAND,
+  type CollectionCreateParams,
+  type CollectionDeleteParams,
+  type CollectionUpdateParams,
   type EnvironmentClearSecretParams,
   type EnvironmentCreateParams,
   type EnvironmentDeleteParams,
@@ -31,6 +37,12 @@ import {
   type ExecuteResponse,
   type ExecutionEvent,
   EXECUTION_READ_BODY_COMMAND,
+  FOLDER_CREATE_COMMAND,
+  FOLDER_DELETE_COMMAND,
+  FOLDER_UPDATE_COMMAND,
+  type FolderCreateParams,
+  type FolderDeleteParams,
+  type FolderUpdateParams,
   type HealthResponse,
   HEALTH_CHECK_COMMAND,
   HISTORY_LIST_COMMAND,
@@ -40,6 +52,8 @@ import {
   type ReadBodyParams,
   REQUEST_CANCEL_COMMAND,
   type RequestCancelParams,
+  REQUEST_DELETE_COMMAND,
+  type RequestDeleteParams,
   REQUEST_EXECUTE_COMMAND,
   type RequestExecuteParams,
   REQUEST_LOAD_COMMAND,
@@ -47,6 +61,8 @@ import {
   REQUEST_SAVE_COMMAND,
   type RequestSaveParams,
   type RequestDefinition,
+  TREE_MOVE_COMMAND,
+  type TreeMoveParams,
   WORKSPACE_FORMAT_VERSION,
   WORKSPACE_OPEN_COMMAND,
   type WorkspaceOpenResponse,
@@ -128,6 +144,30 @@ export const desktopClient = {
   },
   authClearSecret(params: AuthClearSecretParams): Promise<AuthListResponse> {
     return invoke<AuthListResponse>(AUTH_CLEAR_SECRET_COMMAND, { params });
+  },
+  collectionCreate(params: CollectionCreateParams): Promise<WorkspaceOpenResponse> {
+    return invoke<WorkspaceOpenResponse>(COLLECTION_CREATE_COMMAND, { params });
+  },
+  collectionUpdate(params: CollectionUpdateParams): Promise<WorkspaceOpenResponse> {
+    return invoke<WorkspaceOpenResponse>(COLLECTION_UPDATE_COMMAND, { params });
+  },
+  collectionDelete(params: CollectionDeleteParams): Promise<WorkspaceOpenResponse> {
+    return invoke<WorkspaceOpenResponse>(COLLECTION_DELETE_COMMAND, { params });
+  },
+  folderCreate(params: FolderCreateParams): Promise<WorkspaceOpenResponse> {
+    return invoke<WorkspaceOpenResponse>(FOLDER_CREATE_COMMAND, { params });
+  },
+  folderUpdate(params: FolderUpdateParams): Promise<WorkspaceOpenResponse> {
+    return invoke<WorkspaceOpenResponse>(FOLDER_UPDATE_COMMAND, { params });
+  },
+  folderDelete(params: FolderDeleteParams): Promise<WorkspaceOpenResponse> {
+    return invoke<WorkspaceOpenResponse>(FOLDER_DELETE_COMMAND, { params });
+  },
+  treeMove(params: TreeMoveParams): Promise<WorkspaceOpenResponse> {
+    return invoke<WorkspaceOpenResponse>(TREE_MOVE_COMMAND, { params });
+  },
+  requestDelete(params: RequestDeleteParams): Promise<WorkspaceOpenResponse> {
+    return invoke<WorkspaceOpenResponse>(REQUEST_DELETE_COMMAND, { params });
   },
 };
 

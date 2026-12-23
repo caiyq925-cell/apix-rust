@@ -556,4 +556,167 @@ describe('typed desktop client contract', () => {
       }
     }
   });
+
+  it('maps collection, folder, tree move and request delete commands and placement params', async () => {
+    const workspace: WorkspaceOpenResponse = {
+      workspaceId: 'ws-1',
+      workspaceName: 'Local Workspace',
+      formatVersion: 1,
+      collections: [
+        {
+          id: 'col-default',
+          name: 'Default',
+          revision: 'rev-0123456789abcdef0123456789abcdef',
+          nodes: [{ kind: 'request', requestId: 'req-1' }],
+          requestIds: ['req-1'],
+        },
+      ],
+      requests: [
+        {
+          id: 'req-1',
+          name: 'Login',
+          method: 'GET',
+          url: 'http://127.0.0.1:8787/ok',
+          revision: 'rev-1',
+        },
+      ],
+    };
+    const placement = {
+      collectionId: 'col-default',
+      parentFolderId: null,
+      index: 0,
+      baseRevision: 'rev-0123456789abcdef0123456789abcdef',
+    };
+    invokeMock.mockResolvedValueOnce(definition);
+    expect(await desktopClient.requestSave({ draft, placement })).toEqual(definition);
+    expect(invokeMock).toHaveBeenLastCalledWith('request_save', {
+      params: { draft, placement },
+    });
+
+    const commands: [() => Promise<WorkspaceOpenResponse>, string, Record<string, unknown>][] = [
+      [
+        () => desktopClient.collectionCreate({ name: 'Second' }),
+        'collection_create',
+        { params: { name: 'Second' } },
+      ],
+      [
+        () =>
+          desktopClient.collectionUpdate({
+            collectionId: 'col-default',
+            name: 'Renamed',
+            baseRevision: placement.baseRevision,
+          }),
+        'collection_update',
+        {
+          params: {
+            collectionId: 'col-default',
+            name: 'Renamed',
+            baseRevision: placement.baseRevision,
+          },
+        },
+      ],
+      [
+        () => desktopClient.collectionDelete({ collectionId: 'col-default' }),
+        'collection_delete',
+        { params: { collectionId: 'col-default' } },
+      ],
+      [
+        () =>
+          desktopClient.folderCreate({
+            collectionId: 'col-default',
+            parentFolderId: null,
+            name: 'Auth',
+            baseRevision: placement.baseRevision,
+          }),
+        'folder_create',
+        {
+          params: {
+            collectionId: 'col-default',
+            parentFolderId: null,
+            name: 'Auth',
+            baseRevision: placement.baseRevision,
+          },
+        },
+      ],
+      [
+        () =>
+          desktopClient.folderUpdate({
+            collectionId: 'col-default',
+            folderId: 'fld-0123456789abcdef0123456789abcdef',
+            name: 'Auth 2',
+            baseRevision: placement.baseRevision,
+          }),
+        'folder_update',
+        {
+          params: {
+            collectionId: 'col-default',
+            folderId: 'fld-0123456789abcdef0123456789abcdef',
+            name: 'Auth 2',
+            baseRevision: placement.baseRevision,
+          },
+        },
+      ],
+      [
+        () =>
+          desktopClient.folderDelete({
+            collectionId: 'col-default',
+            folderId: 'fld-0123456789abcdef0123456789abcdef',
+            baseRevision: placement.baseRevision,
+          }),
+        'folder_delete',
+        {
+          params: {
+            collectionId: 'col-default',
+            folderId: 'fld-0123456789abcdef0123456789abcdef',
+            baseRevision: placement.baseRevision,
+          },
+        },
+      ],
+      [
+        () =>
+          desktopClient.treeMove({
+            collectionId: 'col-default',
+            nodeKind: 'request',
+            nodeId: 'req-1',
+            targetParentFolderId: null,
+            targetIndex: 2,
+            baseRevision: placement.baseRevision,
+          }),
+        'tree_move',
+        {
+          params: {
+            collectionId: 'col-default',
+            nodeKind: 'request',
+            nodeId: 'req-1',
+            targetParentFolderId: null,
+            targetIndex: 2,
+            baseRevision: placement.baseRevision,
+          },
+        },
+      ],
+      [
+        () => desktopClient.requestDelete({ requestId: 'req-1' }),
+        'request_delete',
+        { params: { requestId: 'req-1' } },
+      ],
+    ];
+    for (const [call, command, expectedArgs] of commands) {
+      invokeMock.mockReset();
+      invokeMock.mockResolvedValueOnce(workspace);
+      expect(await call()).toEqual(workspace);
+      expect(invokeMock).toHaveBeenLastCalledWith(command, expectedArgs);
+
+      invokeMock.mockReset();
+      const apiError: ApiError = {
+        code: command.startsWith('collection') ? 'COLLECTION_NOT_FOUND' : 'FOLDER_NOT_FOUND',
+        message: 'missing',
+        retryable: false,
+        fieldErrors: [],
+        details: null,
+      };
+      invokeMock.mockRejectedValueOnce(apiError);
+      await expect(call()).rejects.toEqual(apiError);
+      expect(invokeMock).toHaveBeenLastCalledWith(command, expectedArgs);
+    }
+  });
 });

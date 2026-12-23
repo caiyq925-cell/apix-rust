@@ -32,6 +32,7 @@ impl EventSink for ChannelSink {
 fn draft(method: &str, url: &str) -> RequestDraft {
     RequestDraft {
         id: None,
+        name: None,
         method: method.to_owned(),
         url: url.to_owned(),
         query: vec![],

@@ -3,7 +3,7 @@
 > 新接手角色先读 `docs/HANDOFF.md`；该文件包含职责、架构、Git 边界和当前返工交接。
 
 - 最后更新：2026-12-23
-- 当前里程碑：M0 已全部 accepted 并推送；**2026-12-22 永哥确认 D-014–D-063 架构决策**（见 `07-decision-register.md`）；当前处于“TDD V0.2 设计与阶段 0 剩余验证”阶段，v0.1 待 TDD/工程规范/接口草案/PoC 后下发
+- 当前里程碑：M0 已全部 accepted 并推送；**2026-12-22 永哥确认 D-014–D-063 架构决策**（见 `07-decision-register.md`）；v0.1 已按 D-072 提前推进，V0.1-001~007 均已 accepted；**V0.1-008 变量作用域与动态变量已解锁，待生成/下发提示词**
 - 当前阶段：M0-001/R1、M0-002/R1、M0-003、M0-004 均已通过总监复核并 accepted 且基线全部提交（依次 `f660c88`、`799f681`、`b12909e`、`2795d52`），已推送至 GitHub `caiyq925-cell/apix-rust`（main）；架构扩展决策已确认（D-014–D-063）
 
 > 状态是管理记录，不是完成证据。只有评审记录能证明任务通过。
@@ -128,7 +128,7 @@ M0-001 和 M0-002 必须串行。M0-003 的具体目标在评审前两项后下�
 
 ## 6. 下一次状态更新条件
 
-M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已通过总监复核并 accepted，基线依次 `f660c88`、`799f681`、`b12909e`、`2795d52` 已提交并推送至 GitHub `caiyq925-cell/apix-rust`（main）。v0.1 已按 **D-072** 提前启动并完成 6 个任务（V0.1-001~006，均 accepted）；V0.1-001~004 基线 `11100f5`，V0.1-005 基线 `cedb439`，V0.1-006 基线 `1a08d67`，均尚未推送。当前无开发中任务，**V0.1-007 请求编辑器补全 + BUG-001 窗口稳定性**提示词已生成待转交。当前进度见 `docs/HANDOFF.md` §16。视觉基线当前生效为 **05 §14 v3.0 Route A 精密工业极客风**（2026-12-22，取代 §13 Dracula 与旧方案 01 的配色/圆角/阴影/布局定义；实现真相源 `src/tokens.css`）。
+M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已通过总监复核并 accepted，基线依次 `f660c88`、`799f681`、`b12909e`、`2795d52` 已提交并推送至 GitHub `caiyq925-cell/apix-rust`（main）。v0.1 已按 **D-072** 提前启动并完成 7 个任务（V0.1-001~007，均 accepted）；V0.1-001~004 基线 `11100f5`，V0.1-005 基线 `cedb439`，V0.1-006 基线 `1a08d67`，V0.1-007 尚未提交验收基线，均尚未推送。当前无开发中任务，**V0.1-008 变量作用域与动态变量**已解锁待下发。当前进度见 `docs/HANDOFF.md` §17。视觉基线当前生效为 **05 §14 v3.0 Route A 精密工业极客风**（2026-12-22，取代 §13 Dracula 与旧方案 01 的配色/圆角/阴影/布局定义；实现真相源 `src/tokens.css`）。
 
 ## 7. M0-003 必须承接的 M0-002 遗留项（非阻塞 P2，来自 `M0-002-R1-review.md` 第 5 节）
 
@@ -219,8 +219,8 @@ M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已通过总�
 
 1. **V0.1-005 集合树** 已完成 R1 返工并复审通过（`docs/reviews/V0.1-005-R1-review.md`），状态 accepted。
 2. **V0.1-006 Saved Example / DebugCase** 已完成 C1–C4 返工并复审通过（`docs/reviews/V0.1-006-R1-review.md`），状态 accepted；验收基线已提交 `1a08d67`（未 push）。
-3. **V0.1-007 请求编辑器补全 + BUG-001 窗口稳定性** 提示词已生成（`docs/prompts/V0.1-007-request-editor-and-window-stability.md`），待转交；之后按 Wave 1 B03–B07 逐批推进。
-4. Wave 1 通过 Gate A 后才进入 V0.2-001 的 v2/Endpoint 迁移。
+3. **V0.1-007 请求编辑器补全 + BUG-001 窗口稳定性** 已完成 C1–C5 返工并复审通过（`docs/reviews/V0.1-007-R1-review.md`），状态 accepted；验收基线尚未提交。
+4. **V0.1-008 变量作用域与动态变量** 已解锁，待生成并下发提示词；之后按 Wave 1 B04–B07 逐批推进；Wave 1 通过 Gate A 后才进入 V0.2-001 的 v2/Endpoint 迁移。
 5. 脚本执行、性能任务分别以 POC-JS-001、POC-PERF-001 为门禁。
 
 ### 10.3 计划状态
@@ -233,3 +233,8 @@ M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已通过总�
 - 2026-12-23：**V0.1-006 返工自检重新提交**（`docs/reviews/V0.1-006-summary.md` §11）：C1 存储结构校验修复模板保存/list/load/重启，C2 并发 list/delete 跳过消失条目，C3 面板关闭零详情读取 + 打开后可见行懒加载/200 项 ≤8 有界，C4 响应 Header token/CRLF/数量/总长校验先于脱敏；Rust 206 passed + 1 ignored、前端 8 files / 138 passed、真实桌面 81/81 checks PASS、13 张截图刷新；状态仍为 `changes_required`，等待复审，V0.1-007 未解锁，未提交基线、未 push。
 - 2026-12-23：**V0.1-006-R1 返工复核通过**（`docs/reviews/V0.1-006-R1-review.md`）：C1–C4 全部关闭；独立复跑 Rust 206 passed + 1 ignored、Example 专项 13 passed、前端 8 files / 138 passed、Biome 无修复，桌面证据 81/81 + 13 张截图；V0.1-006 转 **accepted**，解锁 **B02 / V0.1-007（含 BUG-001）**；验收基线尚未 commit / push。
 - 2026-12-23：**V0.1-006 验收基线提交为 `1a08d67`**（49 个文件，未 push），包含代码、测试、格式/IPC 文档、开发总结/初审/R1 复核、81 项桌面证据、13 张截图、4 个门禁日志，以及 `docs/prompts/V0.1-007-request-editor-and-window-stability.md`；`vite.config.ts`、设计原型与其他会话文件未混入。
+- 2026-12-23：**V0.1-007 开发自检提交**（`docs/reviews/V0.1-007-summary.md`）：完成 8 种 BodyKind（Path/multipart/Binary/GraphQL/XML/Text）、Headers Bulk Edit、响应 HTML 安全预览/搜索/过滤/换行/下载/保存响应，以及 BUG-001 窗口稳定性修复；Rust 212 passed + 1 ignored、前端 9 files / 147 passed、真实桌面 170/170 checks PASS（117 个原生 BUG-001 步骤、17 张截图、`consoleErrors=[]`/`exceptions=[]`，无 CDP 视口模拟）；隔离标识符 `dev.apix.desktop.v01007smoke`，临时脚本/隔离 appdata/下载目录已清理。状态 **in_review**，等待总监复核，未提交基线、未 push，未进入 V0.1-008。
+- 2026-12-23：**V0.1-007 初审驳回返工**（`docs/reviews/V0.1-007-review.md`）：C1（Body 模式切换覆盖草稿）、C2（Search 上一处/下一处仅改计数无高亮/定位）P1×2，C3（隐藏/disabled multipart 校验串扰）、C4（boundary 未检查解码文件字节）、C5（桌面证据非最终源码同源）P2×3；状态 `changes_required`，V0.1-008 保持未解锁。
+- 2026-12-23：**V0.1-007 返工自检重新提交**（`docs/reviews/V0.1-007-summary.md` §11）：C1 独立会话草稿与清缓存回归、C2 安全 mark 高亮/当前命中/scrollIntoView/Filter 作用域联动、C3 校验按激活模式与 disabled 分流、C4 按最终字节检查 boundary 并重试、C5 在最终源码构建上重跑真实桌面；同时加入 meta refresh/base/iframe Preview 向量。Rust 215 passed + 1 ignored、前端 9 files / 149 passed、真实桌面 184/184 checks PASS（117 步 BUG-001 原生断言、17 张截图、`consoleErrors=[]`/`exceptions=[]`，无 CDP 视口模拟）；隔离 appdata/临时脚本/下载目录已清理。状态保持 **changes_required**，等待总监复审，未提交基线、未 push，未进入 V0.1-008。
+- 2026-12-23：**V0.1-007 总监复核为 `changes_required`**（`docs/reviews/V0.1-007-review.md`）：P1×2——Body 模式切换共享 `body` 导致已输入草稿互删，Search 上一处/下一处只改计数且无高亮/定位；P2×3——隐藏模式/disabled multipart 校验串扰、boundary 冲突未检查解码文件字节、真实桌面 smoke 早于最终源码。主体、BUG-001 与独立门禁成立，但需关闭 C1–C5 并重跑最终同源证据后复审；V0.1-008 未解锁。
+- 2026-12-23：**V0.1-007-R1 返工复核通过**（`docs/reviews/V0.1-007-R1-review.md`）：C1–C5 全部关闭；独立复跑 Rust 215 passed + 1 ignored、前端 9 files / 149 passed、Biome 无修复，最终同源桌面 184/184 + 17 张截图，117 步 BUG-001 原生断言零变化；V0.1-007 转 **accepted**，解锁 **B03 / V0.1-008 变量作用域与动态变量**；验收基线尚未 commit / push。

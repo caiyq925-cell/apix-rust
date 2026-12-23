@@ -779,6 +779,11 @@ mod tests {
             timeout_ms: DecimalU64(5_000),
             base_revision: None,
             auth_ref: None,
+            path_params: vec![],
+            multipart_fields: vec![],
+            body_file_name: None,
+            graphql_variables: String::new(),
+            graphql_operation_name: None,
         }
     }
 
@@ -2298,6 +2303,11 @@ mod tests {
                 post_response_script: None,
                 timeout_ms: DecimalU64(5_000),
                 auth_ref: None,
+                path_params: vec![],
+                multipart_fields: vec![],
+                body_file_name: None,
+                graphql_variables: String::new(),
+                graphql_operation_name: None,
             },
             response: Some(contract::SavedExampleResponse {
                 status: 200,

@@ -52,6 +52,11 @@ const draft: RequestDraft = {
   timeoutMs: '30000',
   baseRevision: 'rev-1',
   authRef: null,
+  pathParams: [],
+  multipartFields: [],
+  bodyFileName: null,
+  graphqlVariables: '',
+  graphqlOperationName: null,
 };
 
 const definition: RequestDefinition = {
@@ -69,6 +74,11 @@ const definition: RequestDefinition = {
   postResponseScript: null,
   timeoutMs: '30000',
   authRef: null,
+  pathParams: [],
+  multipartFields: [],
+  bodyFileName: null,
+  graphqlVariables: '',
+  graphqlOperationName: null,
 };
 
 const apiError: ApiError = {
@@ -595,6 +605,11 @@ describe('typed desktop client contract', () => {
         postResponseScript: null,
         timeoutMs: '5000',
         authRef: null,
+        pathParams: [],
+        multipartFields: [],
+        bodyFileName: null,
+        graphqlVariables: '',
+        graphqlOperationName: null,
       },
       response: {
         status: 200,

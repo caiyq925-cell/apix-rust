@@ -136,6 +136,7 @@ impl Application {
         placement: Option<RequestPlacement>,
     ) -> Result<RequestDefinition, AppError> {
         draft.method = domain::normalize_method(&draft.method);
+        domain::normalize_request_extension_fields(&mut draft);
         if let Some(name) = draft.name.take() {
             match domain::normalize_request_name(&name) {
                 Ok(trimmed) => draft.name = Some(trimmed),
@@ -317,6 +318,7 @@ impl Application {
         })?;
         draft.name = name;
         draft.request.method = domain::normalize_method(&draft.request.method);
+        domain::normalize_saved_example_request_extensions(&mut draft.request);
         let request_draft = draft.request.to_request_draft();
         let variables = self
             .inner

@@ -5,16 +5,22 @@ import {
   applyCancelResult,
   applyExecuteResponse,
   applyExecutionEvent,
+  arrayBufferToBase64,
+  base64DecodedByteLength,
   beginCancelRequest,
   canAcceptNewExecution,
   decodeBase64Text,
+  defaultResponseExampleName,
+  detectPathPlaceholders,
   draftFromExample,
+  type ExecutionState,
   exampleCopyName,
   exampleResponseFromExecution,
-  type ExecutionState,
   newExecutionState,
   normalizeTimeoutInput,
+  parseBulkHeaders,
   savedExampleRequestFromDraft,
+  serializeBulkHeaders,
   toApiError,
 } from './workbench';
 
@@ -337,6 +343,11 @@ describe('workbench execution state machine and helpers', () => {
       timeoutMs: '5000',
       baseRevision: 'rev-1',
       authRef: 'auth-0123456789abcdef0123456789abcdef',
+      pathParams: [],
+      multipartFields: [],
+      bodyFileName: null,
+      graphqlVariables: '',
+      graphqlOperationName: null,
     };
     const snapshot = savedExampleRequestFromDraft(draft);
     expect(snapshot).toEqual({
@@ -351,6 +362,11 @@ describe('workbench execution state machine and helpers', () => {
       postResponseScript: 'post',
       timeoutMs: '5000',
       authRef: 'auth-0123456789abcdef0123456789abcdef',
+      pathParams: [],
+      multipartFields: [],
+      bodyFileName: null,
+      graphqlVariables: '',
+      graphqlOperationName: null,
     });
     expect('id' in snapshot).toBe(false);
     expect('name' in snapshot).toBe(false);
@@ -409,5 +425,60 @@ describe('workbench execution state machine and helpers', () => {
     expect(new TextEncoder().encode(copied).length).toBeLessThanOrEqual(128);
     expect(copied.endsWith(suffix)).toBe(true);
     expect(exampleCopyName('Login', ' (copy)')).toBe('Login (copy)');
+  });
+  it('handles path placeholder detection, bulk headers parsing and file helpers', () => {
+    expect(
+      detectPathPlaceholders('http://127.0.0.1:8787/users/:id/items/{slug}?x=:ignored#:frag'),
+    ).toEqual(['id', 'slug']);
+    expect(detectPathPlaceholders('http://{host}:8787/api/{{env}}/:userId')).toEqual(['userId']);
+    expect(detectPathPlaceholders('http://127.0.0.1:8787/plain')).toEqual([]);
+
+    const headers = [
+      { key: 'Accept', value: 'application/json', enabled: true },
+      { key: 'X-Off', value: 'no', enabled: false },
+      { key: 'X-Dup', value: 'one', enabled: true },
+      { key: 'X-Dup', value: 'two:colon', enabled: true },
+      { key: 'X-Empty', value: '', enabled: true },
+    ];
+    const serialized = serializeBulkHeaders(headers);
+    expect(serialized).toContain('// X-Off: no');
+    const parsed = parseBulkHeaders(serialized);
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.headers).toEqual(headers);
+
+    const invalid = parseBulkHeaders(
+      `MissingColon\n: empty\nX: bad\u0007value\n${'H: v\n'.repeat(257)}`,
+    );
+    expect(invalid.errors[0]).toEqual({ line: 1, kind: 'missingColon' });
+    expect(invalid.errors[1]).toEqual({ line: 2, kind: 'emptyKey' });
+    expect(invalid.errors[2]).toEqual({ line: 3, kind: 'controlChars' });
+    expect(invalid.errors.some((issue) => issue.kind === 'tooManyRows')).toBe(true);
+
+    const small = new TextEncoder().encode('hello').buffer as ArrayBuffer;
+    const base64 = arrayBufferToBase64(small);
+    expect(base64).toBe('aGVsbG8=');
+    expect(base64DecodedByteLength(base64)).toBe(5);
+    expect(
+      defaultResponseExampleName({
+        id: null,
+        method: 'POST',
+        url: 'http://127.0.0.1:8787/very/long/path',
+        query: [],
+        headers: [],
+        bodyKind: 'none',
+        body: '',
+        formFields: [],
+        pathParams: [],
+        multipartFields: [],
+        bodyFileName: null,
+        graphqlVariables: '',
+        graphqlOperationName: null,
+        preRequestScript: null,
+        postResponseScript: null,
+        timeoutMs: '5000',
+        baseRevision: null,
+        authRef: null,
+      }),
+    ).toBe('POST http://127.0.0.1:8787/very/long/path');
   });
 });

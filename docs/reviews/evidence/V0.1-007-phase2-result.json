@@ -1,0 +1,96 @@
+{
+  "phase": "phase2",
+  "checks": [
+    {
+      "id": "restart-old-example-file-bytes-unchanged",
+      "pass": true,
+      "detail": "46bb5cedd8aa4908ab6b351c4002989d1a7095608641d7d4284ebc154c6e28af"
+    },
+    {
+      "id": "restart-legacy-request-format-v1-with-path-params",
+      "pass": true,
+      "detail": "formatVersion: 1\nid: req-00000000000000000000000000000001\nrevision: rev-7c1ae3a567ce415688abc31de6d3a83f\nmethod: GET\nurl: http://127.0.0.1:18789/builder/legacy\nquery: []\nheaders: []\nbodyKind: none\nbody: ''\npathParams:\n- key: legacy_id\n  value: x\n  enabled: true\npreRequestScript: null\npostResponseScript: null\ntimeoutMs: 30000\n"
+    },
+    {
+      "id": "restart-main-request-format-v1-with-all-new-sections",
+      "pass": true,
+      "detail": "formatVersion: 1\nid: req-389271e7070d486780f6b0cec25af9d8\nrevision: rev-a9efcf00744844d5b40cc732e4800d46\nmethod: GET\nurl: http://127.0.0.1:18789/html-preview\nquery: []\nheaders:\n- key: X-Enabled\n  value: yes\n  enabled: true\n- key: X-Disabled\n  value: no\n  enabled: false\nbodyKind: none\nbody: ''\npathParams:\n- key: id\n  value: a/b?c#d\n  enabled: true\n- key: slug\n  value: 中文\n  enabled: true\nmultipartFields:\n- key: name\n  kind: text\n  value: apix\n  enabled: true\n- key: file\n  kind: file\n  value: aGVsbG8gZmlsZSBieXRlcw==\n  fileName: hello.txt\n  contentType: text/plain\n  enabled: true\n- key: skip\n  kind: text\n  value: skip value\n  enabled: false\n- key: ''\n  kind: text\n  value: ''\n  enabled: false\ngraphqlVariables: '{\"id\":\"1\"}'\ngraphqlOperationName: Q\npreRequestScript: null\npostResponseScript: null\ntimeoutMs: 30000\n"
+    },
+    {
+      "id": "restart-example-list-persists-all-saved-examples",
+      "pass": true,
+      "detail": "[\"Body text\",\"Body xml\",\"Body binary\",\"Body graphql\",\"Body multipart\",\"Saved HTML response\",\"Large response\"]"
+    },
+    {
+      "id": "restart-graphql-example-restores-query-variables-operation",
+      "pass": true,
+      "detail": "{\"confirmGraphql\":false,\"graphqlState\":{\"kind\":\"graphql\",\"query\":\"query Q($id: ID!) { user(id: $id) { id } }\",\"variables\":\"{\\\"id\\\":\\\"1\\\"}\",\"operationName\":\"Q\"}}"
+    },
+    {
+      "id": "restart-binary-example-restores-file-via-dirty-confirm",
+      "pass": true,
+      "detail": "{\"confirmBinary\":true,\"binaryMeta\":\"已选文件: payload.bin · 大小: 5 B\"}"
+    },
+    {
+      "id": "restart-multipart-example-restores-text-file-and-disabled-rows",
+      "pass": true,
+      "detail": "{\"confirmMultipart\":true,\"multipartState\":[{\"enabled\":true,\"key\":\"name\",\"kind\":\"text\",\"value\":\"apix\",\"meta\":null},{\"enabled\":true,\"key\":\"file\",\"kind\":\"file\",\"value\":null,\"meta\":\"hello.txt · text/plain · 16 B\"},{\"enabled\":false,\"key\":\"skip\",\"kind\":\"text\",\"value\":\"skip value\",\"meta\":null},{\"enabled\":false,\"key\":\"\",\"kind\":\"text\",\"value\":\"\",\"meta\":null}]}"
+    },
+    {
+      "id": "restart-saved-html-response-example-restores-readonly-response",
+      "pass": true,
+      "detail": "{\"confirmResponse\":true,\"responseState\":{\"url\":\"http://127.0.0.1:18789/html-preview\",\"method\":\"GET\",\"note\":\"只读示例响应（来自已保存用例，不写入历史）\",\"readonly\":\"true\",\"status\":\"200 OK\",\"downloadTitle\":\"下载已保存的示例预览（不是完整原始正文）\"}}"
+    },
+    {
+      "id": "restart-example-html-preview-sandbox-csp-and-zero-hits",
+      "pass": true,
+      "detail": "{\"sandbox\":\"\",\"blockedHits\":0}"
+    },
+    {
+      "id": "restart-example-html-preview-strips-refresh-base-iframe",
+      "pass": true,
+      "detail": "{\"hasRefresh\":false,\"hasBase\":false,\"hasIframe\":false}"
+    },
+    {
+      "id": "screenshot-postrestart-example-preview",
+      "pass": true,
+      "detail": "97756 bytes"
+    },
+    {
+      "id": "example-loads-do-not-add-history-entries-after-restart",
+      "pass": true,
+      "detail": "{\"historyBefore\":17,\"historyAfter\":17}"
+    },
+    {
+      "id": "restart-seven-example-files-format-v1",
+      "pass": true,
+      "detail": "[\"ex-067fbdca06884687aac5300973fba31d.yaml\",\"ex-2e0eb20fb0b943af99b70fc0a8a3d9ae.yaml\",\"ex-382bcb56c3fe4e2fa8414d1fd32d0719.yaml\",\"ex-4f9576f4d2b3468b8606f98d741c0003.yaml\",\"ex-74c6d26b0396465f8a45dadbc7518cca.yaml\",\"ex-c3cf04fe07cb4ef294bee8a962bd397f.yaml\",\"ex-db1f4fdf8ed64887b446b731058295b2.yaml\"]"
+    },
+    {
+      "id": "restart-legacy-example-still-present",
+      "pass": true,
+      "detail": "[\"ex-00000000000000000000000000000001.yaml\"]"
+    },
+    {
+      "id": "consoleErrors-empty-phase2",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "id": "exceptions-empty-phase2",
+      "pass": true,
+      "detail": "[]"
+    }
+  ],
+  "consoleErrors": [],
+  "expectedPreviewErrors": [
+    "Blocked script execution in 'about:srcdoc' because the document's frame is sandboxed and the 'allow-scripts' permission is not set.",
+    "Loading the stylesheet 'http://127.0.0.1:18789/blocked.css' violates the following Content Security Policy directive: \"style-src 'unsafe-inline'\". Note that 'style-src-elem' was not explicitly set, so 'style-src' is used as a fallback. The action has been blocked.",
+    "Blocked script execution in 'about:srcdoc' because the document's frame is sandboxed and the 'allow-scripts' permission is not set.",
+    "Loading the image 'http://127.0.0.1:18789/blocked.png' violates the following Content Security Policy directive: \"img-src data:\". The action has been blocked."
+  ],
+  "exceptions": [],
+  "screenshots": [
+    "V0.1-007-postrestart-example-preview-1280x800-dark-zh.png"
+  ]
+}

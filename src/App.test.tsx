@@ -77,6 +77,11 @@ const baseDefinition: RequestDefinition = {
   postResponseScript: null,
   timeoutMs: '30000',
   authRef: null,
+  pathParams: [],
+  multipartFields: [],
+  bodyFileName: null,
+  graphqlVariables: '',
+  graphqlOperationName: null,
 };
 
 const baseWorkspace: WorkspaceOpenResponse = {
@@ -2373,6 +2378,11 @@ describe('V0.1-001 request editor enhancements', () => {
         postResponseScript: params.draft.postResponseScript,
         timeoutMs: params.draft.timeoutMs,
         authRef: params.draft.authRef,
+        pathParams: [],
+        multipartFields: [],
+        bodyFileName: null,
+        graphqlVariables: '',
+        graphqlOperationName: null,
       };
     });
     vi.mocked(desktopClient.requestExecute).mockImplementation(async (params) => {
@@ -2386,7 +2396,11 @@ describe('V0.1-001 request editor enhancements', () => {
       'none',
       'json',
       'raw',
+      'xml',
+      'graphql',
+      'formData',
       'formUrlEncoded',
+      'binary',
     ]);
     fireEvent.change(bodyType, { target: { value: 'formUrlEncoded' } });
     expect(screen.queryByLabelText('正文内容')).toBeNull();
@@ -2429,7 +2443,7 @@ describe('V0.1-001 request editor enhancements', () => {
 
     fireEvent.change(screen.getByLabelText('语言'), { target: { value: 'en' } });
     expect((screen.getByLabelText('Body type') as HTMLSelectElement).value).toBe('formUrlEncoded');
-    expect(screen.getByText('Form')).toBeTruthy();
+    expect(screen.getByText('URL Encoded')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Add field' })).toBeTruthy();
     expect(screen.getByLabelText('Field name 1')).toBeTruthy();
     expect(screen.getByLabelText('Field value 1')).toBeTruthy();

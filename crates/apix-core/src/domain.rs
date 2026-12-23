@@ -40,6 +40,17 @@ pub mod limits {
     pub const MAX_EXAMPLE_NAME_BYTES: usize = 128;
     pub const MAX_EXAMPLE_RESPONSE_BODY_BYTES: usize = 262_144;
     pub const MAX_RESPONSE_HEADER_BYTES: usize = 64 * 1024;
+    pub const MAX_PATH_PARAMS: usize = 64;
+    pub const MAX_PATH_PARAM_VALUE_BYTES: usize = 2048;
+    pub const MAX_MULTIPART_FIELDS: usize = 32;
+    pub const MAX_MULTIPART_TEXT_BYTES: usize = 65536;
+    pub const MAX_MULTIPART_FILE_BYTES: usize = 2 * 1024 * 1024;
+    pub const MAX_MULTIPART_TOTAL_FILE_BYTES: usize = 4 * 1024 * 1024;
+    pub const MAX_BINARY_BODY_BYTES: usize = 2 * 1024 * 1024;
+    pub const MAX_FILE_NAME_BYTES: usize = 255;
+    pub const MAX_GRAPHQL_VARIABLES_BYTES: usize = 262_144;
+    pub const MAX_GRAPHQL_OPERATION_NAME_BYTES: usize = 128;
+    pub const MAX_MULTIPART_KEY_BYTES: usize = 128;
 }
 
 pub mod error_codes {
@@ -772,6 +783,10 @@ pub enum BodyKind {
     Json,
     Raw,
     FormUrlEncoded,
+    Xml,
+    Binary,
+    Graphql,
+    FormData,
 }
 
 /// Supported HTTP request methods. Persisted request methods are canonical uppercase.
@@ -780,6 +795,9 @@ pub const SUPPORTED_METHODS: [&str; 7] =
 
 pub const JSON_MEDIA_TYPE: &str = "application/json";
 pub const FORM_URLENCODED_MEDIA_TYPE: &str = "application/x-www-form-urlencoded";
+pub const XML_MEDIA_TYPE: &str = "application/xml; charset=utf-8";
+pub const BINARY_MEDIA_TYPE: &str = "application/octet-stream";
+pub const MULTIPART_MEDIA_TYPE: &str = "multipart/form-data";
 /// Default environment created for new workspaces and legacy workspaces without environment fields.
 pub const DEFAULT_ENVIRONMENT_ID: &str = "env-default";
 
@@ -814,6 +832,727 @@ pub fn encode_form_fields(fields: &[KeyValue]) -> String {
     serializer.finish()
 }
 
+pub fn is_valid_path_param_key(raw: &str) -> bool {
+    let mut chars = raw.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    (first.is_ascii_alphabetic() || first == '_')
+        && chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+}
+
+const WINDOWS_RESERVED_FILE_STEMS: &[&str] = &[
+    "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8",
+    "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+];
+
+/// Single safe file name (no path separators, control characters, Windows-reserved characters or
+/// Windows device names). The checked value is trimmed; callers persist the trimmed name.
+pub fn is_valid_single_file_name(raw: &str) -> bool {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed.len() > limits::MAX_FILE_NAME_BYTES {
+        return false;
+    }
+    if trimmed == "." || trimmed == ".." || trimmed.ends_with('.') {
+        return false;
+    }
+    if trimmed.chars().any(char::is_control)
+        || trimmed.bytes().any(|byte| {
+            matches!(
+                byte,
+                b'/' | b'\\' | b'<' | b'>' | b':' | b'"' | b'|' | b'?' | b'*'
+            )
+        })
+    {
+        return false;
+    }
+    let stem = trimmed
+        .split('.')
+        .next()
+        .unwrap_or_default()
+        .trim()
+        .to_ascii_uppercase();
+    !WINDOWS_RESERVED_FILE_STEMS.contains(&stem.as_str())
+}
+
+/// RFC-style media type check: `type/subtype` tokens with printable, control-free parameters.
+pub fn is_valid_media_type(raw: &str) -> bool {
+    if raw.is_empty() || raw.trim() != raw || raw.chars().any(char::is_control) {
+        return false;
+    }
+    let mut parts = raw.split(';');
+    let essence = parts.next().unwrap_or_default().trim();
+    let Some((top, sub)) = essence.split_once('/') else {
+        return false;
+    };
+    if !is_valid_header_name(top) || !is_valid_header_name(sub) {
+        return false;
+    }
+    parts.all(|parameter| {
+        let parameter = parameter.trim();
+        !parameter.is_empty() && !parameter.chars().any(char::is_control) && parameter.contains('=')
+    })
+}
+
+pub fn is_multipart_form_content_type(value: &str) -> bool {
+    media_type_of(value).eq_ignore_ascii_case(MULTIPART_MEDIA_TYPE)
+}
+
+/// Strict standard Base64 decoder: rejects non-alphabet characters, missing/incorrect padding,
+/// whitespace and non-canonical trailing bits.
+pub fn decode_base64_strict(raw: &str) -> Option<Vec<u8>> {
+    use base64::Engine as _;
+    let engine = base64::engine::general_purpose::STANDARD;
+    let decoded = engine.decode(raw).ok()?;
+    if engine.encode(&decoded) != raw {
+        return None;
+    }
+    Some(decoded)
+}
+
+/// Percent-encodes a UTF-8 path segment value (unreserved characters remain literal).
+pub fn encode_path_segment(value: &str) -> String {
+    const HEX: &[u8; 16] = b"0123456789ABCDEF";
+    let mut output = String::with_capacity(value.len());
+    for byte in value.as_bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~') {
+            output.push(*byte as char);
+        } else {
+            output.push('%');
+            output.push(HEX[(byte >> 4) as usize] as char);
+            output.push(HEX[(byte & 0x0f) as usize] as char);
+        }
+    }
+    output
+}
+
+fn split_url_path(raw_url: &str) -> Option<(&str, &str, &str)> {
+    let before_suffix = raw_url.split(['?', '#']).next().unwrap_or(raw_url);
+    let scheme_start = before_suffix.find("://")? + 3;
+    let after_scheme = &before_suffix[scheme_start..];
+    let path_index = after_scheme.find('/')?;
+    let absolute_path_index = scheme_start + path_index;
+    let path_and_suffix = &raw_url[absolute_path_index..];
+    let suffix_index = path_and_suffix
+        .find(['?', '#'])
+        .unwrap_or(path_and_suffix.len());
+    let path = &path_and_suffix[..suffix_index];
+    let suffix = &path_and_suffix[suffix_index..];
+    Some((&raw_url[..absolute_path_index], path, suffix))
+}
+
+/// Extracts unique path placeholders (`:name` and `{name}`) from the URL path only. Scheme,
+/// host, port, query, fragment and `{{envVar}}` sequences are not scanned.
+pub fn extract_path_placeholders(raw_url: &str) -> Vec<String> {
+    let Some((_prefix, path, _suffix)) = split_url_path(raw_url) else {
+        return Vec::new();
+    };
+    let bytes = path.as_bytes();
+    let mut output: Vec<String> = Vec::new();
+    let mut index = 0usize;
+    while index < bytes.len() {
+        match bytes[index] {
+            b'{' => {
+                if bytes.get(index + 1) == Some(&b'{') {
+                    if let Some(end) = path[index + 2..].find("}}") {
+                        index = index + 2 + end + 2;
+                    } else {
+                        index += 2;
+                    }
+                    continue;
+                }
+                if let Some(end) = path[index + 1..].find('}') {
+                    let name = &path[index + 1..index + 1 + end];
+                    if is_valid_path_param_key(name) {
+                        if !output.iter().any(|item| item == name) {
+                            output.push(name.to_owned());
+                        }
+                        index = index + 1 + end + 1;
+                        continue;
+                    }
+                }
+                index += 1;
+            }
+            b':' if index == 0 || bytes[index - 1] == b'/' => {
+                let start = index + 1;
+                let mut end = start;
+                while end < bytes.len()
+                    && (bytes[end].is_ascii_alphanumeric() || bytes[end] == b'_')
+                {
+                    end += 1;
+                }
+                let name = &path[start..end];
+                if is_valid_path_param_key(name) {
+                    if !output.iter().any(|item| item == name) {
+                        output.push(name.to_owned());
+                    }
+                    index = end;
+                    continue;
+                }
+                index += 1;
+            }
+            _ => index += 1,
+        }
+    }
+    output
+}
+
+pub fn validate_path_params(path_params: &[KeyValue]) -> Vec<FieldIssue> {
+    let mut issues = Vec::new();
+    if path_params.len() > limits::MAX_PATH_PARAMS {
+        issues.push(FieldIssue::new(
+            "pathParams",
+            format!(
+                "At most {} path parameter rows are allowed",
+                limits::MAX_PATH_PARAMS
+            ),
+        ));
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    for (index, row) in path_params.iter().enumerate() {
+        if !is_valid_path_param_key(&row.key) {
+            issues.push(FieldIssue::new(
+                format!("pathParams[{index}].key"),
+                "Path parameter names must start with an ASCII letter or '_' and contain only ASCII letters, digits and '_'",
+            ));
+        } else if !seen.insert(row.key.clone()) {
+            issues.push(FieldIssue::new(
+                format!("pathParams[{index}].key"),
+                "Path parameter names must be unique",
+            ));
+        }
+        if row.value.len() > limits::MAX_PATH_PARAM_VALUE_BYTES {
+            issues.push(FieldIssue::new(
+                format!("pathParams[{index}].value"),
+                format!(
+                    "Path parameter values must be at most {} bytes",
+                    limits::MAX_PATH_PARAM_VALUE_BYTES
+                ),
+            ));
+        }
+    }
+    issues
+}
+
+/// Every placeholder present in the URL path must have an enabled `pathParams` row.
+pub fn validate_path_placeholders(url: &str, path_params: &[KeyValue]) -> Vec<FieldIssue> {
+    let enabled: std::collections::BTreeSet<&str> = path_params
+        .iter()
+        .filter(|row| row.enabled)
+        .map(|row| row.key.as_str())
+        .collect();
+    let mut issues = Vec::new();
+    for name in extract_path_placeholders(url) {
+        if !enabled.contains(name.as_str()) {
+            issues.push(FieldIssue::new(
+                format!("pathParams.{name}"),
+                "Path parameter is missing an enabled value",
+            ));
+        }
+    }
+    issues
+}
+
+/// Replaces enabled path placeholders with percent-encoded path-segment values. Returns field
+/// issues when a placeholder has no enabled row.
+pub fn replace_path_placeholders(
+    raw_url: &str,
+    path_params: &[KeyValue],
+) -> Result<String, Vec<FieldIssue>> {
+    let Some((prefix, path, suffix)) = split_url_path(raw_url) else {
+        return Ok(raw_url.to_owned());
+    };
+    let mut values: BTreeMap<&str, &str> = BTreeMap::new();
+    for row in path_params.iter().filter(|row| row.enabled) {
+        values.entry(row.key.as_str()).or_insert(row.value.as_str());
+    }
+    let bytes = path.as_bytes();
+    let mut output = String::with_capacity(path.len());
+    let mut issues: Vec<FieldIssue> = Vec::new();
+    let mut index = 0usize;
+    while index < bytes.len() {
+        if bytes[index] == b'{' {
+            if bytes.get(index + 1) == Some(&b'{') {
+                if let Some(end) = path[index + 2..].find("}}") {
+                    output.push_str(&path[index..index + 2 + end + 2]);
+                    index = index + 2 + end + 2;
+                } else {
+                    output.push_str(&path[index..]);
+                    index = bytes.len();
+                }
+                continue;
+            }
+            if let Some(end) = path[index + 1..].find('}') {
+                let name = &path[index + 1..index + 1 + end];
+                if is_valid_path_param_key(name) {
+                    if let Some(value) = values.get(name) {
+                        output.push_str(&encode_path_segment(value));
+                    } else {
+                        let field = format!("pathParams.{name}");
+                        if !issues.iter().any(|issue| issue.field == field) {
+                            issues.push(FieldIssue::new(
+                                field,
+                                "Path parameter is missing an enabled value",
+                            ));
+                        }
+                        output.push_str(&path[index..index + 1 + end + 1]);
+                    }
+                    index = index + 1 + end + 1;
+                    continue;
+                }
+            }
+            output.push('{');
+            index += 1;
+            continue;
+        }
+        if bytes[index] == b':' && (index == 0 || bytes[index - 1] == b'/') {
+            let start = index + 1;
+            let mut end = start;
+            while end < bytes.len() && (bytes[end].is_ascii_alphanumeric() || bytes[end] == b'_') {
+                end += 1;
+            }
+            let name = &path[start..end];
+            if is_valid_path_param_key(name) {
+                if let Some(value) = values.get(name) {
+                    output.push_str(&encode_path_segment(value));
+                } else {
+                    let field = format!("pathParams.{name}");
+                    if !issues.iter().any(|issue| issue.field == field) {
+                        issues.push(FieldIssue::new(
+                            field,
+                            "Path parameter is missing an enabled value",
+                        ));
+                    }
+                    output.push_str(&path[index..end]);
+                }
+                index = end;
+                continue;
+            }
+        }
+        // Copy one full UTF-8 character to keep indices on character boundaries.
+        let ch = path[index..].chars().next().unwrap_or_default();
+        output.push(ch);
+        index += ch.len_utf8();
+    }
+    if !issues.is_empty() {
+        return Err(issues);
+    }
+    let _ = prefix;
+    Ok(format!("{prefix}{output}{suffix}"))
+}
+
+pub fn validate_multipart_fields(fields: &[MultipartField]) -> Vec<FieldIssue> {
+    let mut issues = Vec::new();
+    if fields.len() > limits::MAX_MULTIPART_FIELDS {
+        issues.push(FieldIssue::new(
+            "multipartFields",
+            format!(
+                "At most {} multipart fields are allowed",
+                limits::MAX_MULTIPART_FIELDS
+            ),
+        ));
+    }
+    let mut total_file_bytes = 0usize;
+    for (index, field) in fields.iter().enumerate() {
+        if !field.enabled {
+            continue;
+        }
+        if field.key.trim().is_empty()
+            || field.key.len() > limits::MAX_MULTIPART_KEY_BYTES
+            || field.key.chars().any(char::is_control)
+        {
+            issues.push(FieldIssue::new(
+                format!("multipartFields[{index}].key"),
+                "Multipart field names must be 1-128 bytes without control characters",
+            ));
+        }
+        match field.kind {
+            MultipartFieldKind::Text => {
+                if field.value.len() > limits::MAX_MULTIPART_TEXT_BYTES {
+                    issues.push(FieldIssue::new(
+                        format!("multipartFields[{index}].value"),
+                        format!(
+                            "Multipart text values must be at most {} bytes",
+                            limits::MAX_MULTIPART_TEXT_BYTES
+                        ),
+                    ));
+                }
+            }
+            MultipartFieldKind::File => {
+                match field.file_name.as_deref() {
+                    Some(name) if is_valid_single_file_name(name) => {}
+                    _ => issues.push(FieldIssue::new(
+                        format!("multipartFields[{index}].fileName"),
+                        "Multipart file fields require a valid single file name",
+                    )),
+                }
+                if let Some(content_type) = field.content_type.as_deref() {
+                    if !is_valid_media_type(content_type) {
+                        issues.push(FieldIssue::new(
+                            format!("multipartFields[{index}].contentType"),
+                            "Multipart content type must be a valid media type",
+                        ));
+                    }
+                }
+                match decode_base64_strict(&field.value) {
+                    Some(decoded) => {
+                        if decoded.len() > limits::MAX_MULTIPART_FILE_BYTES {
+                            issues.push(FieldIssue::new(
+                                format!("multipartFields[{index}].value"),
+                                format!(
+                                    "Multipart files must be at most {} bytes",
+                                    limits::MAX_MULTIPART_FILE_BYTES
+                                ),
+                            ));
+                        }
+                        total_file_bytes = total_file_bytes.saturating_add(decoded.len());
+                    }
+                    None => issues.push(FieldIssue::new(
+                        format!("multipartFields[{index}].value"),
+                        "Multipart file content must be valid base64",
+                    )),
+                }
+            }
+        }
+    }
+    if total_file_bytes > limits::MAX_MULTIPART_TOTAL_FILE_BYTES {
+        issues.push(FieldIssue::new(
+            "multipartFields",
+            format!(
+                "Total multipart file content must be at most {} bytes",
+                limits::MAX_MULTIPART_TOTAL_FILE_BYTES
+            ),
+        ));
+    }
+    issues
+}
+
+/// Validates the structural row-count limit for multipart fields regardless of the active body
+/// mode. Content validation for rows only runs for `formData` enabled rows.
+pub fn validate_multipart_row_limit(fields: &[MultipartField]) -> Vec<FieldIssue> {
+    if fields.len() > limits::MAX_MULTIPART_FIELDS {
+        vec![FieldIssue::new(
+            "multipartFields",
+            format!(
+                "At most {} multipart fields are allowed",
+                limits::MAX_MULTIPART_FIELDS
+            ),
+        )]
+    } else {
+        Vec::new()
+    }
+}
+
+/// Structural validation shared by request save validation and example storage validation. It
+/// validates new request fields without resolving `{{variables}}` or parsing JSON/GraphQL
+/// variables payloads.
+#[allow(clippy::too_many_arguments)]
+pub fn validate_request_extension_fields(
+    path_params: &[KeyValue],
+    multipart_fields: &[MultipartField],
+    body_kind: BodyKind,
+    body: &str,
+    body_file_name: Option<&str>,
+    graphql_variables: &str,
+    graphql_operation_name: Option<&str>,
+) -> Vec<FieldIssue> {
+    let mut issues = validate_path_params(path_params);
+    // Row-count limits are structural and stay active even while the mode is hidden; row
+    // content is validated only when its owning body mode is active.
+    if body_kind == BodyKind::FormData {
+        issues.extend(validate_multipart_fields(multipart_fields));
+    } else {
+        issues.extend(validate_multipart_row_limit(multipart_fields));
+    }
+    if body_kind == BodyKind::Binary {
+        if let Some(name) = body_file_name {
+            if !is_valid_single_file_name(name) {
+                issues.push(FieldIssue::new(
+                    "bodyFileName",
+                    "File name must be a single 1-255 byte name without path separators, control characters or Windows reserved names",
+                ));
+            }
+        }
+    }
+    if body_kind == BodyKind::Graphql {
+        if let Some(name) = graphql_operation_name {
+            let trimmed = name.trim();
+            if trimmed.is_empty()
+                || trimmed.len() > limits::MAX_GRAPHQL_OPERATION_NAME_BYTES
+                || trimmed.chars().any(char::is_control)
+            {
+                issues.push(FieldIssue::new(
+                    "graphqlOperationName",
+                    "GraphQL operation name must be 1-128 bytes without control characters",
+                ));
+            }
+        }
+        if graphql_variables.len() > limits::MAX_GRAPHQL_VARIABLES_BYTES {
+            issues.push(FieldIssue::new(
+                "graphqlVariables",
+                format!(
+                    "GraphQL variables must be at most {} bytes",
+                    limits::MAX_GRAPHQL_VARIABLES_BYTES
+                ),
+            ));
+        }
+    }
+    match body_kind {
+        BodyKind::Binary => match decode_base64_strict(body) {
+            Some(decoded) => {
+                if decoded.len() > limits::MAX_BINARY_BODY_BYTES {
+                    issues.push(FieldIssue::new(
+                        "body",
+                        format!(
+                            "Binary body must be at most {} bytes",
+                            limits::MAX_BINARY_BODY_BYTES
+                        ),
+                    ));
+                }
+            }
+            None => issues.push(FieldIssue::new("body", "Binary body must be valid base64")),
+        },
+        BodyKind::Graphql if body.trim().is_empty() => {
+            issues.push(FieldIssue::new("body", "GraphQL query must not be empty"));
+        }
+        _ => {}
+    }
+    issues
+}
+
+/// Encodes a JSON GraphQL envelope for the resolved query/variables/operation name.
+pub fn build_graphql_body(
+    query: &str,
+    variables_raw: &str,
+    operation_name: Option<&str>,
+) -> Result<Vec<u8>, FieldIssue> {
+    if query.trim().is_empty() {
+        return Err(FieldIssue::new("body", "GraphQL query must not be empty"));
+    }
+    let variables = if variables_raw.trim().is_empty() {
+        serde_json::Value::Object(serde_json::Map::new())
+    } else {
+        let value: serde_json::Value = serde_json::from_str(variables_raw).map_err(|_| {
+            FieldIssue::new("graphqlVariables", "GraphQL variables must be valid JSON")
+        })?;
+        if !value.is_object() {
+            return Err(FieldIssue::new(
+                "graphqlVariables",
+                "GraphQL variables must be a JSON object",
+            ));
+        }
+        value
+    };
+    let mut envelope = serde_json::Map::new();
+    envelope.insert("query".into(), serde_json::Value::String(query.to_owned()));
+    envelope.insert("variables".into(), variables);
+    if let Some(name) = operation_name {
+        let trimmed = name.trim();
+        if !trimmed.is_empty() {
+            envelope.insert(
+                "operationName".into(),
+                serde_json::Value::String(trimmed.to_owned()),
+            );
+        }
+    }
+    serde_json::to_vec(&serde_json::Value::Object(envelope))
+        .map_err(|_| FieldIssue::new("body", "Failed to encode GraphQL request body"))
+}
+
+fn escape_multipart_parameter(value: &str) -> String {
+    value
+        .replace('\\', "\\\\")
+        .replace('"', "\\\"")
+        .replace(['\r', '\n'], "")
+}
+
+fn bytes_contain(haystack: &[u8], needle: &[u8]) -> bool {
+    !needle.is_empty()
+        && haystack.len() >= needle.len()
+        && haystack
+            .windows(needle.len())
+            .any(|window| window == needle)
+}
+
+fn multipart_content_type(field: &MultipartField) -> &str {
+    field
+        .content_type
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .unwrap_or("application/octet-stream")
+}
+
+/// Detects a boundary collision against the actual bytes written into the multipart stream:
+/// escaped keys/file names, text values, content types and decoded file bytes.
+fn multipart_boundary_conflicts(
+    fields: &[MultipartField],
+    boundary: &str,
+) -> Result<bool, FieldIssue> {
+    let needle = boundary.as_bytes();
+    for field in fields.iter().filter(|field| field.enabled) {
+        let escaped_key = escape_multipart_parameter(&field.key);
+        if bytes_contain(escaped_key.as_bytes(), needle) {
+            return Ok(true);
+        }
+        match field.kind {
+            MultipartFieldKind::Text => {
+                if bytes_contain(field.value.as_bytes(), needle) {
+                    return Ok(true);
+                }
+            }
+            MultipartFieldKind::File => {
+                let file_name = field
+                    .file_name
+                    .as_deref()
+                    .ok_or_else(|| FieldIssue::new("multipartFields", "Missing file name"))?;
+                let escaped_name = escape_multipart_parameter(file_name.trim());
+                if bytes_contain(escaped_name.as_bytes(), needle) {
+                    return Ok(true);
+                }
+                let content_type = multipart_content_type(field);
+                if bytes_contain(content_type.as_bytes(), needle) {
+                    return Ok(true);
+                }
+                let decoded = decode_base64_strict(&field.value).ok_or_else(|| {
+                    FieldIssue::new(
+                        "multipartFields",
+                        "Multipart file content must be valid base64",
+                    )
+                })?;
+                if bytes_contain(&decoded, needle) {
+                    return Ok(true);
+                }
+            }
+        }
+    }
+    Ok(false)
+}
+
+/// Builds a standard multipart/form-data byte stream for enabled fields using the given boundary.
+/// Returns the body bytes; callers wrap it with the matching Content-Type header.
+pub fn encode_multipart_body(
+    fields: &[MultipartField],
+    boundary: &str,
+) -> Result<Vec<u8>, FieldIssue> {
+    if multipart_boundary_conflicts(fields, boundary)? {
+        return Err(FieldIssue::new(
+            "multipartFields",
+            "Multipart boundary conflicts with field content",
+        ));
+    }
+    let mut body: Vec<u8> = Vec::new();
+    for field in fields.iter().filter(|field| field.enabled) {
+        body.extend_from_slice(b"--");
+        body.extend_from_slice(boundary.as_bytes());
+        body.extend_from_slice(b"\r\n");
+        let escaped_key = escape_multipart_parameter(&field.key);
+        match field.kind {
+            MultipartFieldKind::Text => {
+                body.extend_from_slice(
+                    format!("Content-Disposition: form-data; name=\"{escaped_key}\"\r\n")
+                        .as_bytes(),
+                );
+                body.extend_from_slice(b"Content-Type: text/plain; charset=utf-8\r\n\r\n");
+                body.extend_from_slice(field.value.as_bytes());
+                body.extend_from_slice(b"\r\n");
+            }
+            MultipartFieldKind::File => {
+                let file_name = field
+                    .file_name
+                    .as_deref()
+                    .ok_or_else(|| FieldIssue::new("multipartFields", "Missing file name"))?;
+                let escaped_name = escape_multipart_parameter(file_name.trim());
+                body.extend_from_slice(
+                    format!(
+                        "Content-Disposition: form-data; name=\"{escaped_key}\"; filename=\"{escaped_name}\"\r\n"
+                    )
+                    .as_bytes(),
+                );
+                let content_type = multipart_content_type(field);
+                body.extend_from_slice(format!("Content-Type: {content_type}\r\n\r\n").as_bytes());
+                let decoded = decode_base64_strict(&field.value).ok_or_else(|| {
+                    FieldIssue::new(
+                        "multipartFields",
+                        "Multipart file content must be valid base64",
+                    )
+                })?;
+                body.extend_from_slice(&decoded);
+                body.extend_from_slice(b"\r\n");
+            }
+        }
+    }
+    body.extend_from_slice(b"--");
+    body.extend_from_slice(boundary.as_bytes());
+    body.extend_from_slice(b"--\r\n");
+    Ok(body)
+}
+
+/// Trims optional file names / GraphQL operation name and multipart file metadata for storage.
+pub fn normalize_request_extension_fields(draft: &mut RequestDraft) {
+    draft.body_file_name = trim_optional(draft.body_file_name.take());
+    draft.graphql_operation_name = trim_optional(draft.graphql_operation_name.take());
+    for field in &mut draft.multipart_fields {
+        field.file_name = trim_optional(field.file_name.take());
+        field.content_type = trim_optional(field.content_type.take());
+    }
+}
+
+pub fn normalize_saved_example_request_extensions(request: &mut SavedExampleRequest) {
+    request.body_file_name = trim_optional(request.body_file_name.take());
+    request.graphql_operation_name = trim_optional(request.graphql_operation_name.take());
+    for field in &mut request.multipart_fields {
+        field.file_name = trim_optional(field.file_name.take());
+        field.content_type = trim_optional(field.content_type.take());
+    }
+}
+
+fn trim_optional(value: Option<String>) -> Option<String> {
+    value
+        .map(|item| item.trim().to_owned())
+        .filter(|item| !item.is_empty())
+}
+
+fn multipart_boundary_seed_hash(seed: &str) -> u64 {
+    let mut hash: u64 = 0xcbf29ce484222325;
+    for byte in seed.as_bytes() {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(0x100000001b3);
+    }
+    hash
+}
+
+pub(crate) fn candidate_multipart_boundary(seed: &str, suffix: u32) -> String {
+    let hash = multipart_boundary_seed_hash(seed);
+    if suffix == 0 {
+        format!("----apix-{hash:016x}")
+    } else {
+        format!("----apix-{hash:016x}-{suffix}")
+    }
+}
+
+/// Generates a unique boundary for the multipart stream and returns the encoded body bytes and
+/// the Content-Type header value (`multipart/form-data; boundary=...`).
+pub fn build_multipart_payload(
+    fields: &[MultipartField],
+    seed: &str,
+) -> Result<(Vec<u8>, String), FieldIssue> {
+    let mut suffix = 0u32;
+    loop {
+        let boundary = candidate_multipart_boundary(seed, suffix);
+        if !multipart_boundary_conflicts(fields, &boundary)? {
+            let body = encode_multipart_body(fields, &boundary)?;
+            return Ok((body, format!("{MULTIPART_MEDIA_TYPE}; boundary={boundary}")));
+        }
+        suffix = suffix.checked_add(1).ok_or_else(|| {
+            FieldIssue::new(
+                "multipartFields",
+                "Multipart boundary conflicts with field content",
+            )
+        })?;
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct RequestHooks {
     pub pre_request: Option<String>,
@@ -838,6 +1577,22 @@ impl KeyValue {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum MultipartFieldKind {
+    Text,
+    File,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MultipartField {
+    pub key: String,
+    pub kind: MultipartFieldKind,
+    pub value: String,
+    pub file_name: Option<String>,
+    pub content_type: Option<String>,
+    pub enabled: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RequestDraft {
     pub id: Option<RequestId>,
@@ -850,6 +1605,11 @@ pub struct RequestDraft {
     pub body_kind: BodyKind,
     pub body: String,
     pub form_fields: Vec<KeyValue>,
+    pub path_params: Vec<KeyValue>,
+    pub multipart_fields: Vec<MultipartField>,
+    pub body_file_name: Option<String>,
+    pub graphql_variables: String,
+    pub graphql_operation_name: Option<String>,
     pub hooks: RequestHooks,
     pub timeout_ms: u64,
     pub base_revision: Option<String>,
@@ -869,6 +1629,11 @@ pub struct RequestDefinition {
     pub body_kind: BodyKind,
     pub body: String,
     pub form_fields: Vec<KeyValue>,
+    pub path_params: Vec<KeyValue>,
+    pub multipart_fields: Vec<MultipartField>,
+    pub body_file_name: Option<String>,
+    pub graphql_variables: String,
+    pub graphql_operation_name: Option<String>,
     pub hooks: RequestHooks,
     pub timeout_ms: u64,
     /// Optional authentication configuration id; `None` means no authentication.
@@ -1138,6 +1903,11 @@ pub struct SavedExampleRequest {
     pub body_kind: BodyKind,
     pub body: String,
     pub form_fields: Vec<KeyValue>,
+    pub path_params: Vec<KeyValue>,
+    pub multipart_fields: Vec<MultipartField>,
+    pub body_file_name: Option<String>,
+    pub graphql_variables: String,
+    pub graphql_operation_name: Option<String>,
     pub pre_request_script: Option<String>,
     pub post_response_script: Option<String>,
     pub timeout_ms: u64,
@@ -1156,6 +1926,11 @@ impl SavedExampleRequest {
             body_kind: self.body_kind,
             body: self.body.clone(),
             form_fields: self.form_fields.clone(),
+            path_params: self.path_params.clone(),
+            multipart_fields: self.multipart_fields.clone(),
+            body_file_name: self.body_file_name.clone(),
+            graphql_variables: self.graphql_variables.clone(),
+            graphql_operation_name: self.graphql_operation_name.clone(),
             hooks: RequestHooks {
                 pre_request: self.pre_request_script.clone(),
                 post_response: self.post_response_script.clone(),
@@ -1175,6 +1950,11 @@ impl SavedExampleRequest {
             body_kind: draft.body_kind,
             body: draft.body.clone(),
             form_fields: draft.form_fields.clone(),
+            path_params: draft.path_params.clone(),
+            multipart_fields: draft.multipart_fields.clone(),
+            body_file_name: draft.body_file_name.clone(),
+            graphql_variables: draft.graphql_variables.clone(),
+            graphql_operation_name: draft.graphql_operation_name.clone(),
             pre_request_script: draft.hooks.pre_request.clone(),
             post_response_script: draft.hooks.post_response.clone(),
             timeout_ms: draft.timeout_ms,
@@ -1378,6 +2158,15 @@ pub fn validate_saved_example_request_storage(request: &SavedExampleRequest) -> 
     if let Err(issue) = normalize_auth_ref(request.auth_ref.clone()) {
         issues.push(issue);
     }
+    issues.extend(validate_request_extension_fields(
+        &request.path_params,
+        &request.multipart_fields,
+        request.body_kind,
+        &request.body,
+        request.body_file_name.as_deref(),
+        &request.graphql_variables,
+        request.graphql_operation_name.as_deref(),
+    ));
     issues
 }
 
@@ -1869,6 +2658,45 @@ pub fn validate_request_content(draft: &RequestDraft) -> Vec<FieldIssue> {
                 issues.push(FieldIssue::new(
                     format!("headers[{index}].value"),
                     "Content-Type conflicts with form-urlencoded body; use application/x-www-form-urlencoded",
+                ));
+            }
+        }
+    }
+
+    issues.extend(validate_request_extension_fields(
+        &draft.path_params,
+        &draft.multipart_fields,
+        draft.body_kind,
+        &draft.body,
+        draft.body_file_name.as_deref(),
+        &draft.graphql_variables,
+        draft.graphql_operation_name.as_deref(),
+    ));
+    issues.extend(validate_path_placeholders(&draft.url, &draft.path_params));
+
+    if draft.body_kind == BodyKind::Graphql && !draft.graphql_variables.trim().is_empty() {
+        match serde_json::from_str::<serde_json::Value>(&draft.graphql_variables) {
+            Ok(value) if value.is_object() => {}
+            Ok(_) => issues.push(FieldIssue::new(
+                "graphqlVariables",
+                "GraphQL variables must be a JSON object",
+            )),
+            Err(_) => issues.push(FieldIssue::new(
+                "graphqlVariables",
+                "GraphQL variables must be valid JSON",
+            )),
+        }
+    }
+
+    if draft.body_kind == BodyKind::FormData {
+        for (index, header) in draft.headers.iter().enumerate() {
+            if header.enabled
+                && header.key.eq_ignore_ascii_case("content-type")
+                && !is_multipart_form_content_type(&header.value)
+            {
+                issues.push(FieldIssue::new(
+                    format!("headers[{index}].value"),
+                    "Content-Type conflicts with multipart/form-data body; use multipart/form-data",
                 ));
             }
         }
@@ -2610,17 +3438,57 @@ pub fn resolve_request_draft_variables(
     let url = resolve_field_text_lookup("url", &draft.url, &mut lookup, &mut issues)?;
     let query = resolve_key_values_lookup("query", &draft.query, &mut lookup, &mut issues)?;
     let headers = resolve_key_values_lookup("headers", &draft.headers, &mut lookup, &mut issues)?;
+    let path_params =
+        resolve_key_values_lookup("pathParams", &draft.path_params, &mut lookup, &mut issues)?;
     let body = match draft.body_kind {
-        BodyKind::Json | BodyKind::Raw => {
+        BodyKind::Json | BodyKind::Raw | BodyKind::Xml | BodyKind::Graphql => {
             resolve_field_text_lookup("body", &draft.body, &mut lookup, &mut issues)?
         }
-        BodyKind::None | BodyKind::FormUrlEncoded => draft.body.clone(),
+        BodyKind::None | BodyKind::FormUrlEncoded | BodyKind::Binary | BodyKind::FormData => {
+            draft.body.clone()
+        }
     };
     let form_fields = match draft.body_kind {
         BodyKind::FormUrlEncoded => {
             resolve_key_values_lookup("formFields", &draft.form_fields, &mut lookup, &mut issues)?
         }
-        BodyKind::None | BodyKind::Json | BodyKind::Raw => draft.form_fields.clone(),
+        _ => draft.form_fields.clone(),
+    };
+    let mut multipart_fields = draft.multipart_fields.clone();
+    if draft.body_kind == BodyKind::FormData {
+        for (index, field) in multipart_fields.iter_mut().enumerate() {
+            if field.enabled && field.kind == MultipartFieldKind::Text {
+                field.value = resolve_field_text_lookup(
+                    &format!("multipartFields[{index}].value"),
+                    &field.value,
+                    &mut lookup,
+                    &mut issues,
+                )?;
+            }
+        }
+    }
+    let graphql_variables = if draft.body_kind == BodyKind::Graphql {
+        resolve_field_text_lookup(
+            "graphqlVariables",
+            &draft.graphql_variables,
+            &mut lookup,
+            &mut issues,
+        )?
+    } else {
+        draft.graphql_variables.clone()
+    };
+    let graphql_operation_name = if draft.body_kind == BodyKind::Graphql {
+        match draft.graphql_operation_name.as_deref() {
+            Some(value) => Some(resolve_field_text_lookup(
+                "graphqlOperationName",
+                value,
+                &mut lookup,
+                &mut issues,
+            )?),
+            None => None,
+        }
+    } else {
+        draft.graphql_operation_name.clone()
     };
     if !issues.is_empty() {
         return Err(AppError::variable_unresolved(issues));
@@ -2636,6 +3504,11 @@ pub fn resolve_request_draft_variables(
             body_kind: draft.body_kind,
             body,
             form_fields,
+            path_params,
+            multipart_fields,
+            body_file_name: draft.body_file_name.clone(),
+            graphql_variables,
+            graphql_operation_name,
             hooks: draft.hooks.clone(),
             timeout_ms: draft.timeout_ms,
             base_revision: draft.base_revision.clone(),
@@ -2976,6 +3849,11 @@ mod tests {
             timeout_ms: 30_000,
             base_revision: None,
             auth_ref: None,
+            path_params: vec![],
+            multipart_fields: vec![],
+            body_file_name: None,
+            graphql_variables: String::new(),
+            graphql_operation_name: None,
         }
     }
 
@@ -4282,6 +5160,11 @@ mod tests {
             timeout_ms: 5000,
             base_revision: Some("rev-1".into()),
             auth_ref: Some("auth-0123456789abcdef0123456789abcdef".into()),
+            path_params: vec![],
+            multipart_fields: vec![],
+            body_file_name: None,
+            graphql_variables: String::new(),
+            graphql_operation_name: None,
         };
         let snapshot = SavedExampleRequest::from_request_draft(&source);
         assert_eq!(snapshot.method, "POST");
@@ -4467,5 +5350,590 @@ mod tests {
         assert_eq!(missing.code, error_codes::EXAMPLE_NOT_FOUND);
         assert_eq!(missing.message, "Saved example was not found");
         assert!(!missing.retryable);
+    }
+    #[test]
+    fn path_placeholders_scan_replace_encode_and_validate() {
+        assert_eq!(
+            extract_path_placeholders(
+                "http://127.0.0.1:8787/users/:id/items/{slug}?q=:notpath#:frag"
+            ),
+            vec!["id", "slug"]
+        );
+        assert_eq!(
+            extract_path_placeholders("http://host:8787/api/{{envVar}}/:id/{user_id}"),
+            vec!["id", "user_id"]
+        );
+        assert_eq!(
+            extract_path_placeholders("http://{hostVar}:8787/api/:id"),
+            vec!["id"]
+        );
+        assert!(extract_path_placeholders("http://127.0.0.1:8787/foo:bar/baz").is_empty());
+
+        assert_eq!(encode_path_segment("a/b?c#d% e"), "a%2Fb%3Fc%23d%25%20e");
+        assert_eq!(encode_path_segment("中文"), "%E4%B8%AD%E6%96%87");
+        let params = vec![
+            KeyValue::enabled("id", "a/b?c#d%"),
+            KeyValue {
+                key: "slug".into(),
+                value: "中文".into(),
+                enabled: true,
+            },
+            KeyValue {
+                key: "unused".into(),
+                value: "ignored".into(),
+                enabled: true,
+            },
+        ];
+        assert!(validate_path_params(&params).is_empty());
+        assert!(validate_path_placeholders(
+            "http://127.0.0.1:8787/users/:id/files/{slug}?q=1",
+            &params
+        )
+        .is_empty());
+        let replaced =
+            replace_path_placeholders("http://127.0.0.1:8787/users/:id/files/{slug}?q=1", &params)
+                .unwrap();
+        assert_eq!(
+            replaced,
+            "http://127.0.0.1:8787/users/a%2Fb%3Fc%23d%25/files/%E4%B8%AD%E6%96%87?q=1"
+        );
+
+        let missing = validate_path_placeholders(
+            "http://127.0.0.1:8787/users/:id/{slug}",
+            &[KeyValue::enabled("id", "1")],
+        );
+        assert_eq!(missing.len(), 1);
+        assert_eq!(missing[0].field, "pathParams.slug");
+        let disabled_missing = validate_path_placeholders(
+            "http://127.0.0.1:8787/users/:id",
+            &[KeyValue {
+                key: "id".into(),
+                value: "1".into(),
+                enabled: false,
+            }],
+        );
+        assert_eq!(disabled_missing[0].field, "pathParams.id");
+        assert!(replace_path_placeholders(
+            "http://127.0.0.1:8787/users/:id",
+            &[KeyValue {
+                key: "id".into(),
+                value: "1".into(),
+                enabled: false,
+            }]
+        )
+        .is_err());
+
+        let invalid = vec![
+            KeyValue::enabled("1bad", "x"),
+            KeyValue::enabled("dup", "x"),
+            KeyValue::enabled("dup", "y"),
+            KeyValue::enabled("big", "a".repeat(limits::MAX_PATH_PARAM_VALUE_BYTES + 1)),
+        ];
+        let issues = validate_path_params(&invalid);
+        assert!(issues
+            .iter()
+            .any(|issue| issue.field == "pathParams[0].key"));
+        assert!(issues
+            .iter()
+            .any(|issue| issue.field == "pathParams[2].key"));
+        assert!(issues
+            .iter()
+            .any(|issue| issue.field == "pathParams[3].value"));
+        let too_many = vec![KeyValue::enabled("k", "v"); limits::MAX_PATH_PARAMS + 1];
+        assert!(validate_path_params(&too_many)
+            .iter()
+            .any(|issue| issue.field == "pathParams"));
+    }
+
+    #[test]
+    fn body_kind_extensions_validate_binary_graphql_and_multipart() {
+        use base64::Engine as _;
+
+        assert!(is_valid_single_file_name("file.txt"));
+        assert!(is_valid_single_file_name("  file.txt  "));
+        assert!(!is_valid_single_file_name("../evil.txt"));
+        assert!(!is_valid_single_file_name("a/b.txt"));
+        assert!(!is_valid_single_file_name("a\\b.txt"));
+        assert!(!is_valid_single_file_name("bad\nname.txt"));
+        for reserved in ["CON", "con.txt", "PRN", "AUX", "NUL", "COM1", "LPT9"] {
+            assert!(!is_valid_single_file_name(reserved), "{reserved}");
+        }
+        assert!(!is_valid_single_file_name("bad?.txt"));
+        assert!(!is_valid_single_file_name(
+            &"a".repeat(limits::MAX_FILE_NAME_BYTES + 1)
+        ));
+        assert!(is_valid_media_type("application/json"));
+        assert!(is_valid_media_type("text/plain; charset=utf-8"));
+        assert!(!is_valid_media_type("not-a-type"));
+        assert!(!is_valid_media_type("text/plain\r\n"));
+        assert!(!is_valid_media_type("text/plain; charset"));
+
+        let engine = base64::engine::general_purpose::STANDARD;
+        assert_eq!(decode_base64_strict("aGVsbG8=").unwrap(), b"hello".to_vec());
+        assert!(decode_base64_strict("not base64!").is_none());
+        assert!(decode_base64_strict("aGVsbG8").is_none());
+        assert!(decode_base64_strict("aGVsbG8===").is_none());
+        assert!(decode_base64_strict("aGVs bG8=").is_none());
+
+        let mut draft = RequestDraft {
+            id: None,
+            name: None,
+            method: "POST".into(),
+            url: "http://127.0.0.1:8787/upload".into(),
+            query: vec![],
+            headers: vec![],
+            body_kind: BodyKind::Binary,
+            body: engine.encode(b"\x00\x01\xffbinary"),
+            form_fields: vec![],
+            path_params: vec![],
+            multipart_fields: vec![],
+            body_file_name: Some("data.bin".into()),
+            graphql_variables: String::new(),
+            graphql_operation_name: None,
+            hooks: RequestHooks::default(),
+            timeout_ms: 5_000,
+            base_revision: None,
+            auth_ref: None,
+        };
+        assert!(validate_request_content(&draft).is_empty());
+        draft.body = "not-base64!!".into();
+        assert!(validate_request_content(&draft)
+            .iter()
+            .any(|issue| issue.field == "body"));
+        let mut huge = vec![0u8; limits::MAX_BINARY_BODY_BYTES + 1];
+        huge[0] = 1;
+        draft.body = engine.encode(&huge);
+        assert!(validate_request_content(&draft)
+            .iter()
+            .any(|issue| issue.field == "body"));
+        draft.body = engine.encode(b"ok");
+        draft.body_file_name = Some("../evil.bin".into());
+        assert!(validate_request_content(&draft)
+            .iter()
+            .any(|issue| issue.field == "bodyFileName"));
+
+        let mut graphql = draft.clone();
+        graphql.body_kind = BodyKind::Graphql;
+        graphql.body = "query Q($id: ID!) { user(id: $id) { id } }".into();
+        graphql.graphql_variables = "{\"id\":\"1\"}".into();
+        graphql.graphql_operation_name = Some("Q".into());
+        graphql.body_file_name = None;
+        assert!(validate_request_content(&graphql).is_empty());
+        let envelope = build_graphql_body(
+            &graphql.body,
+            &graphql.graphql_variables,
+            graphql.graphql_operation_name.as_deref(),
+        )
+        .unwrap();
+        let parsed: serde_json::Value = serde_json::from_slice(&envelope).unwrap();
+        assert_eq!(parsed["query"], graphql.body.as_str());
+        assert_eq!(parsed["variables"]["id"], "1");
+        assert_eq!(parsed["operationName"], "Q");
+        let no_op = build_graphql_body("query { ok }", "", None).unwrap();
+        let no_op_json: serde_json::Value = serde_json::from_slice(&no_op).unwrap();
+        assert!(no_op_json.get("operationName").is_none());
+        assert_eq!(no_op_json["variables"], serde_json::json!({}));
+
+        let mut empty_query = graphql.clone();
+        empty_query.body = "   ".into();
+        assert!(validate_request_content(&empty_query)
+            .iter()
+            .any(|issue| issue.field == "body"));
+        let mut bad_json = graphql.clone();
+        bad_json.graphql_variables = "{bad".into();
+        assert!(validate_request_content(&bad_json)
+            .iter()
+            .any(|issue| issue.field == "graphqlVariables"));
+        let mut array_vars = graphql.clone();
+        array_vars.graphql_variables = "[]".into();
+        assert!(validate_request_content(&array_vars)
+            .iter()
+            .any(|issue| issue.field == "graphqlVariables"));
+        let mut bad_op = graphql.clone();
+        bad_op.graphql_operation_name = Some("bad\nname".into());
+        assert!(validate_request_content(&bad_op)
+            .iter()
+            .any(|issue| issue.field == "graphqlOperationName"));
+        let mut huge_vars = graphql.clone();
+        huge_vars.graphql_variables = format!(
+            "{{\"a\":\"{}\"}}",
+            "x".repeat(limits::MAX_GRAPHQL_VARIABLES_BYTES)
+        );
+        assert!(validate_request_content(&huge_vars)
+            .iter()
+            .any(|issue| issue.field == "graphqlVariables"));
+
+        let file_bytes = b"file-content\x00\xff";
+        let file_field = MultipartField {
+            key: "file".into(),
+            kind: MultipartFieldKind::File,
+            value: engine.encode(file_bytes),
+            file_name: Some("hello.txt".into()),
+            content_type: Some("text/plain".into()),
+            enabled: true,
+        };
+        let text_field = MultipartField {
+            key: "name".into(),
+            kind: MultipartFieldKind::Text,
+            value: "apix".into(),
+            file_name: None,
+            content_type: None,
+            enabled: true,
+        };
+        let disabled = MultipartField {
+            key: "skipped".into(),
+            kind: MultipartFieldKind::Text,
+            value: "ignored".into(),
+            file_name: None,
+            content_type: None,
+            enabled: false,
+        };
+        let fields = vec![text_field.clone(), disabled, file_field.clone()];
+        assert!(validate_multipart_fields(&fields).is_empty());
+        let body = encode_multipart_body(&fields, "BOUND").unwrap();
+        let text = String::from_utf8_lossy(&body);
+        assert!(text.contains("--BOUND\r\n"));
+        assert!(text.contains("Content-Disposition: form-data; name=\"name\""));
+        assert!(text.contains("Content-Type: text/plain; charset=utf-8\r\n\r\napix\r\n"));
+        assert!(text.contains("name=\"file\"; filename=\"hello.txt\""));
+        assert!(text.contains("Content-Type: text/plain\r\n\r\n"));
+        assert!(!text.contains("ignored"));
+        assert!(body.ends_with(b"--BOUND--\r\n"));
+        assert!(body
+            .windows(file_bytes.len())
+            .any(|window| window == file_bytes));
+
+        let escaped_quote_body = encode_multipart_body(
+            &[MultipartField {
+                key: "file\"name".into(),
+                kind: MultipartFieldKind::File,
+                value: engine.encode(b"x"),
+                file_name: Some("a\"b.txt".into()),
+                content_type: None,
+                enabled: true,
+            }],
+            "Q",
+        )
+        .unwrap();
+        let escaped_text = String::from_utf8_lossy(&escaped_quote_body);
+        assert!(escaped_text.contains("name=\"file\\\"name\""));
+        assert!(escaped_text.contains("filename=\"a\\\"b.txt\""));
+        assert!(escaped_text.contains("Content-Type: application/octet-stream\r\n\r\n"));
+
+        let conflict_fields = vec![MultipartField {
+            key: "a".into(),
+            kind: MultipartFieldKind::Text,
+            value: "has BOUND inside".into(),
+            file_name: None,
+            content_type: None,
+            enabled: true,
+        }];
+        assert!(encode_multipart_body(&conflict_fields, "BOUND").is_err());
+        let (unique_body, content_type) =
+            build_multipart_payload(&conflict_fields, "seed").unwrap();
+        assert!(content_type.starts_with("multipart/form-data; boundary=----apix-"));
+        assert!(!String::from_utf8_lossy(&unique_body).contains("has BOUND inside--"));
+        assert!(String::from_utf8_lossy(&unique_body).contains("has BOUND inside"));
+
+        let mut invalid_fields = vec![
+            MultipartField {
+                key: "".into(),
+                kind: MultipartFieldKind::Text,
+                value: "x".into(),
+                file_name: None,
+                content_type: None,
+                enabled: true,
+            },
+            MultipartField {
+                key: "badfile".into(),
+                kind: MultipartFieldKind::File,
+                value: "not base64!".into(),
+                file_name: Some("ok.txt".into()),
+                content_type: Some("not a media type".into()),
+                enabled: true,
+            },
+        ];
+        let issues = validate_multipart_fields(&invalid_fields);
+        for field in [
+            "multipartFields[0].key",
+            "multipartFields[1].value",
+            "multipartFields[1].contentType",
+        ] {
+            assert!(
+                issues.iter().any(|issue| issue.field == field),
+                "missing {field}: {issues:?}"
+            );
+        }
+        invalid_fields.push(MultipartField {
+            key: "nofile".into(),
+            kind: MultipartFieldKind::File,
+            value: String::new(),
+            file_name: None,
+            content_type: None,
+            enabled: true,
+        });
+        assert!(validate_multipart_fields(&invalid_fields)
+            .iter()
+            .any(|issue| issue.field == "multipartFields[2].fileName"));
+        let too_many = vec![text_field.clone(); limits::MAX_MULTIPART_FIELDS + 1];
+        assert!(validate_multipart_fields(&too_many)
+            .iter()
+            .any(|issue| issue.field == "multipartFields"));
+        let big_file = vec![MultipartField {
+            key: "f".into(),
+            kind: MultipartFieldKind::File,
+            value: engine.encode(vec![0u8; limits::MAX_MULTIPART_FILE_BYTES + 1]),
+            file_name: Some("big.bin".into()),
+            content_type: None,
+            enabled: true,
+        }];
+        assert!(validate_multipart_fields(&big_file)
+            .iter()
+            .any(|issue| issue.field == "multipartFields[0].value"));
+        let total_too_big = vec![
+            MultipartField {
+                key: "a".into(),
+                kind: MultipartFieldKind::File,
+                value: engine.encode(vec![1u8; limits::MAX_MULTIPART_FILE_BYTES]),
+                file_name: Some("a.bin".into()),
+                content_type: None,
+                enabled: true,
+            },
+            MultipartField {
+                key: "b".into(),
+                kind: MultipartFieldKind::File,
+                value: engine.encode(vec![2u8; limits::MAX_MULTIPART_FILE_BYTES]),
+                file_name: Some("b.bin".into()),
+                content_type: None,
+                enabled: true,
+            },
+            MultipartField {
+                key: "c".into(),
+                kind: MultipartFieldKind::File,
+                value: engine.encode(b"x"),
+                file_name: Some("c.bin".into()),
+                content_type: None,
+                enabled: true,
+            },
+        ];
+        assert!(validate_multipart_fields(&total_too_big)
+            .iter()
+            .any(|issue| issue.field == "multipartFields"));
+        let big_text = vec![MultipartField {
+            key: "t".into(),
+            kind: MultipartFieldKind::Text,
+            value: "a".repeat(limits::MAX_MULTIPART_TEXT_BYTES + 1),
+            file_name: None,
+            content_type: None,
+            enabled: true,
+        }];
+        assert!(validate_multipart_fields(&big_text)
+            .iter()
+            .any(|issue| issue.field == "multipartFields[0].value"));
+
+        let mut form = draft.clone();
+        form.body_kind = BodyKind::FormData;
+        form.body = String::new();
+        form.body_file_name = None;
+        form.multipart_fields = vec![text_field];
+        assert!(validate_request_content(&form).is_empty());
+        form.headers = vec![KeyValue::enabled("Content-Type", "application/json")];
+        let issues = validate_request_content(&form);
+        assert!(issues.iter().any(|issue| issue.field == "headers[0].value"));
+        form.headers = vec![KeyValue::enabled(
+            "Content-Type",
+            "multipart/form-data; boundary=user",
+        )];
+        assert!(validate_request_content(&form).is_empty());
+        form.headers = vec![KeyValue {
+            key: "Content-Type".into(),
+            value: "application/json".into(),
+            enabled: false,
+        }];
+        assert!(validate_request_content(&form).is_empty());
+        let mut xml = draft.clone();
+        xml.body_kind = BodyKind::Xml;
+        xml.body = "<root><id>1</id></root>".into();
+        xml.body_file_name = None;
+        assert!(validate_request_content(&xml).is_empty());
+        let mut path_draft = xml.clone();
+        path_draft.url = "http://127.0.0.1:8787/users/:id".into();
+        assert!(validate_request_content(&path_draft)
+            .iter()
+            .any(|issue| issue.field == "pathParams.id"));
+        path_draft.path_params = vec![KeyValue::enabled("id", "1")];
+        assert!(validate_request_content(&path_draft).is_empty());
+    }
+
+    #[test]
+    fn extension_validation_is_scoped_to_active_body_mode_and_ignores_disabled_rows() {
+        let mut json = sample_draft();
+        json.multipart_fields = vec![
+            MultipartField {
+                key: String::new(),
+                kind: MultipartFieldKind::Text,
+                value: String::new(),
+                file_name: None,
+                content_type: None,
+                enabled: true,
+            },
+            MultipartField {
+                key: "file".into(),
+                kind: MultipartFieldKind::File,
+                value: "not base64!".into(),
+                file_name: Some("../evil".into()),
+                content_type: Some("not a media type".into()),
+                enabled: false,
+            },
+        ];
+        json.body_file_name = Some("../evil.bin".into());
+        json.graphql_variables = "not json".into();
+        json.graphql_operation_name = Some("bad\nname".into());
+        assert!(validate_request_content(&json).is_empty());
+
+        let mut hidden_over_limit = json.clone();
+        hidden_over_limit.multipart_fields = vec![
+            MultipartField {
+                key: "x".into(),
+                kind: MultipartFieldKind::Text,
+                value: "v".into(),
+                file_name: None,
+                content_type: None,
+                enabled: true,
+            };
+            limits::MAX_MULTIPART_FIELDS + 1
+        ];
+        assert!(validate_request_content(&hidden_over_limit)
+            .iter()
+            .any(|issue| issue.field == "multipartFields"));
+
+        let mut form = sample_draft();
+        form.body_kind = BodyKind::FormData;
+        form.body = String::new();
+        form.headers.clear();
+        form.multipart_fields = vec![
+            MultipartField {
+                key: "name".into(),
+                kind: MultipartFieldKind::Text,
+                value: "apix".into(),
+                file_name: None,
+                content_type: None,
+                enabled: true,
+            },
+            MultipartField {
+                key: String::new(),
+                kind: MultipartFieldKind::File,
+                value: "not base64!".into(),
+                file_name: None,
+                content_type: Some("not a media type".into()),
+                enabled: false,
+            },
+        ];
+        assert!(validate_request_content(&form).is_empty());
+        let mut enabled_incomplete = form.clone();
+        enabled_incomplete.multipart_fields[1].enabled = true;
+        let issues = validate_request_content(&enabled_incomplete);
+        for field in [
+            "multipartFields[1].key",
+            "multipartFields[1].fileName",
+            "multipartFields[1].contentType",
+            "multipartFields[1].value",
+        ] {
+            assert!(
+                issues.iter().any(|issue| issue.field == field),
+                "missing {field}: {issues:?}"
+            );
+        }
+
+        let mut binary = sample_draft();
+        binary.body_kind = BodyKind::Binary;
+        binary.body = "AAEC".into();
+        binary.body_file_name = Some("../evil.bin".into());
+        assert!(validate_request_content(&binary)
+            .iter()
+            .any(|issue| issue.field == "bodyFileName"));
+        binary.body_file_name = None;
+        assert!(validate_request_content(&binary).is_empty());
+
+        let mut graphql = sample_draft();
+        graphql.body_kind = BodyKind::Graphql;
+        graphql.body = "query { ok }".into();
+        graphql.graphql_variables = format!(
+            "{{\"a\":\"{}\"}}",
+            "x".repeat(limits::MAX_GRAPHQL_VARIABLES_BYTES)
+        );
+        graphql.graphql_operation_name = Some("bad\nname".into());
+        let issues = validate_request_content(&graphql);
+        assert!(issues.iter().any(|issue| issue.field == "graphqlVariables"));
+        assert!(issues
+            .iter()
+            .any(|issue| issue.field == "graphqlOperationName"));
+
+        // Storage structural validation uses the same active-mode split.
+        let hidden_storage = SavedExampleRequest::from_request_draft(&json);
+        assert!(validate_saved_example_request_storage(&hidden_storage).is_empty());
+        let form_storage = SavedExampleRequest::from_request_draft(&form);
+        assert!(validate_saved_example_request_storage(&form_storage).is_empty());
+    }
+
+    #[test]
+    fn multipart_boundary_collision_checks_decoded_file_bytes_and_retries() {
+        use base64::Engine as _;
+        let engine = base64::engine::general_purpose::STANDARD;
+        let seed = "exec-file-boundary";
+        let first = candidate_multipart_boundary(seed, 0);
+        let second = candidate_multipart_boundary(seed, 1);
+        let file_bytes = format!("prefix-{first}-suffix").into_bytes();
+        let fields = vec![MultipartField {
+            key: "file".into(),
+            kind: MultipartFieldKind::File,
+            value: engine.encode(&file_bytes),
+            file_name: Some("payload.bin".into()),
+            content_type: Some("application/octet-stream".into()),
+            enabled: true,
+        }];
+        assert!(encode_multipart_body(&fields, &first).is_err());
+        let (body, content_type) = build_multipart_payload(&fields, seed).unwrap();
+        assert_eq!(
+            content_type,
+            format!("multipart/form-data; boundary={second}")
+        );
+        let text = String::from_utf8_lossy(&body);
+        assert!(text.starts_with(&format!("--{second}\r\n")));
+        assert!(text.ends_with(&format!("\r\n--{second}--\r\n")));
+        assert_eq!(text.matches(&format!("--{second}")).count(), 2);
+        assert!(!text.contains(&format!("--{first}\r\n")));
+        assert!(!text.contains(&format!("--{first}--")));
+        assert!(body
+            .windows(file_bytes.len())
+            .any(|window| window == file_bytes.as_slice()));
+
+        let text_conflict = vec![MultipartField {
+            key: "a".into(),
+            kind: MultipartFieldKind::Text,
+            value: "has BOUND".into(),
+            file_name: None,
+            content_type: None,
+            enabled: true,
+        }];
+        assert!(encode_multipart_body(&text_conflict, "BOUND").is_err());
+        let key_conflict = vec![MultipartField {
+            key: "BOUND-key".into(),
+            kind: MultipartFieldKind::Text,
+            value: "ok".into(),
+            file_name: None,
+            content_type: None,
+            enabled: true,
+        }];
+        assert!(encode_multipart_body(&key_conflict, "BOUND").is_err());
+        let file_meta_conflict = vec![MultipartField {
+            key: "file".into(),
+            kind: MultipartFieldKind::File,
+            value: engine.encode(b"ok"),
+            file_name: Some("BOUND.bin".into()),
+            content_type: Some("text/BOUND".into()),
+            enabled: true,
+        }];
+        assert!(encode_multipart_body(&file_meta_conflict, "BOUND").is_err());
     }
 }

@@ -21,23 +21,23 @@
 
 | 统计范围 | 总数 | 已验收 | 开发中 | 未开始 | 已验收完成率 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 全项目：M0 4 + v0.1 已验收 6 + 后续主计划 30 | **40** | **10** | **0** | **30** | **25.0%** |
-| v0.1 发布范围：V0.1-001..012 | **12** | **6** | **0** | **6** | **50.0%** |
-| 主融合计划：Wave 1–5，B01–B31 | **31** | **1**（V0.1-006） | **0** | **30** | **3.2%** |
+| 全项目：M0 4 + v0.1 已验收 7 + 后续主计划 29 | **40** | **11** | **0** | **29** | **27.5%** |
+| v0.1 发布范围：V0.1-001..012 | **12** | **7** | **0** | **5** | **58.3%** |
+| 主融合计划：Wave 1–5，B01–B31 | **31** | **2**（V0.1-006/007） | **0** | **29** | **6.5%** |
 
-- 当前无开发中任务：**V0.1-006 Saved Example / DebugCase** 的 C1–C4 返工已通过 R1 复审（`docs/reviews/V0.1-006-R1-review.md`），状态 **accepted**，不计入开发中。
-- 当前已验收能力：M0 基础（存储/HTTP/安全/视觉/Toast）+ V0.1-001 请求编辑器、V0.1-002 环境变量、V0.1-003 Auth/Keychain、V0.1-004 敏感变量、V0.1-005 集合树（含 R1 返工）、V0.1-006 Saved Example / DebugCase（含 R1 返工）。
+- 当前无开发中任务：**V0.1-007 请求编辑器补全 + BUG-001 窗口稳定性** 的 C1–C5 返工已通过 R1 复审（`docs/reviews/V0.1-007-R1-review.md`），状态 **accepted**。
+- 当前已验收能力：M0 基础（存储/HTTP/安全/视觉/Toast）+ V0.1-001 请求编辑器、V0.1-002 环境变量、V0.1-003 Auth/Keychain、V0.1-004 敏感变量、V0.1-005 集合树（含 R1 返工）、V0.1-006 Saved Example / DebugCase（含 R1 返工）、V0.1-007 请求编辑器补全 + BUG-001 窗口稳定性（含 R1 返工）。
 
 ### 0.3 Wave 进度
 
 | 波次 | 版本 | 任务范围 | 任务数 | 已验收 | 开发中 | 未开始 | 状态 |
 | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
-| Wave 1 | v0.1 | B01–B07 / V0.1-006–012 | 7 | 1 | 0 | 6 | B01 / V0.1-006 accepted；V0.1-007 待下发（含 BUG-001） |
+| Wave 1 | v0.1 | B01–B07 / V0.1-006–012 | 7 | 2 | 0 | 5 | B01/B02 accepted；V0.1-008 待下发 |
 | Wave 2 | v0.2 | B08–B13 / V0.2-001–006 | 6 | 0 | 0 | 6 | 未开始，等 Wave 1 |
 | Wave 3 | v0.2 | B14–B21 / V0.2-007–014 | 8 | 0 | 0 | 8 | 未开始，含 JS/性能 PoC 门禁 |
 | Wave 4 | v0.3 | B22–B27 / V0.3-001–006 | 6 | 0 | 0 | 6 | 未开始 |
 | Wave 5 | v0.3 | B28–B31 / V0.3-007–010 | 4 | 0 | 0 | 4 | 未开始，含安全门禁 G2 |
-| **主计划合计** | — | **B01–B31** | **31** | **1** | **0** | **30** | **B01 / V0.1-006 accepted；V0.1-007 待下发** |
+| **主计划合计** | — | **B01–B31** | **31** | **2** | **0** | **29** | **B01/B02 accepted；V0.1-008 待下发** |
 | Wave 6 | 服务端 | 云同步/云 Mock/云 Monitor/云 Performance/Shared Vault/API Catalog/SSO-RBAC 等 10 个产品线 Epic | 10 Epic | 0 | 0 | 10 | 独立立项，不阻塞桌面主计划 |
 
 ### 0.4 Apifox + Postman 融合度模型
@@ -62,13 +62,13 @@
 
 ### 0.5 当前下一步
 
-1. **V0.1-006 已 accepted 并提交验收基线 `1a08d67`**（未 push）。
-2. **V0.1-007 请求编辑器补全 + BUG-001 窗口稳定性** 提示词已生成（`docs/prompts/V0.1-007-request-editor-and-window-stability.md`），待转交开发；完成后按 V0.1-008→012 顺序推进 Wave 1。
+1. **V0.1-007 已 accepted**；等待用户明确要求后提交验收基线。
+2. **V0.1-008 变量作用域与动态变量** 提示词已生成（`docs/prompts/V0.1-008-variable-scopes-dynamic-variables.md`），待转交开发；完成后按 V0.1-009→012 顺序推进 Wave 1。
 3. Wave 1 完成并通过 Gate A 后，才进入 Wave 2 的 v0.2 资产层。
 
-### 0.6 已知缺陷 BUG-001：主窗口/内容视口尺寸跳动（随 V0.1-007 必修）
+### 0.6 BUG-001：主窗口/内容视口尺寸跳动（已随 V0.1-007 关闭）
 
-- 状态：`open`，随 B02 / V0.1-007 一并排查修复。
+- 状态：`closed`，随 B02 / V0.1-007 关闭；R1 复核确认三尺寸 117 步原生窗口/视口/滚动断言零变化，后续新增 UI 继续保留该回归。
 - 现象：AI 启动真实桌面应用并切换菜单/面板时，主应用窗口或 WebView 内容视口会出现变大变小。
 - 初步排查：
   - `src-tauri/tauri.conf.json` 当前初始窗口为 `1080×740`、最小 `800×600`；`src/` 与 `src-tauri/` 未发现 `resizeTo`、`setSize`、`setMinSize`、`LogicalSize` 等窗口尺寸 API。
@@ -185,8 +185,8 @@ APIX 本地优先内核
 | 批次 | 建议任务 | 吸收来源 | 核心交付 | 依赖 |
 | --- | --- | --- | --- | --- |
 | B01 | **V0.1-006 Saved Example / DebugCase** | Apifox DebugCase + Postman Example | 保存多套请求变体与响应快照；列表/命名/复制/删除/加载；为后续 Endpoint 绑定保留 ID | G1 已通过 |
-| B02 | **V0.1-007 请求编辑器补全 + BUG-001 窗口稳定性** | Postman Builder + Apifox Body | Path 参数、multipart、Text/XML/Binary/GraphQL、Headers enabled/Bulk Edit、响应 Preview/Search/Filter/Wrap/Download/Save Response；同时按 §0.6 关闭 BUG-001 窗口/视口尺寸跳动 | V0.1-006 accepted；提示词 ready |
-| B03 | **V0.1-008 变量作用域与动态变量** | Postman Collection/Env/Globals + Apifox 优先级 | 集合/全局/请求/临时作用域、enabled、优先级、`{{$guid}}`/时间戳/随机值、未解析定位 | V0.1-007 |
+| B02 | **V0.1-007 请求编辑器补全 + BUG-001 窗口稳定性** | Postman Builder + Apifox Body | Path 参数、multipart、Text/XML/Binary/GraphQL、Headers enabled/Bulk Edit、响应 Preview/Search/Filter/Wrap/Download/Save Response；同时按 §0.6 关闭 BUG-001 窗口/视口尺寸跳动 | V0.1-006 accepted；R1 accepted |
+| B03 | **V0.1-008 变量作用域与动态变量** | Postman Collection/Env/Globals + Apifox 优先级 | 集合/全局/请求/临时作用域、enabled、优先级、`{{$guid}}`/时间戳/随机值、未解析定位 | V0.1-007 accepted；提示词 ready |
 | B04 | **V0.1-009 网络设置与 Cookie Jar** | Postman Settings + Apifox Proxy | 超时、重试、重定向策略、TLS/CA/mTLS 设置、Cookie Jar、域名白名单、Cookie 查看/清除 | V0.1-007 |
 | B05 | **V0.1-010 Auth 扩展与继承** | Postman 14 项 Auth + Apifox Auth 继承 | OAuth2（授权码+PKCE/Client Credentials/Refresh）、JWT Bearer、认证配置复用、集合/目录/请求继承；其余认证分批 | V0.1-003/V0.1-008 |
 | B06 | **V0.1-011 导入导出 MVP 与诊断** | Postman v2.1/v3 + Apifox + OpenAPI | cURL 双向、HAR、Postman v2.1、Postman v3 Local View、OpenAPI 3.0/3.1 基础导入；ImportPlan/MappingReport；Query 参数规范化 | V0.1-006/V0.1-008 |
@@ -209,6 +209,7 @@ APIX 本地优先内核
 ### 5.2 B02 / V0.1-007 请求编辑器补全 + BUG-001
 
 - 提示词：`docs/prompts/V0.1-007-request-editor-and-window-stability.md`。
+- 当前状态：**accepted**（`docs/reviews/V0.1-007-R1-review.md`，C1–C5 全部关闭）。
 - 前置：V0.1-006 accepted；继续使用 `formatVersion: 1`，不引入 v2 信封。
 - 请求侧：Path 参数（`:name` / `{name}` + `pathParams`）、multipart 文本/文件字段、Text/XML/Binary/GraphQL Body、Headers enabled 语义与 Bulk Edit。
 - 路线约束：本批 GraphQL 仅是 HTTP POST 的 JSON Body 编码，不改变 **D-023**；协议级 GraphQL 仍归 v0.2。
@@ -216,7 +217,17 @@ APIX 本地优先内核
 - 窗口稳定性：按 §0.6 以原生 Win32 窗口矩形和 WebView 视口/滚动指标关闭 BUG-001；不得用 CDP 视口模拟替代原生测量。
 - 兼容边界：旧请求与旧 Example 缺省新字段时按空值读取且不改写字节；Binary/multipart 文件必须由用户显式选择，发送前不得静默读取导入文件中的任意路径，也不新增任意路径写接口。本批采用的有界自包含表示只是 D-073 下的 v1 最小增量，不构成 v0.2 通用 `fileRef`/资产层决策。
 
-### 5.3 Wave 1 退出条件
+### 5.3 B03 / V0.1-008 变量作用域与动态变量
+
+- 提示词：`docs/prompts/V0.1-008-variable-scopes-dynamic-variables.md`。
+- 前置：V0.1-007 accepted；继续使用 `formatVersion: 1`、IPC `"2"`，不引入 v2 信封。
+- 固定优先级：`Temporary > 当前 Environment > Request > Collection > Global`；Request 是集合组内更具体的持久化子层，不修改 01 §5 的高层顺序。
+- 持久化：根 `globals.yaml`、`collections/<collectionId>/variables.yaml`、请求 YAML 内 `variables`；均按需创建、乐观并发、旧文件不改写；Temporary 只驻留会话内存。
+- 动态变量白名单：`{{$guid}}`、`{{$timestamp}}`、`{{$isoTimestamp}}`、`{{$randomInt}}`、`{{$randomAlphaNumeric}}`；保存校验用确定值，执行用真实值，同一解析调用同 token 同值。
+- Secret 边界：现有 Environment plain/secret 与 Keychain/脱敏保持；新 Globals/Collection/Request/Temporary 本轮仅 plain，不新增 SecretRef owner/Vault。
+- UI：统一变量面板、五层生效顺序摘要、Globals/Collection 乐观并发保存、Request 随主保存、Temporary 会话态、未解析字段切页/聚焦；不做内联 `{{` 自动补全 popover。
+
+### 5.4 Wave 1 退出条件
 
 - V0.1-005 已复审 accepted，V0.1-006~012 均按串行顺序通过；
 - 旧 `formatVersion: 1` 工作区可继续打开与保存，不出现 v2 信封；
@@ -225,13 +236,13 @@ APIX 本地优先内核
 - 多标签不破坏单活动上下文状态机、草稿保护与取消语义；
 - Route A 视觉守护、真实桌面 800×600/960×600/1280×800 证据全部通过。
 
-### 5.4 第一步下发顺序
+### 5.5 第一步下发顺序
 
 ```text
 G1  V0.1-005 总监复核（当前工作树）
 → B01 V0.1-006 Saved Example
 → B02 V0.1-007 请求编辑器补全 + BUG-001（提示词已生成）
-→ B03 V0.1-008 变量作用域
+→ B03 V0.1-008 变量作用域（提示词已生成）
 → B04 V0.1-009 网络与 Cookie
 → B05 V0.1-010 Auth 扩展
 → B06 V0.1-011 导入导出 MVP
@@ -458,7 +469,7 @@ import_jobs        导入计划、执行、诊断、回滚
 ```text
 1. V0.1-005 集合树已 accepted（R1 复核通过）
 2. V0.1-006 Saved Example / DebugCase 已 accepted（R1 复核通过）
-3. 转交 V0.1-007 请求编辑器补全 + BUG-001 提示词；完成后按 Wave 1 B03–B07 逐个下发
+3. V0.1-007 已 accepted；转交 V0.1-008 变量作用域与动态变量提示词，之后按 Wave 1 B04–B07 逐个下发
 4. v0.1 收口并过 Gate A 后，进入 V0.2-001 v2/Endpoint 迁移
 5. Wave 2 资产层完成后再启动 Runner/Dataset/Mock/CLI/Performance
 6. 脚本与性能任务必须分别等待 POC-JS-001 与 POC-PERF-001 结论

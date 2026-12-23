@@ -106,6 +106,25 @@ const FIELD_ERROR_KEYS: Record<string, MessageKey> = {
   'Response headers must be at most 65536 bytes': 'exampleResponseHeadersTooLarge',
   'Response header names must use valid HTTP token characters': 'exampleResponseHeaderNameInvalid',
   'Response header values must not contain CR, LF or NUL': 'exampleResponseHeaderValueInvalid',
+  'GraphQL variables must be a JSON object': 'graphqlVariablesInvalid',
+  'GraphQL variables must be valid JSON': 'graphqlVariablesInvalid',
+  'GraphQL query must not be empty': 'graphqlQueryRequired',
+  'Binary body must be valid base64': 'binaryBodyInvalid',
+  'Path parameter is missing an enabled value': 'pathParamMissingMessage',
+  "Path parameter names must start with an ASCII letter or '_' and contain only ASCII letters, digits and '_'":
+    'pathParamInvalidKey',
+  'Path parameter names must be unique': 'pathParamInvalidKey',
+  'Path parameter values must be at most 2048 bytes': 'pathParamValueTooLong',
+  'At most 64 path parameter rows are allowed': 'pathParamLimitExceeded',
+  'Multipart field names must be 1-128 bytes without control characters': 'multipartKeyInvalid',
+  'Multipart file content must be valid base64': 'binaryBodyInvalid',
+  'Multipart files must be at most 2097152 bytes': 'fileTooLarge',
+  'Total multipart file content must be at most 4194304 bytes': 'multipartTotalTooLarge',
+  'Multipart content type must be a valid media type': 'multipartContentTypeInvalid',
+  'At most 32 multipart fields are allowed': 'multipartLimitExceeded',
+  'Multipart file fields require a valid single file name': 'fileNameInvalid',
+  'File name must be a single 1-255 byte name without path separators, control characters or Windows reserved names':
+    'fileNameInvalid',
 };
 
 function fieldErrorText(message: string, t: (key: MessageKey) => string): string {

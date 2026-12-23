@@ -6,7 +6,12 @@ const root = process.cwd();
 const tokensCss = readFileSync(resolve(root, 'src', 'tokens.css'), 'utf8');
 const stylesCss = readFileSync(resolve(root, 'src', 'styles.css'), 'utf8');
 const appSource = readFileSync(resolve(root, 'src', 'App.tsx'), 'utf8');
+const workbenchSource = readFileSync(resolve(root, 'src', 'workbench.ts'), 'utf8');
 const toastsSource = readFileSync(resolve(root, 'src', 'Toasts.tsx'), 'utf8');
+const tauriSource = readFileSync(resolve(root, 'src-tauri', 'src', 'lib.rs'), 'utf8');
+const tauriConfig = JSON.parse(
+  readFileSync(resolve(root, 'src-tauri', 'tauri.conf.json'), 'utf8'),
+) as { app: { windows: Array<{ minWidth?: number; minHeight?: number }> } };
 
 function stripComments(css: string): string {
   return css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -282,5 +287,30 @@ describe('Route A visual token guard', () => {
     ]) {
       expect(tokensCss).toContain(`${primitive}:`);
     }
+  });
+  it('enforces BUG-001 root containment and forbids automatic window resizing', () => {
+    const css = stripComments(stylesCss);
+    const rootBlock = blockAfter(css, 'html,\nbody,\n#root');
+    expect(rootBlock).toContain('width: 100%;');
+    expect(rootBlock).toContain('height: 100%;');
+    expect(rootBlock).toContain('min-width: 0;');
+    expect(rootBlock).toContain('min-height: 0;');
+    expect(rootBlock).toContain('overflow: hidden;');
+    expect(rootBlock).not.toMatch(/min-width:\s*[1-9]/);
+    expect(rootBlock).not.toMatch(/min-height:\s*[1-9]/);
+
+    const appBlock = blockAfter(css, '.apix-app');
+    expect(appBlock).toContain('max-width: 100%;');
+    expect(appBlock).toContain('max-height: 100%;');
+    expect(appBlock).toContain('overflow: hidden;');
+
+    const resizeApi =
+      /\bresizeTo\s*\(|\bsetSize\s*\(|\bsetMinSize\s*\(|LogicalSize|PhysicalSize|innerSize\s*\(\s*\)\s*\.\s*setSize/;
+    for (const source of [appSource, workbenchSource, toastsSource, tauriSource]) {
+      expect(source).not.toMatch(resizeApi);
+    }
+    const windowConfig = tauriConfig.app.windows[0];
+    expect(windowConfig.minWidth).toBe(800);
+    expect(windowConfig.minHeight).toBe(600);
   });
 });

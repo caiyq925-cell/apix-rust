@@ -28,7 +28,8 @@ export type ToastKey =
   | 'tree'
   | 'tree-confirm'
   | 'example'
-  | 'example-confirm';
+  | 'example-confirm'
+  | 'response-download';
 
 export type ToastTone = 'success' | 'error' | 'info' | 'warning';
 

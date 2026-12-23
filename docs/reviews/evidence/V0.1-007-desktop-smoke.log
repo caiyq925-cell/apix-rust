@@ -1,0 +1,25 @@
+V0.1-007 desktop smoke rework (isolated dev.apix.desktop.v01007smoke; final source build)
+checks: 184/184 passed, failed=0
+consoleErrors: 0
+exceptions: 0
+expectedPreviewSandboxMessages: 4
+BUG-001 1280x800: baseline inner=1280x800, outer=1294x837, steps=39, allStepsPassed=true
+BUG-001 960x600: baseline inner=960x600, outer=974x637, steps=39, allStepsPassed=true
+BUG-001 800x600: baseline inner=800x600, outer=814x637, steps=39, allStepsPassed=true
+screenshot V0.1-007-multipart-1280x800-dark-zh.png (114560 bytes)
+screenshot V0.1-007-html-preview-1280x800-dark-zh.png (91626 bytes)
+screenshot V0.1-007-save-response-dialog-1280x800-dark-zh.png (123329 bytes)
+screenshot V0.1-007-example-response-1280x800-dark-zh.png (166943 bytes)
+screenshot V0.1-007-builder-1280x800-dark-zh.png (87043 bytes)
+screenshot V0.1-007-builder-1280x800-dark-en.png (94709 bytes)
+screenshot V0.1-007-builder-1280x800-light-zh.png (88445 bytes)
+screenshot V0.1-007-builder-1280x800-light-en.png (95236 bytes)
+screenshot V0.1-007-builder-960x600-dark-zh.png (105510 bytes)
+screenshot V0.1-007-builder-960x600-dark-en.png (112206 bytes)
+screenshot V0.1-007-builder-960x600-light-zh.png (108051 bytes)
+screenshot V0.1-007-builder-960x600-light-en.png (113996 bytes)
+screenshot V0.1-007-builder-800x600-dark-zh.png (70295 bytes)
+screenshot V0.1-007-builder-800x600-dark-en.png (76734 bytes)
+screenshot V0.1-007-builder-800x600-light-zh.png (71049 bytes)
+screenshot V0.1-007-builder-800x600-light-en.png (77458 bytes)
+screenshot V0.1-007-postrestart-example-preview-1280x800-dark-zh.png (97756 bytes)

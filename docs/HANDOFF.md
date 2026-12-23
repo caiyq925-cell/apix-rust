@@ -415,6 +415,10 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 | V0.1-005-R1 返工复核 | `docs/reviews/V0.1-005-R1-review.md`（通过，accepted） |
 | V0.1-006 初审 | `docs/reviews/V0.1-006-review.md`（驳回返工，历史记录） |
 | V0.1-006-R1 返工复核 | `docs/reviews/V0.1-006-R1-review.md`（通过，accepted） |
+| V0.1-007 初审复核 | `docs/reviews/V0.1-007-review.md`（驳回返工，历史记录） |
+| V0.1-007 返工总结 | `docs/reviews/V0.1-007-summary.md`（C1–C5 已关闭） |
+| V0.1-007-R1 返工复核 | `docs/reviews/V0.1-007-R1-review.md`（通过，accepted） |
+| V0.1-007 桌面证据 | `docs/reviews/evidence/V0.1-007-desktop-smoke.json`、`V0.1-007-{rust,frontend}-gates.log` 与 17 张 `V0.1-007-*.png`（返工后最终源码同源） |
 | 视觉唯一基线（当前 §14 v3.0 Route A） | `docs/governance/05-visual-style-baseline.md`（§14 生效；§1–§13 历史）；实现真相源 `src/tokens.css`；静态守护 `src/styles.guard.test.ts` |
 | 通知与反馈设计（统一 Toast，已在 M0-004 实现） | `docs/governance/06-notification-toast-design.md`（D-013） |
 | 视觉规范源文档归档 / Token CSS | `docs/governance/assets/APIX-UI-Style-Guide-Scheme01-v1.0.docx`、`docs/governance/assets/apix-style-v1.0-tokens.css` |
@@ -527,3 +531,22 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 - 返工关闭：**C1（P1）** 解析后内容校验只保留在 Application，repository 改用 `validate_saved_example_request_storage` 纯结构校验，模板 `{{payload}}` JSON Body、动态 Header、模板 URL 保存/list/load/重启回归通过；**C2（P2）** `example_list` 跳过并发删除消失条目并补确定/并发测试；**C3（P2）** 面板关闭零 `example_load`、打开后可见行懒加载与 200 项有界回退；**C4（P2）** 响应 Header token/CRLF/NUL/≤256/总字节 ≤65536 校验先于脱敏并补中英文映射。
 - 真实桌面返工后复跑：81/81 checks PASS、`consoleErrors=[]`、`exceptions=[]`、13 张截图更新（`V0.1-006-smoke-desktop.*` 与 `V0.1-006-tauri-dev.log` 已刷新）；证据已随 `1a08d67` 提交，未 push。
 - 下一步：已解锁 **B02 / V0.1-007 请求编辑器补全 + BUG-001 窗口稳定性**；可直接转交 `docs/prompts/V0.1-007-request-editor-and-window-stability.md`。提示词已带入 `docs/product/feature-integration-development-plan.md` §0.6 的 BUG-001 原生矩形/视口回归与证据要求；未解决前 V0.1-007 不得 accepted。
+
+---
+
+## 17. 2026-12-23 V0.1-007 请求编辑器补全 + BUG-001 窗口稳定性（R1 复审通过，accepted）
+
+- 状态：**accepted（2026-12-23 R1 返工复审通过）**。初审 `docs/reviews/V0.1-007-review.md` 与返工总结 §11 保留为历史记录；最终复核见 `docs/reviews/V0.1-007-R1-review.md`；C1–C5 全部关闭。验收基线尚未 commit / push；V0.1-008 已解锁但尚未生成/下发提示词。
+- 代码基线：`8d02c69`（`main`，V0.1-006 文档基线，复核记录已对齐）+ 任务工作树改动；未包含/覆盖/回滚 `vite.config.ts`、`design-demos/`、`output/`、`src/design-*`、`.workbuddy/`、`src-tauri/tauri.v01001release.conf.json` 及其他会话文件。
+- 交付范围：
+  - **目标 A/B（请求编辑数据模型/契约/存储/执行）**：`BodyKind` 扩为 8 值（`none|json|raw|formUrlEncoded|xml|binary|graphql|formData`）；`RequestDraft`/`RequestDefinition`/`SavedExampleRequest` 与 YAML 新增 `pathParams`、`multipartFields`、`bodyFileName`、`graphqlVariables`、`graphqlOperationName`（缺省兼容/空值省略，`formatVersion:1` 不变，无新 Command、无新依赖）；Path `:name`/`{name}` 占位符扫描/校验/UTF-8 段编码，XML/Binary（严格规范 Base64、2 MiB）/GraphQL JSON envelope（variables 必须 JSON 对象）/multipart（文本+文件、边界生成、Content-Type 冲突校验）执行与回环字节验证；旧请求/旧 Example 读取与首次保存不重写旧 Example。返工修复 C3 校验按激活模式/disabled 行分流（Application 与 storage 共用）与 C4 boundary 冲突检查转义/解码后最终字节并递增重试。
+  - **目标 C（Route A 请求/响应工作区 UI）**：Path 参数区+检测/缺失提示/添加缺失项；Headers Bulk Edit 保留 enabled 语义；8 种 Body 编辑器（Text/XML/Binary 文件选择与清除/GraphQL 字段/multipart 文本+文件行与限制）；返工修复 C1 JSON/Text/XML/GraphQL Query/Binary 独立会话草稿缓存（Binary Base64 隔离、仅激活模式写线格式、新建/切换请求/加载 Example 清缓存）；响应工具栏 HTML 安全 Preview（`sandbox=""` + CSP，移除/转义 meta refresh/base/iframe/frame/object/embed 导航元素，阻止脚本/表单/外部请求）、正文 Search（安全 `<mark>` 高亮、当前命中独立样式、上一处/下一处循环、索引钳制、`scrollIntoView` 定位、Filter 作用域联动与“仅搜索过滤后的行”提示，C2 返工）、过滤行（行数/空态）、自动换行、响应来源变化重置；Download（实时/历史走 `execution_read_body` 分页，64 MiB 上限；示例响应走保存预览正文并显式提示截断；文件名安全化）；从当前 completed 响应 Save Response 为新 Example（复用 V0.1-006 校验/脱敏/覆盖确认）。
+  - **BUG-001**：根容器/`.apix-app` 约束（`width/height:100%`、`min-*:0`、`overflow:hidden`、`.apix-app` `max-*:100%`），无窗口 resize API，Tauri 配置 `minWidth:800/minHeight:600`；`styles.guard.test.ts` 静态守护；真实桌面三尺寸原生窗口外框与 WebView 指标前后回归。
+- 门禁（返工后最终代码）：Rust **215 passed + 1 ignored**（基线 206+1，净增 9）；前端 **9 files / 149 passed**（基线 8/138，净增 11；`styles.guard.test.ts` 6 项守护通过）。`cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets --offline -- -D warnings`、`cargo check --workspace --all-targets --offline`、`cargo test --workspace --offline`（均使用 `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc`）与 `pnpm format:check/lint/typecheck/typecheck:m0/contract:check/test/build:m0` 全部退出码 0；日志 `docs/reviews/evidence/V0.1-007-{rust,frontend}-gates.log`。
+- 真实桌面（Windows 11 + WebView2，隔离标识符 `dev.apix.desktop.v01007smoke`，最终源码/构建同源，隔离 appdata 与 scratch 已清理）：`docs/reviews/evidence/V0.1-007-desktop-smoke.json` **184/184 checks PASS**（phase1 168 + phase2 16），`consoleErrors=[]`、`exceptions=[]`，17 张截图；`expectedPreviewSandboxMessages=4` 为故意恶意 HTML fixture 在沙箱 iframe 中被阻止的浏览器日志（单独记录，非应用错误，`/blocked*` 命中 0）。
+  - 覆盖：旧请求/示例字节不变、旧请求首次保存新字段仍 `formatVersion:1`、Path/Headers enabled + Bulk Edit 回环、C1 独立 Body 草稿/ Binary Base64 隔离、Text/XML/Binary/GraphQL/multipart 原始字节与 Content-Type/filename/boundary、C3 disabled 空 multipart 行保存/重启恢复、HTML Preview sandbox/CSP/refresh/base/iframe 向量/零外联、C2 `/search-lines` 160 行 mark 高亮/当前索引/scrollIntoView 滚动与 Filter 作用域联动、Wrap 与重置、live 分页下载（100000 字节 sha 校验 + `report.bin` 文件名清洗）、截断示例预览下载显式提示、响应保存、已有响应覆盖确认、两次重启持久化（7 个 Example、旧 Example 字节不变、示例加载不写历史）、明暗×中英×三尺寸截图矩阵无重叠/横溢。
+  - **BUG-001 原生断言**：Win32 `GetWindowRect/GetClientRect/SetWindowPos`（PowerShell P/Invoke）校准三尺寸 WebView 视口至 `1280×800` / `960×600` / `800×600`，每个尺寸记录基线 `outer` 与 WebView `innerWidth/innerHeight/scroll*`，在 35 项操作 + 4 项截图状态（每尺寸 39 步，共 117 步）后全部与外框/视口一致，`scrollWidth<=clientWidth`、`scrollHeight<=clientHeight`；**未使用 CDP `Emulation.setDeviceMetricsOverride`**。基线 outer：1280×800→1294×837、960×600→974×637、800×600→814×637；校准 client 高 599 得 WebView 高 600（记录于证据 JSON 的 `calibration`）。
+- 偏差与说明：① 首次直接运行系统默认 GNU 工具链发现未安装 rustfmt/clippy 且 desktop 链接失败，已改用仓库桌面构建使用的 `stable-x86_64-pc-windows-msvc` 重跑全部 Rust 门禁并退出码 0；② C5 已关闭：返工完成后的最终 `dist-m0` 上重跑 phase1/phase2，证据与门禁日志均刷新自最终源码（smoke 之后无源码改动）；③ 960×600 与 1280×800 的截图/布局仍为桌面视口真实渲染，无模拟。
+- 清理：`.box-agent-scratch/v01007`、`%APPDATA%\dev.apix.desktop.v01007smoke`、`%LOCALAPPDATA%\dev.apix.desktop.v01007smoke`、下载目录、本地 18433/18789/9345 服务与桌面进程均已停止/删除；其他 `.box-agent-scratch/` 目录未触碰。
+- 非阻塞观察：`findSearchMatches` 在 `İ` 等小写折叠改变 UTF-16 长度的 Unicode 文本上可能偏移高亮索引；ASCII/中文主路径不受影响，登记后续小修（建议带 `iu` RegExp 或逐码点映射）。
+- 下一步：V0.1-007 accepted；用户明确要求时提交验收基线。已解锁 **B03 / V0.1-008 变量作用域与动态变量**，待生成并下发提示词；不得提前进入 V0.1-009+。

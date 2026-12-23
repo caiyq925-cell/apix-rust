@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  deriveDownloadFileName,
+  findSearchMatches,
   formatJsonText,
+  htmlPreviewSrcDoc,
+  isHtmlContentType,
   isJsonContentType,
   jsonSegments,
   looksLikeJsonBody,
@@ -124,5 +128,91 @@ describe('jsonSegments lossless tokenizer (05 §12)', () => {
     expect(
       segments.some((segment) => segment.kind === 'plain' && segment.text.includes('\n')),
     ).toBe(true);
+  });
+});
+
+describe('V0.1-007 response preview and download filename helpers', () => {
+  it('detects HTML content types and builds a restrictive sandbox CSP document', () => {
+    expect(isHtmlContentType('text/html; charset=utf-8')).toBe(true);
+    expect(isHtmlContentType('application/xhtml+xml')).toBe(true);
+    expect(isHtmlContentType('application/json')).toBe(false);
+    expect(isHtmlContentType(null)).toBe(false);
+    const doc = htmlPreviewSrcDoc('<h1>Hello</h1>');
+    expect(doc).toContain('Content-Security-Policy');
+    expect(doc).toContain("default-src 'none'");
+    expect(doc).toContain("script-src 'none'");
+    expect(doc).toContain("form-action 'none'");
+    expect(doc).toContain('img-src data:');
+    expect(doc).toContain("style-src 'unsafe-inline'");
+    expect(doc).toContain('<h1>Hello</h1>');
+    const hostile =
+      '<meta http-equiv="refresh" content="0;url=https://evil.test/refresh"><base href="https://evil.test/"><iframe src="https://evil.test/frame">x</iframe><h1>Safe</h1>';
+    const sanitized = htmlPreviewSrcDoc(hostile);
+    expect(sanitized).not.toContain('http-equiv="refresh"');
+    expect(sanitized).not.toContain('<base');
+    expect(sanitized).not.toContain('<iframe');
+    expect(sanitized).not.toContain('evil.test');
+    expect(sanitized).toContain('<h1>Safe</h1>');
+  });
+
+  it('finds case-insensitive non-overlapping search matches on exact displayed text', () => {
+    expect(findSearchMatches('alpha\nbeta\nalpha gamma\nALPHA', 'alpha')).toEqual([
+      { start: 0, end: 5 },
+      { start: 11, end: 16 },
+      { start: 23, end: 28 },
+    ]);
+    expect(findSearchMatches('aaaa', 'aa')).toEqual([
+      { start: 0, end: 2 },
+      { start: 2, end: 4 },
+    ]);
+    expect(findSearchMatches('alpha', '')).toEqual([]);
+    expect(findSearchMatches('', 'alpha')).toEqual([]);
+    expect(findSearchMatches('<script>alert(1)</script>', '<script>')).toEqual([
+      { start: 0, end: 8 },
+    ]);
+  });
+
+  it('derives safe download file names from disposition, url and fallback', () => {
+    expect(
+      deriveDownloadFileName({
+        contentDisposition: 'attachment; filename="../evil/report.txt"',
+        url: 'http://127.0.0.1:8787/ignored',
+        status: 200,
+      }),
+    ).toBe('report.txt');
+    expect(
+      deriveDownloadFileName({
+        contentDisposition: "attachment; filename*=UTF-8''%E4%B8%AD%E6%96%87.txt",
+        url: null,
+      }),
+    ).toBe('中文.txt');
+    expect(
+      deriveDownloadFileName({
+        contentDisposition: 'attachment; filename="CON.txt"',
+        url: 'http://127.0.0.1:8787/path/data.json?x=1',
+        status: 200,
+      }),
+    ).toBe('data.json');
+    expect(
+      deriveDownloadFileName({
+        contentDisposition: null,
+        url: 'http://127.0.0.1:8787/',
+        status: 404,
+      }),
+    ).toBe('response-404');
+    expect(
+      deriveDownloadFileName({
+        contentDisposition: 'attachment; filename="..\\\\..\\\\etc\\\\passwd"',
+        url: null,
+        status: 500,
+      }),
+    ).toBe('passwd');
+    expect(
+      deriveDownloadFileName({
+        contentDisposition: 'attachment; filename="bad\u0001name.txt"',
+        url: null,
+        status: 200,
+      }),
+    ).toBe('badname.txt');
   });
 });

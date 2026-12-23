@@ -3,15 +3,14 @@ import {
   type FormEvent as ReactFormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
-  type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  type PointerEvent as ReactPointerEvent,
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
-import { Toasts } from './Toasts';
 import { desktopClient } from './contract/client';
 import {
   type ApiError,
@@ -30,6 +29,18 @@ import {
   type HistoryItem,
   IPC_CONTRACT_VERSION,
   type KeyValue,
+  MAX_BINARY_BODY_BYTES,
+  MAX_GRAPHQL_OPERATION_NAME_BYTES,
+  MAX_GRAPHQL_VARIABLES_BYTES,
+  MAX_MULTIPART_FIELDS,
+  MAX_MULTIPART_FILE_BYTES,
+  MAX_MULTIPART_KEY_BYTES,
+  MAX_MULTIPART_TEXT_BYTES,
+  MAX_MULTIPART_TOTAL_FILE_BYTES,
+  MAX_PATH_PARAM_VALUE_BYTES,
+  MAX_PATH_PARAMS,
+  type MultipartField,
+  type MultipartFieldKind,
   type RequestDraft,
   type RequestPlacement,
   type RequestSummary,
@@ -55,13 +66,19 @@ import {
 } from './icons';
 import { chipToneForHistory, chipToneForState, toneForHttpStatus } from './presentation';
 import {
+  deriveDownloadFileName,
+  findSearchMatches,
   formatJsonText,
+  htmlPreviewSrcDoc,
+  isHtmlContentType,
   isJsonContentType,
   jsonSegments,
   looksLikeJsonBody,
-  responseContentType,
   type ResponseView,
+  responseContentType,
+  type SearchMatch,
 } from './responseFormat';
+import { Toasts } from './Toasts';
 import {
   dismissToast,
   dismissToasts,
@@ -78,19 +95,28 @@ import {
   applyExecuteRejection,
   applyExecuteResponse,
   applyExecutionEvent,
+  type BulkHeaderIssue,
+  base64DecodedByteLength,
   beginCancelRequest,
   blankDraft,
   canAcceptNewExecution,
   decodeBase64Text,
+  defaultResponseExampleName,
+  detectPathPlaceholders,
   draftFromDefinition,
   draftFromExample,
+  type ExecutionState,
   exampleCopyName,
   exampleResponseFromExecution,
-  type ExecutionState,
   isTerminalPhase,
+  MAX_RESPONSE_DOWNLOAD_BYTES,
   newExecutionState,
+  newMultipartField,
   normalizeTimeoutInput,
+  parseBulkHeaders,
+  readFileAsBase64,
   savedExampleRequestFromDraft,
+  serializeBulkHeaders,
   toApiError,
 } from './workbench';
 import './styles.css';
@@ -104,6 +130,17 @@ type HealthState =
 type Theme = 'dark' | 'light' | 'system';
 type EditorTab = 'params' | 'headers' | 'body';
 type ResponseTab = 'body' | 'headers' | 'tps' | 'cookies';
+type IndependentBodyKind = 'json' | 'raw' | 'xml' | 'graphql' | 'binary';
+interface CachedBodyDraft {
+  body: string;
+  fileName: string | null;
+}
+
+function isIndependentBodyKind(kind: RequestDraft['bodyKind']): kind is IndependentBodyKind {
+  return (
+    kind === 'json' || kind === 'raw' || kind === 'xml' || kind === 'graphql' || kind === 'binary'
+  );
+}
 type ActiveModule = 'request' | 'history';
 type RequestLoadSource = 'selection' | 'initial' | 'reload';
 
@@ -187,7 +224,10 @@ interface TreeConfirmTarget {
   unsaved: boolean;
 }
 
-type ExampleDialogState = { kind: 'create' } | { kind: 'rename'; example: SavedExampleSummary };
+type ExampleDialogState =
+  | { kind: 'create' }
+  | { kind: 'createWithResponse' }
+  | { kind: 'rename'; example: SavedExampleSummary };
 
 interface ExampleConfirmState {
   kind: 'delete' | 'load' | 'overwriteResponse';
@@ -912,6 +952,21 @@ export function App() {
   const exampleRowRefs = useRef<Map<string, HTMLElement>>(new Map());
   const exampleDetailRequestsRef = useRef<Map<string, number>>(new Map());
   const examplePanelOpenRef = useRef(false);
+  const [bulkHeadersOpen, setBulkHeadersOpen] = useState(false);
+  const [bulkHeadersText, setBulkHeadersText] = useState('');
+  const [bulkHeadersErrors, setBulkHeadersErrors] = useState<BulkHeaderIssue[]>([]);
+  const bulkHeadersTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const bulkHeadersInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const bulkHeadersWasOpenRef = useRef(false);
+  const [showPreview, setShowPreview] = useState(false);
+  const [bodySearch, setBodySearch] = useState('');
+  const [bodySearchIndex, setBodySearchIndex] = useState(0);
+  const [bodyFilter, setBodyFilter] = useState('');
+  const [wrapBody, setWrapBody] = useState(false);
+  const bodyDraftCacheRef = useRef<Partial<Record<IndependentBodyKind, CachedBodyDraft>>>({});
+  const currentSearchMarkRef = useRef<HTMLElement | null>(null);
+  const [downloadBusy, setDownloadBusy] = useState(false);
+  const downloadBusyRef = useRef(false);
   activeRequestIdRef.current = activeRequestId;
   examplePanelOpenRef.current = examplePanelOpen;
 
@@ -925,6 +980,18 @@ export function App() {
   const exampleConfirming = toasts.some((toast) => toast.key === 'example-confirm');
   const hasReloadAction = toasts.some((toast) => toast.key === 'save' && toast.action === 'reload');
   const reloadActionVisible = hasReloadAction && draft.id !== null && !confirming;
+  const detectedPathPlaceholders = detectPathPlaceholders(draft.url);
+  const missingPathPlaceholders = detectedPathPlaceholders.filter(
+    (name) => !draft.pathParams.some((row) => row.key === name && row.enabled),
+  );
+  const responseIdentityKey =
+    exampleResponseView !== null
+      ? `example:${exampleResponseView.exampleId}:${exampleResponseView.response.body}`
+      : historyDetail !== null
+        ? `history:${historyDetail.item.executionId}:${historyDetail.bodyText}:${historyDetail.loading}`
+        : execution !== null
+          ? `execution:${execution.executionId ?? execution.runId}:${execution.preview}:${execution.phase}`
+          : 'idle';
 
   const pushToast = useCallback((draftToast: ToastDraft) => {
     const nonce = ++toastSeqRef.current;
@@ -1263,6 +1330,7 @@ export function App() {
         if (seq !== loadSeqRef.current) return;
         draftContextRef.current += 1;
         draftContentVersionRef.current += 1;
+        bodyDraftCacheRef.current = {};
         setDraft(draftFromDefinition(definition));
         setActiveRequestId(definition.id);
         setPendingPlacement(null);
@@ -1429,6 +1497,7 @@ export function App() {
         loadSeqRef.current += 1;
         draftContextRef.current += 1;
         draftContentVersionRef.current += 1;
+        bodyDraftCacheRef.current = {};
         setDraft(blankDraft());
         setActiveRequestId(null);
         setDirty(false);
@@ -1841,12 +1910,55 @@ export function App() {
     }
   };
 
+  useEffect(() => {
+    void responseIdentityKey;
+    setShowPreview(false);
+    setBodySearch('');
+    setBodySearchIndex(0);
+    setBodyFilter('');
+  }, [responseIdentityKey]);
+
+  useEffect(() => {
+    if (bulkHeadersOpen) {
+      bulkHeadersWasOpenRef.current = true;
+      bulkHeadersInputRef.current?.focus();
+      return;
+    }
+    if (bulkHeadersWasOpenRef.current) {
+      bulkHeadersWasOpenRef.current = false;
+      bulkHeadersTriggerRef.current?.focus();
+    }
+  }, [bulkHeadersOpen]);
+
   const updateDraft = (update: (current: RequestDraft) => RequestDraft) => {
     draftContentVersionRef.current += 1;
     setDraft((current) => update(current));
     setDirty(true);
     dismissToastKey('confirm');
     dismissToastKeys(['field', 'request']);
+  };
+
+  const handleBodyKindChange = (nextKind: RequestDraft['bodyKind']) => {
+    if (draft.bodyKind === nextKind) return;
+    if (isIndependentBodyKind(draft.bodyKind)) {
+      bodyDraftCacheRef.current[draft.bodyKind] = {
+        body: draft.body,
+        fileName: draft.bodyKind === 'binary' ? draft.bodyFileName : null,
+      };
+    }
+    let nextBody = '';
+    let nextFileName: string | null = null;
+    if (isIndependentBodyKind(nextKind)) {
+      const cached = bodyDraftCacheRef.current[nextKind];
+      nextBody = cached?.body ?? '';
+      nextFileName = nextKind === 'binary' ? (cached?.fileName ?? null) : null;
+    }
+    updateDraft((current) => ({
+      ...current,
+      bodyKind: nextKind,
+      body: nextBody,
+      bodyFileName: nextFileName,
+    }));
   };
 
   const handleRetryHealth = async () => {
@@ -1879,6 +1991,7 @@ export function App() {
     loadSeqRef.current += 1;
     draftContextRef.current += 1;
     draftContentVersionRef.current += 1;
+    bodyDraftCacheRef.current = {};
     setDraft(blankDraft());
     setActiveRequestId(null);
     setDirty(false);
@@ -2445,6 +2558,15 @@ export function App() {
     setExampleDialogInvalid(false);
   };
 
+  const responseSavedToastKey = (response: SavedExampleResponse): MessageKey =>
+    response.bodyTruncated && response.bodyInvalidUtf8
+      ? 'exampleResponseTruncatedAndInvalidSaved'
+      : response.bodyTruncated
+        ? 'exampleResponseTruncatedSaved'
+        : response.bodyInvalidUtf8
+          ? 'exampleResponseInvalidUtf8Saved'
+          : 'exampleResponseSaved';
+
   const submitExampleDialog = async (event: ReactFormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const dialog = exampleDialog;
@@ -2465,25 +2587,56 @@ export function App() {
     setExampleDialogInvalid(false);
     dismissToastKey('example');
     try {
-      if (dialog.kind === 'create') {
-        await desktopClient.exampleSave({
+      if (dialog.kind === 'create' || dialog.kind === 'createWithResponse') {
+        const responseSnapshot =
+          dialog.kind === 'createWithResponse'
+            ? (() => {
+                const current = executionRef.current;
+                if (
+                  current === null ||
+                  current.phase !== 'completed' ||
+                  current.httpStatus === null
+                ) {
+                  return null;
+                }
+                return exampleResponseFromExecution(current);
+              })()
+            : null;
+        if (dialog.kind === 'createWithResponse' && responseSnapshot === null) {
+          throw {
+            code: 'INVALID_INPUT',
+            message: 'Completed response required',
+            retryable: false,
+            fieldErrors: [],
+            details: null,
+          };
+        }
+        const saved = await desktopClient.exampleSave({
           draft: {
             id: null,
             requestId,
             name,
             request: savedExampleRequestFromDraft(draft),
-            response: null,
+            response: responseSnapshot,
             baseRevision: null,
           },
         });
         if (activeRequestIdRef.current !== requestId) return;
         setExampleDialog(null);
         await loadExamplesForRequest(requestId);
-        pushToast({
-          key: 'example',
-          tone: 'success',
-          message: { kind: 'plain', key: 'exampleCreated' },
-        });
+        if (dialog.kind === 'createWithResponse' && saved.response !== null) {
+          pushToast({
+            key: 'example',
+            tone: 'success',
+            message: { kind: 'plain', key: responseSavedToastKey(saved.response) },
+          });
+        } else {
+          pushToast({
+            key: 'example',
+            tone: 'success',
+            message: { kind: 'plain', key: 'exampleCreated' },
+          });
+        }
       } else {
         const loaded = await desktopClient.exampleLoad({
           requestId,
@@ -2519,7 +2672,7 @@ export function App() {
       setExampleDialogInvalid(true);
       showExampleError(
         error,
-        dialog.kind === 'create' ? 'exampleCreateFailed' : 'exampleRenameFailed',
+        dialog.kind === 'rename' ? 'exampleRenameFailed' : 'exampleCreateFailed',
       );
       if (apiError.code === 'SAVE_CONFLICT' || apiError.code === 'EXAMPLE_NOT_FOUND') {
         void loadExamplesForRequest(requestId);
@@ -2539,6 +2692,7 @@ export function App() {
       const loaded = await desktopClient.exampleLoad({ requestId, exampleId: summary.id });
       if (activeRequestIdRef.current !== requestId) return;
       draftContentVersionRef.current += 1;
+      bodyDraftCacheRef.current = {};
       setDraft((current) => draftFromExample(loaded.request, current, requestId));
       setDirty(true);
       setActiveRequestId(requestId);
@@ -2652,18 +2806,10 @@ export function App() {
           : view,
       );
       await loadExamplesForRequest(requestId);
-      const key: MessageKey =
-        snapshot.bodyTruncated && snapshot.bodyInvalidUtf8
-          ? 'exampleResponseTruncatedAndInvalidSaved'
-          : snapshot.bodyTruncated
-            ? 'exampleResponseTruncatedSaved'
-            : snapshot.bodyInvalidUtf8
-              ? 'exampleResponseInvalidUtf8Saved'
-              : 'exampleResponseSaved';
       pushToast({
         key: 'example',
         tone: 'success',
-        message: { kind: 'plain', key },
+        message: { kind: 'plain', key: responseSavedToastKey(snapshot) },
       });
     } catch (error) {
       if (activeRequestIdRef.current !== requestId) return;
@@ -2804,6 +2950,429 @@ export function App() {
     } else {
       void performSaveResponse(pending.example, pending.requestId);
     }
+  };
+
+  const openBulkHeaders = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    if (!desktopReady) return;
+    bulkHeadersTriggerRef.current = event.currentTarget;
+    setBulkHeadersText(serializeBulkHeaders(draft.headers));
+    setBulkHeadersErrors([]);
+    setBulkHeadersOpen(true);
+  };
+
+  const closeBulkHeaders = () => {
+    setBulkHeadersOpen(false);
+    setBulkHeadersErrors([]);
+  };
+
+  const applyBulkHeaders = () => {
+    const parsed = parseBulkHeaders(bulkHeadersText);
+    if (parsed.errors.length > 0) {
+      setBulkHeadersErrors(parsed.errors);
+      return;
+    }
+    updateDraft((current) => ({ ...current, headers: parsed.headers }));
+    setBulkHeadersOpen(false);
+    setBulkHeadersErrors([]);
+  };
+
+  const bulkHeaderErrorLabel = (issue: BulkHeaderIssue): string => {
+    const reason =
+      issue.kind === 'missingColon'
+        ? t('bulkHeadersErrorMissingColon')
+        : issue.kind === 'emptyKey'
+          ? t('bulkHeadersErrorEmptyKey')
+          : issue.kind === 'controlChars'
+            ? t('bulkHeadersErrorControlChars')
+            : t('bulkHeadersErrorTooManyRows');
+    return language === 'zh' ? `第 ${issue.line} 行：${reason}` : `Line ${issue.line}: ${reason}`;
+  };
+
+  const handlePathParamRowsChange = (rows: KeyValue[]) => {
+    if (rows.length > MAX_PATH_PARAMS) {
+      pushToast({
+        key: 'request',
+        tone: 'error',
+        message: { kind: 'plain', key: 'pathParamLimitExceeded' },
+      });
+      return;
+    }
+    const encoder = new TextEncoder();
+    if (rows.some((row) => encoder.encode(row.value).length > MAX_PATH_PARAM_VALUE_BYTES)) {
+      pushToast({
+        key: 'request',
+        tone: 'error',
+        message: { kind: 'plain', key: 'pathParamValueTooLong' },
+      });
+      return;
+    }
+    updateDraft((current) => ({ ...current, pathParams: rows }));
+  };
+
+  const addMissingPathParams = () => {
+    if (
+      detectedPathPlaceholders.every((name) =>
+        draft.pathParams.some((row) => row.key === name && row.enabled),
+      )
+    ) {
+      return;
+    }
+    const nextRows = draft.pathParams.map((row) => ({ ...row }));
+    for (const name of detectedPathPlaceholders) {
+      const existing = nextRows.find((row) => row.key === name);
+      if (existing !== undefined) {
+        existing.enabled = true;
+      } else {
+        nextRows.push({ key: name, value: '', enabled: true });
+      }
+    }
+    if (nextRows.length > MAX_PATH_PARAMS) {
+      pushToast({
+        key: 'request',
+        tone: 'error',
+        message: { kind: 'plain', key: 'pathParamLimitExceeded' },
+      });
+      return;
+    }
+    updateDraft((current) => ({ ...current, pathParams: nextRows }));
+  };
+
+  const handleBinaryFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    try {
+      event.target.value = '';
+    } catch {
+      // Some environments disallow resetting file inputs directly.
+    }
+    if (!file) return;
+    if (file.size > MAX_BINARY_BODY_BYTES) {
+      pushToast({
+        key: 'request',
+        tone: 'error',
+        message: { kind: 'plain', key: 'fileTooLarge' },
+      });
+      return;
+    }
+    try {
+      const value = await readFileAsBase64(file);
+      updateDraft((current) => ({ ...current, body: value, bodyFileName: file.name }));
+    } catch (error) {
+      pushToast({
+        key: 'request',
+        tone: 'error',
+        message: { kind: 'api', key: 'loadFailed', error: toApiError(error) },
+      });
+    }
+  };
+
+  const clearBinaryFile = () => {
+    updateDraft((current) => ({ ...current, body: '', bodyFileName: null }));
+  };
+
+  const updateMultipartRow = (index: number, patch: Partial<MultipartField>) => {
+    updateDraft((current) => ({
+      ...current,
+      multipartFields: current.multipartFields.map((field, rowIndex) =>
+        rowIndex === index ? { ...field, ...patch } : field,
+      ),
+    }));
+  };
+
+  const addMultipartField = (kind: MultipartFieldKind) => {
+    if (draft.multipartFields.length >= MAX_MULTIPART_FIELDS) {
+      pushToast({
+        key: 'request',
+        tone: 'error',
+        message: { kind: 'plain', key: 'multipartLimitExceeded' },
+      });
+      return;
+    }
+    updateDraft((current) => ({
+      ...current,
+      multipartFields: [...current.multipartFields, newMultipartField(kind)],
+    }));
+  };
+
+  const removeMultipartField = (index: number) => {
+    updateDraft((current) => ({
+      ...current,
+      multipartFields: current.multipartFields.filter((_, rowIndex) => rowIndex !== index),
+    }));
+  };
+
+  const handleMultipartKeyChange = (index: number, value: string) => {
+    if (new TextEncoder().encode(value).length > MAX_MULTIPART_KEY_BYTES) {
+      pushToast({
+        key: 'request',
+        tone: 'error',
+        message: { kind: 'plain', key: 'multipartKeyInvalid' },
+      });
+      return;
+    }
+    updateMultipartRow(index, { key: value });
+  };
+
+  const handleMultipartTextChange = (index: number, value: string) => {
+    if (new TextEncoder().encode(value).length > MAX_MULTIPART_TEXT_BYTES) {
+      pushToast({
+        key: 'request',
+        tone: 'error',
+        message: { kind: 'plain', key: 'multipartTextTooLarge' },
+      });
+      return;
+    }
+    updateMultipartRow(index, { value });
+  };
+
+  const handleMultipartKindChange = (index: number, kind: MultipartFieldKind) => {
+    updateMultipartRow(index, {
+      kind,
+      value: '',
+      fileName: null,
+      contentType: null,
+    });
+  };
+
+  const multipartFileTotalExcluding = (excludedIndex: number): number =>
+    draft.multipartFields.reduce((sum, field, index) => {
+      if (index === excludedIndex || field.kind !== 'file') return sum;
+      return sum + base64DecodedByteLength(field.value);
+    }, 0);
+
+  const handleMultipartFileSelect = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+    index: number,
+  ) => {
+    const file = event.target.files?.[0];
+    try {
+      event.target.value = '';
+    } catch {
+      // Some environments disallow resetting file inputs directly.
+    }
+    if (!file) return;
+    if (file.size > MAX_MULTIPART_FILE_BYTES) {
+      pushToast({
+        key: 'request',
+        tone: 'error',
+        message: { kind: 'plain', key: 'fileTooLarge' },
+      });
+      return;
+    }
+    if (multipartFileTotalExcluding(index) + file.size > MAX_MULTIPART_TOTAL_FILE_BYTES) {
+      pushToast({
+        key: 'request',
+        tone: 'error',
+        message: { kind: 'plain', key: 'multipartTotalTooLarge' },
+      });
+      return;
+    }
+    try {
+      const value = await readFileAsBase64(file);
+      updateMultipartRow(index, {
+        value,
+        fileName: file.name,
+        contentType: file.type === '' ? null : file.type,
+      });
+    } catch (error) {
+      pushToast({
+        key: 'request',
+        tone: 'error',
+        message: { kind: 'api', key: 'loadFailed', error: toApiError(error) },
+      });
+    }
+  };
+
+  const clearMultipartFile = (index: number) => {
+    updateMultipartRow(index, { value: '', fileName: null, contentType: null });
+  };
+
+  const handleGraphqlVariablesChange = (value: string) => {
+    if (new TextEncoder().encode(value).length > MAX_GRAPHQL_VARIABLES_BYTES) {
+      pushToast({
+        key: 'request',
+        tone: 'error',
+        message: { kind: 'plain', key: 'graphqlVariablesTooLarge' },
+      });
+      return;
+    }
+    updateDraft((current) => ({ ...current, graphqlVariables: value }));
+  };
+
+  const handleGraphqlOperationNameChange = (value: string) => {
+    if (new TextEncoder().encode(value).length > MAX_GRAPHQL_OPERATION_NAME_BYTES) {
+      pushToast({
+        key: 'request',
+        tone: 'error',
+        message: { kind: 'plain', key: 'graphqlOperationNameTooLong' },
+      });
+      return;
+    }
+    updateDraft((current) => ({
+      ...current,
+      graphqlOperationName: value === '' ? null : value,
+    }));
+  };
+
+  const downloadDisabledReasonKey = (): MessageKey | null => {
+    if (exampleResponseView !== null) return null;
+    if (historyDetail !== null) {
+      if (historyDetail.loading || historyDetail.error !== null || !historyDetail.item.hasBody) {
+        return 'downloadDisabledReason';
+      }
+      const total = Number(historyDetail.item.bodySizeBytes);
+      if (Number.isFinite(total) && total > MAX_RESPONSE_DOWNLOAD_BYTES) {
+        return 'downloadTooLargeReason';
+      }
+      return null;
+    }
+    if (execution === null) return 'downloadDisabledReason';
+    if (
+      execution.phase === 'starting' ||
+      execution.phase === 'running' ||
+      execution.phase === 'cancelling'
+    ) {
+      return 'downloadRunningReason';
+    }
+    if (execution.phase === 'failed' || execution.executionId === null) {
+      return 'downloadDisabledReason';
+    }
+    const totalRaw = execution.bodySizeBytes ?? execution.receivedBytes;
+    const total = Number(totalRaw);
+    if (!Number.isFinite(total)) return 'downloadDisabledReason';
+    if (total > MAX_RESPONSE_DOWNLOAD_BYTES) return 'downloadTooLargeReason';
+    return null;
+  };
+
+  const triggerBlobDownload = (blob: Blob, fileName: string) => {
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = fileName;
+    anchor.style.display = 'none';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  };
+
+  const handleDownloadResponse = async () => {
+    if (downloadBusyRef.current) return;
+    if (downloadDisabledReasonKey() !== null) return;
+    downloadBusyRef.current = true;
+    setDownloadBusy(true);
+    try {
+      if (exampleResponseView !== null) {
+        const response = exampleResponseView.response;
+        const disposition =
+          response.headers.find((header) => header.key.toLowerCase() === 'content-disposition')
+            ?.value ?? null;
+        const fileName = deriveDownloadFileName({
+          contentDisposition: disposition,
+          url: draft.url,
+          status: response.status,
+        });
+        triggerBlobDownload(
+          new Blob([response.body], { type: 'text/plain;charset=utf-8' }),
+          fileName,
+        );
+        pushToast({
+          key: 'response-download',
+          tone: 'info',
+          message: {
+            kind: 'plain',
+            key: response.bodyTruncated
+              ? 'downloadExamplePreviewTruncatedToast'
+              : 'downloadExamplePreviewToast',
+          },
+        });
+        return;
+      }
+      const executionId =
+        historyDetail !== null ? historyDetail.item.executionId : execution?.executionId;
+      if (executionId === null || executionId === undefined) return;
+      const chunks: Uint8Array[] = [];
+      let offset = 0n;
+      let eof = false;
+      while (!eof) {
+        const slice = await desktopClient.executionReadBody({
+          executionId,
+          offset: offset.toString(),
+          length: String(BODY_PAGE_MAX_BYTES),
+        });
+        const binary = atob(slice.dataBase64);
+        const bytes = new Uint8Array(binary.length);
+        for (let index = 0; index < binary.length; index += 1) {
+          bytes[index] = binary.charCodeAt(index);
+        }
+        chunks.push(bytes);
+        offset += BigInt(slice.returnedBytes);
+        if (offset > BigInt(MAX_RESPONSE_DOWNLOAD_BYTES)) {
+          throw new Error('Response exceeds download limit');
+        }
+        eof = slice.eof;
+      }
+      const responseHeaders = historyDetail !== null ? [] : (execution?.headers ?? []);
+      const disposition =
+        responseHeaders.find(
+          (header) => header.enabled && header.key.toLowerCase() === 'content-disposition',
+        )?.value ?? null;
+      const contentType =
+        responseHeaders.find(
+          (header) => header.enabled && header.key.toLowerCase() === 'content-type',
+        )?.value ?? 'application/octet-stream';
+      const url = historyDetail !== null ? historyDetail.item.url : draft.url;
+      const status = historyDetail !== null ? historyDetail.item.httpStatus : execution?.httpStatus;
+      const fileName = deriveDownloadFileName({
+        contentDisposition: disposition,
+        url,
+        status,
+      });
+      triggerBlobDownload(
+        new Blob(
+          chunks.map(
+            (chunk) =>
+              chunk.buffer.slice(
+                chunk.byteOffset,
+                chunk.byteOffset + chunk.byteLength,
+              ) as ArrayBuffer,
+          ),
+          { type: contentType },
+        ),
+        fileName,
+      );
+      pushToast({
+        key: 'response-download',
+        tone: 'success',
+        message: { kind: 'plain', key: 'downloadSuccess' },
+      });
+    } catch (error) {
+      pushToast({
+        key: 'response-download',
+        tone: 'error',
+        message: { kind: 'api', key: 'downloadFailed', error: toApiError(error) },
+      });
+    } finally {
+      downloadBusyRef.current = false;
+      setDownloadBusy(false);
+    }
+  };
+
+  const saveResponseDisabledReasonKey = (): MessageKey | null => {
+    if (!desktopReady || activeRequestId === null) return 'saveResponseUnsavedDraft';
+    if (historyDetail !== null || exampleResponseView !== null) return 'saveResponseRequiresLive';
+    if (execution === null || execution.phase !== 'completed' || execution.httpStatus === null) {
+      return 'exampleResponseNeedsCompleted';
+    }
+    return null;
+  };
+
+  const handleSaveResponseAsNewExample = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    if (saveResponseDisabledReasonKey() !== null || exampleBusyRef.current) return;
+    exampleDialogTriggerRef.current = event.currentTarget;
+    setExampleDialog({ kind: 'createWithResponse' });
+    setExampleDialogName(defaultResponseExampleName(draft));
+    setExampleDialogInvalid(false);
+    dismissToastKey('example');
   };
 
   const handleSave = async () => {
@@ -3753,6 +4322,8 @@ export function App() {
     !historyDetail.loading &&
     historyDetail.error === null &&
     historyDetail.item.hasBody;
+  const responseHasSource =
+    exampleResponseView !== null || historyDetail !== null || execution !== null;
   const canFormatResponseBody =
     responseTab === 'body' &&
     activeResponseText.length > 0 &&
@@ -3770,18 +4341,85 @@ export function App() {
         : execution !== null &&
           isTerminalPhase(execution.phase) &&
           isJsonContentType(responseContentType(execution.headers)));
+  const canPreviewResponse =
+    responseTab === 'body' &&
+    activeResponseText.length > 0 &&
+    (exampleResponseView !== null
+      ? isHtmlContentType(
+          responseContentType(
+            exampleResponseView.response.headers.map((header) => ({
+              ...header,
+              enabled: true,
+            })),
+          ),
+        )
+      : historyDetail !== null
+        ? false
+        : execution !== null &&
+          isTerminalPhase(execution.phase) &&
+          isHtmlContentType(responseContentType(execution.headers)));
+  const previewActive = showPreview && canPreviewResponse && responseTab === 'body';
   const formattedResponse =
-    canFormatResponseBody && responseView === 'formatted'
+    canFormatResponseBody && responseView === 'formatted' && !previewActive
       ? formatJsonText(activeResponseText)
       : null;
   const responseViewActive: ResponseView =
-    responseView === 'formatted' && formattedResponse !== null && formattedResponse.ok
+    !previewActive &&
+    responseView === 'formatted' &&
+    formattedResponse !== null &&
+    formattedResponse.ok
       ? 'formatted'
       : 'raw';
   const displayedResponseText =
     responseViewActive === 'formatted' && formattedResponse !== null && formattedResponse.ok
       ? formattedResponse.formatted
       : activeResponseText;
+  const bodyLines = displayedResponseText.length === 0 ? [] : displayedResponseText.split('\n');
+  const filterLower = bodyFilter.toLowerCase();
+  const filterActive = bodyFilter.length > 0;
+  const filteredLines = filterActive
+    ? bodyLines.filter((line) => line.toLowerCase().includes(filterLower))
+    : bodyLines;
+  const filteredResponseText = filteredLines.join('\n');
+  const filterTotalCount = bodyLines.length;
+  const filterShownCount = filteredLines.length;
+  const searchSourceText =
+    previewActive || (filterActive && filteredLines.length === 0)
+      ? ''
+      : filterActive
+        ? filteredResponseText
+        : displayedResponseText;
+  const searchMatches = findSearchMatches(searchSourceText, bodySearch);
+  const searchTotal = searchMatches.length;
+  const searchIndexClamped =
+    searchTotal === 0 ? 0 : Math.min(Math.max(bodySearchIndex, 0), searchTotal - 1);
+  const searchCurrent = searchTotal === 0 ? 0 : searchIndexClamped + 1;
+
+  useEffect(() => {
+    if (searchTotal === 0) {
+      if (bodySearchIndex !== 0) setBodySearchIndex(0);
+    } else if (bodySearchIndex !== searchIndexClamped) {
+      setBodySearchIndex(searchIndexClamped);
+    }
+  }, [searchTotal, bodySearchIndex, searchIndexClamped]);
+
+  useEffect(() => {
+    if (bodySearch.length === 0 || searchSourceText.length === 0 || searchIndexClamped < 0) {
+      return;
+    }
+    const mark = currentSearchMarkRef.current;
+    if (mark !== null && typeof mark.scrollIntoView === 'function') {
+      mark.scrollIntoView({ block: 'center', inline: 'nearest' });
+    }
+  }, [bodySearch, searchSourceText, searchIndexClamped]);
+
+  const moveSearchSelection = (delta: number) => {
+    if (searchTotal === 0) return;
+    setBodySearchIndex((index) => {
+      const clamped = Math.min(Math.max(index, 0), searchTotal - 1);
+      return (clamped + delta + searchTotal) % searchTotal;
+    });
+  };
 
   // v1.1 (05 §12): semantic JSON highlighting only for the validated formatted view; the raw
   // view stays plain text. Memoized so unrelated re-renders do not re-tokenize the preview.
@@ -3805,6 +4443,7 @@ export function App() {
   }, [displayedResponseText, responseViewActive]);
 
   const handleResponseViewChange = (next: ResponseView) => {
+    setShowPreview(false);
     if (next === 'raw') {
       setResponseView('raw');
       dismissToastKey('response-format');
@@ -3834,6 +4473,117 @@ export function App() {
     });
   };
 
+  const handlePreviewSelect = () => {
+    if (!canPreviewResponse) return;
+    setShowPreview(true);
+    setResponseView('raw');
+  };
+
+  const renderSearchHighlightedText = (
+    text: string,
+    matches: SearchMatch[],
+    currentIndex: number,
+  ): ReactNode[] => {
+    const segments =
+      responseViewActive === 'formatted' && !filterActive
+        ? jsonSegments(text).map((segment) => ({
+            text: segment.text,
+            className: segment.kind === 'plain' ? null : `json-${segment.kind}`,
+          }))
+        : [{ text, className: null }];
+    const rangeNodes = (start: number, end: number, keyPrefix: string): ReactNode[] => {
+      const nodes: ReactNode[] = [];
+      let offset = 0;
+      for (let index = 0; index < segments.length; index += 1) {
+        const segment = segments[index];
+        const segmentStart = offset;
+        const segmentEnd = offset + segment.text.length;
+        offset = segmentEnd;
+        if (segmentEnd <= start || segmentStart >= end) continue;
+        const from = Math.max(start, segmentStart) - segmentStart;
+        const to = Math.min(end, segmentEnd) - segmentStart;
+        if (to <= from) continue;
+        nodes.push(
+          <span key={`${keyPrefix}-${index}`} className={segment.className ?? undefined}>
+            {segment.text.slice(from, to)}
+          </span>,
+        );
+      }
+      return nodes;
+    };
+    const nodes: ReactNode[] = [];
+    let last = 0;
+    for (let index = 0; index < matches.length; index += 1) {
+      const match = matches[index];
+      if (match.start > last) {
+        nodes.push(...rangeNodes(last, match.start, `gap-${index}`));
+      }
+      const isCurrent = index === currentIndex;
+      nodes.push(
+        <mark
+          key={`hit-${index}`}
+          ref={isCurrent ? currentSearchMarkRef : undefined}
+          className={isCurrent ? 'response-search-hit is-current' : 'response-search-hit'}
+          data-search-index={index}
+          data-search-current={isCurrent ? 'true' : 'false'}
+        >
+          {rangeNodes(match.start, match.end, `hit-${index}`)}
+        </mark>,
+      );
+      last = match.end;
+    }
+    if (last < text.length) {
+      nodes.push(...rangeNodes(last, text.length, 'tail'));
+    }
+    return nodes;
+  };
+
+  const renderResponsePre = (example = false) => (
+    <pre
+      className={wrapBody ? 'response-body is-wrapped' : 'response-body'}
+      data-response-view={filterActive ? 'raw' : responseViewActive}
+      data-wrap={wrapBody ? 'on' : 'off'}
+      data-readonly-example={example ? 'true' : undefined}
+      data-search-scope={filterActive ? 'filtered' : 'all'}
+      data-search-current={searchCurrent}
+      data-search-total={searchTotal}
+    >
+      {bodySearch.length > 0 && searchMatches.length > 0
+        ? renderSearchHighlightedText(searchSourceText, searchMatches, searchIndexClamped)
+        : filterActive
+          ? filteredResponseText
+          : (highlightedBody ?? displayedResponseText)}
+    </pre>
+  );
+
+  const renderFilterEmpty = () => (
+    <div className="response-empty">
+      <strong>{t('filterEmpty')}</strong>
+    </div>
+  );
+
+  const renderPreviewBody = () => (
+    <div className="response-scroll response-preview-scroll">
+      {exampleResponseView !== null ? renderExampleResponseNotice() : null}
+      <div className="response-preview-badges">
+        {exampleResponseView?.response.bodyTruncated || execution?.previewTruncated ? (
+          <span className="example-response-flag">{t('exampleResponseTruncated')}</span>
+        ) : null}
+        {exampleResponseView?.response.bodyInvalidUtf8 || execution?.previewInvalidUtf8 ? (
+          <span className="example-response-flag">{t('exampleResponseInvalidUtf8')}</span>
+        ) : null}
+      </div>
+      <p className="example-hint">{t('responsePreviewNote')}</p>
+      <iframe
+        className="response-preview-frame"
+        sandbox=""
+        srcDoc={htmlPreviewSrcDoc(activeResponseText)}
+        title={t('responsePreviewTitle')}
+        data-response-preview="sandboxed"
+      />
+    </div>
+  );
+
   const renderHistoryBody = () => {
     if (historyDetail === null) return null;
     if (historyDetail.loading) {
@@ -3859,9 +4609,7 @@ export function App() {
     }
     return (
       <div className="response-scroll">
-        <pre className="response-body" data-response-view={responseViewActive}>
-          {highlightedBody ?? displayedResponseText}
-        </pre>
+        {filterActive && filteredLines.length === 0 ? renderFilterEmpty() : renderResponsePre()}
       </div>
     );
   };
@@ -3885,9 +4633,11 @@ export function App() {
     return (
       <div className="response-scroll">
         {execution.preview.length > 0 ? (
-          <pre className="response-body" data-response-view={responseViewActive}>
-            {highlightedBody ?? displayedResponseText}
-          </pre>
+          filterActive && filteredLines.length === 0 ? (
+            renderFilterEmpty()
+          ) : (
+            renderResponsePre()
+          )
         ) : waiting ? (
           <div className="response-empty">
             <strong>{t('responseWaiting')}</strong>
@@ -3929,13 +4679,11 @@ export function App() {
       <div className="response-scroll example-response-scroll">
         {renderExampleResponseNotice()}
         {activeResponseText.length > 0 ? (
-          <pre
-            className="response-body"
-            data-response-view={responseViewActive}
-            data-readonly-example="true"
-          >
-            {highlightedBody ?? displayedResponseText}
-          </pre>
+          filterActive && filteredLines.length === 0 ? (
+            renderFilterEmpty()
+          ) : (
+            renderResponsePre(true)
+          )
         ) : (
           <div className="response-empty">
             <strong>{t('responseEmptyCompleted')}</strong>
@@ -4125,6 +4873,183 @@ export function App() {
               <span className="header-value">{cookie.value}</span>
             </div>
           ))}
+        </div>
+      </div>
+    );
+  };
+
+  const renderResponseBodyToolbar = () => {
+    if (responseTab !== 'body' || !responseHasSource) return null;
+    if (
+      historyDetail !== null &&
+      (historyDetail.loading || historyDetail.error !== null || !historyDetail.item.hasBody)
+    ) {
+      return null;
+    }
+    const downloadReason = downloadDisabledReasonKey();
+    const saveReason = saveResponseDisabledReasonKey();
+    const controlsDisabled = previewActive;
+    const updateSearch = (value: string) => {
+      setBodySearch(value);
+      setBodySearchIndex(0);
+    };
+    return (
+      <div className="response-body-toolbar" role="toolbar" aria-label={t('responseBody')}>
+        {canFormatResponseBody || canPreviewResponse ? (
+          <fieldset className="response-view-toggle" aria-label={t('responseViewMode')}>
+            <button
+              type="button"
+              className="view-toggle-button"
+              aria-pressed={!previewActive && responseViewActive === 'raw'}
+              onClick={() => handleResponseViewChange('raw')}
+            >
+              {t('responseRaw')}
+            </button>
+            {canFormatResponseBody ? (
+              <button
+                type="button"
+                className="view-toggle-button"
+                aria-pressed={!previewActive && responseViewActive === 'formatted'}
+                onClick={() => handleResponseViewChange('formatted')}
+              >
+                {t('responseFormatted')}
+              </button>
+            ) : null}
+            {canPreviewResponse || canFormatResponseBody ? (
+              <button
+                type="button"
+                className="view-toggle-button"
+                aria-pressed={previewActive}
+                disabled={!canPreviewResponse}
+                title={
+                  canPreviewResponse ? t('responsePreviewTitle') : t('responsePreviewUnavailable')
+                }
+                onClick={handlePreviewSelect}
+              >
+                {t('responsePreview')}
+              </button>
+            ) : null}
+          </fieldset>
+        ) : (
+          <span className="response-preview-unavailable" title={t('responsePreviewUnavailable')}>
+            {t('responsePreviewUnavailable')}
+          </span>
+        )}
+        <div className="response-tool-group response-search-group">
+          <label className="response-tool-field">
+            <span className="sr-only">{t('searchBody')}</span>
+            <input
+              type="text"
+              aria-label={t('searchBody')}
+              placeholder={t('searchPlaceholder')}
+              value={bodySearch}
+              disabled={controlsDisabled}
+              onChange={(event) => updateSearch(event.target.value)}
+            />
+          </label>
+          <span
+            className="response-search-count"
+            data-search-count={searchTotal}
+            data-search-current={searchCurrent}
+          >
+            {searchCurrent} / {searchTotal}
+          </span>
+          {filterActive ? (
+            <span className="response-search-scope" role="note" title={t('searchScopeFiltered')}>
+              {t('searchScopeFiltered')}
+            </span>
+          ) : null}
+          <button
+            type="button"
+            className="outline-button small-button response-search-prev"
+            aria-label={t('searchPrev')}
+            title={t('searchPrev')}
+            disabled={controlsDisabled || searchTotal === 0}
+            onClick={() => moveSearchSelection(-1)}
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            className="outline-button small-button response-search-next"
+            aria-label={t('searchNext')}
+            title={t('searchNext')}
+            disabled={controlsDisabled || searchTotal === 0}
+            onClick={() => moveSearchSelection(1)}
+          >
+            ›
+          </button>
+          <button
+            type="button"
+            className="outline-button small-button response-search-clear"
+            aria-label={t('searchClear')}
+            title={t('searchClear')}
+            disabled={bodySearch === ''}
+            onClick={() => updateSearch('')}
+          >
+            {t('searchClear')}
+          </button>
+        </div>
+        <div className="response-tool-group response-filter-group">
+          <label className="response-tool-field">
+            <span className="sr-only">{t('filterBody')}</span>
+            <input
+              type="text"
+              aria-label={t('filterBody')}
+              placeholder={t('filterPlaceholder')}
+              value={bodyFilter}
+              disabled={controlsDisabled}
+              onChange={(event) => {
+                setBodyFilter(event.target.value);
+                setBodySearchIndex(0);
+              }}
+            />
+          </label>
+          <span
+            className="response-filter-count"
+            data-filter-count={`${filterShownCount}/${filterTotalCount}`}
+          >
+            {t('responseFilterCountPrefix')} {filterShownCount}/{filterTotalCount}
+          </span>
+          <button
+            type="button"
+            className="outline-button small-button response-wrap-button"
+            aria-pressed={wrapBody}
+            aria-label={t('wrapBody')}
+            title={t('wrapBodyTitle')}
+            disabled={controlsDisabled}
+            onClick={() => setWrapBody((value) => !value)}
+          >
+            {t('wrapBody')}
+          </button>
+        </div>
+        <div className="response-tool-group response-action-group">
+          <button
+            type="button"
+            className="outline-button small-button response-download-button"
+            aria-label={t('downloadBody')}
+            title={
+              downloadReason !== null
+                ? t(downloadReason)
+                : exampleResponseView !== null
+                  ? t('downloadExamplePreviewTitle')
+                  : t('downloadBody')
+            }
+            disabled={downloadReason !== null || downloadBusy}
+            onClick={() => void handleDownloadResponse()}
+          >
+            {t('downloadBody')}
+          </button>
+          <button
+            type="button"
+            className="outline-button small-button response-save-example-button"
+            aria-label={t('saveResponse')}
+            title={saveReason !== null ? t(saveReason) : t('saveResponse')}
+            disabled={saveReason !== null || exampleBusy}
+            onClick={handleSaveResponseAsNewExample}
+          >
+            {t('saveResponse')}
+          </button>
         </div>
       </div>
     );
@@ -5806,7 +6731,10 @@ export function App() {
           ) : null}
           <div
             className={
-              editorTab === 'body' && draft.bodyKind === 'formUrlEncoded'
+              editorTab === 'body' &&
+              (draft.bodyKind === 'formUrlEncoded' ||
+                draft.bodyKind === 'formData' ||
+                draft.bodyKind === 'graphql')
                 ? 'request-pane request-pane-form'
                 : 'request-pane'
             }
@@ -5935,26 +6863,83 @@ export function App() {
             </div>
             <div className="editor-area">
               {editorTab === 'params' ? (
-                <KeyValueEditor
-                  rows={draft.query}
-                  onChange={(rows) => updateDraft((current) => ({ ...current, query: rows }))}
-                  nameLabel={t('paramName')}
-                  valueLabel={t('paramValue')}
-                  addLabel={t('addParam')}
-                  removeLabel={t('removeRow')}
-                  enabledLabel={t('enabled')}
-                />
+                <div className="params-editor">
+                  <div className="editor-section">
+                    <div className="editor-section-heading">{t('queryParamsSection')}</div>
+                    <KeyValueEditor
+                      rows={draft.query}
+                      onChange={(rows) => updateDraft((current) => ({ ...current, query: rows }))}
+                      nameLabel={t('paramName')}
+                      valueLabel={t('paramValue')}
+                      addLabel={t('addParam')}
+                      removeLabel={t('removeRow')}
+                      enabledLabel={t('enabled')}
+                    />
+                  </div>
+                  <div className="editor-section">
+                    <div className="editor-section-heading path-params-heading">
+                      <span>{t('pathParamsSection')}</span>
+                      {detectedPathPlaceholders.length > 0 ? (
+                        <span
+                          className="detected-path-params"
+                          title={detectedPathPlaceholders.join(', ')}
+                        >
+                          {t('detectedPathParams')}: {detectedPathPlaceholders.join(', ')}
+                        </span>
+                      ) : null}
+                      {missingPathPlaceholders.length > 0 ? (
+                        <>
+                          <span className="path-param-missing-hint">
+                            {t('pathParamMissingHint')}: {missingPathPlaceholders.join(', ')}
+                          </span>
+                          <button
+                            type="button"
+                            className="outline-button small-button add-missing-path-params"
+                            onClick={addMissingPathParams}
+                          >
+                            {t('addMissingPathParams')}
+                          </button>
+                        </>
+                      ) : null}
+                    </div>
+                    <KeyValueEditor
+                      rows={draft.pathParams}
+                      onChange={handlePathParamRowsChange}
+                      nameLabel={t('pathParamName')}
+                      valueLabel={t('pathParamValue')}
+                      addLabel={t('addPathParam')}
+                      removeLabel={t('removeRow')}
+                      enabledLabel={t('enabled')}
+                    />
+                  </div>
+                </div>
               ) : null}
               {editorTab === 'headers' ? (
-                <KeyValueEditor
-                  rows={draft.headers}
-                  onChange={(rows) => updateDraft((current) => ({ ...current, headers: rows }))}
-                  nameLabel={t('headerName')}
-                  valueLabel={t('headerValue')}
-                  addLabel={t('addHeader')}
-                  removeLabel={t('removeRow')}
-                  enabledLabel={t('enabled')}
-                />
+                <div className="headers-editor">
+                  <div className="editor-section-heading headers-heading-row">
+                    <span>{t('headers')}</span>
+                    <button
+                      type="button"
+                      ref={bulkHeadersTriggerRef}
+                      className="outline-button small-button bulk-headers-button"
+                      aria-label={t('bulkHeadersEdit')}
+                      title={t('bulkHeadersEdit')}
+                      disabled={!desktopReady}
+                      onClick={openBulkHeaders}
+                    >
+                      {t('bulkHeadersEdit')}
+                    </button>
+                  </div>
+                  <KeyValueEditor
+                    rows={draft.headers}
+                    onChange={(rows) => updateDraft((current) => ({ ...current, headers: rows }))}
+                    nameLabel={t('headerName')}
+                    valueLabel={t('headerValue')}
+                    addLabel={t('addHeader')}
+                    removeLabel={t('removeRow')}
+                    enabledLabel={t('enabled')}
+                  />
+                </div>
               ) : null}
               {editorTab === 'body' ? (
                 <div className="body-editor">
@@ -5965,16 +6950,17 @@ export function App() {
                       value={draft.bodyKind}
                       disabled={!desktopReady}
                       onChange={(event) =>
-                        updateDraft((current) => ({
-                          ...current,
-                          bodyKind: event.target.value as RequestDraft['bodyKind'],
-                        }))
+                        handleBodyKindChange(event.target.value as RequestDraft['bodyKind'])
                       }
                     >
                       <option value="none">{t('bodyNone')}</option>
                       <option value="json">{t('bodyJson')}</option>
                       <option value="raw">{t('bodyRaw')}</option>
+                      <option value="xml">{t('bodyXml')}</option>
+                      <option value="graphql">{t('bodyGraphql')}</option>
+                      <option value="formData">{t('bodyFormData')}</option>
                       <option value="formUrlEncoded">{t('bodyForm')}</option>
+                      <option value="binary">{t('bodyBinary')}</option>
                     </select>
                   </label>
                   {draft.bodyKind === 'formUrlEncoded' ? (
@@ -5990,6 +6976,178 @@ export function App() {
                         removeLabel={t('removeRow')}
                         enabledLabel={t('enabled')}
                       />
+                    </div>
+                  ) : draft.bodyKind === 'binary' ? (
+                    <div className="body-binary">
+                      <div className="body-binary-controls">
+                        <input
+                          type="file"
+                          aria-label={t('bodyBinaryFile')}
+                          disabled={!desktopReady}
+                          onChange={(event) => void handleBinaryFileSelect(event)}
+                        />
+                        {draft.bodyFileName !== null ? (
+                          <button
+                            type="button"
+                            className="outline-button small-button body-binary-clear"
+                            disabled={!desktopReady}
+                            onClick={clearBinaryFile}
+                          >
+                            {t('bodyBinaryClear')}
+                          </button>
+                        ) : null}
+                      </div>
+                      <div className="body-binary-meta" title={draft.bodyFileName ?? undefined}>
+                        {draft.bodyFileName !== null
+                          ? `${t('selectedFileLabel')}: ${draft.bodyFileName} · ${t('size')}: ${formatByteSize(String(base64DecodedByteLength(draft.body)))}`
+                          : t('bodyBinaryEmpty')}
+                      </div>
+                    </div>
+                  ) : draft.bodyKind === 'graphql' ? (
+                    <div className="body-graphql">
+                      <label className="body-graphql-field">
+                        <span>{t('bodyGraphqlQuery')}</span>
+                        <textarea
+                          aria-label={t('bodyGraphqlQuery')}
+                          className="body-textarea graphql-query"
+                          value={draft.body}
+                          disabled={!desktopReady}
+                          spellCheck={false}
+                          onChange={(event) =>
+                            updateDraft((current) => ({ ...current, body: event.target.value }))
+                          }
+                        />
+                      </label>
+                      <label className="body-graphql-field">
+                        <span>{t('bodyGraphqlVariables')}</span>
+                        <textarea
+                          aria-label={t('bodyGraphqlVariables')}
+                          className="body-textarea graphql-variables"
+                          value={draft.graphqlVariables}
+                          disabled={!desktopReady}
+                          spellCheck={false}
+                          onChange={(event) => handleGraphqlVariablesChange(event.target.value)}
+                        />
+                      </label>
+                      <label className="body-graphql-field">
+                        <span>{t('bodyGraphqlOperationName')}</span>
+                        <input
+                          type="text"
+                          aria-label={t('bodyGraphqlOperationName')}
+                          value={draft.graphqlOperationName ?? ''}
+                          maxLength={MAX_GRAPHQL_OPERATION_NAME_BYTES}
+                          disabled={!desktopReady}
+                          onChange={(event) => handleGraphqlOperationNameChange(event.target.value)}
+                        />
+                      </label>
+                    </div>
+                  ) : draft.bodyKind === 'formData' ? (
+                    <div className="body-multipart">
+                      {draft.multipartFields.map((field, index) => (
+                        <div
+                          className="multipart-row"
+                          key={`${index}-${field.kind}`}
+                          data-multipart-row={index}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={field.enabled}
+                            aria-label={`${t('enabled')} ${index + 1}`}
+                            onChange={(event) =>
+                              updateMultipartRow(index, { enabled: event.target.checked })
+                            }
+                          />
+                          <input
+                            type="text"
+                            className="multipart-key"
+                            value={field.key}
+                            aria-label={`${t('multipartKey')} ${index + 1}`}
+                            placeholder={t('multipartKey')}
+                            onChange={(event) =>
+                              handleMultipartKeyChange(index, event.target.value)
+                            }
+                          />
+                          <select
+                            className="multipart-kind"
+                            aria-label={`${t('multipartKind')} ${index + 1}`}
+                            value={field.kind}
+                            onChange={(event) =>
+                              handleMultipartKindChange(
+                                index,
+                                event.target.value as MultipartFieldKind,
+                              )
+                            }
+                          >
+                            <option value="text">{t('multipartKindText')}</option>
+                            <option value="file">{t('multipartKindFile')}</option>
+                          </select>
+                          {field.kind === 'text' ? (
+                            <input
+                              type="text"
+                              className="multipart-value"
+                              value={field.value}
+                              aria-label={`${t('multipartValue')} ${index + 1}`}
+                              placeholder={t('multipartValue')}
+                              onChange={(event) =>
+                                handleMultipartTextChange(index, event.target.value)
+                              }
+                            />
+                          ) : (
+                            <div className="multipart-file">
+                              <input
+                                type="file"
+                                aria-label={`${t('multipartChooseFile')} ${index + 1}`}
+                                disabled={!desktopReady}
+                                onChange={(event) => void handleMultipartFileSelect(event, index)}
+                              />
+                              {field.fileName !== null ? (
+                                <>
+                                  <span className="multipart-file-meta" title={field.fileName}>
+                                    {`${field.fileName} · ${field.contentType ?? 'application/octet-stream'} · ${formatByteSize(String(base64DecodedByteLength(field.value)))}`}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    className="outline-button small-button multipart-clear-file"
+                                    aria-label={`${t('multipartClearFile')} ${index + 1}`}
+                                    disabled={!desktopReady}
+                                    onClick={() => clearMultipartFile(index)}
+                                  >
+                                    {t('multipartClearFile')}
+                                  </button>
+                                </>
+                              ) : (
+                                <span className="multipart-file-meta">{t('multipartNoFile')}</span>
+                              )}
+                            </div>
+                          )}
+                          <button
+                            type="button"
+                            className="icon-button multipart-remove"
+                            aria-label={`${t('multipartRemove')} ${index + 1}`}
+                            onClick={() => removeMultipartField(index)}
+                          >
+                            <CloseIcon className="icon-sm" />
+                          </button>
+                        </div>
+                      ))}
+                      <div className="body-multipart-actions">
+                        <button
+                          type="button"
+                          className="outline-button small-button multipart-add-text"
+                          disabled={!desktopReady}
+                          onClick={() => addMultipartField('text')}
+                        >
+                          + {t('multipartAddText')}
+                        </button>
+                        <button
+                          type="button"
+                          className="outline-button small-button multipart-add-file"
+                          disabled={!desktopReady}
+                          onClick={() => addMultipartField('file')}
+                        >
+                          + {t('multipartAddFile')}
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     <textarea
@@ -6082,26 +7240,6 @@ export function App() {
                 </button>
               </div>
               <div className="response-header-right">
-                {canFormatResponseBody ? (
-                  <fieldset className="response-view-toggle" aria-label={t('responseViewMode')}>
-                    <button
-                      type="button"
-                      className="view-toggle-button"
-                      aria-pressed={responseViewActive === 'raw'}
-                      onClick={() => handleResponseViewChange('raw')}
-                    >
-                      {t('responseRaw')}
-                    </button>
-                    <button
-                      type="button"
-                      className="view-toggle-button"
-                      aria-pressed={responseViewActive === 'formatted'}
-                      onClick={() => handleResponseViewChange('formatted')}
-                    >
-                      {t('responseFormatted')}
-                    </button>
-                  </fieldset>
-                ) : null}
                 {summary === null ? (
                   <span className="response-summary">{t('inactive')}</span>
                 ) : (
@@ -6137,12 +7275,15 @@ export function App() {
               </div>
             </div>
             <div className="response-content">
+              {renderResponseBodyToolbar()}
               {responseTab === 'body'
-                ? exampleResponseView !== null
-                  ? renderExampleResponseBody()
-                  : historyDetail !== null
-                    ? renderHistoryBody()
-                    : renderExecutionBody()
+                ? previewActive
+                  ? renderPreviewBody()
+                  : exampleResponseView !== null
+                    ? renderExampleResponseBody()
+                    : historyDetail !== null
+                      ? renderHistoryBody()
+                      : renderExecutionBody()
                 : responseTab === 'headers'
                   ? exampleResponseView !== null
                     ? renderExampleResponseHeaders()
@@ -6270,6 +7411,71 @@ export function App() {
           </div>
         </div>
       ) : null}
+      {bulkHeadersOpen ? (
+        <div className="tree-dialog-backdrop bulk-headers-backdrop">
+          <div
+            className="tree-dialog bulk-headers-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('bulkHeadersTitle')}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.preventDefault();
+                closeBulkHeaders();
+              }
+            }}
+          >
+            <form
+              className="tree-dialog-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                applyBulkHeaders();
+              }}
+            >
+              <strong className="tree-dialog-title">{t('bulkHeadersTitle')}</strong>
+              <p className="example-hint">{t('bulkHeadersHint')}</p>
+              <label className="tree-dialog-field">
+                <span>{t('bulkHeadersEdit')}</span>
+                <textarea
+                  ref={bulkHeadersInputRef}
+                  className="bulk-headers-textarea"
+                  aria-label={t('bulkHeadersEdit')}
+                  value={bulkHeadersText}
+                  disabled={!desktopReady}
+                  spellCheck={false}
+                  onChange={(event) => {
+                    setBulkHeadersText(event.target.value);
+                    if (bulkHeadersErrors.length > 0) setBulkHeadersErrors([]);
+                  }}
+                />
+              </label>
+              {bulkHeadersErrors.length > 0 ? (
+                <ul className="bulk-headers-errors" role="alert">
+                  {bulkHeadersErrors.map((issue) => (
+                    <li key={`${issue.line}-${issue.kind}`}>{bulkHeaderErrorLabel(issue)}</li>
+                  ))}
+                </ul>
+              ) : null}
+              <div className="tree-dialog-actions">
+                <button
+                  type="button"
+                  className="outline-button small-button bulk-headers-cancel"
+                  onClick={closeBulkHeaders}
+                >
+                  {t('bulkHeadersCancel')}
+                </button>
+                <button
+                  type="submit"
+                  className="outline-button small-button bulk-headers-apply"
+                  disabled={!desktopReady}
+                >
+                  {t('bulkHeadersApply')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
       {exampleDialog !== null ? (
         <div className="tree-dialog-backdrop example-dialog-backdrop">
           <div
@@ -6279,7 +7485,9 @@ export function App() {
             aria-label={t(
               exampleDialog.kind === 'create'
                 ? 'exampleCreateDialogTitle'
-                : 'exampleRenameDialogTitle',
+                : exampleDialog.kind === 'createWithResponse'
+                  ? 'saveResponseDialogTitle'
+                  : 'exampleRenameDialogTitle',
             )}
             onKeyDown={(event) => {
               if (event.key === 'Escape') {
@@ -6296,7 +7504,9 @@ export function App() {
                 {t(
                   exampleDialog.kind === 'create'
                     ? 'exampleCreateDialogTitle'
-                    : 'exampleRenameDialogTitle',
+                    : exampleDialog.kind === 'createWithResponse'
+                      ? 'saveResponseDialogTitle'
+                      : 'exampleRenameDialogTitle',
                 )}
               </strong>
               <label className="tree-dialog-field">

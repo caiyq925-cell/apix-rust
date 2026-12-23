@@ -55,6 +55,17 @@ pub const EXAMPLE_DELETE_COMMAND: &str = "example_delete";
 pub const PREVIEW_LIMIT_BYTES: u64 = limits::PREVIEW_LIMIT_BYTES as u64;
 pub const PREVIEW_EVENT_MAX_BYTES: u64 = limits::PREVIEW_EVENT_MAX_BYTES as u64;
 pub const BODY_PAGE_MAX_BYTES: u64 = limits::BODY_PAGE_MAX_BYTES;
+pub const MAX_PATH_PARAMS: usize = limits::MAX_PATH_PARAMS;
+pub const MAX_PATH_PARAM_VALUE_BYTES: usize = limits::MAX_PATH_PARAM_VALUE_BYTES;
+pub const MAX_MULTIPART_FIELDS: usize = limits::MAX_MULTIPART_FIELDS;
+pub const MAX_MULTIPART_TEXT_BYTES: usize = limits::MAX_MULTIPART_TEXT_BYTES;
+pub const MAX_MULTIPART_FILE_BYTES: usize = limits::MAX_MULTIPART_FILE_BYTES;
+pub const MAX_MULTIPART_TOTAL_FILE_BYTES: usize = limits::MAX_MULTIPART_TOTAL_FILE_BYTES;
+pub const MAX_BINARY_BODY_BYTES: usize = limits::MAX_BINARY_BODY_BYTES;
+pub const MAX_FILE_NAME_BYTES: usize = limits::MAX_FILE_NAME_BYTES;
+pub const MAX_GRAPHQL_VARIABLES_BYTES: usize = limits::MAX_GRAPHQL_VARIABLES_BYTES;
+pub const MAX_GRAPHQL_OPERATION_NAME_BYTES: usize = limits::MAX_GRAPHQL_OPERATION_NAME_BYTES;
+pub const MAX_MULTIPART_KEY_BYTES: usize = limits::MAX_MULTIPART_KEY_BYTES;
 
 /// Error codes that clients may special-case in addition to the M0-002 vocabulary. They are
 /// carried in `ApiError.code` (a plain string) and do not alter the frozen DTO shape.
@@ -226,6 +237,30 @@ pub enum BodyKind {
     Json,
     Raw,
     FormUrlEncoded,
+    Xml,
+    Binary,
+    Graphql,
+    FormData,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum MultipartFieldKind {
+    Text,
+    File,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct MultipartField {
+    pub key: String,
+    pub kind: MultipartFieldKind,
+    pub value: String,
+    #[serde(default)]
+    pub file_name: Option<String>,
+    #[serde(default)]
+    pub content_type: Option<String>,
+    pub enabled: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -249,6 +284,16 @@ pub struct RequestDraft {
     pub base_revision: Option<String>,
     #[serde(default)]
     pub auth_ref: Option<String>,
+    #[serde(default)]
+    pub path_params: Vec<KeyValue>,
+    #[serde(default)]
+    pub multipart_fields: Vec<MultipartField>,
+    #[serde(default)]
+    pub body_file_name: Option<String>,
+    #[serde(default)]
+    pub graphql_variables: String,
+    #[serde(default)]
+    pub graphql_operation_name: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -273,6 +318,16 @@ pub struct RequestDefinition {
     pub timeout_ms: DecimalU64,
     #[serde(default)]
     pub auth_ref: Option<String>,
+    #[serde(default)]
+    pub path_params: Vec<KeyValue>,
+    #[serde(default)]
+    pub multipart_fields: Vec<MultipartField>,
+    #[serde(default)]
+    pub body_file_name: Option<String>,
+    #[serde(default)]
+    pub graphql_variables: String,
+    #[serde(default)]
+    pub graphql_operation_name: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -542,6 +597,16 @@ pub struct SavedExampleRequest {
     pub post_response_script: Option<String>,
     pub timeout_ms: DecimalU64,
     pub auth_ref: Option<String>,
+    #[serde(default)]
+    pub path_params: Vec<KeyValue>,
+    #[serde(default)]
+    pub multipart_fields: Vec<MultipartField>,
+    #[serde(default)]
+    pub body_file_name: Option<String>,
+    #[serde(default)]
+    pub graphql_variables: String,
+    #[serde(default)]
+    pub graphql_operation_name: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -922,6 +987,10 @@ impl From<domain::BodyKind> for BodyKind {
             domain::BodyKind::Json => Self::Json,
             domain::BodyKind::Raw => Self::Raw,
             domain::BodyKind::FormUrlEncoded => Self::FormUrlEncoded,
+            domain::BodyKind::Xml => Self::Xml,
+            domain::BodyKind::Binary => Self::Binary,
+            domain::BodyKind::Graphql => Self::Graphql,
+            domain::BodyKind::FormData => Self::FormData,
         }
     }
 }
@@ -933,6 +1002,54 @@ impl From<BodyKind> for domain::BodyKind {
             BodyKind::Json => Self::Json,
             BodyKind::Raw => Self::Raw,
             BodyKind::FormUrlEncoded => Self::FormUrlEncoded,
+            BodyKind::Xml => Self::Xml,
+            BodyKind::Binary => Self::Binary,
+            BodyKind::Graphql => Self::Graphql,
+            BodyKind::FormData => Self::FormData,
+        }
+    }
+}
+
+impl From<domain::MultipartFieldKind> for MultipartFieldKind {
+    fn from(value: domain::MultipartFieldKind) -> Self {
+        match value {
+            domain::MultipartFieldKind::Text => Self::Text,
+            domain::MultipartFieldKind::File => Self::File,
+        }
+    }
+}
+
+impl From<MultipartFieldKind> for domain::MultipartFieldKind {
+    fn from(value: MultipartFieldKind) -> Self {
+        match value {
+            MultipartFieldKind::Text => Self::Text,
+            MultipartFieldKind::File => Self::File,
+        }
+    }
+}
+
+impl From<domain::MultipartField> for MultipartField {
+    fn from(value: domain::MultipartField) -> Self {
+        Self {
+            key: value.key,
+            kind: value.kind.into(),
+            value: value.value,
+            file_name: value.file_name,
+            content_type: value.content_type,
+            enabled: value.enabled,
+        }
+    }
+}
+
+impl From<MultipartField> for domain::MultipartField {
+    fn from(value: MultipartField) -> Self {
+        Self {
+            key: value.key,
+            kind: value.kind.into(),
+            value: value.value,
+            file_name: value.file_name,
+            content_type: value.content_type,
+            enabled: value.enabled,
         }
     }
 }
@@ -956,6 +1073,11 @@ impl From<RequestDraft> for domain::RequestDraft {
             timeout_ms: value.timeout_ms.get(),
             base_revision: value.base_revision,
             auth_ref: value.auth_ref,
+            path_params: value.path_params.into_iter().map(Into::into).collect(),
+            multipart_fields: value.multipart_fields.into_iter().map(Into::into).collect(),
+            body_file_name: value.body_file_name,
+            graphql_variables: value.graphql_variables,
+            graphql_operation_name: value.graphql_operation_name,
         }
     }
 }
@@ -977,6 +1099,11 @@ impl From<domain::RequestDraft> for RequestDraft {
             timeout_ms: DecimalU64(value.timeout_ms),
             base_revision: value.base_revision,
             auth_ref: value.auth_ref,
+            path_params: value.path_params.into_iter().map(Into::into).collect(),
+            multipart_fields: value.multipart_fields.into_iter().map(Into::into).collect(),
+            body_file_name: value.body_file_name,
+            graphql_variables: value.graphql_variables,
+            graphql_operation_name: value.graphql_operation_name,
         }
     }
 }
@@ -999,6 +1126,11 @@ impl From<domain::RequestDefinition> for RequestDefinition {
             post_response_script: value.hooks.post_response,
             timeout_ms: DecimalU64(value.timeout_ms),
             auth_ref: value.auth_ref,
+            path_params: value.path_params.into_iter().map(Into::into).collect(),
+            multipart_fields: value.multipart_fields.into_iter().map(Into::into).collect(),
+            body_file_name: value.body_file_name,
+            graphql_variables: value.graphql_variables,
+            graphql_operation_name: value.graphql_operation_name,
         }
     }
 }
@@ -1029,6 +1161,11 @@ impl From<domain::SavedExampleRequest> for SavedExampleRequest {
             post_response_script: value.post_response_script,
             timeout_ms: DecimalU64(value.timeout_ms),
             auth_ref: value.auth_ref,
+            path_params: value.path_params.into_iter().map(Into::into).collect(),
+            multipart_fields: value.multipart_fields.into_iter().map(Into::into).collect(),
+            body_file_name: value.body_file_name,
+            graphql_variables: value.graphql_variables,
+            graphql_operation_name: value.graphql_operation_name,
         }
     }
 }
@@ -1047,6 +1184,11 @@ impl From<SavedExampleRequest> for domain::SavedExampleRequest {
             post_response_script: value.post_response_script,
             timeout_ms: value.timeout_ms.get(),
             auth_ref: value.auth_ref,
+            path_params: value.path_params.into_iter().map(Into::into).collect(),
+            multipart_fields: value.multipart_fields.into_iter().map(Into::into).collect(),
+            body_file_name: value.body_file_name,
+            graphql_variables: value.graphql_variables,
+            graphql_operation_name: value.graphql_operation_name,
         }
     }
 }
@@ -1967,6 +2109,8 @@ pub fn typescript_bindings() -> String {
         UtcTimestamp::decl(&config),
         ExecutionId::decl(&config),
         KeyValue::decl(&config),
+        MultipartFieldKind::decl(&config),
+        MultipartField::decl(&config),
         BodyKind::decl(&config),
         RequestDraft::decl(&config),
         RequestDefinition::decl(&config),
@@ -2097,6 +2241,29 @@ pub fn typescript_bindings() -> String {
         ("PREVIEW_LIMIT_BYTES", PREVIEW_LIMIT_BYTES),
         ("PREVIEW_EVENT_MAX_BYTES", PREVIEW_EVENT_MAX_BYTES),
         ("BODY_PAGE_MAX_BYTES", BODY_PAGE_MAX_BYTES),
+        ("MAX_PATH_PARAMS", MAX_PATH_PARAMS as u64),
+        (
+            "MAX_PATH_PARAM_VALUE_BYTES",
+            MAX_PATH_PARAM_VALUE_BYTES as u64,
+        ),
+        ("MAX_MULTIPART_FIELDS", MAX_MULTIPART_FIELDS as u64),
+        ("MAX_MULTIPART_TEXT_BYTES", MAX_MULTIPART_TEXT_BYTES as u64),
+        ("MAX_MULTIPART_FILE_BYTES", MAX_MULTIPART_FILE_BYTES as u64),
+        (
+            "MAX_MULTIPART_TOTAL_FILE_BYTES",
+            MAX_MULTIPART_TOTAL_FILE_BYTES as u64,
+        ),
+        ("MAX_BINARY_BODY_BYTES", MAX_BINARY_BODY_BYTES as u64),
+        ("MAX_FILE_NAME_BYTES", MAX_FILE_NAME_BYTES as u64),
+        (
+            "MAX_GRAPHQL_VARIABLES_BYTES",
+            MAX_GRAPHQL_VARIABLES_BYTES as u64,
+        ),
+        (
+            "MAX_GRAPHQL_OPERATION_NAME_BYTES",
+            MAX_GRAPHQL_OPERATION_NAME_BYTES as u64,
+        ),
+        ("MAX_MULTIPART_KEY_BYTES", MAX_MULTIPART_KEY_BYTES as u64),
     ] {
         output.push_str(&format!("export const {name} = {value} as const;\n"));
     }
@@ -2344,6 +2511,11 @@ mod tests {
             timeout_ms: DecimalU64(12_345),
             base_revision: None,
             auth_ref: None,
+            path_params: vec![],
+            multipart_fields: vec![],
+            body_file_name: None,
+            graphql_variables: String::new(),
+            graphql_operation_name: None,
         };
         let domain_draft: domain::RequestDraft = dto.clone().into();
         assert_eq!(domain_draft.headers.len(), 2);
@@ -2366,6 +2538,11 @@ mod tests {
             body_kind: domain::BodyKind::None,
             body: String::new(),
             form_fields: vec![],
+            path_params: vec![],
+            multipart_fields: vec![],
+            body_file_name: None,
+            graphql_variables: String::new(),
+            graphql_operation_name: None,
             hooks: domain::RequestHooks::default(),
             timeout_ms: 30_000,
             auth_ref: None,
@@ -2418,6 +2595,11 @@ mod tests {
             timeout_ms: DecimalU64(30_000),
             base_revision: None,
             auth_ref: None,
+            path_params: vec![],
+            multipart_fields: vec![],
+            body_file_name: None,
+            graphql_variables: String::new(),
+            graphql_operation_name: None,
         };
         let wire = to_value(&dto).unwrap();
         assert_eq!(wire["bodyKind"], "formUrlEncoded");
@@ -3354,6 +3536,11 @@ mod tests {
             post_response_script: None,
             timeout_ms: DecimalU64(30_000),
             auth_ref: None,
+            path_params: vec![],
+            multipart_fields: vec![],
+            body_file_name: None,
+            graphql_variables: String::new(),
+            graphql_operation_name: None,
         };
         assert!(to_value(&unnamed_definition).unwrap().get("name").is_none());
         let named_definition = RequestDefinition {
@@ -3515,7 +3702,12 @@ mod tests {
                 "preRequestScript": null,
                 "postResponseScript": null,
                 "timeoutMs": "5000",
-                "authRef": null
+                "authRef": null,
+                "pathParams": [],
+                "multipartFields": [],
+                "bodyFileName": null,
+                "graphqlVariables": "",
+                "graphqlOperationName": null
             },
             "response": {
                 "status": 200,
@@ -3682,6 +3874,186 @@ mod tests {
             "EXAMPLE_LOAD_COMMAND = 'example_load'",
             "EXAMPLE_SAVE_COMMAND = 'example_save'",
             "EXAMPLE_DELETE_COMMAND = 'example_delete'",
+        ] {
+            assert!(generated.contains(needle), "missing: {needle}");
+        }
+        assert_eq!(IPC_CONTRACT_VERSION, "2");
+        assert_eq!(WORKSPACE_FORMAT_VERSION, 1);
+    }
+    #[test]
+    fn request_builder_contract_roundtrips_new_fields_body_kinds_and_legacy_defaults() {
+        for (wire, kind) in [
+            ("none", BodyKind::None),
+            ("json", BodyKind::Json),
+            ("raw", BodyKind::Raw),
+            ("formUrlEncoded", BodyKind::FormUrlEncoded),
+            ("xml", BodyKind::Xml),
+            ("binary", BodyKind::Binary),
+            ("graphql", BodyKind::Graphql),
+            ("formData", BodyKind::FormData),
+        ] {
+            assert_eq!(to_value(kind).unwrap(), json!(wire));
+            assert_eq!(from_value::<BodyKind>(json!(wire)).unwrap(), kind);
+        }
+        let multipart = MultipartField {
+            key: "file".into(),
+            kind: MultipartFieldKind::File,
+            value: "aGVsbG8=".into(),
+            file_name: Some("hello.txt".into()),
+            content_type: Some("text/plain".into()),
+            enabled: true,
+        };
+        let draft_json = json!({
+            "id": "req-1",
+            "name": "Builder",
+            "method": "POST",
+            "url": "http://127.0.0.1:8787/users/:id",
+            "query": [],
+            "headers": [{"key": "Content-Type", "value": "application/json", "enabled": true}],
+            "bodyKind": "graphql",
+            "body": "query Q { ok }",
+            "formFields": [],
+            "preRequestScript": null,
+            "postResponseScript": null,
+            "timeoutMs": "5000",
+            "baseRevision": "rev-1",
+            "authRef": null,
+            "pathParams": [{"key": "id", "value": "42", "enabled": true}],
+            "multipartFields": [multipart],
+            "bodyFileName": "payload.bin",
+            "graphqlVariables": "{\"a\":1}",
+            "graphqlOperationName": "Q"
+        });
+        let draft: RequestDraft = from_value(draft_json.clone()).unwrap();
+        let wire = to_value(&draft).unwrap();
+        assert_eq!(wire["pathParams"][0]["key"], "id");
+        assert_eq!(wire["multipartFields"][0]["kind"], "file");
+        assert_eq!(wire["multipartFields"][0]["fileName"], "hello.txt");
+        assert_eq!(wire["multipartFields"][0]["contentType"], "text/plain");
+        assert_eq!(wire["bodyFileName"], "payload.bin");
+        assert_eq!(wire["graphqlVariables"], "{\"a\":1}");
+        assert_eq!(wire["graphqlOperationName"], "Q");
+        let domain_draft: domain::RequestDraft = draft.clone().into();
+        assert_eq!(domain_draft.path_params[0].key, "id");
+        assert_eq!(
+            domain_draft.multipart_fields[0].kind,
+            domain::MultipartFieldKind::File
+        );
+        assert_eq!(domain_draft.body_file_name.as_deref(), Some("payload.bin"));
+        assert_eq!(domain_draft.graphql_variables, "{\"a\":1}");
+        assert_eq!(domain_draft.graphql_operation_name.as_deref(), Some("Q"));
+        let roundtrip: RequestDraft = domain_draft.into();
+        assert_eq!(roundtrip, draft);
+
+        // Legacy DTO payloads without new fields deserialize with defaults.
+        let mut legacy = draft_json.clone();
+        for key in [
+            "pathParams",
+            "multipartFields",
+            "bodyFileName",
+            "graphqlVariables",
+            "graphqlOperationName",
+        ] {
+            legacy.as_object_mut().unwrap().remove(key);
+        }
+        let legacy_draft: RequestDraft = from_value(legacy).unwrap();
+        assert!(legacy_draft.path_params.is_empty());
+        assert!(legacy_draft.multipart_fields.is_empty());
+        assert_eq!(legacy_draft.body_file_name, None);
+        assert_eq!(legacy_draft.graphql_variables, "");
+        assert_eq!(legacy_draft.graphql_operation_name, None);
+
+        let definition_json = json!({
+            "formatVersion": 1,
+            "id": "req-1",
+            "revision": "rev-1",
+            "method": "POST",
+            "url": "http://127.0.0.1:8787/upload",
+            "query": [],
+            "headers": [],
+            "bodyKind": "formData",
+            "body": "",
+            "formFields": [],
+            "preRequestScript": null,
+            "postResponseScript": null,
+            "timeoutMs": "5000",
+            "authRef": null,
+            "pathParams": [],
+            "multipartFields": [multipart],
+            "bodyFileName": null,
+            "graphqlVariables": "",
+            "graphqlOperationName": null
+        });
+        let definition: RequestDefinition = from_value(definition_json.clone()).unwrap();
+        assert_eq!(definition.body_kind, BodyKind::FormData);
+        assert_eq!(definition.multipart_fields.len(), 1);
+        let definition_wire = to_value(&definition).unwrap();
+        assert_eq!(definition_wire["multipartFields"][0]["key"], "file");
+        assert_eq!(definition_wire["pathParams"], json!([]));
+        let mut legacy_definition_json = definition_json;
+        for key in [
+            "pathParams",
+            "multipartFields",
+            "bodyFileName",
+            "graphqlVariables",
+            "graphqlOperationName",
+        ] {
+            legacy_definition_json.as_object_mut().unwrap().remove(key);
+        }
+        let legacy_definition: RequestDefinition = from_value(legacy_definition_json).unwrap();
+        assert!(legacy_definition.path_params.is_empty());
+        assert!(legacy_definition.multipart_fields.is_empty());
+        assert_eq!(legacy_definition.body_file_name, None);
+        assert_eq!(legacy_definition.graphql_variables, "");
+        assert_eq!(legacy_definition.graphql_operation_name, None);
+
+        let saved_domain = domain::SavedExampleRequest {
+            method: "POST".into(),
+            url: "http://127.0.0.1:8787/upload".into(),
+            query: vec![],
+            headers: vec![],
+            body_kind: domain::BodyKind::Graphql,
+            body: "query Q { ok }".into(),
+            form_fields: vec![],
+            path_params: vec![domain::KeyValue::enabled("id", "42")],
+            multipart_fields: vec![domain::MultipartField {
+                key: "file".into(),
+                kind: domain::MultipartFieldKind::File,
+                value: "aGVsbG8=".into(),
+                file_name: Some("hello.txt".into()),
+                content_type: Some("text/plain".into()),
+                enabled: true,
+            }],
+            body_file_name: Some("payload.bin".into()),
+            graphql_variables: "{\"a\":1}".into(),
+            graphql_operation_name: Some("Q".into()),
+            pre_request_script: None,
+            post_response_script: None,
+            timeout_ms: 5000,
+            auth_ref: None,
+        };
+        let saved_dto: SavedExampleRequest = saved_domain.into();
+        let saved_wire = to_value(&saved_dto).unwrap();
+        assert_eq!(saved_wire["pathParams"][0]["value"], "42");
+        assert_eq!(saved_wire["multipartFields"][0]["fileName"], "hello.txt");
+        assert_eq!(saved_wire["graphqlOperationName"], "Q");
+        let saved_back: domain::SavedExampleRequest = saved_dto.into();
+        assert_eq!(saved_back.path_params[0].key, "id");
+        assert_eq!(
+            saved_back.multipart_fields[0].kind,
+            domain::MultipartFieldKind::File
+        );
+
+        let generated = typescript_bindings();
+        for needle in [
+            "export type MultipartFieldKind = \"text\" | \"file\";",
+            "export type MultipartField = { key: string, kind: MultipartFieldKind, value: string, fileName: string | null, contentType: string | null, enabled: boolean, };",
+            "export type BodyKind = \"none\" | \"json\" | \"raw\" | \"formUrlEncoded\" | \"xml\" | \"binary\" | \"graphql\" | \"formData\";",
+            "pathParams: Array<KeyValue>",
+            "multipartFields: Array<MultipartField>",
+            "bodyFileName: string | null",
+            "graphqlVariables: string",
+            "graphqlOperationName: string | null",
         ] {
             assert!(generated.contains(needle), "missing: {needle}");
         }

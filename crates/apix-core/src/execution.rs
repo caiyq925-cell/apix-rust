@@ -273,12 +273,49 @@ pub fn prepare_snapshot(
     if let Some(query) = injected_query {
         resolved.query.push(query);
     }
-    let url = domain::resolve_url(&resolved.url, &resolved.query).ok_or_else(|| {
+    let path_resolved_url = domain::replace_path_placeholders(&resolved.url, &resolved.path_params)
+        .map_err(|issues| AppError::validation("Request validation failed", issues))?;
+    let url = domain::resolve_url(&path_resolved_url, &resolved.query).ok_or_else(|| {
         AppError::validation(
             "Request validation failed",
             vec![FieldIssue::new("url", "Invalid URL")],
         )
     })?;
+
+    let mut generated_content_type: Option<String> = None;
+    let body = match resolved.body_kind {
+        BodyKind::None => None,
+        BodyKind::Json | BodyKind::Raw | BodyKind::Xml => Some(resolved.body.as_bytes().to_vec()),
+        BodyKind::FormUrlEncoded => {
+            Some(domain::encode_form_fields(&resolved.form_fields).into_bytes())
+        }
+        BodyKind::Binary => {
+            Some(domain::decode_base64_strict(&resolved.body).ok_or_else(|| {
+                AppError::validation(
+                    "Request validation failed",
+                    vec![FieldIssue::new("body", "Binary body must be valid base64")],
+                )
+            })?)
+        }
+        BodyKind::Graphql => {
+            let envelope = domain::build_graphql_body(
+                &resolved.body,
+                &resolved.graphql_variables,
+                resolved.graphql_operation_name.as_deref(),
+            )
+            .map_err(|issue| AppError::validation("Request validation failed", vec![issue]))?;
+            Some(envelope)
+        }
+        BodyKind::FormData => {
+            let seed = format!("{}:{}", execution_id.as_str(), created_at.to_rfc3339());
+            let (bytes, content_type) =
+                domain::build_multipart_payload(&resolved.multipart_fields, &seed).map_err(
+                    |issue| AppError::validation("Request validation failed", vec![issue]),
+                )?;
+            generated_content_type = Some(content_type);
+            Some(bytes)
+        }
+    };
 
     let mut headers: Vec<KeyValue> = resolved
         .headers
@@ -293,7 +330,13 @@ pub fn prepare_snapshot(
         .iter()
         .any(|header| header.key.eq_ignore_ascii_case("content-type"));
     match resolved.body_kind {
-        BodyKind::Json if !has_content_type => {
+        BodyKind::FormData => {
+            headers.retain(|header| !header.key.eq_ignore_ascii_case("content-type"));
+            if let Some(content_type) = generated_content_type {
+                headers.push(KeyValue::enabled("Content-Type", content_type));
+            }
+        }
+        BodyKind::Json | BodyKind::Graphql if !has_content_type => {
             headers.push(KeyValue::enabled("Content-Type", domain::JSON_MEDIA_TYPE));
         }
         BodyKind::FormUrlEncoded if !has_content_type => {
@@ -302,16 +345,14 @@ pub fn prepare_snapshot(
                 domain::FORM_URLENCODED_MEDIA_TYPE,
             ));
         }
+        BodyKind::Xml if !has_content_type => {
+            headers.push(KeyValue::enabled("Content-Type", domain::XML_MEDIA_TYPE));
+        }
+        BodyKind::Binary if !has_content_type => {
+            headers.push(KeyValue::enabled("Content-Type", domain::BINARY_MEDIA_TYPE));
+        }
         _ => {}
     }
-
-    let body = match resolved.body_kind {
-        BodyKind::None => None,
-        BodyKind::Json | BodyKind::Raw => Some(resolved.body.as_bytes().to_vec()),
-        BodyKind::FormUrlEncoded => {
-            Some(domain::encode_form_fields(&resolved.form_fields).into_bytes())
-        }
-    };
 
     let hooks: &RequestHooks = &draft.hooks;
     Ok(ExecutionSnapshot {
@@ -539,6 +580,11 @@ mod tests {
             timeout_ms: 30_000,
             base_revision: None,
             auth_ref: None,
+            path_params: vec![],
+            multipart_fields: vec![],
+            body_file_name: None,
+            graphql_variables: String::new(),
+            graphql_operation_name: None,
         }
     }
 

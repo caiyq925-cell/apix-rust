@@ -1,4 +1,4 @@
-# APIX 工作区文件格式（M0-002 / M0-003 / V0.1-002 / V0.1-003 / V0.1-005 / V0.1-006）
+# APIX 工作区文件格式（M0-002 / M0-003 / V0.1-002 / V0.1-003 / V0.1-005 / V0.1-006 / V0.1-007）
 
 - 格式版本：`formatVersion: 1`（与 IPC 契约版本独立）
 - 真相源：工作区内的 YAML 文件。SQLite 与 Blob 只保存运行数据；删除 SQLite 不影响集合与请求主数据。
@@ -125,6 +125,21 @@ body: '{ "kept": true }'
 #   - key: field
 #     value: value
 #     enabled: true
+# V0.1-007 扩展字段均可省略；缺失时默认 [] / [] / null / '' / null
+# pathParams:
+#   - key: id
+#     value: '42'
+#     enabled: true
+# multipartFields:
+#   - key: file
+#     kind: file          # text | file
+#     value: aGVsbG8=     # 文件内容为有界标准 Base64；text 为原文
+#     fileName: hello.txt
+#     contentType: text/plain
+#     enabled: true
+# bodyFileName: null
+# graphqlVariables: '{}'
+# graphqlOperationName: null
 preRequestScript: null
 postResponseScript: null
 timeoutMs: 30000
@@ -139,7 +154,7 @@ timeoutMs: 30000
 - `method`：固定白名单 `GET` / `POST` / `PUT` / `DELETE` / `PATCH` / `HEAD` / `OPTIONS` 七种；校验大小写不敏感，保存、读取与执行快照统一归一化为大写（例如 `patch` → `PATCH`）。空方法或白名单外方法（如 `TRACE`、`CONNECT`、含空格）返回 `INVALID_INPUT`（字段 `method`）；UI 下拉同步提供七项。
 - `url`：必须是带 host 的绝对 `http://` 或 `https://` URL，最长 8192 字节，不允许首尾空白。
 - `query`、`headers`：有序数组，保留重复项、空值和 `enabled`。禁用的 header/query 行原样保存，但执行时不发送/不合并。启用 header 必须满足 HTTP token 名称与值校验（禁止 CR/LF/NUL）。
-- `bodyKind`：`none` / `json` / `raw` / `formUrlEncoded`。JSON 模式执行前校验 `body` 是合法 JSON，保留原始文本不重排；未显式提供首部 `Content-Type` 时执行快照补充 `Content-Type: application/json`。Raw 模式原样发送文本。`formUrlEncoded` 模式使用独立的 `formFields` 数组（`KeyValue` 语义：`key`/`value`/`enabled`），按 W3C `application/x-www-form-urlencoded` 编码（空格为 `+`，其他字节按 UTF-8 百分号编码；例如 `&`→`%26`、`=`→`%3D`、`+`→`%2B`、`%`→`%25`、中文按 UTF-8 百分号编码）；禁用行不参与编码，重复 key 按顺序保留，空表单（或无启用行）编码为空正文。`formFields` 在 YAML 中始终保留禁用行；字段为空时省略该键以保持旧文件简洁。旧文件缺少 `formFields` 或 `bodyKind` 时分别默认空数组 / `none`（向后兼容）。
+- `bodyKind`：`none` / `json` / `raw` / `formUrlEncoded` / `xml` / `binary` / `graphql` / `formData`（V0.1-007 新增后 4 种；UI 把 `raw` 显示为 **Text**）。JSON 模式执行前校验 `body` 是合法 JSON，保留原始文本不重排；未显式提供首部 `Content-Type` 时执行快照补充 `Content-Type: application/json`。Raw/Text 模式原样发送文本；XML 模式原样发送文本并在无启用 `Content-Type` 时补充 `application/xml; charset=utf-8`。`formUrlEncoded` 模式使用独立的 `formFields` 数组（`KeyValue` 语义：`key`/`value`/`enabled`），按 W3C `application/x-www-form-urlencoded` 编码（空格为 `+`，其他字节按 UTF-8 百分号编码；例如 `&`→`%26`、`=`→`%3D`、`+`→`%2B`、`%`→`%25`、中文按 UTF-8 百分号编码）；禁用行不参与编码，重复 key 按顺序保留，空表单（或无启用行）编码为空正文。`formFields` 在 YAML 中始终保留禁用行；字段为空时省略该键以保持旧文件简洁。旧文件缺少 `formFields` 或 `bodyKind` 时分别默认空数组 / `none`（向后兼容）。Binary/GraphQL/multipart 规则见 §14。
 - `formUrlEncoded` 的 `Content-Type` 规则（保存校验与执行快照共用）：没有启用的 `Content-Type` 请求头时，执行快照自动补充 `Content-Type: application/x-www-form-urlencoded`；已有启用且媒体类型兼容（忽略大小写与 `; charset=...` 参数）的 `Content-Type` 时保留该头且不重复添加；已有启用但冲突的 `Content-Type`（如 `application/json`、`text/plain`）时返回 `INVALID_INPUT`（字段 `headers[i].value`），不静默覆盖；禁用的 `Content-Type` 行忽略。`body` 字段在 `formUrlEncoded` 模式下不参与执行，表单内容以 `formFields` 为准。
 - `preRequestScript` / `postResponseScript`：为 Postman 脚本兼容保留的文本。M0 执行快照中有禁用的 Hook 槽位，不包含任何 JavaScript 引擎，脚本文本永不执行。
 - `timeoutMs`：整数毫秒，范围 `1..=300000`，默认 `30000`。超时同时覆盖等待响应头与下载正文的总时长。
@@ -467,3 +482,30 @@ response:                # 可省略或为 null（仅请求用例）
 - **乐观并发与锁**：`example_save` 新建要求 `id=null`、`baseRevision=null`（否则 `SAVE_CONFLICT`，`details.currentRevision="null"`）；更新要求合法 `id`、`baseRevision` 非空且等于当前 revision，否则 `SAVE_CONFLICT` 且 `details.currentRevision` 为当前值，不写任何字节。存在但不存在目标时为 `EXAMPLE_NOT_FOUND`；请求不存在为 `REQUEST_NOT_FOUND`；请求已有 200 个 Example 时新建返回 `INVALID_INPUT` 字段 `examples`。`example_save`/`example_delete` 复用 `.apix/workspace.lock` 与原子临时文件替换，并在写前执行 `prepare_workspace()`。
 - **请求删除级联（`deleteRequest`）**：提交点仍为从 `collection.yaml` 树中移除引用。提交点前失败请求 YAML 与全部 Example 保留；提交点后先删除 `requests/<requestId>.yaml`，再递归删除 `requests/<requestId>/`（含 `examples/`），任一删除失败保留 `.apix/pending-tx.json` 并由下次 `open` 幂等重试，不恢复已从树移除的引用。恢复路径覆盖“请求 YAML 已删/Example 目录删除失败”与“Example 目录已删/请求 YAML 删除失败”两种中间态。`createRequest` 回滚只清理本次新请求文件/目录，不触碰其他请求的 Example。`collection_delete` 仍只允许空集合并递归删除集合目录。
 - **错误码**：新增 `EXAMPLE_NOT_FOUND`（`retryable=false`，固定脱敏消息 `Saved example was not found`）；其余沿用 `INVALID_INPUT`、`REQUEST_NOT_FOUND`、`SAVE_CONFLICT`、`AUTH_NOT_FOUND`、`VARIABLE_UNRESOLVED`、`SECRET_NOT_FOUND`、`KEYCHAIN_UNAVAILABLE`、`WORKSPACE_LOCKED`、`STORAGE_ERROR`。不新增 SQLite 表、Blob 文件或 `ExecutionEvent` 类型。
+
+## 14. V0.1-007 请求编辑器扩展（formatVersion 1 向后兼容扩展）
+
+- **版本与兼容**：`formatVersion: 1` 不变，不新增 Command、不新增 Cargo/npm 依赖；只扩展 `RequestDraft` / `RequestDefinition` / `SavedExampleRequest` 及对应 YAML 字段。旧请求/旧 Example 缺少新字段时默认 `pathParams=[]`、`multipartFields=[]`、`bodyFileName=null`、`graphqlVariables=''`、`graphqlOperationName=null`，读取/列表示例不改写任何字节；保存时为空/空串/null 的字段省略（`skip_serializing_if`），因此旧文件首次保存新字段后仍保持 `formatVersion: 1`。
+- **新增字段**（YAML camelCase；`RequestFile` 与 `SavedExampleRequestFile` 同名同形状；`KeyValueFile`、`MultipartFieldFile` 为 `deny_unknown_fields`）：
+  - `pathParams: KeyValue[]`（`key/value/enabled`；禁用行保留但不参与占位符匹配）。
+  - `multipartFields: MultipartField[]`，每项 `{ key, kind: "text"|"file", value, fileName?: string|null, contentType?: string|null, enabled }`。`text` 的 `value` 为文本；`file` 的 `value` 为有界标准 Base64，`fileName` 必须是单个安全文件名，`contentType` 可选且须为合法 media type；文件内容不写本地路径。
+  - `bodyFileName: string|null`：Binary 模式只记录 UI 显示/校验用的单个安全文件名；不写绝对路径。
+  - `graphqlVariables: string`、`graphqlOperationName: string|null`：GraphQL 模式变量 JSON 原文与可选操作名。
+- **BodyKind 扩展**：
+  - `xml`：`body` 原样作为字节发送；无启用 `Content-Type` 时快照补充 `application/xml; charset=utf-8`；显式启用 `Content-Type` 原样保留。
+  - `binary`：保存/执行严格校验 `body` 为**规范标准 Base64**（解码后再编码必须完全相等，拒绝空白/非字母表/错误 padding/非零尾位），解码后 ≤ 2,097,152 字节（2 MiB）；执行时直接发送解码后的原始字节；无启用 `Content-Type` 时补充 `application/octet-stream`。
+  - `graphql`：`body` 为非空 Query；`graphqlVariables` 为空时执行按 `{}`，非空时必须为合法 JSON **对象**（数组/标量拒绝），≤262,144 字节；`graphqlOperationName` 若提供，trim 后 1..=128 字节且无控制字符。执行时发送标准 HTTP POST JSON envelope `{"query":"...","variables":{...},"operationName":"..."}`（空 operationName 省略）；无启用 `Content-Type` 时补充 `application/json`。不实现 GraphQL schema/introspection/subscription/WebSocket。
+  - `formData`：`multipartFields` ≤32 行；启用行字段名 1..=128 字节且无控制字符（键值可重复）；`text` 值 ≤65,536 字节；`file` 须有合法 `fileName`，单个文件解码 ≤2 MiB、全部文件总计 ≤4 MiB。执行时仅编码启用行，使用 CRLF、标准 `Content-Disposition`（`name` 与 `fileName` 对反斜杠/双引号转义并去除 CR/LF）和可选 `Content-Type`；边界为服务端生成的 `----apix-<fnvhex>` 唯一 boundary。**校验按激活模式分流**：仅在 `bodyKind=formData` 时校验 multipart 行内容，禁用行跳过 key/文件名/Base64/Content-Type/大小必填校验（保留行数上限与最终编码跳过）；仅在 `binary` 校验 `bodyFileName` 与规范 Base64；仅在 `graphql` 校验 GraphQL 变量/操作名/非空 Query；Path 参数与通用上限始终校验；Application 保存校验与存储结构校验共用同一规则。若请求有启用的 `Content-Type` 且媒体类型不是 `multipart/form-data`，保存/执行返回 `INVALID_INPUT`（字段 `headers[i].value`）；执行快照移除启用的手写 `Content-Type` 并写入生成的 `multipart/form-data; boundary=...`。**boundary 冲突检查对象是最终写入字节**（转义后的 key/fileName、text 值、有效 Content-Type、解码后的文件字节）；任一包含候选 boundary 时递增 `-N` 后缀重试直到无冲突，`encode_multipart_body` 防御检查使用同一逻辑。
+- **Path 参数与占位符**：
+  - 占位符只扫描 URL 的 path 部分，支持 `:name`（位于路径段首，`/` 后）与 `{name}`；scheme/host/port/query/fragment 与 `{{envVar}}` 不扫描。`name` 须匹配 `[A-Za-z_][A-Za-z0-9_]*`；剩余未匹配的 `:...`/`{...}` 视为普通文本。
+  - 保存校验与执行校验：每个 URL path 占位符必须有**启用的**同名 `pathParams` 行，否则 `INVALID_INPUT`（字段 `pathParams.<name>`，消息 `Path parameter is missing an enabled value`）；`pathParams` ≤64 行、key 合法且全局唯一（含禁用行）、值 ≤2048 字节。
+  - 执行顺序：变量解析（含 `pathParams` 值、GraphQL 字段、multipart 文本；文件 Base64 不插值）→ 校验 → 用 `replace_path_placeholders` 替换路径占位符（按 UTF-8 字节进行 path-segment percent-encoding，保留 `A-Za-z0-9-._~`，其余字节编码为大写 `%XX`，`/` 编码为 `%2F`）→ 再 `resolve_url` 合并 query。
+  - UI 的“添加缺失项”仅为本地辅助，不改变保存格式；启用的 Path 行参与占位符匹配，禁用行保留在 YAML 但保存/执行校验视为缺失。
+- **前端 Body 独立草稿（仅会话态，不改变线格式）**：JSON/Text/XML/GraphQL Query/Binary 在前端按模式维护独立草稿缓存；切换模式保存当前模式内容并恢复目标模式上次内容，Binary Base64/文件名与文本模式隔离，只有当前激活模式的 `body`（及 Binary 的 `bodyFileName`）进入保存/执行/Example 快照；切换请求、加载 Example、新建请求清空缓存，重启后从 YAML/Example 重建。
+- **Headers Bulk Edit**：UI 仅对 `headers` 请求头提供多行文本编辑（每行 `Name: Value`，`//` 前缀表示禁用，空行忽略；缺冒号/空名称/控制字符/超过 256 行报本地化错误），应用后仍写回原有 `headers: KeyValue[]` 结构并保留 `enabled` 语义；不引入新 YAML 字段或格式。
+- **保存/执行校验与脱敏**：
+  - 保存（`request_save`）与执行（`prepare_snapshot`）共用 `validate_request_extension_fields` + `validate_path_placeholders` / GraphQL 变量对象校验 / FormData Content-Type 冲突校验，Application 保存时先归一化可选字段名与 GraphQL 操作名 trim。
+  - 存储读取在 `RequestFile::into_definition` 与 `SavedExampleRequestFile` 上执行同一结构校验，非法扩展字段/文件名/Base64/重复 path key/YAML 未知嵌套字段返回脱敏 `STORAGE_ERROR`；不泄漏原始 multipart/binary 正文。
+  - 错误、日志、历史摘要与 `ExecutionSnapshot` 的 `Debug` 不输出原始 multipart/binary 请求正文；`ExecutionEvent` 不新增字段/事件类型，新增请求正文只进入执行快照的 HTTP body 与必要的 Content-Type 头。
+- **与 Example 的关系**：Example 的 `request` 快照同步包含上述新字段（`SavedExampleRequest` / YAML 默认与省略规则一致），旧 Example 仍可读取；不改变 Example 布局、ID、revision、order、200 上限、脱敏字段集合与确认语义。
+- **测试**：`domain.rs::path_placeholders_scan_replace_encode_and_validate`、`body_kind_extensions_validate_binary_graphql_and_multipart`；`contract.rs::request_builder_contract_roundtrips_new_fields_body_kinds_and_legacy_defaults`；`crates/apix-adapters/tests/request_builder.rs`（旧文件不改写、首次保存新字段 formatVersion 1、非法存储/API 校验、真实回环发送 path/headers/Text/XML/Binary/GraphQL/multipart 字节与 Content-Type）。`IPC_CONTRACT_VERSION` 仍为 `"2"`，`WORKSPACE_FORMAT_VERSION` 仍为 `1`。

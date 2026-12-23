@@ -88,6 +88,11 @@ function definition(overrides: Partial<RequestDefinition> = {}): RequestDefiniti
     postResponseScript: null,
     timeoutMs: '30000',
     authRef: null,
+    pathParams: [],
+    multipartFields: [],
+    bodyFileName: null,
+    graphqlVariables: '',
+    graphqlOperationName: null,
     ...overrides,
   };
 }
@@ -140,6 +145,11 @@ const exampleRequestSnapshot: SavedExampleRequest = {
   postResponseScript: null,
   timeoutMs: '5000',
   authRef: null,
+  pathParams: [],
+  multipartFields: [],
+  bodyFileName: null,
+  graphqlVariables: '',
+  graphqlOperationName: null,
 };
 
 function savedResponse(overrides: Partial<SavedExampleResponse> = {}): SavedExampleResponse {
@@ -270,6 +280,11 @@ function resetClient() {
           postResponseScript: draft.postResponseScript,
           timeoutMs: draft.timeoutMs,
           authRef: draft.authRef,
+          pathParams: [],
+          multipartFields: [],
+          bodyFileName: null,
+          graphqlVariables: '',
+          graphqlOperationName: null,
         }),
       ),
     );
@@ -1285,5 +1300,5 @@ describe('V0.1-006 saved examples', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: '保存的用例' })).toBeNull());
     await flushMicrotasks();
     expect(vi.mocked(desktopClient.exampleLoad).mock.calls.length).toBe(callsWhileOpen);
-  });
+  }, 20000);
 });

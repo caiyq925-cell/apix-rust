@@ -1,4 +1,4 @@
-# APIX IPC 契约与执行事件（M0-002 / M0-003 / V0.1-002 / V0.1-003 / V0.1-005 / V0.1-006）
+# APIX IPC 契约与执行事件（M0-002 / M0-003 / V0.1-002 / V0.1-003 / V0.1-005 / V0.1-006 / V0.1-007）
 
 - 契约唯一来源：`crates/apix-core/src/contract.rs`
 - 生成文件：`src/contract/generated.ts`（`pnpm contract:generate` 生成，`pnpm typecheck` 字节级 `--check` 防漂移）
@@ -58,6 +58,17 @@ M0-003 在 `domain::error_codes` 与 `contract` 常量中新增两个错误码�
 | `TLS_ERROR` | `false` | `TLS handshake failed` | `request_execute` 的 `failed` 终态事件与历史 `errorMessage` | 不泄露证书链、底层错误串、URL query/凭据、Header、Cookie；任何运行时开关/环境变量/UI 均不可关闭证书校验 |
 
 契约测试：`contract.rs::workspace_locked_and_tls_error_codes_keep_frozen_api_error_shape` 固定上述五字段形状、消息、`retryable` 与版本常量，并断言生成 TS 不含错误码常量。
+
+### V0.1-007 向后兼容扩展（IPC `"2"` / formatVersion `1` 不变）
+
+- **不新增 Command、不新增 `ExecutionEvent` 字段或事件类型、不新增权限**：只扩展现有 `request_load` / `request_save` / `request_execute`、`example_load` / `example_save` 与 `workspace_open` 涉及的 `RequestDraft` / `RequestDefinition` / `SavedExampleRequest` DTO 字段，以及前端本地响应工作区行为。
+- **BodyKind**：TS 联合扩展为 `"none" | "json" | "raw" | "formUrlEncoded" | "xml" | "binary" | "graphql" | "formData"`（旧值序列化/反序列化不变；UI 把 `raw` 显示为 Text）。
+- **新增 DTO**：`MultipartFieldKind = "text" | "file"`；`MultipartField { key, kind: MultipartFieldKind, value, fileName: string | null, contentType: string | null, enabled: boolean }`（camelCase 线格式；`fileName`/`contentType` 可为空）。
+- **DTO 扩展**：`RequestDraft`、`RequestDefinition`、`SavedExampleRequest` 新增 `pathParams: KeyValue[]`、`multipartFields: MultipartField[]`、`bodyFileName: string | null`、`graphqlVariables: string`、`graphqlOperationName: string | null`。Rust 反序列化对旧载荷缺省使用 `#[serde(default)]`（`[]`/`[]`/`null`/`""`/`null`）；响应线格式包含这些字段（前端夹具/契约测试已同步）。`workspace_open` 的 `RequestSummary` 不新增字段。
+- **新增导出常量（Rust → TS 数值常量，供前端输入限制与解算）**：`MAX_PATH_PARAMS=64`、`MAX_PATH_PARAM_VALUE_BYTES=2048`、`MAX_MULTIPART_FIELDS=32`、`MAX_MULTIPART_TEXT_BYTES=65536`、`MAX_MULTIPART_FILE_BYTES=2097152`、`MAX_MULTIPART_TOTAL_FILE_BYTES=4194304`、`MAX_BINARY_BODY_BYTES=2097152`、`MAX_FILE_NAME_BYTES=255`、`MAX_GRAPHQL_VARIABLES_BYTES=262144`、`MAX_GRAPHQL_OPERATION_NAME_BYTES=128`、`MAX_MULTIPART_KEY_BYTES=128`。`IPC_CONTRACT_VERSION="2"`、`WORKSPACE_FORMAT_VERSION=1` 保持不变。
+- **语义**：Path 占位符只从 URL path 提取（`:name` 与 `{name}`，忽略 `{{envVar}}`），缺失启用行返回 `INVALID_INPUT` 字段 `pathParams.<name>`；执行快照在变量解析后、`resolve_url` 前替换并做 UTF-8 path-segment 编码。Binary 正文在保存/执行校验规范标准 Base64 与 2 MiB；GraphQL 校验变量为合法 JSON 对象并编码 JSON envelope；multipart 校验键/文本/文件/总数上限与文件名，执行生成 `multipart/form-data; boundary=...` 并移除冲突的手写 `Content-Type`（冲突在保存/执行返回 `INVALID_INPUT` 字段 `headers[i].value`）。新增错误文案在 `src/Toasts.tsx` 的 `FIELD_ERROR_KEYS` 做中英文映射；错误/日志/历史摘要不含原始 multipart/binary 正文。
+- **前端本地响应工作区（无 IPC 变更）**：HTML Preview 用 `iframe sandbox=""` + `srcDoc` CSP（`default-src 'none'` 等）本地渲染，不发起额外请求，并在生成 `srcDoc` 前移除/转义 `<meta http-equiv="refresh">`、`<base>`、`iframe`/`frame`/`object`/`embed` 等导航元素；Search 在当前显示文本（Raw 或 Formatted）上安全渲染 `<mark>` 高亮、当前命中独立样式与 `scrollIntoView` 定位，Filter 激活时只搜索过滤后的可见行并在工具栏显示“仅搜索过滤后的行”，命中数变化钳制索引；Filter/Wrap 是纯视图态并在响应来源/正文变化时重置；Download 走既有 `execution_read_body` 分页（每页 `BODY_PAGE_MAX_BYTES`，前端 64 MiB 上限）或示例保存的预览正文（显式提示）；响应工具栏 Save Response 复用 `example_save` 生成当前请求的新 Example（响应快照沿用 V0.1-006 校验与脱敏）。
+- **契约测试**：`contract.rs::request_builder_contract_roundtrips_new_fields_body_kinds_and_legacy_defaults`；`src/contract/client.test.ts` 扩展夹具/断言；`src/requestBuilder.test.tsx` 覆盖请求编辑与响应工作区。
 
 ## 2. Commands 映射（Rust 标识 snake_case ↔ JS 调用）
 
@@ -172,6 +183,11 @@ executionReadBody({ executionId, offset: "0", length: "65536" })
 | 历史分页 | 默认 20，最大 50 | `DEFAULT_HISTORY_PAGE_SIZE` / `MAX_HISTORY_PAGE_SIZE` |
 | 超时 | 默认 30000 ms，范围 1..300000 ms | `DEFAULT_TIMEOUT_MS` / `MIN_TIMEOUT_MS` / `MAX_TIMEOUT_MS` |
 | URL / Header 行上限 | 8192 字节 / 256 行 | `MAX_URL_BYTES` / `MAX_HEADERS` |
+| Path 参数行/值上限 | 64 行 / 2048 字节 | `MAX_PATH_PARAMS` / `MAX_PATH_PARAM_VALUE_BYTES` |
+| Multipart 字段/文本/文件/总计上限 | 32 行 / 65536 / 2097152 / 4194304 字节 | `MAX_MULTIPART_FIELDS` / `MAX_MULTIPART_TEXT_BYTES` / `MAX_MULTIPART_FILE_BYTES` / `MAX_MULTIPART_TOTAL_FILE_BYTES` |
+| Multipart 键/文件名上限 | 128 / 255 字节 | `MAX_MULTIPART_KEY_BYTES` / `MAX_FILE_NAME_BYTES` |
+| Binary 正文上限 | 2097152 字节 | `MAX_BINARY_BODY_BYTES` |
+| GraphQL 变量/操作名上限 | 262144 / 128 字节 | `MAX_GRAPHQL_VARIABLES_BYTES` / `MAX_GRAPHQL_OPERATION_NAME_BYTES` |
 
 测试证据：`crates/apix-adapters/tests/integration.rs::large_response_has_bounded_preview_events_and_paged_blob_reads` 断言预览总量恰为 65536、单事件 ≤16384、事件数有界、progress 数量有界、2 MiB 正文分页重建一致、SQLite 体积远小于正文；`chunked_close_delimited_and_invalid_utf8_binary_responses_stream_correctly` 覆盖二进制/非法 UTF-8 与分块/无长度响应。
 
@@ -346,3 +362,11 @@ executionReadBody({ executionId, offset: "0", length: "65536" })
 - **新增错误码**：`EXAMPLE_NOT_FOUND`（`retryable=false`，固定脱敏消息 `Saved example was not found`）。`SAVE_CONFLICT` 复用既有五字段 `ApiError`，`details.currentRevision` 为当前 revision（新建冲突为 `"null"`）。`timeoutMs/bodyBytes/durationMs` 继续遵循 `DecimalU64` 线格式（规范十进制字符串，拒绝数字/前导零/溢出）。
 - **语义**：`example_list` 按 `order` 升序、同序按 `id` 升序返回摘要，只读路径在目录枚举后跳过被并发删除而消失的条目（避免整表失败）；`example_load` 返回完整请求/响应快照；`example_save` 新建要求 `id=null, baseRevision=null` 且生成新 `ex-*`/`rev-*`/末尾 `order`，更新要求合法 `id`、`baseRevision` 匹配当前 revision 并保留 `order`、禁止改变 `requestId`；请求内容在 Application 复用 `request_save` 的解析后校验流水线并保存未解析模板，存储层只做与变量解析无关的结构校验（允许 `{{payload}}` Body、动态 Header 名/值、模板 URL）；响应头校验（合法 token key、无 CR/LF/NUL 的 value、≤256 个、总字节 ≤65536）先于敏感头脱敏，敏感头（大小写不敏感）替换为 `[REDACTED]`；`response.body` 上限 262144 字节、`status` 100..=599；`example_delete` 返回删除后的最新列表。`request_delete` 提交点后级联删除请求文件与 `<requestId>/` 示例目录，失败保留 `pending-tx.json` 供下次 `open` 重试。
 - **契约测试**：`contract.rs::saved_example_contract_roundtrips_dtos_decimals_and_commands`；`domain.rs::saved_example_ids_names_validation_and_response_redaction`；`crates/apix-adapters/tests/examples.rs`（13 项，覆盖旧工作区字节不变、CRUD/排序/同名/复制、并发冲突、校验、文件中严格解析、200 上限、级联与恢复、空集合删除、变量模板保存/list/load/重启、并发 list/delete、响应 Header 校验与脱敏顺序）；`apix-adapters` 单元测试 `example_list_skips_entries_removed_after_directory_enumeration`；`src-tauri/src/lib.rs::example_commands_map_params_results_conflicts_and_errors` 与 `build_manifest_and_permission_files_list_all_commands`；`src/contract/client.test.ts` 4 个 Command 参数键/返回值/错误透传。`IPC_CONTRACT_VERSION` 仍为 `"2"`，`WORKSPACE_FORMAT_VERSION` 仍为 `1`。
+
+## 15. V0.1-007 请求编辑器与响应工作区契约（IPC `"2"` / formatVersion `1` 不变）
+
+- 与 §1 的「V0.1-007 向后兼容扩展」一致：不新增 Command 与 `ExecutionEvent`，仅扩展现有请求/示例快照 DTO 与前端本地响应视图；`request_execute` 事件流、`execution_read_body` 分页、`history_*` 形状未变。
+- **请求编辑 UI 契约**：Params 页拆为查询参数与 Path 参数（检测 `:name`/`{name}` 占位符、显示缺失提示与“添加缺失项”）；Headers 页提供 Bulk Edit 对话框（解析错误本地化、Escape/应用/取消、应用后保留 enabled 语义）；Body 页提供 8 种 `BodyKind`（无/JSON/Text/XML/GraphQL/Form（multipart）/URL Encoded/Binary），切换模式保留各模式草稿；Binary 单文件选择/清除与 2 MiB 上限、multipart 文本/文件行（选择/清除/启用/删除/添加/总计 4 MiB）、GraphQL Query/Variables/Operation Name 与长度限制、XML/Text/JSON 文本域。全部样式消费 `--apix-*` Token，`styles.guard.test.ts` 新增 BUG-001 根容器/窗口约束断言。
+- **响应工作区 UI 契约**：响应正文工具栏提供 原文/格式化（仅 JSON 可格式化）/预览（仅 `text/html` 或 `application/xhtml+xml`）、搜索（计数、上一处/下一处、清除）、过滤行（显示行数/空结果）、自动换行、下载与保存响应。预览使用 `sandbox=""` iframe + `srcDoc` CSP：`default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'; script-src 'none'`，禁止脚本/表单/外部网络；搜索/过滤在响应来源或正文变化时重置。下载：实时/历史响应分页读取 `execution_read_body` 并拼接为 Blob（>64 MiB 禁用并提示），文件名优先安全化解析 `Content-Disposition`、再 URL 最后路径段、回退 `response-<status>`；示例响应只下载已保存预览文本并在按钮/Toast 明确说明截断状态；不引入任意本地路径写入。响应工具栏“保存响应”复用 `example_save`，仅对实时 completed 且有状态码的响应启用，对话框标题“保存当前响应为用例”，请求快照来自当前草稿、响应快照沿用 V0.1-006 截断/非法 UTF-8 标志与脱敏；已有响应示例行的保存响应仍走安全覆盖确认 Toast。
+- **BUG-001 窗口稳定性**：前端根 `html, body, #root` 固定 `width/height:100%`、`min-width/min-height:0`、`overflow:hidden`；`.apix-app` 限制 `max-width/max-height:100%` 且 `min-*:0`；不调用任何窗口 `resizeTo/setSize/setMinSize/LogicalSize/PhysicalSize/innerSize().setSize`；`src-tauri/tauri.conf.json` 保留 `minWidth: 800 / minHeight: 600`。`styles.guard.test.ts` 守卫这些约束，真实 Windows 11 + WebView2 以 Win32 `GetWindowRect/GetClientRect/SetWindowPos` + WebView `innerWidth/innerHeight/scroll*` 验证 800×600/960×600/1280×800 多操作前后窗口外框与 WebView 视口不变。
+- **测试与证据**：`src/requestBuilder.test.tsx`（6 项：Path/Bulk Edit、8 种 Body 与独立草稿/文件限制/GraphQL、预览 CSP/搜索高亮定位/过滤联动/换行重置、分页下载与示例预览/文件名安全化/64 MiB 禁用、响应保存与失败保留/历史禁用、新建/切换请求/示例加载清缓存）；`src/workbench.test.ts`、`src/responseFormat.test.ts`（含 Search 匹配与预览导航消毒）、`src/styles.guard.test.ts` 增量；`docs/reviews/evidence/V0.1-007-desktop-smoke.json`（184/184 checks PASS，117 个 BUG-001 原生步骤，17 张截图，`consoleErrors=[]`、`exceptions=[]`）。

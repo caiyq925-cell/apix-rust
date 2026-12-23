@@ -147,6 +147,9 @@ where
     if route == "/echo" {
         return write_echo(&mut stream, &request).await;
     }
+    if route.starts_with("/builder-echo") {
+        return write_builder_echo(&mut stream, &request).await;
+    }
     if route == "/slow" {
         let delay = request.query_u64("ms", 1000).min(60_000);
         tokio::time::sleep(Duration::from_millis(delay)).await;
@@ -325,6 +328,42 @@ where
         "contentType": content_type,
         "rawBody": String::from_utf8_lossy(&request.body),
         "fields": fields,
+    });
+    write_simple(
+        stream,
+        "200 OK",
+        "application/json",
+        body.to_string().as_bytes(),
+    )
+    .await
+}
+
+fn hex_encode(bytes: &[u8]) -> String {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut output = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        output.push(HEX[(byte >> 4) as usize] as char);
+        output.push(HEX[(byte & 0x0f) as usize] as char);
+    }
+    output
+}
+
+async fn write_builder_echo<S>(stream: &mut S, request: &ParsedRequest) -> io::Result<()>
+where
+    S: AsyncWrite + Unpin,
+{
+    let headers: Vec<Vec<String>> = request
+        .headers
+        .iter()
+        .map(|(key, value)| vec![key.clone(), value.clone()])
+        .collect();
+    let body = json!({
+        "method": request.method,
+        "path": request.path,
+        "query": request.query,
+        "headers": headers,
+        "bodyHex": hex_encode(&request.body),
+        "bodyLength": request.body.len(),
     });
     write_simple(
         stream,

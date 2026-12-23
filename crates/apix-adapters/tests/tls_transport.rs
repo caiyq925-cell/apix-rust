@@ -44,6 +44,11 @@ fn draft(method: &str, url: &str) -> RequestDraft {
         timeout_ms: 5_000,
         base_revision: None,
         auth_ref: None,
+        path_params: vec![],
+        multipart_fields: vec![],
+        body_file_name: None,
+        graphql_variables: String::new(),
+        graphql_operation_name: None,
     }
 }
 

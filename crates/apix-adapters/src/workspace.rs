@@ -18,10 +18,11 @@ use apix_core::domain::{
     validate_auth_config, validate_auth_config_create, validate_auth_config_draft,
     validate_collection_tree, validate_environment_content, validate_environment_draft,
     validate_environment_variable_refs, validate_new_environment,
-    validate_saved_example_request_storage, validate_saved_example_response, ApiKeyLocation,
-    AppError, AuthConfig, AuthConfigCreate, AuthConfigDraft, AuthId, AuthParams, AuthType,
-    BodyKind, Collection, CollectionNode, Environment, EnvironmentDraft, EnvironmentId,
-    EnvironmentList, EnvironmentVariable, EnvironmentVariableKind, FieldIssue, KeyValue,
+    validate_request_extension_fields, validate_saved_example_request_storage,
+    validate_saved_example_response, ApiKeyLocation, AppError, AuthConfig, AuthConfigCreate,
+    AuthConfigDraft, AuthId, AuthParams, AuthType, BodyKind, Collection, CollectionNode,
+    Environment, EnvironmentDraft, EnvironmentId, EnvironmentList, EnvironmentVariable,
+    EnvironmentVariableKind, FieldIssue, KeyValue, MultipartField, MultipartFieldKind,
     RequestDefinition, RequestDraft, RequestHooks, RequestId, RequestPlacement, SavedExample,
     SavedExampleDraft, SavedExampleList, SavedExampleRequest, SavedExampleResponse,
     SavedExampleSummary, SavedResponseHeader, SecretCleanupRecord, SecretRef, WorkspaceView,
@@ -878,7 +879,7 @@ impl ParsedCollection {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct KeyValueFile {
     key: String,
     value: String,
@@ -913,6 +914,10 @@ enum BodyKindFile {
     Json,
     Raw,
     FormUrlEncoded,
+    Xml,
+    Binary,
+    Graphql,
+    FormData,
 }
 
 impl From<BodyKind> for BodyKindFile {
@@ -922,6 +927,10 @@ impl From<BodyKind> for BodyKindFile {
             BodyKind::Json => Self::Json,
             BodyKind::Raw => Self::Raw,
             BodyKind::FormUrlEncoded => Self::FormUrlEncoded,
+            BodyKind::Xml => Self::Xml,
+            BodyKind::Binary => Self::Binary,
+            BodyKind::Graphql => Self::Graphql,
+            BodyKind::FormData => Self::FormData,
         }
     }
 }
@@ -933,6 +942,74 @@ impl From<BodyKindFile> for BodyKind {
             BodyKindFile::Json => Self::Json,
             BodyKindFile::Raw => Self::Raw,
             BodyKindFile::FormUrlEncoded => BodyKind::FormUrlEncoded,
+            BodyKindFile::Xml => BodyKind::Xml,
+            BodyKindFile::Binary => BodyKind::Binary,
+            BodyKindFile::Graphql => BodyKind::Graphql,
+            BodyKindFile::FormData => BodyKind::FormData,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum MultipartFieldKindFile {
+    Text,
+    File,
+}
+
+impl From<MultipartFieldKind> for MultipartFieldKindFile {
+    fn from(value: MultipartFieldKind) -> Self {
+        match value {
+            MultipartFieldKind::Text => Self::Text,
+            MultipartFieldKind::File => Self::File,
+        }
+    }
+}
+
+impl From<MultipartFieldKindFile> for MultipartFieldKind {
+    fn from(value: MultipartFieldKindFile) -> Self {
+        match value {
+            MultipartFieldKindFile::Text => MultipartFieldKind::Text,
+            MultipartFieldKindFile::File => MultipartFieldKind::File,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct MultipartFieldFile {
+    key: String,
+    kind: MultipartFieldKindFile,
+    value: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    file_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    content_type: Option<String>,
+    enabled: bool,
+}
+
+impl From<&MultipartField> for MultipartFieldFile {
+    fn from(value: &MultipartField) -> Self {
+        Self {
+            key: value.key.clone(),
+            kind: value.kind.into(),
+            value: value.value.clone(),
+            file_name: value.file_name.clone(),
+            content_type: value.content_type.clone(),
+            enabled: value.enabled,
+        }
+    }
+}
+
+impl From<MultipartFieldFile> for MultipartField {
+    fn from(value: MultipartFieldFile) -> Self {
+        Self {
+            key: value.key,
+            kind: value.kind.into(),
+            value: value.value,
+            file_name: value.file_name,
+            content_type: value.content_type,
+            enabled: value.enabled,
         }
     }
 }
@@ -954,6 +1031,16 @@ struct RequestFile {
     body: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     form_fields: Vec<KeyValueFile>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    path_params: Vec<KeyValueFile>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    multipart_fields: Vec<MultipartFieldFile>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    body_file_name: Option<String>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    graphql_variables: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    graphql_operation_name: Option<String>,
     pre_request_script: Option<String>,
     post_response_script: Option<String>,
     timeout_ms: u64,
@@ -983,6 +1070,25 @@ impl RequestFile {
                 return Err(AppError::storage("Stored request has an invalid name"));
             }
         }
+        let body_kind: BodyKind = self.body_kind.into();
+        let path_params: Vec<KeyValue> = self.path_params.into_iter().map(Into::into).collect();
+        let multipart_fields: Vec<MultipartField> =
+            self.multipart_fields.into_iter().map(Into::into).collect();
+        if !validate_request_extension_fields(
+            &path_params,
+            &multipart_fields,
+            body_kind,
+            &self.body,
+            self.body_file_name.as_deref(),
+            &self.graphql_variables,
+            self.graphql_operation_name.as_deref(),
+        )
+        .is_empty()
+        {
+            return Err(AppError::storage(
+                "Stored request has invalid body or parameter fields",
+            ));
+        }
         Ok(RequestDefinition {
             id: RequestId(self.id),
             revision: self.revision,
@@ -991,9 +1097,14 @@ impl RequestFile {
             url: self.url,
             query: self.query.into_iter().map(Into::into).collect(),
             headers: self.headers.into_iter().map(Into::into).collect(),
-            body_kind: self.body_kind.into(),
+            body_kind,
             body: self.body,
             form_fields: self.form_fields.into_iter().map(Into::into).collect(),
+            path_params,
+            multipart_fields,
+            body_file_name: self.body_file_name,
+            graphql_variables: self.graphql_variables,
+            graphql_operation_name: self.graphql_operation_name,
             hooks: RequestHooks {
                 pre_request: self.pre_request_script,
                 post_response: self.post_response_script,
@@ -1003,38 +1114,28 @@ impl RequestFile {
         })
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn from_parts(
-        id: String,
-        revision: String,
-        name: Option<String>,
-        method: String,
-        url: String,
-        query: &[KeyValue],
-        headers: &[KeyValue],
-        body_kind: BodyKind,
-        body: String,
-        form_fields: &[KeyValue],
-        hooks: RequestHooks,
-        timeout_ms: u64,
-        auth_ref: Option<String>,
-    ) -> Self {
+    fn from_draft(id: String, revision: String, draft: &RequestDraft) -> Self {
         Self {
             format_version: WORKSPACE_FORMAT_VERSION,
             id,
             revision,
-            name,
-            method: normalize_method(&method),
-            url,
-            query: query.iter().map(Into::into).collect(),
-            headers: headers.iter().map(Into::into).collect(),
-            body_kind: body_kind.into(),
-            body,
-            form_fields: form_fields.iter().map(Into::into).collect(),
-            pre_request_script: hooks.pre_request,
-            post_response_script: hooks.post_response,
-            timeout_ms,
-            auth_ref,
+            name: draft.name.clone(),
+            method: normalize_method(&draft.method),
+            url: draft.url.clone(),
+            query: draft.query.iter().map(Into::into).collect(),
+            headers: draft.headers.iter().map(Into::into).collect(),
+            body_kind: draft.body_kind.into(),
+            body: draft.body.clone(),
+            form_fields: draft.form_fields.iter().map(Into::into).collect(),
+            path_params: draft.path_params.iter().map(Into::into).collect(),
+            multipart_fields: draft.multipart_fields.iter().map(Into::into).collect(),
+            body_file_name: draft.body_file_name.clone(),
+            graphql_variables: draft.graphql_variables.clone(),
+            graphql_operation_name: draft.graphql_operation_name.clone(),
+            pre_request_script: draft.hooks.pre_request.clone(),
+            post_response_script: draft.hooks.post_response.clone(),
+            timeout_ms: draft.timeout_ms,
+            auth_ref: draft.auth_ref.clone(),
         }
     }
 }
@@ -1049,6 +1150,16 @@ struct SavedExampleRequestFile {
     body_kind: BodyKindFile,
     body: String,
     form_fields: Vec<KeyValueFile>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    path_params: Vec<KeyValueFile>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    multipart_fields: Vec<MultipartFieldFile>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    body_file_name: Option<String>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    graphql_variables: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    graphql_operation_name: Option<String>,
     pre_request_script: Option<String>,
     post_response_script: Option<String>,
     timeout_ms: u64,
@@ -1065,6 +1176,11 @@ impl SavedExampleRequestFile {
             body_kind: request.body_kind.into(),
             body: request.body.clone(),
             form_fields: request.form_fields.iter().map(Into::into).collect(),
+            path_params: request.path_params.iter().map(Into::into).collect(),
+            multipart_fields: request.multipart_fields.iter().map(Into::into).collect(),
+            body_file_name: request.body_file_name.clone(),
+            graphql_variables: request.graphql_variables.clone(),
+            graphql_operation_name: request.graphql_operation_name.clone(),
             pre_request_script: request.pre_request_script.clone(),
             post_response_script: request.post_response_script.clone(),
             timeout_ms: request.timeout_ms,
@@ -1081,6 +1197,11 @@ impl SavedExampleRequestFile {
             body_kind: self.body_kind.into(),
             body: self.body,
             form_fields: self.form_fields.into_iter().map(Into::into).collect(),
+            path_params: self.path_params.into_iter().map(Into::into).collect(),
+            multipart_fields: self.multipart_fields.into_iter().map(Into::into).collect(),
+            body_file_name: self.body_file_name,
+            graphql_variables: self.graphql_variables,
+            graphql_operation_name: self.graphql_operation_name,
             pre_request_script: self.pre_request_script,
             post_response_script: self.post_response_script,
             timeout_ms: self.timeout_ms,
@@ -1481,21 +1602,27 @@ impl FileWorkspaceRepository {
     }
 
     fn seed_request(&self, request_id: &str) -> RequestFile {
-        RequestFile::from_parts(
-            request_id.to_owned(),
-            self.ids.next_id("rev"),
-            None,
-            "GET".to_owned(),
-            "http://127.0.0.1:8787/ok".to_owned(),
-            &[],
-            &[KeyValue::enabled("Accept", "application/json")],
-            BodyKind::None,
-            String::new(),
-            &[],
-            RequestHooks::default(),
-            30_000,
-            None,
-        )
+        let draft = RequestDraft {
+            id: None,
+            name: None,
+            method: "GET".to_owned(),
+            url: "http://127.0.0.1:8787/ok".to_owned(),
+            query: vec![],
+            headers: vec![KeyValue::enabled("Accept", "application/json")],
+            body_kind: BodyKind::None,
+            body: String::new(),
+            form_fields: vec![],
+            path_params: vec![],
+            multipart_fields: vec![],
+            body_file_name: None,
+            graphql_variables: String::new(),
+            graphql_operation_name: None,
+            hooks: RequestHooks::default(),
+            timeout_ms: 30_000,
+            base_revision: None,
+            auth_ref: None,
+        };
+        RequestFile::from_draft(request_id.to_owned(), self.ids.next_id("rev"), &draft)
     }
 
     fn seed_collection(&self, request_id: &str) -> CollectionFile {
@@ -2579,21 +2706,7 @@ impl WorkspaceRepository for FileWorkspaceRepository {
                     return Err(AppError::conflict(&existing.revision));
                 }
                 let revision = self.ids.next_id("rev");
-                let file = RequestFile::from_parts(
-                    request_id.clone(),
-                    revision.clone(),
-                    draft.name,
-                    draft.method,
-                    draft.url,
-                    &draft.query,
-                    &draft.headers,
-                    draft.body_kind,
-                    draft.body,
-                    &draft.form_fields,
-                    draft.hooks,
-                    draft.timeout_ms,
-                    draft.auth_ref,
-                );
+                let file = RequestFile::from_draft(request_id.clone(), revision.clone(), &draft);
                 self.write_yaml_checked(&self.request_path(&collection_id, &request_id), &file)?;
                 Ok(definition_from_file(request_id, revision, file))
             }
@@ -2672,21 +2785,7 @@ impl WorkspaceRepository for FileWorkspaceRepository {
                 }
                 let request_id = self.ids.next_id("req");
                 let revision = self.ids.next_id("rev");
-                let file = RequestFile::from_parts(
-                    request_id.clone(),
-                    revision.clone(),
-                    draft.name,
-                    draft.method,
-                    draft.url,
-                    &draft.query,
-                    &draft.headers,
-                    draft.body_kind,
-                    draft.body,
-                    &draft.form_fields,
-                    draft.hooks,
-                    draft.timeout_ms,
-                    draft.auth_ref,
-                );
+                let file = RequestFile::from_draft(request_id.clone(), revision.clone(), &draft);
                 let record = PendingTransaction::create_request(&collection_id, &request_id);
                 self.write_journal(&record)?;
                 let request_path = self.request_path(&collection_id, &request_id);
@@ -3788,6 +3887,11 @@ fn definition_from_file(
         body_kind: file.body_kind.into(),
         body: file.body,
         form_fields: file.form_fields.into_iter().map(Into::into).collect(),
+        path_params: file.path_params.into_iter().map(Into::into).collect(),
+        multipart_fields: file.multipart_fields.into_iter().map(Into::into).collect(),
+        body_file_name: file.body_file_name,
+        graphql_variables: file.graphql_variables,
+        graphql_operation_name: file.graphql_operation_name,
         hooks: RequestHooks {
             pre_request: file.pre_request_script,
             post_response: file.post_response_script,
@@ -3956,6 +4060,11 @@ mod tests {
             timeout_ms: 12_345,
             base_revision: None,
             auth_ref: None,
+            path_params: vec![],
+            multipart_fields: vec![],
+            body_file_name: None,
+            graphql_variables: String::new(),
+            graphql_operation_name: None,
         }
     }
 

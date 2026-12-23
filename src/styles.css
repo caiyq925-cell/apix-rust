@@ -9,8 +9,9 @@ body,
   margin: 0;
   width: 100%;
   height: 100%;
-  min-width: 800px;
-  min-height: 600px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 button,
 input,
@@ -20,7 +21,11 @@ textarea {
 }
 .apix-app {
   width: 100%;
+  max-width: 100%;
   height: 100%;
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -2770,4 +2775,299 @@ h2 {
   .example-panel {
     width: min(420px, calc(100% - var(--apix-space-300)));
   }
+}
+
+/* V0.1-007 request builder, response workspace and BUG-001 root constraints */
+.params-editor,
+.headers-editor,
+.body-graphql,
+.body-multipart,
+.body-binary {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: var(--apix-space-200) var(--apix-space-300);
+  gap: var(--apix-space-200);
+}
+.params-editor {
+  overflow-y: auto;
+  gap: var(--apix-space-300);
+}
+.editor-section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  flex: 0 0 auto;
+  border: var(--apix-border-width-default) solid var(--apix-color-border-subtle);
+  border-radius: var(--apix-radius-sm);
+  background: var(--apix-color-bg-surface);
+}
+.editor-section .kv-editor {
+  flex: 0 1 auto;
+}
+.editor-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--apix-space-200);
+  min-width: 0;
+  min-height: var(--apix-size-control-sm);
+  padding: var(--apix-space-100) var(--apix-space-300);
+  background: var(--apix-color-bg-panel);
+  border-bottom: var(--apix-border-width-default) solid var(--apix-color-border-subtle);
+  color: var(--apix-color-text-secondary);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+  font-weight: var(--apix-font-weight-medium);
+}
+.headers-heading-row {
+  justify-content: space-between;
+}
+.detected-path-params,
+.path-param-missing-hint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--apix-color-text-muted);
+  font-family: var(--apix-font-family-mono);
+  font-size: var(--apix-font-size-100);
+  line-height: var(--apix-line-height-100);
+}
+.path-param-missing-hint {
+  color: var(--apix-color-status-warning);
+}
+.body-binary-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--apix-space-200);
+  min-width: 0;
+}
+.body-binary-controls input[type="file"],
+.multipart-file input[type="file"] {
+  min-width: 0;
+  max-width: 100%;
+  color: var(--apix-color-text-secondary);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+}
+.body-binary-meta,
+.multipart-file-meta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--apix-color-text-secondary);
+  font-family: var(--apix-font-family-mono);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+}
+.body-graphql-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-100);
+  min-width: 0;
+  min-height: 0;
+  color: var(--apix-color-text-secondary);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+}
+.body-graphql-field textarea {
+  min-height: 64px;
+}
+.body-graphql-field .graphql-query {
+  flex: 1 1 120px;
+}
+.body-graphql-field .graphql-variables {
+  flex: 0 1 72px;
+}
+.body-graphql-field input {
+  height: var(--apix-input-height);
+  min-width: 0;
+  padding: 0 var(--apix-space-200);
+}
+.body-multipart {
+  overflow-y: auto;
+  gap: var(--apix-space-100);
+}
+.multipart-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--apix-space-100);
+  min-width: 0;
+  padding: var(--apix-space-100) 0;
+  border-bottom: var(--apix-border-width-default) solid var(--apix-color-border-subtle);
+}
+.multipart-row .multipart-key,
+.multipart-row .multipart-value {
+  flex: 1 1 120px;
+  min-width: 0;
+  height: var(--apix-size-control-sm);
+  padding: 0 var(--apix-space-200);
+  font-family: var(--apix-font-family-mono);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+}
+.multipart-row .multipart-kind {
+  flex: 0 0 auto;
+  height: var(--apix-size-control-sm);
+  padding: 0 var(--apix-space-100);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+}
+.multipart-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--apix-space-100);
+  flex: 2 1 220px;
+  min-width: 0;
+}
+.multipart-remove {
+  width: var(--apix-size-control-sm);
+  height: var(--apix-size-control-sm);
+  flex: 0 0 auto;
+}
+.body-multipart-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--apix-space-200);
+  padding-top: var(--apix-space-100);
+}
+.bulk-headers-dialog {
+  width: min(560px, 100%);
+}
+.bulk-headers-textarea {
+  min-height: 180px;
+  max-height: 45vh;
+  resize: vertical;
+  padding: var(--apix-space-200);
+  font-family: var(--apix-font-family-mono);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+}
+.bulk-headers-errors {
+  margin: 0;
+  padding: var(--apix-space-200);
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-050);
+  border: var(--apix-border-width-default) solid var(--apix-color-status-danger);
+  border-radius: var(--apix-radius-sm);
+  color: var(--apix-color-status-danger);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+  max-height: 120px;
+  overflow-y: auto;
+}
+.response-body-toolbar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--apix-space-100) var(--apix-space-200);
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--apix-space-100) var(--apix-space-200);
+  background: var(--apix-color-bg-panel);
+  border-bottom: var(--apix-border-width-default) solid var(--apix-color-border-subtle);
+  overflow: hidden;
+}
+.response-tool-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--apix-space-100);
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.response-tool-field {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 120px;
+  max-width: 180px;
+}
+.response-tool-field input {
+  width: 100%;
+  min-width: 0;
+  height: var(--apix-size-control-xs);
+  padding: 0 var(--apix-space-100);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+}
+.response-search-count,
+.response-filter-count {
+  flex: 0 0 auto;
+  color: var(--apix-color-text-secondary);
+  font-family: var(--apix-font-family-mono);
+  font-size: var(--apix-font-size-100);
+  line-height: var(--apix-line-height-100);
+  white-space: nowrap;
+}
+.response-body-toolbar .outline-button,
+.response-body-toolbar .view-toggle-button {
+  height: var(--apix-size-control-xs);
+  padding: 0 var(--apix-space-100);
+  font-size: var(--apix-font-size-100);
+  line-height: var(--apix-line-height-100);
+}
+.response-body.is-wrapped {
+  min-width: 0;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.response-search-hit {
+  padding: 0;
+  background: var(--apix-color-accent-subtle);
+  color: var(--apix-color-text-primary);
+  border-bottom: var(--apix-border-width-default) solid var(--apix-color-accent-border);
+  border-radius: var(--apix-radius-none);
+}
+.response-search-hit.is-current {
+  background: var(--apix-color-status-warning-subtle);
+  color: var(--apix-color-text-primary);
+  outline: var(--apix-border-width-default) solid var(--apix-color-status-warning);
+  outline-offset: 0;
+}
+.response-search-scope {
+  flex: 0 0 auto;
+  color: var(--apix-color-status-warning);
+  font-size: var(--apix-font-size-100);
+  line-height: var(--apix-line-height-100);
+  white-space: nowrap;
+}
+.response-preview-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-200);
+  min-width: 0;
+}
+.response-preview-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--apix-space-100);
+}
+.response-preview-frame {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 220px;
+  border: var(--apix-border-width-default) solid var(--apix-color-border-default);
+  border-radius: var(--apix-radius-none);
+  background: var(--apix-color-bg-code);
+}
+.apix-app .example-panel,
+.apix-app .auth-panel,
+.apix-app .environment-panel {
+  max-width: calc(100% - var(--apix-space-200));
+  max-height: calc(100% - var(--apix-size-tab) - var(--apix-space-200));
 }

@@ -2,6 +2,12 @@ import {
   type ApiError,
   type CancelOutcome,
   type ExecutionEvent,
+  type KeyValue,
+  MAX_MULTIPART_KEY_BYTES,
+  MAX_PATH_PARAM_VALUE_BYTES,
+  MAX_PATH_PARAMS,
+  type MultipartField,
+  type MultipartFieldKind,
   PREVIEW_LIMIT_BYTES,
   type RequestDefinition,
   type RequestDraft,
@@ -25,6 +31,11 @@ export function blankDraft(): RequestDraft {
     timeoutMs: '30000',
     baseRevision: null,
     authRef: null,
+    pathParams: [],
+    multipartFields: [],
+    bodyFileName: null,
+    graphqlVariables: '',
+    graphqlOperationName: null,
   };
 }
 
@@ -44,6 +55,11 @@ export function draftFromDefinition(definition: RequestDefinition): RequestDraft
     timeoutMs: definition.timeoutMs,
     baseRevision: definition.revision,
     authRef: definition.authRef,
+    pathParams: (definition.pathParams ?? []).map((row) => ({ ...row })),
+    multipartFields: (definition.multipartFields ?? []).map((field) => ({ ...field })),
+    bodyFileName: definition.bodyFileName ?? null,
+    graphqlVariables: definition.graphqlVariables ?? '',
+    graphqlOperationName: definition.graphqlOperationName ?? null,
   };
 }
 
@@ -319,6 +335,11 @@ export function savedExampleRequestFromDraft(draft: RequestDraft): SavedExampleR
     postResponseScript: draft.postResponseScript,
     timeoutMs: draft.timeoutMs,
     authRef: draft.authRef,
+    pathParams: (draft.pathParams ?? []).map((row) => ({ ...row })),
+    multipartFields: (draft.multipartFields ?? []).map((field) => ({ ...field })),
+    bodyFileName: draft.bodyFileName ?? null,
+    graphqlVariables: draft.graphqlVariables ?? '',
+    graphqlOperationName: draft.graphqlOperationName ?? null,
   };
 }
 
@@ -353,6 +374,11 @@ export function draftFromExample(
     preRequestScript: snapshot.preRequestScript,
     postResponseScript: snapshot.postResponseScript,
     timeoutMs: snapshot.timeoutMs,
+    pathParams: (snapshot.pathParams ?? []).map((row) => ({ ...row })),
+    multipartFields: (snapshot.multipartFields ?? []).map((field) => ({ ...field })),
+    bodyFileName: snapshot.bodyFileName ?? null,
+    graphqlVariables: snapshot.graphqlVariables ?? '',
+    graphqlOperationName: snapshot.graphqlOperationName ?? null,
     baseRevision: base.baseRevision,
     authRef: snapshot.authRef,
   };
@@ -367,6 +393,220 @@ export function exampleCopyName(name: string, suffix: string): string {
   }
   base = base.trim();
   return base.length > 0 ? `${base}${suffix}` : suffix.trim().slice(0, 128);
+}
+
+export const MAX_PATH_PARAM_COUNT = MAX_PATH_PARAMS;
+export const MAX_PATH_PARAM_VALUE_LENGTH = MAX_PATH_PARAM_VALUE_BYTES;
+export const MAX_MULTIPART_KEY_LENGTH = MAX_MULTIPART_KEY_BYTES;
+export const MAX_RESPONSE_DOWNLOAD_BYTES = 64 * 1024 * 1024;
+
+function isPathParamKey(name: string): boolean {
+  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(name);
+}
+
+/** Detects unique `:name` and `{name}` placeholders in the URL path only. */
+export function detectPathPlaceholders(rawUrl: string): string[] {
+  const beforeSuffix = rawUrl.split(/[?#]/, 1)[0] ?? '';
+  const schemeIndex = beforeSuffix.indexOf('://');
+  if (schemeIndex < 0) return [];
+  const afterScheme = beforeSuffix.slice(schemeIndex + 3);
+  const pathIndex = afterScheme.indexOf('/');
+  if (pathIndex < 0) return [];
+  const path = afterScheme.slice(pathIndex);
+  const output: string[] = [];
+  let index = 0;
+  while (index < path.length) {
+    const char = path[index];
+    if (char === '{') {
+      if (path[index + 1] === '{') {
+        const end = path.indexOf('}}', index + 2);
+        index = end >= 0 ? end + 2 : index + 2;
+        continue;
+      }
+      const end = path.indexOf('}', index + 1);
+      if (end > index) {
+        const name = path.slice(index + 1, end);
+        if (isPathParamKey(name) && !output.includes(name)) output.push(name);
+        index = end + 1;
+        continue;
+      }
+      index += 1;
+      continue;
+    }
+    if (char === ':' && (index === 0 || path[index - 1] === '/')) {
+      let end = index + 1;
+      while (end < path.length && /[A-Za-z0-9_]/.test(path[end])) end += 1;
+      const name = path.slice(index + 1, end);
+      if (isPathParamKey(name)) {
+        if (!output.includes(name)) output.push(name);
+        index = end;
+        continue;
+      }
+    }
+    index += 1;
+  }
+  return output;
+}
+
+export function encodePathSegment(value: string): string {
+  const bytes = new TextEncoder().encode(value);
+  let output = '';
+  for (const byte of bytes) {
+    if (
+      (byte >= 0x30 && byte <= 0x39) ||
+      (byte >= 0x41 && byte <= 0x5a) ||
+      (byte >= 0x61 && byte <= 0x7a) ||
+      byte === 0x2d ||
+      byte === 0x2e ||
+      byte === 0x5f ||
+      byte === 0x7e
+    ) {
+      output += String.fromCharCode(byte);
+    } else {
+      output += `%${byte.toString(16).toUpperCase().padStart(2, '0')}`;
+    }
+  }
+  return output;
+}
+
+export function serializeBulkHeaders(headers: KeyValue[]): string {
+  return headers
+    .map((header) => `${header.enabled ? '' : '// '}${header.key}: ${header.value}`)
+    .join('\n');
+}
+
+export type BulkHeaderIssueKind = 'missingColon' | 'emptyKey' | 'controlChars' | 'tooManyRows';
+
+export interface BulkHeaderIssue {
+  line: number;
+  kind: BulkHeaderIssueKind;
+}
+
+function hasControlChars(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
+export function parseBulkHeaders(text: string): {
+  headers: KeyValue[];
+  errors: BulkHeaderIssue[];
+} {
+  const headers: KeyValue[] = [];
+  const errors: BulkHeaderIssue[] = [];
+  const lines = text.split(/\r?\n/);
+  for (let index = 0; index < lines.length; index += 1) {
+    const rawLine = lines[index];
+    const trimmed = rawLine.trim();
+    if (trimmed === '') continue;
+    const lineNumber = index + 1;
+    if (hasControlChars(rawLine)) {
+      errors.push({ line: lineNumber, kind: 'controlChars' });
+      continue;
+    }
+    let disabled = false;
+    let content = trimmed;
+    if (content.startsWith('//')) {
+      disabled = true;
+      content = content.slice(2).trimStart();
+    }
+    const colonIndex = content.indexOf(':');
+    if (colonIndex < 0) {
+      errors.push({ line: lineNumber, kind: 'missingColon' });
+      continue;
+    }
+    const key = content.slice(0, colonIndex).trim();
+    const value = content.slice(colonIndex + 1).trim();
+    if (key === '') {
+      errors.push({ line: lineNumber, kind: 'emptyKey' });
+      continue;
+    }
+    if (headers.length >= 256) {
+      errors.push({ line: lineNumber, kind: 'tooManyRows' });
+      continue;
+    }
+    if (key.indexOf('\u0000') >= 0 || value.indexOf('\u0000') >= 0) {
+      errors.push({ line: lineNumber, kind: 'controlChars' });
+      continue;
+    }
+    headers.push({ key, value, enabled: !disabled });
+  }
+  return { headers, errors };
+}
+
+export function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    const chunk = bytes.subarray(offset, offset + chunkSize);
+    let part = '';
+    for (let index = 0; index < chunk.length; index += 1) {
+      part += String.fromCharCode(chunk[index]);
+    }
+    binary += part;
+  }
+  return btoa(binary);
+}
+
+export function readFileAsBase64(file: File): Promise<string> {
+  if (typeof file.arrayBuffer === 'function') {
+    return file.arrayBuffer().then(arrayBufferToBase64);
+  }
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (reader.result instanceof ArrayBuffer) {
+        resolve(arrayBufferToBase64(reader.result));
+      } else {
+        reject(new Error('Unable to read file'));
+      }
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('Unable to read file'));
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+export function base64DecodedByteLength(value: string): number {
+  if (value === '') return 0;
+  try {
+    return atob(value).length;
+  } catch {
+    return 0;
+  }
+}
+
+export function isValidMultipartKey(key: string): boolean {
+  return (
+    key.trim().length > 0 &&
+    new TextEncoder().encode(key).length <= MAX_MULTIPART_KEY_LENGTH &&
+    !hasControlChars(key)
+  );
+}
+
+export function newMultipartField(kind: MultipartFieldKind = 'text'): MultipartField {
+  return {
+    key: '',
+    kind,
+    value: '',
+    fileName: null,
+    contentType: null,
+    enabled: true,
+  };
+}
+
+export function defaultResponseExampleName(draft: RequestDraft): string {
+  const name = (draft.name ?? '').trim();
+  const candidate = name.length > 0 ? name : `${draft.method} ${draft.url}`.trim();
+  const safe = candidate.length > 0 ? candidate : 'Example';
+  const encoder = new TextEncoder();
+  let output = safe;
+  while (output.length > 0 && encoder.encode(output).length > 128) {
+    output = output.slice(0, -1);
+  }
+  return output.trim().length > 0 ? output.trim() : 'Example';
 }
 
 export function normalizeTimeoutInput(raw: string): string {

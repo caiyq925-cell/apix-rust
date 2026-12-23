@@ -418,6 +418,7 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 | V0.1-007 初审复核 | `docs/reviews/V0.1-007-review.md`（驳回返工，历史记录） |
 | V0.1-007 返工总结 | `docs/reviews/V0.1-007-summary.md`（C1–C5 已关闭） |
 | V0.1-007-R1 返工复核 | `docs/reviews/V0.1-007-R1-review.md`（通过，accepted） |
+| V0.1-008 提示词 | `docs/prompts/V0.1-008-variable-scopes-dynamic-variables.md`（ready，待转交） |
 | V0.1-007 桌面证据 | `docs/reviews/evidence/V0.1-007-desktop-smoke.json`、`V0.1-007-{rust,frontend}-gates.log` 与 17 张 `V0.1-007-*.png`（返工后最终源码同源） |
 | 视觉唯一基线（当前 §14 v3.0 Route A） | `docs/governance/05-visual-style-baseline.md`（§14 生效；§1–§13 历史）；实现真相源 `src/tokens.css`；静态守护 `src/styles.guard.test.ts` |
 | 通知与反馈设计（统一 Toast，已在 M0-004 实现） | `docs/governance/06-notification-toast-design.md`（D-013） |
@@ -536,7 +537,7 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 
 ## 17. 2026-12-23 V0.1-007 请求编辑器补全 + BUG-001 窗口稳定性（R1 复审通过，accepted）
 
-- 状态：**accepted（2026-12-23 R1 返工复审通过）**。初审 `docs/reviews/V0.1-007-review.md` 与返工总结 §11 保留为历史记录；最终复核见 `docs/reviews/V0.1-007-R1-review.md`；C1–C5 全部关闭。验收基线尚未 commit / push；V0.1-008 已解锁但尚未生成/下发提示词。
+- 状态：**accepted（2026-12-23 R1 返工复审通过并提交验收基线）**。初审 `docs/reviews/V0.1-007-review.md` 与返工总结 §11 保留为历史记录；最终复核见 `docs/reviews/V0.1-007-R1-review.md`；C1–C5 全部关闭。验收基线已提交 `3580b64`（未 push）；V0.1-008 已解锁且提示词已生成待转交。
 - 代码基线：`8d02c69`（`main`，V0.1-006 文档基线，复核记录已对齐）+ 任务工作树改动；未包含/覆盖/回滚 `vite.config.ts`、`design-demos/`、`output/`、`src/design-*`、`.workbuddy/`、`src-tauri/tauri.v01001release.conf.json` 及其他会话文件。
 - 交付范围：
   - **目标 A/B（请求编辑数据模型/契约/存储/执行）**：`BodyKind` 扩为 8 值（`none|json|raw|formUrlEncoded|xml|binary|graphql|formData`）；`RequestDraft`/`RequestDefinition`/`SavedExampleRequest` 与 YAML 新增 `pathParams`、`multipartFields`、`bodyFileName`、`graphqlVariables`、`graphqlOperationName`（缺省兼容/空值省略，`formatVersion:1` 不变，无新 Command、无新依赖）；Path `:name`/`{name}` 占位符扫描/校验/UTF-8 段编码，XML/Binary（严格规范 Base64、2 MiB）/GraphQL JSON envelope（variables 必须 JSON 对象）/multipart（文本+文件、边界生成、Content-Type 冲突校验）执行与回环字节验证；旧请求/旧 Example 读取与首次保存不重写旧 Example。返工修复 C3 校验按激活模式/disabled 行分流（Application 与 storage 共用）与 C4 boundary 冲突检查转义/解码后最终字节并递增重试。
@@ -549,4 +550,4 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 - 偏差与说明：① 首次直接运行系统默认 GNU 工具链发现未安装 rustfmt/clippy 且 desktop 链接失败，已改用仓库桌面构建使用的 `stable-x86_64-pc-windows-msvc` 重跑全部 Rust 门禁并退出码 0；② C5 已关闭：返工完成后的最终 `dist-m0` 上重跑 phase1/phase2，证据与门禁日志均刷新自最终源码（smoke 之后无源码改动）；③ 960×600 与 1280×800 的截图/布局仍为桌面视口真实渲染，无模拟。
 - 清理：`.box-agent-scratch/v01007`、`%APPDATA%\dev.apix.desktop.v01007smoke`、`%LOCALAPPDATA%\dev.apix.desktop.v01007smoke`、下载目录、本地 18433/18789/9345 服务与桌面进程均已停止/删除；其他 `.box-agent-scratch/` 目录未触碰。
 - 非阻塞观察：`findSearchMatches` 在 `İ` 等小写折叠改变 UTF-16 长度的 Unicode 文本上可能偏移高亮索引；ASCII/中文主路径不受影响，登记后续小修（建议带 `iu` RegExp 或逐码点映射）。
-- 下一步：V0.1-007 accepted；用户明确要求时提交验收基线。已解锁 **B03 / V0.1-008 变量作用域与动态变量**，待生成并下发提示词；不得提前进入 V0.1-009+。
+- 下一步：V0.1-007 accepted，验收基线 `3580b64`（未 push）。已解锁 **B03 / V0.1-008 变量作用域与动态变量**，可直接转交 `docs/prompts/V0.1-008-variable-scopes-dynamic-variables.md`；不得提前进入 V0.1-009+。

@@ -32,12 +32,12 @@
 
 | 波次 | 版本 | 任务范围 | 任务数 | 已验收 | 开发中 | 未开始 | 状态 |
 | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
-| Wave 1 | v0.1 | B01–B07 / V0.1-006–012 | 7 | 2 | 0 | 5 | B01/B02 accepted；V0.1-008 待下发 |
+| Wave 1 | v0.1 | B01–B07 / V0.1-006–012 | 7 | 2 | 0 | 5 | B01/B02 accepted；V0.1-008 待转交 |
 | Wave 2 | v0.2 | B08–B13 / V0.2-001–006 | 6 | 0 | 0 | 6 | 未开始，等 Wave 1 |
 | Wave 3 | v0.2 | B14–B21 / V0.2-007–014 | 8 | 0 | 0 | 8 | 未开始，含 JS/性能 PoC 门禁 |
 | Wave 4 | v0.3 | B22–B27 / V0.3-001–006 | 6 | 0 | 0 | 6 | 未开始 |
 | Wave 5 | v0.3 | B28–B31 / V0.3-007–010 | 4 | 0 | 0 | 4 | 未开始，含安全门禁 G2 |
-| **主计划合计** | — | **B01–B31** | **31** | **2** | **0** | **29** | **B01/B02 accepted；V0.1-008 待下发** |
+| **主计划合计** | — | **B01–B31** | **31** | **2** | **0** | **29** | **B01/B02 accepted；V0.1-008 待转交** |
 | Wave 6 | 服务端 | 云同步/云 Mock/云 Monitor/云 Performance/Shared Vault/API Catalog/SSO-RBAC 等 10 个产品线 Epic | 10 Epic | 0 | 0 | 10 | 独立立项，不阻塞桌面主计划 |
 
 ### 0.4 Apifox + Postman 融合度模型
@@ -62,7 +62,7 @@
 
 ### 0.5 当前下一步
 
-1. **V0.1-007 已 accepted**；等待用户明确要求后提交验收基线。
+1. **V0.1-007 已 accepted 并提交验收基线 `3580b64`**（未 push）。
 2. **V0.1-008 变量作用域与动态变量** 提示词已生成（`docs/prompts/V0.1-008-variable-scopes-dynamic-variables.md`），待转交开发；完成后按 V0.1-009→012 顺序推进 Wave 1。
 3. Wave 1 完成并通过 Gate A 后，才进入 Wave 2 的 v0.2 资产层。
 
@@ -220,6 +220,7 @@ APIX 本地优先内核
 ### 5.3 B03 / V0.1-008 变量作用域与动态变量
 
 - 提示词：`docs/prompts/V0.1-008-variable-scopes-dynamic-variables.md`。
+- 当前状态：**ready，待转交开发**；V0.1-007 验收基线 `3580b64`。
 - 前置：V0.1-007 accepted；继续使用 `formatVersion: 1`、IPC `"2"`，不引入 v2 信封。
 - 固定优先级：`Temporary > 当前 Environment > Request > Collection > Global`；Request 是集合组内更具体的持久化子层，不修改 01 §5 的高层顺序。
 - 持久化：根 `globals.yaml`、`collections/<collectionId>/variables.yaml`、请求 YAML 内 `variables`；均按需创建、乐观并发、旧文件不改写；Temporary 只驻留会话内存。

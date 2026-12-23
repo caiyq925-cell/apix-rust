@@ -1,4 +1,4 @@
-# APIX 工作区文件格式（M0-002 / M0-003 / V0.1-002 / V0.1-003 / V0.1-005）
+# APIX 工作区文件格式（M0-002 / M0-003 / V0.1-002 / V0.1-003 / V0.1-005 / V0.1-006）
 
 - 格式版本：`formatVersion: 1`（与 IPC 契约版本独立）
 - 真相源：工作区内的 YAML 文件。SQLite 与 Blob 只保存运行数据；删除 SQLite 不影响集合与请求主数据。
@@ -14,6 +14,9 @@
       collection.yaml
       requests/
         <requestId>.yaml
+        <requestId>/
+          examples/
+            <exampleId>.yaml   # Saved Example 从属资产（V0.1-006）；目录与同名 `<requestId>.yaml` 文件并存
   environments/
     <environmentId>.yaml      # 环境名称与变量，逐环境一份 YAML（V0.1-002）
   authConfigs/
@@ -416,3 +419,51 @@ apiKeyValueSecretRef: keychain://apix-rust/auth/auth-222222222222222222222222222
   - `request_delete`：写恢复记录 `deleteRequest` → 从 `collection.yaml` 树中移除引用（提交点，推进 revision）→ 删除请求文件 → 删除恢复记录；提交点前失败不删除请求文件；提交点后删除失败保留恢复记录，下次 `open` 幂等重试删除。
 - **`tree_move` 语义**：只能在同一集合内移动；`targetIndex` 为**先移除被移动节点后**在目标父节点剩余子项中的 0-based 插入位置，等于目标剩余子项数表示末尾；越界返回 `INVALID_INPUT`（字段 `targetIndex`）。同父节点向后移动必须按移除后索引计算（例如 `[A,B,C]` 将 B（index 1）下移使用 `targetIndex=2` 得 `[A,C,B]`，上移使用 `targetIndex=0` 得 `[B,A,C]`）。文件夹不得移入自身或其后代，移动结果不得产生重复/超过深度 8；不提供跨集合移动。
 - **错误码**：新增 `COLLECTION_NOT_FOUND`、`FOLDER_NOT_FOUND`（`retryable=false`，固定脱敏消息 `Collection was not found` / `Folder was not found`）；非法名称/非空删除/最后一个集合/非法索引/自后代移动/深度或节点数超限均 `INVALID_INPUT`；并发冲突 `SAVE_CONFLICT`；请求不存在 `REQUEST_NOT_FOUND`；存储/恢复失败 `STORAGE_ERROR`；锁超时 `WORKSPACE_LOCKED`。所有写操作共用 `.apix/workspace.lock` 与进程内互斥锁，失败不写入任何字节。
+
+## 13. V0.1-006 Saved Example / DebugCase（formatVersion 1 从属资产）
+
+- **布局与真相源**：Example 是请求的从属资产，位于 `collections/<collectionId>/requests/<requestId>/examples/<exampleId>.yaml`。请求文件 `requests/<requestId>.yaml` 仍是请求基础定义（方法/URL/Query/Headers/Body/表单/脚本/超时/AuthRef）与名称的唯一真相源；保存、重命名、复制、删除 Example 均不修改请求 YAML、`collection.yaml` 或 `apix.yaml` 结构。Example 不进入集合树。每个请求 0..=200 个 Example。
+- **旧工作区兼容**：缺少 `<requestId>/examples/` 目录时视为 0 个 Example。`example_list`/`example_load` 为只读路径，不创建目录、不改写任何字节、不加工作区写锁；首次成功 `example_save` 才创建 `examples/` 目录，失败时若目录为本次新建则尽力移除。`example_list`/`load`/`delete` 只读取 `examples/*.yaml`，忽略目录内非 `.yaml` 文件与子目录。`example_list` 先枚举文件名再读取；若并发 `example_delete` 在枚举后删除某文件导致读取返回 `EXAMPLE_NOT_FOUND`，该条目被跳过，其余条目正常返回而不使整表失败。
+- **文件格式**（`deny_unknown_fields`，未知字段/非法 YAML/非法字段/文件名≠id/requestId 不一致均返回脱敏 `STORAGE_ERROR`）：
+
+```yaml
+formatVersion: 1
+id: ex-0123456789abcdef0123456789abcdef
+requestId: req-0123456789abcdef0123456789abcdef
+revision: rev-0123456789abcdef0123456789abcdef
+order: 1
+name: Login success
+request:
+  method: POST
+  url: http://127.0.0.1:8787/login
+  query: []
+  headers:
+    - key: Accept
+      value: application/json
+      enabled: true
+  bodyKind: json
+  body: '{"user":"demo"}'
+  formFields: []
+  preRequestScript: null
+  postResponseScript: null
+  timeoutMs: 5000
+  authRef: null
+response:                # 可省略或为 null（仅请求用例）
+  status: 200
+  headers:
+    - key: Content-Type
+      value: application/json
+  body: '{"ok":true,"userId":1001}'
+  bodyTruncated: false
+  bodyInvalidUtf8: false
+  bodyBytes: '42'        # 规范十进制 u64 字符串（原始响应字节数）
+  durationMs: '8'        # 可空规范十进制 u64 字符串
+```
+
+- **嵌套规则**：`id` 为 `ex-<32 位小写十六进制>`，新 ID 与 `revision` 由服务端生成；`revision` 为 `rev-<32 位小写十六进制>`，每次更新推进。`requestId` 必须安全且存在于当前集合树，目录/YAML 内 `requestId` 必须一致；更新时 `requestId` 不得改变（换请求调用返回 `INVALID_INPUT` 且不写）。`order` 为 `1..=u32::MAX`，同一请求列表按 `order` 升序、相同按 `id` 升序；新建/复制取同请求当前最大 `order + 1`，更新保留原顺序（服务端不接受客户端 `order`）。`name` trim 后 1..=128 字节、禁止控制字符，允许同名，ID 才是身份。
+- **请求快照**：`request` 必须与 `RequestDraft` 的请求内容一致（`method/url/query/headers/bodyKind/body/formFields/preRequestScript/postResponseScript/timeoutMs/authRef`），不含 `id/revision/name/baseRevision`。`example_save` 在 Application 复用与 `request_save` 相同的**解析后内容校验**流水线（`{{var}}` 解析、方法大写归一、URL/Headers/Form/Timeout、AuthRef 存在性与 Header 冲突校验），校验通过后保存**未解析模板**。存储适配器只执行与变量解析无关的**纯结构校验**（`validate_saved_example_request_storage`：method 白名单、非空且 ≤8192 字节 URL、Header 行数 ≤256、启用 Header 名非空且无控制字符、Header 值无 CR/LF/NUL、timeout 范围、authRef 格式），不在 repository 二次解析 JSON Body / URL scheme / Header token，也不检查 authRef 存在性；因此 `body: "{{payload}}"`、动态 Header 名/值、模板 URL scheme/host 等合法未解析模板可原样保存、list、load 与重启后读回。
+- **响应快照**：`status` `100..=599`；`headers` 为有序 `{key,value}` 列表（允许重复），写入前校验 key 为合法 HTTP token、value 不含 CR/LF/NUL、数量 ≤256、key+value 总字节 ≤65536（超限 `INVALID_INPUT` 字段 `response.headers` / `response.headers[i].key|value`）；`body` 为当前有界预览文本，UTF-8 字节数上限 262144（超限 `INVALID_INPUT` 字段 `response.body`）；`bodyTruncated` / `bodyInvalidUtf8` 记录来源预览状态；`bodyBytes` 为原始响应字节数字符串；`durationMs` 可空。响应头校验先于脱敏执行；保存响应时不执行网络请求、不调用 `execution_read_body`、不写 `executions` 历史与 Blob。
+- **响应头脱敏**：`example_save` 写入前对响应头（大小写不敏感）`set-cookie`、`cookie`、`authorization`、`proxy-authorization`、`x-api-key`、`x-auth-token`、`x-access-token` 将 `value` 替换为 `[REDACTED]`，保留 key 顺序与重复项；正文不脱敏。请求快照保留模板与 `authRef`，不读取/写入环境 Secret/Keychain 明文。
+- **乐观并发与锁**：`example_save` 新建要求 `id=null`、`baseRevision=null`（否则 `SAVE_CONFLICT`，`details.currentRevision="null"`）；更新要求合法 `id`、`baseRevision` 非空且等于当前 revision，否则 `SAVE_CONFLICT` 且 `details.currentRevision` 为当前值，不写任何字节。存在但不存在目标时为 `EXAMPLE_NOT_FOUND`；请求不存在为 `REQUEST_NOT_FOUND`；请求已有 200 个 Example 时新建返回 `INVALID_INPUT` 字段 `examples`。`example_save`/`example_delete` 复用 `.apix/workspace.lock` 与原子临时文件替换，并在写前执行 `prepare_workspace()`。
+- **请求删除级联（`deleteRequest`）**：提交点仍为从 `collection.yaml` 树中移除引用。提交点前失败请求 YAML 与全部 Example 保留；提交点后先删除 `requests/<requestId>.yaml`，再递归删除 `requests/<requestId>/`（含 `examples/`），任一删除失败保留 `.apix/pending-tx.json` 并由下次 `open` 幂等重试，不恢复已从树移除的引用。恢复路径覆盖“请求 YAML 已删/Example 目录删除失败”与“Example 目录已删/请求 YAML 删除失败”两种中间态。`createRequest` 回滚只清理本次新请求文件/目录，不触碰其他请求的 Example。`collection_delete` 仍只允许空集合并递归删除集合目录。
+- **错误码**：新增 `EXAMPLE_NOT_FOUND`（`retryable=false`，固定脱敏消息 `Saved example was not found`）；其余沿用 `INVALID_INPUT`、`REQUEST_NOT_FOUND`、`SAVE_CONFLICT`、`AUTH_NOT_FOUND`、`VARIABLE_UNRESOLVED`、`SECRET_NOT_FOUND`、`KEYCHAIN_UNAVAILABLE`、`WORKSPACE_LOCKED`、`STORAGE_ERROR`。不新增 SQLite 表、Blob 文件或 `ExecutionEvent` 类型。

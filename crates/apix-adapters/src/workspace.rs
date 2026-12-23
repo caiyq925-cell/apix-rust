@@ -10,18 +10,22 @@ use std::time::{Duration, Instant};
 use apix_core::domain::limits::WORKSPACE_FORMAT_VERSION;
 use apix_core::domain::{
     build_auth_config, collection_request_ids, count_collection_nodes, error_codes, find_folder,
-    is_safe_auth_id, is_safe_collection_id, is_safe_environment_id, is_safe_folder_id,
-    is_safe_local_id, is_safe_revision, is_safe_secret_account, normalize_collection_name,
-    normalize_folder_name, normalize_method, normalize_request_name, parent_folder_depth,
+    is_safe_auth_id, is_safe_collection_id, is_safe_environment_id, is_safe_example_id,
+    is_safe_folder_id, is_safe_local_id, is_safe_revision, is_safe_secret_account,
+    normalize_collection_name, normalize_example_name, normalize_folder_name, normalize_method,
+    normalize_request_name, parent_folder_depth, redact_saved_response_headers,
     secret_account_prefix_is_valid, subtree_folder_height, tree_contains_request,
     validate_auth_config, validate_auth_config_create, validate_auth_config_draft,
     validate_collection_tree, validate_environment_content, validate_environment_draft,
-    validate_environment_variable_refs, validate_new_environment, ApiKeyLocation, AppError,
-    AuthConfig, AuthConfigCreate, AuthConfigDraft, AuthId, AuthParams, AuthType, BodyKind,
-    Collection, CollectionNode, Environment, EnvironmentDraft, EnvironmentId, EnvironmentList,
-    EnvironmentVariable, EnvironmentVariableKind, FieldIssue, KeyValue, RequestDefinition,
-    RequestDraft, RequestHooks, RequestId, RequestPlacement, SecretCleanupRecord, SecretRef,
-    WorkspaceView, DEFAULT_ENVIRONMENT_ID,
+    validate_environment_variable_refs, validate_new_environment,
+    validate_saved_example_request_storage, validate_saved_example_response, ApiKeyLocation,
+    AppError, AuthConfig, AuthConfigCreate, AuthConfigDraft, AuthId, AuthParams, AuthType,
+    BodyKind, Collection, CollectionNode, Environment, EnvironmentDraft, EnvironmentId,
+    EnvironmentList, EnvironmentVariable, EnvironmentVariableKind, FieldIssue, KeyValue,
+    RequestDefinition, RequestDraft, RequestHooks, RequestId, RequestPlacement, SavedExample,
+    SavedExampleDraft, SavedExampleList, SavedExampleRequest, SavedExampleResponse,
+    SavedExampleSummary, SavedResponseHeader, SecretCleanupRecord, SecretRef, WorkspaceView,
+    DEFAULT_ENVIRONMENT_ID,
 };
 use apix_core::ports::{IdGenerator, WorkspaceRepository};
 use async_trait::async_trait;
@@ -1035,6 +1039,233 @@ impl RequestFile {
     }
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct SavedExampleRequestFile {
+    method: String,
+    url: String,
+    query: Vec<KeyValueFile>,
+    headers: Vec<KeyValueFile>,
+    body_kind: BodyKindFile,
+    body: String,
+    form_fields: Vec<KeyValueFile>,
+    pre_request_script: Option<String>,
+    post_response_script: Option<String>,
+    timeout_ms: u64,
+    auth_ref: Option<String>,
+}
+
+impl SavedExampleRequestFile {
+    fn from_domain(request: &SavedExampleRequest) -> Self {
+        Self {
+            method: normalize_method(&request.method),
+            url: request.url.clone(),
+            query: request.query.iter().map(Into::into).collect(),
+            headers: request.headers.iter().map(Into::into).collect(),
+            body_kind: request.body_kind.into(),
+            body: request.body.clone(),
+            form_fields: request.form_fields.iter().map(Into::into).collect(),
+            pre_request_script: request.pre_request_script.clone(),
+            post_response_script: request.post_response_script.clone(),
+            timeout_ms: request.timeout_ms,
+            auth_ref: request.auth_ref.clone(),
+        }
+    }
+
+    fn into_domain(self) -> SavedExampleRequest {
+        SavedExampleRequest {
+            method: normalize_method(&self.method),
+            url: self.url,
+            query: self.query.into_iter().map(Into::into).collect(),
+            headers: self.headers.into_iter().map(Into::into).collect(),
+            body_kind: self.body_kind.into(),
+            body: self.body,
+            form_fields: self.form_fields.into_iter().map(Into::into).collect(),
+            pre_request_script: self.pre_request_script,
+            post_response_script: self.post_response_script,
+            timeout_ms: self.timeout_ms,
+            auth_ref: self.auth_ref,
+        }
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct SavedResponseHeaderFile {
+    key: String,
+    value: String,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct SavedExampleResponseFile {
+    status: u16,
+    headers: Vec<SavedResponseHeaderFile>,
+    body: String,
+    body_truncated: bool,
+    body_invalid_utf8: bool,
+    body_bytes: String,
+    duration_ms: Option<String>,
+}
+
+fn parse_canonical_decimal_u64(raw: &str) -> Option<u64> {
+    if raw.is_empty() || !raw.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    if raw.len() > 1 && raw.starts_with('0') {
+        return None;
+    }
+    raw.parse::<u64>().ok()
+}
+
+impl SavedExampleResponseFile {
+    fn from_domain(response: &SavedExampleResponse) -> Self {
+        Self {
+            status: response.status,
+            headers: response
+                .headers
+                .iter()
+                .map(|header| SavedResponseHeaderFile {
+                    key: header.key.clone(),
+                    value: header.value.clone(),
+                })
+                .collect(),
+            body: response.body.clone(),
+            body_truncated: response.body_truncated,
+            body_invalid_utf8: response.body_invalid_utf8,
+            body_bytes: response.body_bytes.to_string(),
+            duration_ms: response.duration_ms.map(|value| value.to_string()),
+        }
+    }
+
+    fn into_domain(self) -> Result<SavedExampleResponse, AppError> {
+        let body_bytes = parse_canonical_decimal_u64(&self.body_bytes)
+            .ok_or_else(|| AppError::storage("Saved example response bodyBytes is invalid"))?;
+        let duration_ms = match self.duration_ms {
+            Some(raw) => Some(parse_canonical_decimal_u64(&raw).ok_or_else(|| {
+                AppError::storage("Saved example response durationMs is invalid")
+            })?),
+            None => None,
+        };
+        Ok(SavedExampleResponse {
+            status: self.status,
+            headers: self
+                .headers
+                .into_iter()
+                .map(|header| SavedResponseHeader {
+                    key: header.key,
+                    value: header.value,
+                })
+                .collect(),
+            body: self.body,
+            body_truncated: self.body_truncated,
+            body_invalid_utf8: self.body_invalid_utf8,
+            body_bytes,
+            duration_ms,
+        })
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct SavedExampleFile {
+    format_version: u32,
+    id: String,
+    request_id: String,
+    revision: String,
+    order: u32,
+    name: String,
+    request: SavedExampleRequestFile,
+    #[serde(default)]
+    response: Option<SavedExampleResponseFile>,
+}
+
+impl SavedExampleFile {
+    #[allow(clippy::too_many_arguments)]
+    fn from_parts(
+        id: String,
+        request_id: String,
+        revision: String,
+        order: u32,
+        name: String,
+        request: &SavedExampleRequest,
+        response: Option<&SavedExampleResponse>,
+    ) -> Self {
+        Self {
+            format_version: WORKSPACE_FORMAT_VERSION,
+            id,
+            request_id,
+            revision,
+            order,
+            name,
+            request: SavedExampleRequestFile::from_domain(request),
+            response: response.map(SavedExampleResponseFile::from_domain),
+        }
+    }
+
+    fn into_domain(
+        self,
+        expected_request_id: &str,
+        expected_example_id: &str,
+    ) -> Result<SavedExample, AppError> {
+        if self.format_version != WORKSPACE_FORMAT_VERSION {
+            return Err(AppError::storage(
+                "Saved example file formatVersion is not supported",
+            ));
+        }
+        if !is_safe_example_id(&self.id) || self.id != expected_example_id {
+            return Err(AppError::storage(
+                "Saved example file id does not match its filename",
+            ));
+        }
+        if !is_safe_local_id(&self.request_id)
+            || !self.request_id.starts_with("req-")
+            || self.request_id != expected_request_id
+        {
+            return Err(AppError::storage(
+                "Saved example requestId does not match its location",
+            ));
+        }
+        if !is_safe_revision(&self.revision) {
+            return Err(AppError::storage("Saved example has an invalid revision"));
+        }
+        if self.order == 0 {
+            return Err(AppError::storage("Saved example order must be at least 1"));
+        }
+        let name = normalize_example_name(&self.name)
+            .map_err(|_| AppError::storage("Saved example has an invalid name"))?;
+        if name != self.name {
+            return Err(AppError::storage("Saved example has an invalid name"));
+        }
+        let request = self.request.into_domain();
+        if !validate_saved_example_request_storage(&request).is_empty() {
+            return Err(AppError::storage(
+                "Saved example request snapshot is invalid",
+            ));
+        }
+        let response = match self.response {
+            Some(response) => Some(response.into_domain()?),
+            None => None,
+        };
+        if let Some(response) = &response {
+            if !validate_saved_example_response(response).is_empty() {
+                return Err(AppError::storage(
+                    "Saved example response snapshot is invalid",
+                ));
+            }
+        }
+        Ok(SavedExample {
+            id: self.id,
+            request_id: self.request_id,
+            revision: self.revision,
+            order: self.order,
+            name,
+            request,
+            response,
+        })
+    }
+}
+
 pub struct FileWorkspaceRepository {
     root: PathBuf,
     ids: Arc<dyn IdGenerator>,
@@ -1205,6 +1436,27 @@ impl FileWorkspaceRepository {
         self.collection_dir(collection_id)
             .join("requests")
             .join(format!("{request_id}.yaml"))
+    }
+
+    fn request_dir_path(&self, collection_id: &str, request_id: &str) -> PathBuf {
+        self.collection_dir(collection_id)
+            .join("requests")
+            .join(request_id)
+    }
+
+    fn examples_dir_path(&self, collection_id: &str, request_id: &str) -> PathBuf {
+        self.request_dir_path(collection_id, request_id)
+            .join("examples")
+    }
+
+    fn example_file_path(
+        &self,
+        collection_id: &str,
+        request_id: &str,
+        example_id: &str,
+    ) -> PathBuf {
+        self.examples_dir_path(collection_id, request_id)
+            .join(format!("{example_id}.yaml"))
     }
 
     fn environments_dir(&self) -> PathBuf {
@@ -1516,9 +1768,11 @@ impl FileWorkspaceRepository {
                     let _ = fs::remove_file(self.request_path(collection_id, request_id));
                     self.remove_journal_if_exists()
                 } else {
-                    // Not committed: remove the orphan request file to return to pre-operation
-                    // state. If deletion fails the record is kept for the next open retry.
+                    // Not committed: remove the orphan request file and its own (empty) example
+                    // directory to return to pre-operation state. Other requests are untouched.
+                    // If deletion fails the record is kept for the next open retry.
                     self.remove_request_file_for_rollback(collection_id, request_id)?;
+                    self.remove_request_dir_for_rollback(collection_id, request_id)?;
                     self.remove_journal_if_exists()
                 }
             }
@@ -1526,6 +1780,7 @@ impl FileWorkspaceRepository {
                 // Collection missing/unreadable: drop the uncommitted file (best effort) and the
                 // record; the normal open path surfaces the underlying collection error.
                 let _ = fs::remove_file(self.request_path(collection_id, request_id));
+                let _ = fs::remove_dir_all(self.request_dir_path(collection_id, request_id));
                 self.remove_journal_if_exists()
             }
         }
@@ -1543,6 +1798,133 @@ impl FileWorkspaceRepository {
                 "Failed to roll back uncommitted request file",
             )),
         }
+    }
+
+    fn remove_request_dir_for_rollback(
+        &self,
+        collection_id: &str,
+        request_id: &str,
+    ) -> Result<(), AppError> {
+        match fs::remove_dir_all(self.request_dir_path(collection_id, request_id)) {
+            Ok(()) => Ok(()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(_) => Err(AppError::storage(
+                "Failed to remove request example directory",
+            )),
+        }
+    }
+
+    fn read_example_file(
+        &self,
+        collection_id: &str,
+        request_id: &str,
+        example_id: &str,
+    ) -> Result<SavedExample, AppError> {
+        let path = self.example_file_path(collection_id, request_id, example_id);
+        let raw = match fs::read_to_string(&path) {
+            Ok(raw) => raw,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                return Err(AppError::example_not_found());
+            }
+            Err(_) => return Err(AppError::storage("Failed to read saved example file")),
+        };
+        let file: SavedExampleFile = serde_yaml_ng::from_str(&raw)
+            .map_err(|_| AppError::storage("Saved example file is not valid YAML"))?;
+        file.into_domain(request_id, example_id)
+    }
+
+    fn example_exists_for_another_request(&self, request_id: &str, example_id: &str) -> bool {
+        let Ok(workspace) = self.read_workspace_file() else {
+            return false;
+        };
+        for collection_id in workspace.collections {
+            let Ok(collection) = self.read_collection_structure(&collection_id) else {
+                continue;
+            };
+            for candidate in collection.request_ids() {
+                if candidate == request_id {
+                    continue;
+                }
+                if self
+                    .example_file_path(&collection_id, &candidate, example_id)
+                    .is_file()
+                {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
+    fn list_example_file_ids(
+        &self,
+        collection_id: &str,
+        request_id: &str,
+    ) -> Result<Vec<String>, AppError> {
+        let directory = self.examples_dir_path(collection_id, request_id);
+        let entries = match fs::read_dir(&directory) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(_) => return Err(AppError::storage("Failed to read saved examples directory")),
+        };
+        let mut ids = Vec::new();
+        for entry in entries {
+            let entry = match entry {
+                Ok(entry) => entry,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(_) => return Err(AppError::storage("Failed to read saved examples directory")),
+            };
+            let file_type = match entry.file_type() {
+                Ok(file_type) => file_type,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(_) => return Err(AppError::storage("Failed to read saved examples directory")),
+            };
+            if !file_type.is_file() {
+                continue;
+            }
+            let file_name = entry.file_name();
+            let Some(file_name) = file_name.to_str() else {
+                return Err(AppError::storage("Saved example file name is invalid"));
+            };
+            let Some(example_id) = file_name.strip_suffix(".yaml") else {
+                continue;
+            };
+            ids.push(example_id.to_owned());
+        }
+        Ok(ids)
+    }
+
+    fn read_example_summaries_for_ids(
+        &self,
+        collection_id: &str,
+        request_id: &str,
+        ids: impl IntoIterator<Item = String>,
+    ) -> Result<Vec<SavedExampleSummary>, AppError> {
+        let mut summaries = Vec::new();
+        for example_id in ids {
+            match self.read_example_file(collection_id, request_id, &example_id) {
+                Ok(example) => summaries.push(example.summary()),
+                // A concurrent delete can remove an entry between directory enumeration and
+                // file read; a read-only list skips the vanished entry instead of failing.
+                Err(error) if error.code == error_codes::EXAMPLE_NOT_FOUND => continue,
+                Err(error) => return Err(error),
+            }
+        }
+        summaries.sort_by(|left, right| {
+            left.order
+                .cmp(&right.order)
+                .then_with(|| left.id.cmp(&right.id))
+        });
+        Ok(summaries)
+    }
+
+    fn read_example_summaries(
+        &self,
+        collection_id: &str,
+        request_id: &str,
+    ) -> Result<Vec<SavedExampleSummary>, AppError> {
+        let ids = self.list_example_file_ids(collection_id, request_id)?;
+        self.read_example_summaries_for_ids(collection_id, request_id, ids)
     }
 
     fn ensure_initialized(&self) -> Result<(), AppError> {
@@ -2136,10 +2518,12 @@ impl FileWorkspaceRepository {
         match self.read_collection_structure(collection_id) {
             Ok(collection) => {
                 if tree_contains_request(&collection.nodes, request_id) {
-                    // Commit point (collection removal) never happened; keep the request file.
+                    // Commit point (collection removal) never happened; keep the request file
+                    // and its examples untouched.
                     return self.remove_journal_if_exists();
                 }
                 self.remove_request_file_for_rollback(collection_id, request_id)?;
+                self.remove_request_dir_for_rollback(collection_id, request_id)?;
                 self.remove_journal_if_exists()
             }
             Err(_) => {
@@ -2373,10 +2757,18 @@ impl WorkspaceRepository for FileWorkspaceRepository {
             let _ = self.remove_journal_if_exists();
             return Err(error);
         }
-        // Commit point succeeded: delete the request file. Failure keeps the journal so the
-        // next open retries deletion idempotently.
+        // Commit point succeeded: delete the request file and its example directory. Failure of
+        // either keeps the journal so the next open retries deletion idempotently.
         if remove_file_if_exists(&self.request_path(&collection_id, &request_id)).is_err() {
             return Err(AppError::storage("Failed to delete request file"));
+        }
+        if self
+            .remove_request_dir_for_rollback(&collection_id, &request_id)
+            .is_err()
+        {
+            return Err(AppError::storage(
+                "Failed to delete request example directory",
+            ));
         }
         self.remove_journal_if_exists()?;
         self.build_workspace_view()
@@ -3101,6 +3493,243 @@ impl WorkspaceRepository for FileWorkspaceRepository {
         let bytes = serde_json::to_vec_pretty(&file)
             .map_err(|_| AppError::storage("Failed to encode keychain cleanup record"))?;
         atomic_write(&self.secret_cleanup_path(), &bytes)
+    }
+
+    async fn list_examples(&self, request_id: &RequestId) -> Result<SavedExampleList, AppError> {
+        let request_id = request_id.as_str().to_owned();
+        let (collection_id, _) = self.locate_request(&request_id)?;
+        let examples = self.read_example_summaries(&collection_id, &request_id)?;
+        Ok(SavedExampleList {
+            request_id,
+            examples,
+        })
+    }
+
+    async fn load_example(
+        &self,
+        request_id: &RequestId,
+        example_id: &str,
+    ) -> Result<SavedExample, AppError> {
+        if !is_safe_example_id(example_id) {
+            return Err(AppError::validation(
+                "Invalid example id",
+                vec![FieldIssue::new(
+                    "exampleId",
+                    "Example id must be ex- followed by 32 lowercase hexadecimal characters",
+                )],
+            ));
+        }
+        let request_id = request_id.as_str().to_owned();
+        let (collection_id, _) = self.locate_request(&request_id)?;
+        self.read_example_file(&collection_id, &request_id, example_id)
+    }
+
+    async fn save_example(&self, mut draft: SavedExampleDraft) -> Result<SavedExample, AppError> {
+        let _guard = self.lock()?;
+        self.prepare_workspace()?;
+        if !is_safe_local_id(&draft.request_id) || !draft.request_id.starts_with("req-") {
+            return Err(AppError::validation(
+                "Invalid request id",
+                vec![FieldIssue::new("requestId", "Invalid request identifier")],
+            ));
+        }
+        let (collection_id, _) = self.locate_request(&draft.request_id)?;
+        let name = normalize_example_name(&draft.name).map_err(|issue| {
+            AppError::validation("Saved example validation failed", vec![issue])
+        })?;
+        draft.name = name;
+        draft.request.method = normalize_method(&draft.request.method);
+        let request_issues = validate_saved_example_request_storage(&draft.request);
+        if !request_issues.is_empty() {
+            return Err(AppError::validation(
+                "Saved example validation failed",
+                request_issues,
+            ));
+        }
+        if let Some(id) = &draft.id {
+            if !is_safe_example_id(id) {
+                return Err(AppError::validation(
+                    "Saved example validation failed",
+                    vec![FieldIssue::new(
+                        "id",
+                        "Example id must be ex- followed by 32 lowercase hexadecimal characters",
+                    )],
+                ));
+            }
+        }
+        let response = match draft.response.take() {
+            Some(mut response) => {
+                let issues = validate_saved_example_response(&response);
+                if !issues.is_empty() {
+                    return Err(AppError::validation(
+                        "Saved example validation failed",
+                        issues,
+                    ));
+                }
+                redact_saved_response_headers(&mut response);
+                Some(response)
+            }
+            None => None,
+        };
+        match draft.id {
+            None => {
+                if draft.base_revision.is_some() {
+                    return Err(AppError::example_conflict(None));
+                }
+                let existing = self.read_example_summaries(&collection_id, &draft.request_id)?;
+                if existing.len() >= apix_core::domain::limits::MAX_EXAMPLES_PER_REQUEST {
+                    return Err(AppError::validation(
+                        "Saved example validation failed",
+                        vec![FieldIssue::new(
+                            "examples",
+                            "A request may have at most 200 saved examples",
+                        )],
+                    ));
+                }
+                let next_order = existing
+                    .iter()
+                    .map(|summary| summary.order)
+                    .max()
+                    .unwrap_or(0)
+                    .checked_add(1)
+                    .ok_or_else(|| {
+                        AppError::validation(
+                            "Saved example validation failed",
+                            vec![FieldIssue::new(
+                                "order",
+                                "Saved example order limit reached",
+                            )],
+                        )
+                    })?;
+                let example_id = self.ids.next_id("ex");
+                let revision = self.ids.next_id("rev");
+                let file = SavedExampleFile::from_parts(
+                    example_id.clone(),
+                    draft.request_id.clone(),
+                    revision.clone(),
+                    next_order,
+                    draft.name.clone(),
+                    &draft.request,
+                    response.as_ref(),
+                );
+                let examples_dir = self.examples_dir_path(&collection_id, &draft.request_id);
+                let existed_before = examples_dir.exists();
+                let write_result = (|| -> Result<(), AppError> {
+                    fs::create_dir_all(&examples_dir)
+                        .map_err(|_| AppError::storage("Failed to create examples directory"))?;
+                    self.write_yaml_checked(
+                        &self.example_file_path(&collection_id, &draft.request_id, &example_id),
+                        &file,
+                    )
+                })();
+                if let Err(error) = write_result {
+                    if !existed_before {
+                        let _ = fs::remove_dir(&examples_dir);
+                    }
+                    return Err(error);
+                }
+                Ok(SavedExample {
+                    id: example_id,
+                    request_id: draft.request_id,
+                    revision,
+                    order: next_order,
+                    name: draft.name,
+                    request: draft.request,
+                    response,
+                })
+            }
+            Some(example_id) => {
+                let existing =
+                    match self.read_example_file(&collection_id, &draft.request_id, &example_id) {
+                        Ok(existing) => existing,
+                        Err(error) if error.code == error_codes::EXAMPLE_NOT_FOUND => {
+                            if self
+                                .example_exists_for_another_request(&draft.request_id, &example_id)
+                            {
+                                return Err(AppError::validation(
+                                    "Saved example validation failed",
+                                    vec![FieldIssue::new(
+                                        "requestId",
+                                        "requestId cannot be changed when updating a saved example",
+                                    )],
+                                ));
+                            }
+                            return Err(error);
+                        }
+                        Err(error) => return Err(error),
+                    };
+                let base_ok = draft
+                    .base_revision
+                    .as_deref()
+                    .is_some_and(|revision| !revision.is_empty() && revision == existing.revision);
+                if !base_ok {
+                    return Err(AppError::example_conflict(Some(&existing.revision)));
+                }
+                let revision = self.ids.next_id("rev");
+                let order = existing.order;
+                let file = SavedExampleFile::from_parts(
+                    example_id.clone(),
+                    draft.request_id.clone(),
+                    revision.clone(),
+                    order,
+                    draft.name.clone(),
+                    &draft.request,
+                    response.as_ref(),
+                );
+                self.write_yaml_checked(
+                    &self.example_file_path(&collection_id, &draft.request_id, &example_id),
+                    &file,
+                )?;
+                Ok(SavedExample {
+                    id: example_id,
+                    request_id: draft.request_id,
+                    revision,
+                    order,
+                    name: draft.name,
+                    request: draft.request,
+                    response,
+                })
+            }
+        }
+    }
+
+    async fn delete_example(
+        &self,
+        request_id: &RequestId,
+        example_id: &str,
+    ) -> Result<SavedExampleList, AppError> {
+        let _guard = self.lock()?;
+        self.prepare_workspace()?;
+        if !is_safe_example_id(example_id) {
+            return Err(AppError::validation(
+                "Invalid example id",
+                vec![FieldIssue::new(
+                    "exampleId",
+                    "Example id must be ex- followed by 32 lowercase hexadecimal characters",
+                )],
+            ));
+        }
+        let request_id = request_id.as_str().to_owned();
+        let (collection_id, _) = self.locate_request(&request_id)?;
+        // Validate the target file before deleting: a corrupt file surfaces as STORAGE_ERROR
+        // and is left in place for inspection.
+        let _ = self.read_example_file(&collection_id, &request_id, example_id)?;
+        match fs::remove_file(self.example_file_path(&collection_id, &request_id, example_id)) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                return Err(AppError::example_not_found());
+            }
+            Err(_) => return Err(AppError::storage("Failed to delete saved example file")),
+        }
+        // Best-effort cleanup of now-empty example/request directories; the request YAML is a
+        // sibling file and is never touched here.
+        let _ = fs::remove_dir(self.examples_dir_path(&collection_id, &request_id));
+        let _ = fs::remove_dir(self.request_dir_path(&collection_id, &request_id));
+        let examples = self.read_example_summaries(&collection_id, &request_id)?;
+        Ok(SavedExampleList {
+            request_id,
+            examples,
+        })
     }
 }
 
@@ -5715,5 +6344,42 @@ mod tests {
             .unwrap();
         assert_eq!(collection.request_ids, vec![request_id.to_owned()]);
         assert!(!repo.journal_path().exists());
+    }
+
+    #[tokio::test]
+    async fn example_list_skips_entries_removed_after_directory_enumeration() {
+        let temp = TempDir::new().unwrap();
+        let repo = repository(temp.path());
+        repo.open().await.unwrap();
+        let request = repo
+            .save_request(sample_draft("GET", "http://127.0.0.1:8787/list-race"))
+            .await
+            .unwrap();
+        let snapshot = SavedExampleRequest::from_request_draft(&sample_draft(
+            "POST",
+            "http://127.0.0.1:8787/example",
+        ));
+        let example = repo
+            .save_example(SavedExampleDraft {
+                id: None,
+                request_id: request.id.0.clone(),
+                name: "Existing".into(),
+                request: snapshot,
+                response: None,
+                base_revision: None,
+            })
+            .await
+            .unwrap();
+        // Simulate an entry returned by read_dir that vanished before its file read.
+        let vanished = "ex-00000000000000000000000000000000".to_owned();
+        let summaries = repo
+            .read_example_summaries_for_ids(
+                DEFAULT_COLLECTION_ID,
+                request.id.as_str(),
+                vec![example.id.clone(), vanished],
+            )
+            .unwrap();
+        assert_eq!(summaries.len(), 1);
+        assert_eq!(summaries[0].id, example.id);
     }
 }

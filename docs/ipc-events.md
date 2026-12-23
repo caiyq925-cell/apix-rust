@@ -1,4 +1,4 @@
-# APIX IPC 契约与执行事件（M0-002 / M0-003 / V0.1-002 / V0.1-003 / V0.1-005）
+# APIX IPC 契约与执行事件（M0-002 / M0-003 / V0.1-002 / V0.1-003 / V0.1-005 / V0.1-006）
 
 - 契约唯一来源：`crates/apix-core/src/contract.rs`
 - 生成文件：`src/contract/generated.ts`（`pnpm contract:generate` 生成，`pnpm typecheck` 字节级 `--check` 防漂移）
@@ -322,3 +322,27 @@ executionReadBody({ executionId, offset: "0", length: "65536" })
 - **集合/文件夹/请求约束**：集合 ID `col-<32hex>`（兼容 `col-default`）、文件夹 ID `fld-<32hex>`（服务端生成）、请求 ID `req-`；名称去除首尾空白后 1..=128 字节、无控制字符；单集合最多 5000 节点，文件夹最大嵌套深度 8。`collection_delete` 仅允许空集合且工作区至少保留一个集合；`folder_delete` 仅允许空文件夹；非空删除返回 `INVALID_INPUT`（字段 `collectionId`/`folderId`）。
 - **新增错误码**：`COLLECTION_NOT_FOUND`（`Collection was not found`）、`FOLDER_NOT_FOUND`（`Folder was not found`），均 `retryable=false`；非法输入统一 `INVALID_INPUT`；并发冲突 `SAVE_CONFLICT`（`details.currentRevision` 为当前 revision，旧集合为 `"null"`）；请求不存在沿用 `REQUEST_NOT_FOUND`；存储/恢复失败 `STORAGE_ERROR`；锁冲突 `WORKSPACE_LOCKED`。
 - **安全与架构**：domain 不依赖 Tauri/适配器；Application 仅调用 `WorkspaceRepository` 端口；React 仅经 `src/contract/client.ts` Tauri Command 访问；不引入任意路径/SQL/网络能力与新依赖。
+
+## 14. V0.1-006 Saved Example 契约（IPC `"2"` / formatVersion `1` 不变）
+
+- **新增 Command（4 个）**：`example_list`、`example_load`、`example_save`、`example_delete`。Command 常量与参数/返回 DTO 进入 Rust `contract.rs`、`src/contract/generated.ts`、`src-tauri/build.rs` 清单、`src-tauri/permissions/workspace.toml`、`src/contract/client.ts`（`exampleList/exampleLoad/exampleSave/exampleDelete`）、Rust/前端契约测试。不修改任何既有 Command 的参数/返回形状、`WorkspaceOpenResponse`、`RequestDraft/Definition/Summary`、`collection.yaml`/`apix.yaml` 字段语义；不新增任何 `ExecutionEvent` 类型。
+
+| Command | 参数 | 成功返回 | 关键错误 |
+| --- | --- | --- | --- |
+| `example_list` | `ExampleListParams { requestId }` | `SavedExampleListResponse` | `INVALID_INPUT`、`REQUEST_NOT_FOUND`、`STORAGE_ERROR`（只读，不创建目录/不写字节） |
+| `example_load` | `ExampleLoadParams { requestId, exampleId }` | `SavedExample` | `EXAMPLE_NOT_FOUND`、`REQUEST_NOT_FOUND`、`INVALID_INPUT`、`STORAGE_ERROR`（只读） |
+| `example_save` | `ExampleSaveParams { draft: SavedExampleDraft }` | `SavedExample` | `INVALID_INPUT`、`REQUEST_NOT_FOUND`、`EXAMPLE_NOT_FOUND`、`SAVE_CONFLICT`、`AUTH_NOT_FOUND`、`VARIABLE_UNRESOLVED`、`SECRET_NOT_FOUND`、`KEYCHAIN_UNAVAILABLE`、`WORKSPACE_LOCKED`、`STORAGE_ERROR` |
+| `example_delete` | `ExampleDeleteParams { requestId, exampleId }` | `SavedExampleListResponse` | `EXAMPLE_NOT_FOUND`、`REQUEST_NOT_FOUND`、`INVALID_INPUT`、`WORKSPACE_LOCKED`、`STORAGE_ERROR` |
+
+- **新增 DTO（camelCase）**：
+  - `SavedExampleRequest { method, url, query: KeyValue[], headers: KeyValue[], bodyKind: BodyKind, body, formFields: KeyValue[], preRequestScript: string|null, postResponseScript: string|null, timeoutMs: DecimalU64, authRef: string|null }`
+  - `SavedResponseHeader { key, value }`
+  - `SavedExampleResponse { status: number, headers: SavedResponseHeader[], body, bodyTruncated: boolean, bodyInvalidUtf8: boolean, bodyBytes: DecimalU64, durationMs: DecimalU64|null }`
+  - `SavedExampleSummary { id, requestId, name, revision, order: number, responseStatus: number|null }`
+  - `SavedExampleListResponse { requestId, examples: SavedExampleSummary[] }`
+  - `SavedExample { formatVersion: number, id, requestId, revision, order: number, name, request: SavedExampleRequest, response: SavedExampleResponse|null }`
+  - `SavedExampleDraft { id: string|null, requestId, name, request: SavedExampleRequest, response: SavedExampleResponse|null, baseRevision: string|null }`
+  - 参数 DTO：`ExampleListParams { requestId }`、`ExampleLoadParams { requestId, exampleId }`、`ExampleSaveParams { draft }`、`ExampleDeleteParams { requestId, exampleId }`
+- **新增错误码**：`EXAMPLE_NOT_FOUND`（`retryable=false`，固定脱敏消息 `Saved example was not found`）。`SAVE_CONFLICT` 复用既有五字段 `ApiError`，`details.currentRevision` 为当前 revision（新建冲突为 `"null"`）。`timeoutMs/bodyBytes/durationMs` 继续遵循 `DecimalU64` 线格式（规范十进制字符串，拒绝数字/前导零/溢出）。
+- **语义**：`example_list` 按 `order` 升序、同序按 `id` 升序返回摘要，只读路径在目录枚举后跳过被并发删除而消失的条目（避免整表失败）；`example_load` 返回完整请求/响应快照；`example_save` 新建要求 `id=null, baseRevision=null` 且生成新 `ex-*`/`rev-*`/末尾 `order`，更新要求合法 `id`、`baseRevision` 匹配当前 revision 并保留 `order`、禁止改变 `requestId`；请求内容在 Application 复用 `request_save` 的解析后校验流水线并保存未解析模板，存储层只做与变量解析无关的结构校验（允许 `{{payload}}` Body、动态 Header 名/值、模板 URL）；响应头校验（合法 token key、无 CR/LF/NUL 的 value、≤256 个、总字节 ≤65536）先于敏感头脱敏，敏感头（大小写不敏感）替换为 `[REDACTED]`；`response.body` 上限 262144 字节、`status` 100..=599；`example_delete` 返回删除后的最新列表。`request_delete` 提交点后级联删除请求文件与 `<requestId>/` 示例目录，失败保留 `pending-tx.json` 供下次 `open` 重试。
+- **契约测试**：`contract.rs::saved_example_contract_roundtrips_dtos_decimals_and_commands`；`domain.rs::saved_example_ids_names_validation_and_response_redaction`；`crates/apix-adapters/tests/examples.rs`（13 项，覆盖旧工作区字节不变、CRUD/排序/同名/复制、并发冲突、校验、文件中严格解析、200 上限、级联与恢复、空集合删除、变量模板保存/list/load/重启、并发 list/delete、响应 Header 校验与脱敏顺序）；`apix-adapters` 单元测试 `example_list_skips_entries_removed_after_directory_enumeration`；`src-tauri/src/lib.rs::example_commands_map_params_results_conflicts_and_errors` 与 `build_manifest_and_permission_files_list_all_commands`；`src/contract/client.test.ts` 4 个 Command 参数键/返回值/错误透传。`IPC_CONTRACT_VERSION` 仍为 `"2"`，`WORKSPACE_FORMAT_VERSION` 仍为 `1`。

@@ -1,0 +1,91 @@
+V0.1-006 rework desktop smoke: 81/81 checks PASS, failed=0
+consoleErrors=[]
+exceptions=[]
+actualWindowSize={"width":1280,"height":800}
+emulatedSizes=["960x600","800x600"]
+viewportSimulationNote=CDP Emulation.setDeviceMetricsOverride used for 960x600, 800x600; native window resize for those sizes was not verified.
+screenshots=V0.1-006-examples-1280x800-dark-zh.png,V0.1-006-examples-1280x800-dark-en.png,V0.1-006-examples-1280x800-light-zh.png,V0.1-006-examples-1280x800-light-en.png,V0.1-006-examples-960x600-dark-zh.png,V0.1-006-examples-960x600-dark-en.png,V0.1-006-examples-960x600-light-zh.png,V0.1-006-examples-960x600-light-en.png,V0.1-006-examples-800x600-dark-zh.png,V0.1-006-examples-800x600-dark-en.png,V0.1-006-examples-800x600-light-zh.png,V0.1-006-examples-800x600-light-en.png,V0.1-006-example-delete-confirm-1280x800-dark-zh.png
+== phase1 ==
+PASS legacy-request-examples-dir-absent-before :: C:\Users\baozi\AppData\Roaming\dev.apix.desktop.v01006smoke\workspace\collections\col-default\requests\req-00000000000000000000000000000001\examples
+PASS legacy-collection-uses-requestIds :: legacy collection.yaml
+PASS legacy-workspace-bytes-unchanged-after-open :: {"before":"2d20466ce4b7f3a3b38c74aae5c5f2bc9aeb5b14518a91fc14545a1322276f21","after":"2d20466ce4b7f3a3b38c74aae5c5f2bc9aeb5b14518a91fc14545a1322276f21"}
+PASS legacy-workspace-bytes-unchanged-after-example-list :: {"before":"2d20466ce4b7f3a3b38c74aae5c5f2bc9aeb5b14518a91fc14545a1322276f21","after":"2d20466ce4b7f3a3b38c74aae5c5f2bc9aeb5b14518a91fc14545a1322276f21"}
+PASS legacy-request-dir-not-created-by-list :: C:\Users\baozi\AppData\Roaming\dev.apix.desktop.v01006smoke\workspace\collections\col-default\requests\req-00000000000000000000000000000001
+PASS panel-close-returns-focus :: activeElement is toolbar examples button
+PASS examples-button-disabled-for-unsaved-draft :: 请先保存请求后再管理用例
+PASS new-request-file-created :: req-3be13f0babc548678f288d12ec72f2aa
+PASS request-save-does-not-create-examples-dir :: C:\Users\baozi\AppData\Roaming\dev.apix.desktop.v01006smoke\workspace\collections\col-default\requests\req-3be13f0babc548678f288d12ec72f2aa\examples
+PASS create-dialog-focuses-input :: input focused
+PASS examples-dir-created-only-after-first-example-save :: C:\Users\baozi\AppData\Roaming\dev.apix.desktop.v01006smoke\workspace\collections\col-default\requests\req-3be13f0babc548678f288d12ec72f2aa\examples
+PASS example-a-file-created :: ex-15dd038f7010467f8345b6362cb9db9c.yaml
+PASS panel-shows-example-order-and-names :: Login success|Login second
+PASS panel-shows-no-response-state :: two no-response labels
+PASS two-example-files-created :: ex-15dd038f7010467f8345b6362cb9db9c.yaml,ex-a92e8a622ba94f12a41e0849c94eae94.yaml
+PASS example-a-yaml-snapshot :: {"id":"ex-15dd038f7010467f8345b6362cb9db9c","name":"Login success","order":1,"filename":"ex-15dd038f7010467f8345b6362cb9db9c.yaml"}
+PASS example-b-yaml-snapshot :: {"id":"ex-a92e8a622ba94f12a41e0849c94eae94","name":"Login second","order":2,"filename":"ex-a92e8a622ba94f12a41e0849c94eae94.yaml"}
+PASS base-request-file-still-unmodified-draft :: base request yaml
+PASS consoleErrors-empty-phase1 :: []
+PASS exceptions-empty-phase1 :: []
+PASS panel-data-recorded :: {"requestId":"req-3be13f0babc548678f288d12ec72f2aa","examples":[{"id":"ex-15dd038f7010467f8345b6362cb9db9c","name":"Login success","order":1,"filename":"ex-15dd038f7010467f8345b6362cb9db9c.yaml"},{"id":"ex-a92e8a622ba94f12a41e0849c94eae94",
+== phase2 ==
+PASS restart-persists-example-order-and-names :: Login success|Login second
+PASS restart-persists-request-snapshot-detail :: POST http://127.0.0.1:18787/login|POST http://127.0.0.1:18787/login-b
+PASS clean-load-shows-example-request-in-editor :: {"loadedBody":"{\"user\":\"demo\"}","loadedHeader":"application/json"}
+PASS clean-load-toast-localized :: 已加载用例到编辑器；保存将更新基础请求: Login success
+PASS loopback-request-hit-for-example-a :: {"ok":true,"userId":1001,"path":"/login","method":"POST","body":"{\"user\":\"demo\"}"}
+PASS response-status-200-after-example-send :: 200 OK
+PASS dirty-load-confirm-prompt-default-focus :: 保留草稿
+PASS dirty-load-cancel-keeps-draft-and-focus :: 加载 Login second
+PASS dirty-load-confirm-overwrites-and-stays-dirty :: 已加载用例到编辑器；保存将更新基础请求: Login second
+PASS save-base-request-after-load-no-conflict :: formatVersion: 1 id: req-3be13f0babc548678f288d12ec72f2aa revision: rev-b4a93e451497493c9509537497cd80b3 method: POST url: http://127.0.0.1:18787/login-b query: [] headers: - key: Accept value: application/vnd.api+json enabled: true bodyKin
+PASS second-send-completes-on-loopback :: {"ok":true,"userId":1001,"path":"/login-b","method":"POST","body":"{\"user\":\"second\"}"}
+PASS example-a-response-persisted-and-redacted :: formatVersion: 1 id: ex-15dd038f7010467f8345b6362cb9db9c requestId: req-3be13f0babc548678f288d12ec72f2aa revision: rev-2998208cb0bc4d0e8c6ae35a122e93d3 order: 1 name: Login success request: method: POST url: http://127.0.0.1:18787/login que
+PASS example-a-order-and-name-preserved-after-response-save :: ex-15dd038f7010467f8345b6362cb9db9c.yaml,ex-a92e8a622ba94f12a41e0849c94eae94.yaml
+PASS example-b-file-untouched :: ex-a92e8a622ba94f12a41e0849c94eae94
+PASS consoleErrors-empty-phase2 :: []
+PASS exceptions-empty-phase2 :: []
+== phase3 ==
+PASS restart-shows-persisted-example-response-badge :: Login success200POST http://127.0.0.1:18787/login-b加载重命名复制保存响应删除 || Login second无响应示例POST http://127.0.0.1:18787/login-b加载重命名复制保存响应删除
+PASS loaded-example-response-is-read-only-from-example :: {"summaryText":"示例响应200 OK5 ms90 B","noteText":"只读示例响应（来自已保存用例，不写入历史）"}
+PASS example-response-headers-show-redacted-persisted-values :: content-typeapplication/json || set-cookie[REDACTED] || x-tracetrace-keep || x-api-key[REDACTED] || dateWed, 23 Dec 2026 02:26:07 GMT || connectionkeep-alive || keep-alivetimeout=5 || transfer-encodingchunked
+PASS example-load-and-save-response-create-no-history :: history count=2, sends=2
+PASS module-switch-preserves-dirty-example-draft :: 未保存
+PASS rename-dialog-prefilled-and-focused :: Login second
+PASS rename-preserves-order-and-response :: C:\Users\baozi\AppData\Roaming\dev.apix.desktop.v01006smoke\workspace\collections\col-default\requests\req-3be13f0babc548678f288d12ec72f2aa\examples\ex-a92e8a622ba94f12a41e0849c94eae94.yaml
+PASS copy-has-new-id-end-order-same-snapshot-and-response :: {"copyId":"ex-67584008d50240749f68d8a7c7401a95","files":["ex-15dd038f7010467f8345b6362cb9db9c.yaml","ex-67584008d50240749f68d8a7c7401a95.yaml","ex-a92e8a622ba94f12a41e0849c94eae94.yaml"]}
+PASS layout-1280x800-dark-zh-no-overflow-overlap :: {"vw":1280,"vh":800,"noHorizontalOverflow":true,"panelInViewport":true,"controlsVisible":true,"controlsOverlap":false,"responsePaneHeight":338.5249938964844,"responsePaneRatio":0.42315624237060545,"examplesPanelVisible":true,"exampleRespons
+PASS layout-1280x800-response-area-ratio :: ratio=0.423
+PASS screenshot-V0.1-006-examples-1280x800-dark-zh.png :: V0.1-006-examples-1280x800-dark-zh.png
+PASS layout-1280x800-dark-en-no-overflow-overlap :: {"vw":1280,"vh":800,"noHorizontalOverflow":true,"panelInViewport":true,"controlsVisible":true,"controlsOverlap":false,"responsePaneHeight":338.5249938964844,"responsePaneRatio":0.42315624237060545,"examplesPanelVisible":true,"exampleRespons
+PASS layout-1280x800-response-area-ratio :: ratio=0.423
+PASS screenshot-V0.1-006-examples-1280x800-dark-en.png :: V0.1-006-examples-1280x800-dark-en.png
+PASS layout-1280x800-light-zh-no-overflow-overlap :: {"vw":1280,"vh":800,"noHorizontalOverflow":true,"panelInViewport":true,"controlsVisible":true,"controlsOverlap":false,"responsePaneHeight":338.5249938964844,"responsePaneRatio":0.42315624237060545,"examplesPanelVisible":true,"exampleRespons
+PASS layout-1280x800-response-area-ratio :: ratio=0.423
+PASS screenshot-V0.1-006-examples-1280x800-light-zh.png :: V0.1-006-examples-1280x800-light-zh.png
+PASS layout-1280x800-light-en-no-overflow-overlap :: {"vw":1280,"vh":800,"noHorizontalOverflow":true,"panelInViewport":true,"controlsVisible":true,"controlsOverlap":false,"responsePaneHeight":338.5249938964844,"responsePaneRatio":0.42315624237060545,"examplesPanelVisible":true,"exampleRespons
+PASS layout-1280x800-response-area-ratio :: ratio=0.423
+PASS screenshot-V0.1-006-examples-1280x800-light-en.png :: V0.1-006-examples-1280x800-light-en.png
+PASS layout-960x600-dark-zh-no-overflow-overlap :: {"vw":960,"vh":600,"noHorizontalOverflow":true,"panelInViewport":true,"controlsVisible":true,"controlsOverlap":false,"responsePaneHeight":234.52500915527344,"responsePaneRatio":0.39087501525878904,"examplesPanelVisible":true,"exampleRespons
+PASS screenshot-V0.1-006-examples-960x600-dark-zh.png :: V0.1-006-examples-960x600-dark-zh.png
+PASS layout-960x600-dark-en-no-overflow-overlap :: {"vw":960,"vh":600,"noHorizontalOverflow":true,"panelInViewport":true,"controlsVisible":true,"controlsOverlap":false,"responsePaneHeight":234.52500915527344,"responsePaneRatio":0.39087501525878904,"examplesPanelVisible":true,"exampleRespons
+PASS screenshot-V0.1-006-examples-960x600-dark-en.png :: V0.1-006-examples-960x600-dark-en.png
+PASS layout-960x600-light-zh-no-overflow-overlap :: {"vw":960,"vh":600,"noHorizontalOverflow":true,"panelInViewport":true,"controlsVisible":true,"controlsOverlap":false,"responsePaneHeight":234.52500915527344,"responsePaneRatio":0.39087501525878904,"examplesPanelVisible":true,"exampleRespons
+PASS screenshot-V0.1-006-examples-960x600-light-zh.png :: V0.1-006-examples-960x600-light-zh.png
+PASS layout-960x600-light-en-no-overflow-overlap :: {"vw":960,"vh":600,"noHorizontalOverflow":true,"panelInViewport":true,"controlsVisible":true,"controlsOverlap":false,"responsePaneHeight":234.52500915527344,"responsePaneRatio":0.39087501525878904,"examplesPanelVisible":true,"exampleRespons
+PASS screenshot-V0.1-006-examples-960x600-light-en.png :: V0.1-006-examples-960x600-light-en.png
+PASS layout-800x600-dark-zh-no-overflow-overlap :: {"vw":800,"vh":600,"noHorizontalOverflow":true,"panelInViewport":true,"controlsVisible":true,"controlsOverlap":false,"responsePaneHeight":234.52500915527344,"responsePaneRatio":0.39087501525878904,"examplesPanelVisible":true,"exampleRespons
+PASS screenshot-V0.1-006-examples-800x600-dark-zh.png :: V0.1-006-examples-800x600-dark-zh.png
+PASS layout-800x600-dark-en-no-overflow-overlap :: {"vw":800,"vh":600,"noHorizontalOverflow":true,"panelInViewport":true,"controlsVisible":true,"controlsOverlap":false,"responsePaneHeight":234.52500915527344,"responsePaneRatio":0.39087501525878904,"examplesPanelVisible":true,"exampleRespons
+PASS screenshot-V0.1-006-examples-800x600-dark-en.png :: V0.1-006-examples-800x600-dark-en.png
+PASS layout-800x600-light-zh-no-overflow-overlap :: {"vw":800,"vh":600,"noHorizontalOverflow":true,"panelInViewport":true,"controlsVisible":true,"controlsOverlap":false,"responsePaneHeight":234.52500915527344,"responsePaneRatio":0.39087501525878904,"examplesPanelVisible":true,"exampleRespons
+PASS screenshot-V0.1-006-examples-800x600-light-zh.png :: V0.1-006-examples-800x600-light-zh.png
+PASS layout-800x600-light-en-no-overflow-overlap :: {"vw":800,"vh":600,"noHorizontalOverflow":true,"panelInViewport":true,"controlsVisible":true,"controlsOverlap":false,"responsePaneHeight":234.52500915527344,"responsePaneRatio":0.39087501525878904,"examplesPanelVisible":true,"exampleRespons
+PASS screenshot-V0.1-006-examples-800x600-light-en.png :: V0.1-006-examples-800x600-light-en.png
+PASS screenshots-matrix-12 :: V0.1-006-examples-1280x800-dark-zh.png,V0.1-006-examples-1280x800-dark-en.png,V0.1-006-examples-1280x800-light-zh.png,V0.1-006-examples-1280x800-light-en.png,V0.1-006-examples-960x600-dark-zh.png,V0.1-006-examples-960x600-dark-en.png,V0.1-0
+PASS delete-confirm-safe-default-and-prompt :: 取消删除
+PASS delete-cancel-keeps-example-and-focus :: 删除 Login success (副本)
+PASS delete-confirm-tab-cycles :: {"afterTab1":"确认删除用例","afterTab2":"取消删除"}
+PASS delete-confirm-removes-file-and-keeps-draft :: ex-15dd038f7010467f8345b6362cb9db9c.yaml,ex-a92e8a622ba94f12a41e0849c94eae94.yaml
+PASS delete-request-cascades-yaml-and-examples-dir :: {"requestYaml":false,"requestDir":false,"seedRequest":true,"journal":false}
+PASS consoleErrors-empty-phase3 :: []
+PASS exceptions-empty-phase3 :: []

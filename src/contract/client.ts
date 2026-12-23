@@ -34,6 +34,14 @@ import {
   ENVIRONMENT_SET_ACTIVE_COMMAND,
   ENVIRONMENT_SET_SECRET_COMMAND,
   ENVIRONMENT_UPDATE_COMMAND,
+  EXAMPLE_DELETE_COMMAND,
+  EXAMPLE_LIST_COMMAND,
+  EXAMPLE_LOAD_COMMAND,
+  EXAMPLE_SAVE_COMMAND,
+  type ExampleDeleteParams,
+  type ExampleListParams,
+  type ExampleLoadParams,
+  type ExampleSaveParams,
   type ExecuteResponse,
   type ExecutionEvent,
   EXECUTION_READ_BODY_COMMAND,
@@ -61,6 +69,8 @@ import {
   REQUEST_SAVE_COMMAND,
   type RequestSaveParams,
   type RequestDefinition,
+  type SavedExample,
+  type SavedExampleListResponse,
   TREE_MOVE_COMMAND,
   type TreeMoveParams,
   WORKSPACE_FORMAT_VERSION,
@@ -168,6 +178,18 @@ export const desktopClient = {
   },
   requestDelete(params: RequestDeleteParams): Promise<WorkspaceOpenResponse> {
     return invoke<WorkspaceOpenResponse>(REQUEST_DELETE_COMMAND, { params });
+  },
+  exampleList(params: ExampleListParams): Promise<SavedExampleListResponse> {
+    return invoke<SavedExampleListResponse>(EXAMPLE_LIST_COMMAND, { params });
+  },
+  exampleLoad(params: ExampleLoadParams): Promise<SavedExample> {
+    return invoke<SavedExample>(EXAMPLE_LOAD_COMMAND, { params });
+  },
+  exampleSave(params: ExampleSaveParams): Promise<SavedExample> {
+    return invoke<SavedExample>(EXAMPLE_SAVE_COMMAND, { params });
+  },
+  exampleDelete(params: ExampleDeleteParams): Promise<SavedExampleListResponse> {
+    return invoke<SavedExampleListResponse>(EXAMPLE_DELETE_COMMAND, { params });
   },
 };
 

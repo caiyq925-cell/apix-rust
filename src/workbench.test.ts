@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PREVIEW_LIMIT_BYTES } from './contract/generated';
+import { PREVIEW_LIMIT_BYTES, type RequestDraft } from './contract/generated';
 import {
   applyCancelIntent,
   applyCancelResult,
@@ -8,9 +8,13 @@ import {
   beginCancelRequest,
   canAcceptNewExecution,
   decodeBase64Text,
+  draftFromExample,
+  exampleCopyName,
+  exampleResponseFromExecution,
   type ExecutionState,
   newExecutionState,
   normalizeTimeoutInput,
+  savedExampleRequestFromDraft,
   toApiError,
 } from './workbench';
 
@@ -315,5 +319,95 @@ describe('workbench execution state machine and helpers', () => {
       details: null,
     });
     expect(toApiError('boom').code).toBe('IPC_ERROR');
+  });
+
+  it('builds saved example snapshots, response previews and bounded copy names', () => {
+    const draft: RequestDraft = {
+      id: 'req-1',
+      name: 'Base name',
+      method: 'POST',
+      url: 'http://127.0.0.1:8787/login',
+      query: [{ key: 'q', value: '1', enabled: true }],
+      headers: [{ key: 'Accept', value: 'application/json', enabled: true }],
+      bodyKind: 'json',
+      body: '{"user":"demo"}',
+      formFields: [],
+      preRequestScript: null,
+      postResponseScript: 'post',
+      timeoutMs: '5000',
+      baseRevision: 'rev-1',
+      authRef: 'auth-0123456789abcdef0123456789abcdef',
+    };
+    const snapshot = savedExampleRequestFromDraft(draft);
+    expect(snapshot).toEqual({
+      method: 'POST',
+      url: 'http://127.0.0.1:8787/login',
+      query: [{ key: 'q', value: '1', enabled: true }],
+      headers: [{ key: 'Accept', value: 'application/json', enabled: true }],
+      bodyKind: 'json',
+      body: '{"user":"demo"}',
+      formFields: [],
+      preRequestScript: null,
+      postResponseScript: 'post',
+      timeoutMs: '5000',
+      authRef: 'auth-0123456789abcdef0123456789abcdef',
+    });
+    expect('id' in snapshot).toBe(false);
+    expect('name' in snapshot).toBe(false);
+    expect('baseRevision' in snapshot).toBe(false);
+
+    const restored = draftFromExample(snapshot, draft, 'req-1');
+    expect(restored.id).toBe('req-1');
+    expect(restored.name).toBe('Base name');
+    expect(restored.baseRevision).toBe('rev-1');
+    expect(restored.url).toBe(draft.url);
+    expect(restored.postResponseScript).toBe('post');
+    expect(restored.authRef).toBe(draft.authRef);
+
+    let state = newExecutionState(1);
+    state = applyExecuteResponse(state, 'exec-1');
+    state = applyExecutionEvent(state, {
+      type: 'responseMetadata',
+      executionId: 'exec-1',
+      sequence: '1',
+      timestamp: '2026-12-21T00:00:00Z',
+      statusCode: 201,
+      headers: [{ key: 'Set-Cookie', value: '[REDACTED]', enabled: true }],
+    });
+    state = applyExecutionEvent(state, {
+      type: 'preview',
+      executionId: 'exec-1',
+      sequence: '2',
+      timestamp: '2026-12-21T00:00:00Z',
+      text: 'abc',
+      truncated: true,
+      invalidUtf8: true,
+    });
+    state = applyExecutionEvent(state, {
+      type: 'completed',
+      executionId: 'exec-1',
+      sequence: '3',
+      timestamp: '2026-12-21T00:00:00Z',
+      statusCode: 201,
+      durationMs: '12',
+      bodySizeBytes: '3',
+      previewTruncated: true,
+      previewInvalidUtf8: true,
+    });
+    expect(exampleResponseFromExecution(state)).toEqual({
+      status: 201,
+      headers: [{ key: 'Set-Cookie', value: '[REDACTED]' }],
+      body: 'abc',
+      bodyTruncated: true,
+      bodyInvalidUtf8: true,
+      bodyBytes: '3',
+      durationMs: '12',
+    });
+
+    const suffix = ' (副本)';
+    const copied = exampleCopyName('a'.repeat(130), suffix);
+    expect(new TextEncoder().encode(copied).length).toBeLessThanOrEqual(128);
+    expect(copied.endsWith(suffix)).toBe(true);
+    expect(exampleCopyName('Login', ' (copy)')).toBe('Login (copy)');
   });
 });

@@ -30,6 +30,9 @@ import type {
   HistoryPage,
   RequestDefinition,
   RequestDraft,
+  SavedExample,
+  SavedExampleDraft,
+  SavedExampleListResponse,
   WorkspaceOpenResponse,
 } from './generated';
 
@@ -554,6 +557,109 @@ describe('typed desktop client contract', () => {
       } else {
         expect(invokeMock).toHaveBeenCalledWith(command, expectedArgs);
       }
+    }
+  });
+
+  it('maps saved example commands, params and returns without rewriting values', async () => {
+    const requestId = 'req-0123456789abcdef0123456789abcdef';
+    const exampleId = 'ex-0123456789abcdef0123456789abcdef';
+    const list: SavedExampleListResponse = {
+      requestId,
+      examples: [
+        {
+          id: exampleId,
+          requestId,
+          name: 'Login success',
+          revision: 'rev-0123456789abcdef0123456789abcdef',
+          order: 1,
+          responseStatus: 200,
+        },
+      ],
+    };
+    const saved: SavedExample = {
+      formatVersion: 1,
+      id: exampleId,
+      requestId,
+      revision: 'rev-0123456789abcdef0123456789abcdef',
+      order: 1,
+      name: 'Login success',
+      request: {
+        method: 'POST',
+        url: 'http://127.0.0.1:8787/login',
+        query: [],
+        headers: [{ key: 'Accept', value: 'application/json', enabled: true }],
+        bodyKind: 'json',
+        body: '{"user":"demo"}',
+        formFields: [],
+        preRequestScript: null,
+        postResponseScript: null,
+        timeoutMs: '5000',
+        authRef: null,
+      },
+      response: {
+        status: 200,
+        headers: [{ key: 'Content-Type', value: 'application/json' }],
+        body: '{"ok":true}',
+        bodyTruncated: false,
+        bodyInvalidUtf8: false,
+        bodyBytes: '42',
+        durationMs: '8',
+      },
+    };
+    const draft: SavedExampleDraft = {
+      id: null,
+      requestId,
+      name: 'Login success',
+      request: saved.request,
+      response: saved.response,
+      baseRevision: null,
+    };
+
+    invokeMock.mockResolvedValueOnce(list);
+    expect(await desktopClient.exampleList({ requestId })).toEqual(list);
+    expect(invokeMock).toHaveBeenLastCalledWith('example_list', { params: { requestId } });
+
+    invokeMock.mockResolvedValueOnce(saved);
+    expect(await desktopClient.exampleLoad({ requestId, exampleId })).toEqual(saved);
+    expect(invokeMock).toHaveBeenLastCalledWith('example_load', {
+      params: { requestId, exampleId },
+    });
+
+    invokeMock.mockResolvedValueOnce(saved);
+    expect(await desktopClient.exampleSave({ draft })).toEqual(saved);
+    expect(invokeMock).toHaveBeenLastCalledWith('example_save', { params: { draft } });
+
+    invokeMock.mockResolvedValueOnce(list);
+    expect(await desktopClient.exampleDelete({ requestId, exampleId })).toEqual(list);
+    expect(invokeMock).toHaveBeenLastCalledWith('example_delete', {
+      params: { requestId, exampleId },
+    });
+
+    const error: ApiError = {
+      code: 'EXAMPLE_NOT_FOUND',
+      message: 'Saved example was not found',
+      retryable: false,
+      fieldErrors: [],
+      details: null,
+    };
+    for (const [call, command, args] of [
+      [() => desktopClient.exampleList({ requestId }), 'example_list', { params: { requestId } }],
+      [
+        () => desktopClient.exampleLoad({ requestId, exampleId }),
+        'example_load',
+        { params: { requestId, exampleId } },
+      ],
+      [() => desktopClient.exampleSave({ draft }), 'example_save', { params: { draft } }],
+      [
+        () => desktopClient.exampleDelete({ requestId, exampleId }),
+        'example_delete',
+        { params: { requestId, exampleId } },
+      ],
+    ] as Array<[() => Promise<unknown>, string, unknown]>) {
+      invokeMock.mockReset();
+      invokeMock.mockRejectedValueOnce(error);
+      await expect(call()).rejects.toEqual(error);
+      expect(invokeMock).toHaveBeenLastCalledWith(command, args);
     }
   });
 

@@ -413,6 +413,8 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 | Apifox + Postman 融合开发计划 | `docs/product/feature-integration-development-plan.md` |
 | V0.1-005 集合树初审 | `docs/reviews/V0.1-005-review.md`（驳回返工） |
 | V0.1-005-R1 返工复核 | `docs/reviews/V0.1-005-R1-review.md`（通过，accepted） |
+| V0.1-006 初审 | `docs/reviews/V0.1-006-review.md`（驳回返工，历史记录） |
+| V0.1-006-R1 返工复核 | `docs/reviews/V0.1-006-R1-review.md`（通过，accepted） |
 | 视觉唯一基线（当前 §14 v3.0 Route A） | `docs/governance/05-visual-style-baseline.md`（§14 生效；§1–§13 历史）；实现真相源 `src/tokens.css`；静态守护 `src/styles.guard.test.ts` |
 | 通知与反馈设计（统一 Toast，已在 M0-004 实现） | `docs/governance/06-notification-toast-design.md`（D-013） |
 | 视觉规范源文档归档 / Token CSS | `docs/governance/assets/APIX-UI-Style-Guide-Scheme01-v1.0.docx`、`docs/governance/assets/apix-style-v1.0-tokens.css` |
@@ -510,3 +512,18 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 - V0.1-001~004 基线为 `11100f5`（144 文件），并由 `e13236d` 记录交接；V0.1-005 与当前 Route A v3.0 视觉/治理/产品基线的验收提交为 `cedb439`（90 文件，main ahead 3，未 push）。
 - 受保护路径：`design-demos/`、`output/`、`src/design-*`、`.workbuddy/`、`vite.config.ts` 的 design 入口、`src-tauri/tauri.v01001release.conf.json` 等不触碰；`docs/design-system/` 仅按用户要求更新为 Route A v3.0 镜像/退役指向，不再保留旧 Split Workbench 规格；既有 M0 基线与 2026-12-22 治理文档均保留。
 - 每个任务的提示词 / 开发总结 / 复核 / 证据均落在 `docs/prompts/` 与 `docs/reviews/`，新 AI 按 §12 索引 + 本表即可续接，无需重读全部历史。
+
+---
+
+## 16. 2026-12-23 V0.1-006 Saved Example / DebugCase（R1 复审通过，accepted）
+
+- 状态：**accepted（2026-12-23 R1 返工复审通过）**。初审 `docs/reviews/V0.1-006-review.md` 保留为历史驳回记录；C1–C4 已全部关闭，最终复核见 `docs/reviews/V0.1-006-R1-review.md`；当前尚未提交验收基线、未推送，V0.1-007 已解锁但尚未下发。
+- 基线：`c96205d` + 工作树既有未提交改动；未覆盖/回滚 `vite.config.ts`、`design-demos/`、`output/`、`src/design-*`、`.workbuddy/`、`src-tauri/tauri.v01001release.conf.json` 及其他会话并发修改（例如 `docs/product/feature-integration-development-plan.md` 非本轮改动）。
+- 交付内容：workspace `formatVersion: 1` / IPC `"2"` 下的 4 个 Command（`example_list`/`example_load`/`example_save`/`example_delete`）、Example YAML 从属布局 `requests/<requestId>/examples/<exampleId>.yaml`、200 上限、乐观并发 `SAVE_CONFLICT`、请求删除级联与恢复、响应头脱敏、Route A 用例面板/名称对话框/统一 Toast 安全确认/只读示例响应/保存当前 completed 响应快照；未新增 Cargo/npm 依赖、未新增 `ExecutionEvent`、未写 SQLite 历史/Blob。
+- 自检门禁（返工后）：Rust 206 passed + 1 ignored（原 189+1，净增 17；返工前 202+1 基础上 +4）；前端 8 files / 138 passed（原 7 files / 123 全部保留，净增 15；`styles.guard.test.ts` 5 项保留）；`cargo fmt --check`、clippy `-D warnings`、check、test、`pnpm format:check/lint/typecheck/typecheck:m0/contract:check/test/build:m0` 全部退出码 0。日志：`docs/reviews/evidence/V0.1-006-{rust,frontend}-gates.log`。
+- 复审独立验证：前端 Vitest 8 files / 138 passed；Biome format 32 / lint 33 无修复；Rust 全量 206 passed + 1 ignored；Example 专项 13 passed；真实桌面 81/81 checks PASS、`consoleErrors=[]`、`exceptions=[]`、13 张截图；`git diff --check` 退出码 0，`.box-agent-scratch/v01006` 已清理。
+- 真实桌面（Windows 11 + WebView2，隔离标识符 `dev.apix.desktop.v01006smoke`，隔离 appdata 已删除）：`docs/reviews/evidence/V0.1-006-smoke-desktop.json` 81/81 checks PASS，`consoleErrors=[]`、`exceptions=[]`；13 张截图 `V0.1-006-examples-*.png` + `V0.1-006-example-delete-confirm-1280x800-dark-zh.png`。实际窗口 1280×800；960×600 / 800×600 使用 CDP `Emulation.setDeviceMetricsOverride`，**原生窗口缩放未验证**。覆盖旧工作区字节不变、首次保存 Example 才创建目录、两次重启持久化、clean/dirty 加载确认、本地回环发送、保存响应与脱敏、只读示例响应、无历史副作用、重命名/复制/删除确认（Escape/Tab/焦点归还）、删除请求级联示例目录。
+- 未验证/偏差：macOS/Linux 与安装包；960×600/800×600 原生窗口缩放；真实桌面未重复执行旧环境/认证等完整链路（既有自动化测试全部保留通过）。返工后：面板关闭只读 `example_list` 摘要，不调用 `example_load`；面板打开后真实 WebView 用 `IntersectionObserver` 仅对可见行懒加载方法+URL 详情，无该 API 环境回退前 8 项有界批次（200 项场景 ≤8 次），带请求序号守卫。`example_list`/`example_load` 只读不加写锁，`example_list` 跳过并发删除后消失的条目；`example_save`/`example_delete` 复用工作区锁与原子写。
+- 返工关闭：**C1（P1）** 解析后内容校验只保留在 Application，repository 改用 `validate_saved_example_request_storage` 纯结构校验，模板 `{{payload}}` JSON Body、动态 Header、模板 URL 保存/list/load/重启回归通过；**C2（P2）** `example_list` 跳过并发删除消失条目并补确定/并发测试；**C3（P2）** 面板关闭零 `example_load`、打开后可见行懒加载与 200 项有界回退；**C4（P2）** 响应 Header token/CRLF/NUL/≤256/总字节 ≤65536 校验先于脱敏并补中英文映射。
+- 真实桌面返工后复跑：81/81 checks PASS、`consoleErrors=[]`、`exceptions=[]`、13 张截图更新（`V0.1-006-smoke-desktop.*` 与 `V0.1-006-tauri-dev.log` 已刷新）；证据日志按惯例 `git add -f` 暂存，未 commit/push。
+- 下一步：V0.1-006 已 accepted；用户明确要求时再提交 V0.1-006 验收基线。已解锁 **B02 / V0.1-007 请求编辑器补全 + BUG-001 窗口稳定性**，下发提示词时必须带入 `docs/product/feature-integration-development-plan.md` §0.6 的 BUG-001 修复、回归与证据要求；未解决前 V0.1-007 不得 accepted。

@@ -1,11 +1,87 @@
 # APIX Apifox + Postman 功能融合开发计划
 
-- 文档版本：v1.0
-- 整理日期：2026-12-22
+- 文档版本：v1.1
+- 整理日期：2026-12-23
 - 状态：开发批次基线（用于后续拆分提示词；任务只有完成评审后才算 accepted）
 - 依据：`docs/product/apifox-feature-baseline.md`、`docs/governance/04-roadmap-and-status.md`、`docs/governance/03-delivery-governance.md`、`docs/governance/07-decision-register.md`
 - 本机实测：Apifox **2.8.59**；Postman Desktop **12.42.2**；Postman CLI **1.94.0**
 - 当前版本门禁：沿用 D-072 / D-073。v0.1 已提前启动，继续使用 `formatVersion: 1`；v2 信封与多协议资产推迟到 v0.2。
+
+## 0. 开发总览仪表盘（2026-12-23）
+
+### 0.1 计数口径
+
+- **1 个需求任务 = 1 个可独立验收的开发批次**，不是单个按钮或单个接口。
+- **已完成**只计算总监复核 accepted；开发中、未复核代码不算完成。
+- 返工任务（R1）修复原任务缺陷，不重复计为新需求。
+- 主计划 **Wave 1–5 = 31 个任务**；Wave 6 服务端产品线单列，不计入桌面主计划。
+- M0 是已完成基础，不计入未来 31 个任务，但计入全项目总进度。
+
+### 0.2 需求任务总数与当前进度
+
+| 统计范围 | 总数 | 已验收 | 开发中 | 未开始 | 已验收完成率 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 全项目：M0 4 + v0.1 已验收 6 + 后续主计划 30 | **40** | **10** | **0** | **30** | **25.0%** |
+| v0.1 发布范围：V0.1-001..012 | **12** | **6** | **0** | **6** | **50.0%** |
+| 主融合计划：Wave 1–5，B01–B31 | **31** | **1**（V0.1-006） | **0** | **30** | **3.2%** |
+
+- 当前无开发中任务：**V0.1-006 Saved Example / DebugCase** 的 C1–C4 返工已通过 R1 复审（`docs/reviews/V0.1-006-R1-review.md`），状态 **accepted**，不计入开发中。
+- 当前已验收能力：M0 基础（存储/HTTP/安全/视觉/Toast）+ V0.1-001 请求编辑器、V0.1-002 环境变量、V0.1-003 Auth/Keychain、V0.1-004 敏感变量、V0.1-005 集合树（含 R1 返工）、V0.1-006 Saved Example / DebugCase（含 R1 返工）。
+
+### 0.3 Wave 进度
+
+| 波次 | 版本 | 任务范围 | 任务数 | 已验收 | 开发中 | 未开始 | 状态 |
+| --- | --- | --- | ---: | ---: | ---: | ---: | --- |
+| Wave 1 | v0.1 | B01–B07 / V0.1-006–012 | 7 | 1 | 0 | 6 | B01 / V0.1-006 accepted；V0.1-007 待下发（含 BUG-001） |
+| Wave 2 | v0.2 | B08–B13 / V0.2-001–006 | 6 | 0 | 0 | 6 | 未开始，等 Wave 1 |
+| Wave 3 | v0.2 | B14–B21 / V0.2-007–014 | 8 | 0 | 0 | 8 | 未开始，含 JS/性能 PoC 门禁 |
+| Wave 4 | v0.3 | B22–B27 / V0.3-001–006 | 6 | 0 | 0 | 6 | 未开始 |
+| Wave 5 | v0.3 | B28–B31 / V0.3-007–010 | 4 | 0 | 0 | 4 | 未开始，含安全门禁 G2 |
+| **主计划合计** | — | **B01–B31** | **31** | **1** | **0** | **30** | **B01 / V0.1-006 accepted；V0.1-007 待下发** |
+| Wave 6 | 服务端 | 云同步/云 Mock/云 Monitor/云 Performance/Shared Vault/API Catalog/SSO-RBAC 等 10 个产品线 Epic | 10 Epic | 0 | 0 | 10 | 独立立项，不阻塞桌面主计划 |
+
+### 0.4 Apifox + Postman 融合度模型
+
+“融合度”按主产品能力覆盖估算，不等于任务完成率。主计划权重只覆盖 APIX 本地优先桌面/CLI 目标，Wave 6 服务端另计：
+
+| 能力域 | 权重 | 当前已验收覆盖 | Wave 1–5 完成后目标 | 主要剩余缺口 |
+| --- | ---: | ---: | ---: | --- |
+| 资产设计、Schema、文档 | 22% | 15% | **92%** | 在线文档站/云协作在 Wave 6 |
+| 请求调试、认证、网络与协议 | 22% | 40% | **88%** | 长尾认证与部分专有协议按需补齐 |
+| 脚本、测试、Runner、Dataset、数据库步骤 | 22% | 0% | **86%** | Postman 完整包生态、复杂场景生态不照搬 |
+| Mock、Simulation、Monitor、Performance | 17% | 0% | **88%** | 云 Mock/云调度/分布式压测在 Wave 6 |
+| CLI/CI、Git、Spec、治理与 SDK | 17% | 5% | **86%** | 组织级 API Catalog/治理云服务在 Wave 6 |
+| **加权结果** | **100%** | **≈13%** | **≈88%** | — |
+
+结论：
+
+- **当前已验收融合度：约 13%**（按能力覆盖加权；早期调试基础已落地，资产/自动化/工程化尚未形成）。
+- **Wave 1–5 全部完成后：约 88%**（合理目标区间 **85%–90%**），达到本地优先 API 工作台对 Apifox + Postman 主要高价值能力的高度融合。
+- **Wave 6 服务端也完成后：约 90%–92%**，补齐云协作、企业治理与云端运行能力。
+- 剩余 **8%–10%** 属于有意保留差异：云厂商/团队 SaaS 专属流程、Postman 完整第三方包生态、Apifox 线上协作运营能力与各自专有扩展；APIX 目标是本地优先统一内核，不追求 100% 逐项复制。
+
+### 0.5 当前下一步
+
+1. **V0.1-006 已 accepted**；等待用户明确要求后提交验收基线。
+2. **V0.1-007 请求编辑器补全 + BUG-001 窗口稳定性** 提示词已生成（`docs/prompts/V0.1-007-request-editor-and-window-stability.md`），待转交开发；完成后按 V0.1-008→012 顺序推进 Wave 1。
+3. Wave 1 完成并通过 Gate A 后，才进入 Wave 2 的 v0.2 资产层。
+
+### 0.6 已知缺陷 BUG-001：主窗口/内容视口尺寸跳动（随 V0.1-007 必修）
+
+- 状态：`open`，随 B02 / V0.1-007 一并排查修复。
+- 现象：AI 启动真实桌面应用并切换菜单/面板时，主应用窗口或 WebView 内容视口会出现变大变小。
+- 初步排查：
+  - `src-tauri/tauri.conf.json` 当前初始窗口为 `1080×740`、最小 `800×600`；`src/` 与 `src-tauri/` 未发现 `resizeTo`、`setSize`、`setMinSize`、`LogicalSize` 等窗口尺寸 API。
+  - Environment、Auth、Example 面板均为 `position: absolute` 浮层，不是会改变原生窗口的布局面板。
+  - 历史 smoke 自动化使用 CDP `Emulation.setDeviceMetricsOverride` 切换 `960×600` / `800×600` 视口；若未在 `finally` 中 `clearDeviceMetricsOverride`，或在用户可见的同一实例上切视口，就会表现为菜单切换时窗口突然变大变小。
+  - `src/styles.css` 的 `html/body/#root` 同时硬写 `min-width: 800px; min-height: 600px;`，且根节点未统一 `overflow: hidden`；视口小于 CSS 下限或断点切换时可能产生滚动/内容尺寸跳动。原生长宽下限已由 Tauri 配置承担，无需 CSS 重复。
+- V0.1-007 修复要求：
+  1. **先复现并分层**：在无 CDP 尺寸模拟的独立桌面实例上，用 Win32 `GetWindowRect` 记录窗口外框，同时记录 `window.innerWidth/innerHeight`、`document.documentElement.scrollWidth/scrollHeight`；依次切换请求/历史、环境面板、认证面板、Example 面板、主题、中英文和树节点。
+  2. **原生窗口**：若 `GetWindowRect` 实际变化，禁止应用层任何自动 resize；查明并移除自动化或窗口状态逻辑。用户手工调整窗口大小仍允许，但菜单切换不得触发尺寸变化。
+  3. **CSS/布局**：根 `html/body/#root` 改为 `width/height:100%; min-width:0; min-height:0; overflow:hidden`，由 Tauri `minWidth/minHeight` 唯一约束最小窗口；`.apix-app`/面板确保 `max-width/max-height:100%`，任何浮层不得扩大文档 scrollWidth/scrollHeight。
+  4. **自动化卫生**：真实桌面 smoke 必须使用隔离 identifier/appdata；`Emulation.setDeviceMetricsOverride` 只允许用于隔离截图阶段，并在 `try/finally` 中始终 `Emulation.clearDeviceMetricsOverride`。测试结束时恢复正常视口，不得把模拟视口留给用户实例。
+  5. **回归门禁**：在 Windows 11 真实桌面测量并断言菜单切换前后 `GetWindowRect` 不变、`innerWidth/innerHeight` 不变、`scrollWidth <= clientWidth`、`scrollHeight <= clientHeight`；覆盖 800×600、960×600、1280×800、明暗主题与中英文；jsdom/styles guard 增加根容器约束与禁止自动 resize API 的静态守护。
+  6. **证据**：保存窗口矩形前后对比、视口/滚动指标、真实桌面日志与关键截图，写入 V0.1-007 证据；未解决前 V0.1-007 不得 accepted。
 
 ## 1. 融合目标与边界
 
@@ -48,8 +124,9 @@ APIX 本地优先内核
 | 项目 | 当前事实 | 对计划的影响 |
 | --- | --- | --- |
 | M0 | M0-001/R1、M0-002/R1、M0-003、M0-004 已 accepted | 不重做工程骨架、HTTP、存储、安全和视觉基础 |
-| v0.1 已验收 | V0.1-001 请求编辑器、V0.1-002 环境变量、V0.1-003 Auth/Keychain、V0.1-004 敏感变量、V0.1-005 集合树 | 后续在既有 v1 契约上向后兼容扩展 |
+| v0.1 已验收 | V0.1-001 请求编辑器、V0.1-002 环境变量、V0.1-003 Auth/Keychain、V0.1-004 敏感变量、V0.1-005 集合树、V0.1-006 Saved Example / DebugCase | 后续在既有 v1 契约上向后兼容扩展 |
 | V0.1-005 集合树 | R1 返工复核 **通过**（`docs/reviews/V0.1-005-R1-review.md`）；Rust 189+1、前端 123、真实桌面 88/88 | Wave 1 入口 G1 已通过，解锁 V0.1-006 |
+| V0.1-006 Saved Example | R1 返工复核 **通过**（`docs/reviews/V0.1-006-R1-review.md`）；Rust 206+1、前端 138、真实桌面 81/81 | Wave 1 B01 已交付，解锁 B02 / V0.1-007；新请求/Example 字段须继续兼容 `formatVersion: 1` |
 | 当前格式 | `formatVersion: 1` 逐请求 YAML；集合 `collection.yaml` 保存树 | v0.1 不引入 v2 信封（D-073） |
 | UI 基线 | `05-visual-style-baseline.md` §14 Route A v3.0；`src/tokens.css` 为真相源 | 新 UI 复用 Token 和 `styles.guard.test.ts`，不另起视觉系统 |
 | 当前工作树 | 有大量未提交功能、文档和未跟踪原型 | 后续任务只叠加，不回滚、不覆盖、不清理其他会话文件 |
@@ -103,12 +180,12 @@ APIX 本地优先内核
 
 **目标**：继续使用 `formatVersion: 1`，把 APIX 做成能承担日常 HTTP API 调试的本地工作台。
 
-**入口门禁 G1（已通过）**：V0.1-005 集合树 R1 返工复核通过，状态 accepted；可以生成 V0.1-006 提示词。
+**入口门禁 G1（已通过）**：V0.1-005 与 V0.1-006 均已完成 R1 返工复核并 accepted；B01 已交付，当前进入 B02 / V0.1-007。
 
 | 批次 | 建议任务 | 吸收来源 | 核心交付 | 依赖 |
 | --- | --- | --- | --- | --- |
 | B01 | **V0.1-006 Saved Example / DebugCase** | Apifox DebugCase + Postman Example | 保存多套请求变体与响应快照；列表/命名/复制/删除/加载；为后续 Endpoint 绑定保留 ID | G1 已通过 |
-| B02 | **V0.1-007 请求编辑器补全** | Postman Builder + Apifox Body | Path 参数、multipart、Text/XML/Binary/GraphQL、Headers enabled/Bulk Edit、响应 Preview/Search/Filter/Wrap/Download/Save Response | V0.1-006 |
+| B02 | **V0.1-007 请求编辑器补全 + BUG-001 窗口稳定性** | Postman Builder + Apifox Body | Path 参数、multipart、Text/XML/Binary/GraphQL、Headers enabled/Bulk Edit、响应 Preview/Search/Filter/Wrap/Download/Save Response；同时按 §0.6 关闭 BUG-001 窗口/视口尺寸跳动 | V0.1-006 accepted；提示词 ready |
 | B03 | **V0.1-008 变量作用域与动态变量** | Postman Collection/Env/Globals + Apifox 优先级 | 集合/全局/请求/临时作用域、enabled、优先级、`{{$guid}}`/时间戳/随机值、未解析定位 | V0.1-007 |
 | B04 | **V0.1-009 网络设置与 Cookie Jar** | Postman Settings + Apifox Proxy | 超时、重试、重定向策略、TLS/CA/mTLS 设置、Cookie Jar、域名白名单、Cookie 查看/清除 | V0.1-007 |
 | B05 | **V0.1-010 Auth 扩展与继承** | Postman 14 项 Auth + Apifox Auth 继承 | OAuth2（授权码+PKCE/Client Credentials/Refresh）、JWT Bearer、认证配置复用、集合/目录/请求继承；其余认证分批 | V0.1-003/V0.1-008 |
@@ -129,7 +206,16 @@ APIX 本地优先内核
 
 **退出证据**：重启后用例与响应快照保持；旧请求 YAML 不迁移；敏感 Header/变量值脱敏；真实桌面完成保存/加载/删除/重启验证。
 
-### 5.2 Wave 1 退出条件
+### 5.2 B02 / V0.1-007 请求编辑器补全 + BUG-001
+
+- 提示词：`docs/prompts/V0.1-007-request-editor-and-window-stability.md`。
+- 前置：V0.1-006 accepted；继续使用 `formatVersion: 1`，不引入 v2 信封。
+- 请求侧：Path 参数（`:name` / `{name}` + `pathParams`）、multipart 文本/文件字段、Text/XML/Binary/GraphQL Body、Headers enabled 语义与 Bulk Edit。
+- 响应侧：HTML 安全 Preview、正文 Search/Highlight、Filter、Wrap、Download，以及从当前 completed 响应直接创建 Example 的 Save Response。
+- 窗口稳定性：按 §0.6 以原生 Win32 窗口矩形和 WebView 视口/滚动指标关闭 BUG-001；不得用 CDP 视口模拟替代原生测量。
+- 兼容边界：旧请求与旧 Example 缺省新字段时按空值读取且不改写字节；二进制内容采用有上限的 base64 自包含存储，不引入本地路径引用或任意文件写接口。
+
+### 5.3 Wave 1 退出条件
 
 - V0.1-005 已复审 accepted，V0.1-006~012 均按串行顺序通过；
 - 旧 `formatVersion: 1` 工作区可继续打开与保存，不出现 v2 信封；
@@ -138,12 +224,12 @@ APIX 本地优先内核
 - 多标签不破坏单活动上下文状态机、草稿保护与取消语义；
 - Route A 视觉守护、真实桌面 800×600/960×600/1280×800 证据全部通过。
 
-### 5.3 第一步下发顺序
+### 5.4 第一步下发顺序
 
 ```text
 G1  V0.1-005 总监复核（当前工作树）
 → B01 V0.1-006 Saved Example
-→ B02 V0.1-007 请求编辑器补全
+→ B02 V0.1-007 请求编辑器补全 + BUG-001（提示词已生成）
 → B03 V0.1-008 变量作用域
 → B04 V0.1-009 网络与 Cookie
 → B05 V0.1-010 Auth 扩展
@@ -370,8 +456,8 @@ import_jobs        导入计划、执行、诊断、回滚
 
 ```text
 1. V0.1-005 集合树已 accepted（R1 复核通过）
-2. 生成并下发 V0.1-006 Saved Example / DebugCase 提示词
-3. V0.1-006 accepted 后，按 Wave 1 B02–B07 逐个下发
+2. V0.1-006 Saved Example / DebugCase 已 accepted（R1 复核通过）
+3. 转交 V0.1-007 请求编辑器补全 + BUG-001 提示词；完成后按 Wave 1 B03–B07 逐个下发
 4. v0.1 收口并过 Gate A 后，进入 V0.2-001 v2/Endpoint 迁移
 5. Wave 2 资产层完成后再启动 Runner/Dataset/Mock/CLI/Performance
 6. 脚本与性能任务必须分别等待 POC-JS-001 与 POC-PERF-001 结论

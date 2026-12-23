@@ -26,7 +26,9 @@ export type ToastKey =
   | 'auth'
   | 'auth-confirm'
   | 'tree'
-  | 'tree-confirm';
+  | 'tree-confirm'
+  | 'example'
+  | 'example-confirm';
 
 export type ToastTone = 'success' | 'error' | 'info' | 'warning';
 
@@ -42,7 +44,11 @@ export type ToastMessage =
   | { kind: 'confirm' }
   | { kind: 'envDeleteConfirm'; name: string; hasSecrets?: boolean }
   | { kind: 'authDeleteConfirm'; name: string }
-  | { kind: 'treeDeleteConfirm'; name: string; unsaved: boolean };
+  | { kind: 'treeDeleteConfirm'; name: string; unsaved: boolean }
+  | { kind: 'exampleDeleteConfirm'; name: string }
+  | { kind: 'exampleLoadConfirm'; name: string }
+  | { kind: 'exampleResponseConfirm'; name: string }
+  | { kind: 'exampleLoaded'; name: string };
 
 export interface ToastItem {
   key: ToastKey;
@@ -76,6 +82,7 @@ const INTERACTIVE_KEYS: readonly ToastKey[] = [
   'env-confirm',
   'auth-confirm',
   'tree-confirm',
+  'example-confirm',
 ];
 
 function isInteractiveToast(toast: ToastItem): boolean {

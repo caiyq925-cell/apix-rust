@@ -36,6 +36,10 @@ pub mod limits {
     pub const MAX_COLLECTION_NAME_BYTES: usize = 128;
     pub const MAX_FOLDER_NAME_BYTES: usize = 128;
     pub const MAX_REQUEST_NAME_BYTES: usize = 128;
+    pub const MAX_EXAMPLES_PER_REQUEST: usize = 200;
+    pub const MAX_EXAMPLE_NAME_BYTES: usize = 128;
+    pub const MAX_EXAMPLE_RESPONSE_BODY_BYTES: usize = 262_144;
+    pub const MAX_RESPONSE_HEADER_BYTES: usize = 64 * 1024;
 }
 
 pub mod error_codes {
@@ -60,6 +64,7 @@ pub mod error_codes {
     pub const SECRET_NOT_FOUND: &str = "SECRET_NOT_FOUND";
     pub const COLLECTION_NOT_FOUND: &str = "COLLECTION_NOT_FOUND";
     pub const FOLDER_NOT_FOUND: &str = "FOLDER_NOT_FOUND";
+    pub const EXAMPLE_NOT_FOUND: &str = "EXAMPLE_NOT_FOUND";
 }
 
 /// Fixed OS keychain coordinates. SecretRef is the only persisted representation.
@@ -1122,6 +1127,286 @@ pub struct RequestPlacement {
     pub base_revision: Option<String>,
 }
 
+/// Saved example request snapshot. It carries exactly the request content fields of a
+/// `RequestDraft` (no id, revision, name or baseRevision).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SavedExampleRequest {
+    pub method: String,
+    pub url: String,
+    pub query: Vec<KeyValue>,
+    pub headers: Vec<KeyValue>,
+    pub body_kind: BodyKind,
+    pub body: String,
+    pub form_fields: Vec<KeyValue>,
+    pub pre_request_script: Option<String>,
+    pub post_response_script: Option<String>,
+    pub timeout_ms: u64,
+    pub auth_ref: Option<String>,
+}
+
+impl SavedExampleRequest {
+    pub fn to_request_draft(&self) -> RequestDraft {
+        RequestDraft {
+            id: None,
+            name: None,
+            method: self.method.clone(),
+            url: self.url.clone(),
+            query: self.query.clone(),
+            headers: self.headers.clone(),
+            body_kind: self.body_kind,
+            body: self.body.clone(),
+            form_fields: self.form_fields.clone(),
+            hooks: RequestHooks {
+                pre_request: self.pre_request_script.clone(),
+                post_response: self.post_response_script.clone(),
+            },
+            timeout_ms: self.timeout_ms,
+            base_revision: None,
+            auth_ref: self.auth_ref.clone(),
+        }
+    }
+
+    pub fn from_request_draft(draft: &RequestDraft) -> Self {
+        Self {
+            method: normalize_method(&draft.method),
+            url: draft.url.clone(),
+            query: draft.query.clone(),
+            headers: draft.headers.clone(),
+            body_kind: draft.body_kind,
+            body: draft.body.clone(),
+            form_fields: draft.form_fields.clone(),
+            pre_request_script: draft.hooks.pre_request.clone(),
+            post_response_script: draft.hooks.post_response.clone(),
+            timeout_ms: draft.timeout_ms,
+            auth_ref: draft.auth_ref.clone(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SavedResponseHeader {
+    pub key: String,
+    pub value: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SavedExampleResponse {
+    pub status: u16,
+    pub headers: Vec<SavedResponseHeader>,
+    pub body: String,
+    pub body_truncated: bool,
+    pub body_invalid_utf8: bool,
+    pub body_bytes: u64,
+    pub duration_ms: Option<u64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SavedExampleSummary {
+    pub id: String,
+    pub request_id: String,
+    pub name: String,
+    pub revision: String,
+    pub order: u32,
+    pub response_status: Option<u16>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SavedExampleList {
+    pub request_id: String,
+    pub examples: Vec<SavedExampleSummary>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SavedExample {
+    pub id: String,
+    pub request_id: String,
+    pub revision: String,
+    pub order: u32,
+    pub name: String,
+    pub request: SavedExampleRequest,
+    pub response: Option<SavedExampleResponse>,
+}
+
+impl SavedExample {
+    pub fn summary(&self) -> SavedExampleSummary {
+        SavedExampleSummary {
+            id: self.id.clone(),
+            request_id: self.request_id.clone(),
+            name: self.name.clone(),
+            revision: self.revision.clone(),
+            order: self.order,
+            response_status: self.response.as_ref().map(|response| response.status),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SavedExampleDraft {
+    pub id: Option<String>,
+    pub request_id: String,
+    pub name: String,
+    pub request: SavedExampleRequest,
+    pub response: Option<SavedExampleResponse>,
+    pub base_revision: Option<String>,
+}
+
+/// ID grammar for saved examples: exactly `ex-<32 lowercase hex>`.
+pub fn is_safe_example_id(value: &str) -> bool {
+    is_prefixed_hex_id(value, "ex-")
+}
+
+/// Example names use the same display-name rules as request names (trimmed 1..=128 bytes, no
+/// control characters).
+pub fn normalize_example_name(raw: &str) -> Result<String, FieldIssue> {
+    normalize_display_name(raw, limits::MAX_EXAMPLE_NAME_BYTES, "name")
+}
+
+/// Response snapshot content validation: status must be 100..=599, the preview body must be at
+/// most 262144 bytes, and headers must use valid HTTP token names/values within count and total
+/// size limits. Redaction happens after this validation.
+pub fn validate_saved_example_response(response: &SavedExampleResponse) -> Vec<FieldIssue> {
+    let mut issues = Vec::new();
+    if !(100..=599).contains(&response.status) {
+        issues.push(FieldIssue::new(
+            "response.status",
+            "Response status must be between 100 and 599",
+        ));
+    }
+    if response.body.len() > limits::MAX_EXAMPLE_RESPONSE_BODY_BYTES {
+        issues.push(FieldIssue::new(
+            "response.body",
+            format!(
+                "Response body must be at most {} bytes",
+                limits::MAX_EXAMPLE_RESPONSE_BODY_BYTES
+            ),
+        ));
+    }
+    if response.headers.len() > limits::MAX_HEADERS {
+        issues.push(FieldIssue::new(
+            "response.headers",
+            format!(
+                "At most {} response headers are allowed",
+                limits::MAX_HEADERS
+            ),
+        ));
+    }
+    let total_bytes: usize = response
+        .headers
+        .iter()
+        .map(|header| header.key.len() + header.value.len())
+        .sum();
+    if total_bytes > limits::MAX_RESPONSE_HEADER_BYTES {
+        issues.push(FieldIssue::new(
+            "response.headers",
+            format!(
+                "Response headers must be at most {} bytes",
+                limits::MAX_RESPONSE_HEADER_BYTES
+            ),
+        ));
+    }
+    for (index, header) in response.headers.iter().enumerate() {
+        if !is_valid_header_name(&header.key) {
+            issues.push(FieldIssue::new(
+                format!("response.headers[{index}].key"),
+                "Response header names must use valid HTTP token characters",
+            ));
+        }
+        if !is_valid_header_value(&header.value) {
+            issues.push(FieldIssue::new(
+                format!("response.headers[{index}].value"),
+                "Response header values must not contain CR, LF or NUL",
+            ));
+        }
+    }
+    issues
+}
+
+/// Structural validation for a stored example request snapshot. This deliberately does not run
+/// variable interpolation or parsed-content validation (JSON body parsing, URL scheme, header
+/// token checks after substitution, authentication existence, etc.): unresolved templates such
+/// as `{{payload}}` in the body, dynamic header names or templated URLs are valid on disk. The
+/// resolved-content validation lives in the Application `example_save` use case.
+pub fn validate_saved_example_request_storage(request: &SavedExampleRequest) -> Vec<FieldIssue> {
+    let mut issues = Vec::new();
+    if !is_supported_method(&request.method) {
+        issues.push(FieldIssue::new(
+            "method",
+            "Method must be one of GET, POST, PUT, DELETE, PATCH, HEAD or OPTIONS",
+        ));
+    }
+    if request.url.is_empty() {
+        issues.push(FieldIssue::new("url", "URL is required"));
+    } else if request.url.len() > limits::MAX_URL_BYTES {
+        issues.push(FieldIssue::new(
+            "url",
+            format!("URL must be at most {} bytes", limits::MAX_URL_BYTES),
+        ));
+    }
+    if request.headers.len() > limits::MAX_HEADERS {
+        issues.push(FieldIssue::new(
+            "headers",
+            format!("At most {} header rows are allowed", limits::MAX_HEADERS),
+        ));
+    }
+    for (index, header) in request.headers.iter().enumerate() {
+        if !header.enabled {
+            continue;
+        }
+        if header.key.is_empty() || header.key.chars().any(char::is_control) {
+            issues.push(FieldIssue::new(
+                format!("headers[{index}].key"),
+                "Header names must not be empty or contain control characters",
+            ));
+        }
+        if !is_valid_header_value(&header.value) {
+            issues.push(FieldIssue::new(
+                format!("headers[{index}].value"),
+                "Header values must not contain CR, LF or NUL",
+            ));
+        }
+    }
+    if request.timeout_ms < limits::MIN_TIMEOUT_MS || request.timeout_ms > limits::MAX_TIMEOUT_MS {
+        issues.push(FieldIssue::new(
+            "timeoutMs",
+            format!(
+                "Timeout must be between {} and {} ms",
+                limits::MIN_TIMEOUT_MS,
+                limits::MAX_TIMEOUT_MS
+            ),
+        ));
+    }
+    if let Err(issue) = normalize_auth_ref(request.auth_ref.clone()) {
+        issues.push(issue);
+    }
+    issues
+}
+
+const SENSITIVE_RESPONSE_HEADER_NAMES: &[&str] = &[
+    "set-cookie",
+    "cookie",
+    "authorization",
+    "proxy-authorization",
+    "x-api-key",
+    "x-auth-token",
+    "x-access-token",
+];
+
+pub fn is_sensitive_response_header(name: &str) -> bool {
+    SENSITIVE_RESPONSE_HEADER_NAMES
+        .iter()
+        .any(|candidate| name.eq_ignore_ascii_case(candidate))
+}
+
+/// Replaces sensitive response header values with `[REDACTED]` while preserving key order and
+/// duplicates. Case-insensitive; the body is untouched.
+pub fn redact_saved_response_headers(response: &mut SavedExampleResponse) {
+    for header in &mut response.headers {
+        if is_sensitive_response_header(&header.key) {
+            header.value = "[REDACTED]".to_owned();
+        }
+    }
+}
+
 /// ID grammar for new collections (`col-<32 lowercase hex>`) plus the legacy `col-default`.
 pub fn is_safe_collection_id(value: &str) -> bool {
     value == "col-default" || is_prefixed_hex_id(value, "col-")
@@ -1281,6 +1566,29 @@ impl AppError {
             "Request was not found",
             false,
         )
+    }
+
+    pub fn example_not_found() -> Self {
+        Self::new(
+            error_codes::EXAMPLE_NOT_FOUND,
+            "Saved example was not found",
+            false,
+        )
+    }
+
+    pub fn example_conflict(current_revision: Option<&str>) -> Self {
+        let mut details = BTreeMap::new();
+        details.insert(
+            "currentRevision".to_owned(),
+            current_revision.unwrap_or("null").to_owned(),
+        );
+        Self {
+            code: error_codes::SAVE_CONFLICT.to_owned(),
+            message: "The saved example was changed after this draft was loaded".to_owned(),
+            retryable: false,
+            field_errors: Vec::new(),
+            details,
+        }
     }
 
     pub fn environment_not_found() -> Self {
@@ -3940,5 +4248,224 @@ mod tests {
             .collect();
         let issues = validate_collection_tree(&many);
         assert!(issues.iter().any(|issue| issue.field == "nodes"));
+    }
+
+    #[test]
+    fn saved_example_ids_names_validation_and_response_redaction() {
+        assert!(is_safe_example_id("ex-0123456789abcdef0123456789abcdef"));
+        assert!(!is_safe_example_id("ex-0123"));
+        assert!(!is_safe_example_id("req-0123456789abcdef0123456789abcdef"));
+        assert!(!is_safe_example_id("ex-0123456789ABCDEF0123456789abcdef"));
+        assert!(!is_safe_example_id("ex-0123456789abcdef0123456789abcde/"));
+        assert!(!is_safe_example_id("col-default"));
+
+        assert_eq!(normalize_example_name("  Login  ").unwrap(), "Login");
+        assert!(normalize_example_name("   ").is_err());
+        assert!(normalize_example_name("bad\nname").is_err());
+        assert!(normalize_example_name(&"a".repeat(128)).is_ok());
+        assert!(normalize_example_name(&"a".repeat(129)).is_err());
+
+        let source = RequestDraft {
+            id: Some(RequestId("req-0123456789abcdef0123456789abcdef".into())),
+            name: Some("Login".into()),
+            method: "post".into(),
+            url: "http://127.0.0.1:8787/login".into(),
+            query: vec![KeyValue::enabled("q", "1")],
+            headers: vec![KeyValue::enabled("Accept", "application/json")],
+            body_kind: BodyKind::Json,
+            body: "{\"user\":\"demo\"}".into(),
+            form_fields: vec![],
+            hooks: RequestHooks {
+                pre_request: None,
+                post_response: Some("hook".into()),
+            },
+            timeout_ms: 5000,
+            base_revision: Some("rev-1".into()),
+            auth_ref: Some("auth-0123456789abcdef0123456789abcdef".into()),
+        };
+        let snapshot = SavedExampleRequest::from_request_draft(&source);
+        assert_eq!(snapshot.method, "POST");
+        assert_eq!(snapshot.timeout_ms, 5000);
+        assert_eq!(snapshot.post_response_script.as_deref(), Some("hook"));
+        assert_eq!(
+            snapshot.auth_ref.as_deref(),
+            Some("auth-0123456789abcdef0123456789abcdef")
+        );
+        let draft = snapshot.to_request_draft();
+        assert_eq!(draft.id, None);
+        assert_eq!(draft.name, None);
+        assert_eq!(draft.base_revision, None);
+        assert_eq!(draft.url, source.url);
+        assert_eq!(draft.hooks.post_response.as_deref(), Some("hook"));
+        assert!(validate_saved_example_request_storage(&snapshot).is_empty());
+
+        // Unresolved variable templates are structurally valid on disk.
+        let mut templated = snapshot.clone();
+        templated.method = "POST".into();
+        templated.url = "{{base}}/ok".into();
+        templated.headers = vec![KeyValue::enabled("{{header_name}}", "{{header_value}}")];
+        templated.body = "{{payload}}".into();
+        templated.auth_ref = Some("auth-0123456789abcdef0123456789abcdef".into());
+        assert!(validate_saved_example_request_storage(&templated).is_empty());
+
+        let mut invalid = snapshot.clone();
+        invalid.method = "TRACE".into();
+        invalid.url = "".into();
+        invalid.headers = vec![KeyValue::enabled("bad\r\nname", "bad\r\nvalue")];
+        invalid.timeout_ms = 0;
+        invalid.auth_ref = Some("bad-auth".into());
+        let issues = validate_saved_example_request_storage(&invalid);
+        for field in [
+            "method",
+            "url",
+            "headers[0].key",
+            "headers[0].value",
+            "timeoutMs",
+            "authRef",
+        ] {
+            assert!(
+                issues.iter().any(|issue| issue.field == field),
+                "missing issue for {field}: {issues:?}"
+            );
+        }
+        let mut too_long_url = snapshot.clone();
+        too_long_url.url = format!(
+            "http://127.0.0.1:8787/{}",
+            "a".repeat(limits::MAX_URL_BYTES)
+        );
+        assert!(validate_saved_example_request_storage(&too_long_url)
+            .iter()
+            .any(|issue| issue.field == "url"));
+        let mut too_many_headers = snapshot.clone();
+        too_many_headers.headers =
+            vec![KeyValue::enabled("X-Test", "value"); limits::MAX_HEADERS + 1];
+        assert!(validate_saved_example_request_storage(&too_many_headers)
+            .iter()
+            .any(|issue| issue.field == "headers"));
+
+        let header = |key: &str, value: &str| SavedResponseHeader {
+            key: key.into(),
+            value: value.into(),
+        };
+        let mut response = SavedExampleResponse {
+            status: 200,
+            headers: vec![
+                header("Set-Cookie", "session=secret"),
+                header("X-Trace", "keep"),
+                header("authorization", "Bearer abc"),
+                header("Proxy-Authorization", "Basic abc"),
+                header("X-Api-Key", "key"),
+                header("x-auth-token", "tok"),
+                header("X-Access-Token", "acc"),
+                header("COOKIE", "a=b"),
+                header("Set-Cookie", "second=secret"),
+            ],
+            body: "{\"ok\":true}".into(),
+            body_truncated: false,
+            body_invalid_utf8: false,
+            body_bytes: 42,
+            duration_ms: Some(8),
+        };
+        assert!(validate_saved_example_response(&response).is_empty());
+        redact_saved_response_headers(&mut response);
+        let pairs: Vec<(&str, &str)> = response
+            .headers
+            .iter()
+            .map(|header| (header.key.as_str(), header.value.as_str()))
+            .collect();
+        assert_eq!(
+            pairs,
+            vec![
+                ("Set-Cookie", "[REDACTED]"),
+                ("X-Trace", "keep"),
+                ("authorization", "[REDACTED]"),
+                ("Proxy-Authorization", "[REDACTED]"),
+                ("X-Api-Key", "[REDACTED]"),
+                ("x-auth-token", "[REDACTED]"),
+                ("X-Access-Token", "[REDACTED]"),
+                ("COOKIE", "[REDACTED]"),
+                ("Set-Cookie", "[REDACTED]"),
+            ]
+        );
+        assert_eq!(response.body, "{\"ok\":true}");
+
+        let mut bad_status = response.clone();
+        bad_status.status = 99;
+        assert!(validate_saved_example_response(&bad_status)
+            .iter()
+            .any(|issue| issue.field == "response.status"));
+        bad_status.status = 600;
+        assert!(validate_saved_example_response(&bad_status)
+            .iter()
+            .any(|issue| issue.field == "response.status"));
+        let mut max_body = response.clone();
+        max_body.body = "a".repeat(limits::MAX_EXAMPLE_RESPONSE_BODY_BYTES);
+        assert!(validate_saved_example_response(&max_body).is_empty());
+        max_body.body.push('a');
+        let issues = validate_saved_example_response(&max_body);
+        assert!(issues.iter().any(|issue| issue.field == "response.body"));
+
+        let mut bad_headers = response.clone();
+        bad_headers.headers = vec![
+            SavedResponseHeader {
+                key: "Bad Header".into(),
+                value: "ok".into(),
+            },
+            SavedResponseHeader {
+                key: "X-Injected".into(),
+                value: "a\r\nb".into(),
+            },
+            SavedResponseHeader {
+                key: "X-Nul".into(),
+                value: "a\0b".into(),
+            },
+        ];
+        let issues = validate_saved_example_response(&bad_headers);
+        assert!(issues
+            .iter()
+            .any(|issue| issue.field == "response.headers[0].key"));
+        assert!(issues
+            .iter()
+            .any(|issue| issue.field == "response.headers[1].value"));
+        assert!(issues
+            .iter()
+            .any(|issue| issue.field == "response.headers[2].value"));
+
+        let mut too_many_response_headers = response.clone();
+        too_many_response_headers.headers = vec![
+            SavedResponseHeader {
+                key: "X-Test".into(),
+                value: "ok".into(),
+            };
+            limits::MAX_HEADERS + 1
+        ];
+        let issues = validate_saved_example_response(&too_many_response_headers);
+        assert!(issues.iter().any(|issue| issue.field == "response.headers"));
+
+        let mut huge_response_headers = response.clone();
+        huge_response_headers.headers = vec![SavedResponseHeader {
+            key: "X-Big".into(),
+            value: "a".repeat(limits::MAX_RESPONSE_HEADER_BYTES),
+        }];
+        let issues = validate_saved_example_response(&huge_response_headers);
+        assert!(issues.iter().any(|issue| issue.field == "response.headers"));
+
+        let conflict = AppError::example_conflict(Some("rev-current"));
+        assert_eq!(conflict.code, error_codes::SAVE_CONFLICT);
+        assert_eq!(
+            conflict.details.get("currentRevision").map(String::as_str),
+            Some("rev-current")
+        );
+        assert_eq!(
+            AppError::example_conflict(None)
+                .details
+                .get("currentRevision")
+                .map(String::as_str),
+            Some("null")
+        );
+        let missing = AppError::example_not_found();
+        assert_eq!(missing.code, error_codes::EXAMPLE_NOT_FOUND);
+        assert_eq!(missing.message, "Saved example was not found");
+        assert!(!missing.retryable);
     }
 }

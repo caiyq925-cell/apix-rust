@@ -5,6 +5,8 @@ import {
   PREVIEW_LIMIT_BYTES,
   type RequestDefinition,
   type RequestDraft,
+  type SavedExampleRequest,
+  type SavedExampleResponse,
 } from './contract/generated';
 
 export function blankDraft(): RequestDraft {
@@ -302,6 +304,69 @@ export function decodeBase64Text(base64: string): string {
     bytes[index] = binary.charCodeAt(index);
   }
   return new TextDecoder('utf-8').decode(bytes);
+}
+
+export function savedExampleRequestFromDraft(draft: RequestDraft): SavedExampleRequest {
+  return {
+    method: draft.method,
+    url: draft.url,
+    query: draft.query.map((row) => ({ ...row })),
+    headers: draft.headers.map((row) => ({ ...row })),
+    bodyKind: draft.bodyKind,
+    body: draft.body,
+    formFields: draft.formFields.map((row) => ({ ...row })),
+    preRequestScript: draft.preRequestScript,
+    postResponseScript: draft.postResponseScript,
+    timeoutMs: draft.timeoutMs,
+    authRef: draft.authRef,
+  };
+}
+
+export function exampleResponseFromExecution(execution: ExecutionState): SavedExampleResponse {
+  return {
+    status: execution.httpStatus ?? 0,
+    headers: execution.headers.map((header) => ({ key: header.key, value: header.value })),
+    body: execution.preview,
+    bodyTruncated: execution.previewTruncated,
+    bodyInvalidUtf8: execution.previewInvalidUtf8,
+    bodyBytes: execution.bodySizeBytes ?? execution.receivedBytes ?? '0',
+    durationMs: execution.durationMs,
+  };
+}
+
+/** Builds the editable draft for a loaded example while keeping request identity and base revision. */
+export function draftFromExample(
+  snapshot: SavedExampleRequest,
+  base: RequestDraft,
+  requestId: string,
+): RequestDraft {
+  return {
+    id: requestId,
+    name: base.name,
+    method: snapshot.method,
+    url: snapshot.url,
+    query: snapshot.query.map((row) => ({ ...row })),
+    headers: snapshot.headers.map((row) => ({ ...row })),
+    bodyKind: snapshot.bodyKind,
+    body: snapshot.body,
+    formFields: snapshot.formFields.map((row) => ({ ...row })),
+    preRequestScript: snapshot.preRequestScript,
+    postResponseScript: snapshot.postResponseScript,
+    timeoutMs: snapshot.timeoutMs,
+    baseRevision: base.baseRevision,
+    authRef: snapshot.authRef,
+  };
+}
+
+/** Truncates the base name (by UTF-8 bytes) so `name + suffix` fits the 128-byte limit. */
+export function exampleCopyName(name: string, suffix: string): string {
+  const encoder = new TextEncoder();
+  let base = name;
+  while (base.length > 0 && encoder.encode(`${base}${suffix}`).length > 128) {
+    base = base.slice(0, -1);
+  }
+  base = base.trim();
+  return base.length > 0 ? `${base}${suffix}` : suffix.trim().slice(0, 128);
 }
 
 export function normalizeTimeoutInput(raw: string): string {

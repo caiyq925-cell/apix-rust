@@ -16,7 +16,8 @@ use crate::domain::{
     EnvironmentDraft, EnvironmentId, EnvironmentList, EnvironmentListView, EnvironmentVariableKind,
     EnvironmentVariableView, EnvironmentView, ExecutionEvent, ExecutionEventKind, ExecutionId,
     ExecutionRecord, ExecutionStatus, FieldIssue, HistoryPage, KeyValue, RequestDefinition,
-    RequestDraft, RequestId, RequestPlacement, SecretCleanupRecord, Timestamp, WorkspaceView,
+    RequestDraft, RequestId, RequestPlacement, SavedExample, SavedExampleDraft, SavedExampleList,
+    SecretCleanupRecord, Timestamp, WorkspaceView,
 };
 use crate::execution::{prepare_snapshot, ExecutionAuth, ExecutionSnapshot, PreviewState};
 use crate::ports::{
@@ -230,6 +231,147 @@ impl Application {
             .workspace
             .delete_request(&RequestId(id.to_owned()))
             .await
+    }
+
+    fn validate_request_id_value(request_id: &str) -> Result<(), AppError> {
+        if !domain::is_safe_local_id(request_id) || !request_id.starts_with("req-") {
+            return Err(AppError::validation(
+                "Invalid request id",
+                vec![FieldIssue::new("requestId", "Invalid request identifier")],
+            ));
+        }
+        Ok(())
+    }
+
+    fn validate_example_id_value(example_id: &str) -> Result<(), AppError> {
+        if !domain::is_safe_example_id(example_id) {
+            return Err(AppError::validation(
+                "Invalid example id",
+                vec![FieldIssue::new(
+                    "exampleId",
+                    "Example id must be ex- followed by 32 lowercase hexadecimal characters",
+                )],
+            ));
+        }
+        Ok(())
+    }
+
+    pub async fn example_list(&self, request_id: &str) -> Result<SavedExampleList, AppError> {
+        Self::validate_request_id_value(request_id)?;
+        self.inner
+            .deps
+            .workspace
+            .list_examples(&RequestId(request_id.to_owned()))
+            .await
+    }
+
+    pub async fn example_load(
+        &self,
+        request_id: &str,
+        example_id: &str,
+    ) -> Result<SavedExample, AppError> {
+        Self::validate_request_id_value(request_id)?;
+        Self::validate_example_id_value(example_id)?;
+        self.inner
+            .deps
+            .workspace
+            .load_example(&RequestId(request_id.to_owned()), example_id)
+            .await
+    }
+
+    pub async fn example_delete(
+        &self,
+        request_id: &str,
+        example_id: &str,
+    ) -> Result<SavedExampleList, AppError> {
+        Self::validate_request_id_value(request_id)?;
+        Self::validate_example_id_value(example_id)?;
+        self.inner
+            .deps
+            .workspace
+            .delete_example(&RequestId(request_id.to_owned()), example_id)
+            .await
+    }
+
+    /// Saves an example using the same request-content validation pipeline as `request_save`
+    /// (variable resolution, method/URL/header/form/timeout checks, auth existence and header
+    /// conflicts). The stored request snapshot keeps the unresolved template.
+    pub async fn example_save(
+        &self,
+        mut draft: SavedExampleDraft,
+    ) -> Result<SavedExample, AppError> {
+        Self::validate_request_id_value(&draft.request_id)?;
+        if let Some(id) = &draft.id {
+            if !domain::is_safe_example_id(id) {
+                return Err(AppError::validation(
+                    "Saved example validation failed",
+                    vec![FieldIssue::new(
+                        "id",
+                        "Example id must be ex- followed by 32 lowercase hexadecimal characters",
+                    )],
+                ));
+            }
+        }
+        let name = domain::normalize_example_name(&draft.name).map_err(|issue| {
+            AppError::validation("Saved example validation failed", vec![issue])
+        })?;
+        draft.name = name;
+        draft.request.method = domain::normalize_method(&draft.request.method);
+        let request_draft = draft.request.to_request_draft();
+        let variables = self
+            .inner
+            .deps
+            .workspace
+            .active_environment_variables()
+            .await?;
+        let resolved = domain::resolve_request_draft_variables(
+            &request_draft,
+            &variables,
+            self.inner.deps.keychain.as_ref(),
+        )?
+        .draft;
+        let issues = domain::validate_request_content(&resolved);
+        if !issues.is_empty() {
+            return Err(AppError::validation(
+                "Saved example validation failed",
+                issues,
+            ));
+        }
+        match domain::normalize_auth_ref(draft.request.auth_ref.clone()) {
+            Ok(normalized) => {
+                draft.request.auth_ref = normalized.as_ref().map(|id| id.as_str().to_owned());
+                if let Some(auth_id) = normalized {
+                    let config = self.inner.deps.workspace.load_auth_config(&auth_id).await?;
+                    let conflicts =
+                        domain::validate_auth_header_conflict(&resolved.headers, &config);
+                    if !conflicts.is_empty() {
+                        return Err(AppError::validation(
+                            "Saved example validation failed",
+                            conflicts,
+                        ));
+                    }
+                }
+            }
+            Err(issue) => {
+                return Err(AppError::validation(
+                    "Saved example validation failed",
+                    vec![issue],
+                ))
+            }
+        }
+        if let Some(response) = &draft.response {
+            let issues = domain::validate_saved_example_response(response);
+            if !issues.is_empty() {
+                return Err(AppError::validation(
+                    "Saved example validation failed",
+                    issues,
+                ));
+            }
+        }
+        if draft.id.is_none() && draft.base_revision.is_some() {
+            return Err(AppError::example_conflict(None));
+        }
+        self.inner.deps.workspace.save_example(draft).await
     }
 
     fn validate_collection_id(collection_id: &str) -> Result<(), AppError> {

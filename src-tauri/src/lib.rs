@@ -8,10 +8,12 @@ use apix_core::contract::{
     CollectionDeleteParams, CollectionUpdateParams, EnvironmentClearSecretParams,
     EnvironmentCreateParams, EnvironmentDeleteParams, EnvironmentListResponse,
     EnvironmentSetActiveParams, EnvironmentSetSecretParams, EnvironmentUpdateParams,
-    ExecuteResponse, ExecutionEvent as ExecutionEventDto, FolderCreateParams, FolderDeleteParams,
+    ExampleDeleteParams, ExampleListParams, ExampleLoadParams, ExampleSaveParams, ExecuteResponse,
+    ExecutionEvent as ExecutionEventDto, FolderCreateParams, FolderDeleteParams,
     FolderUpdateParams, HealthResponse, HistoryListParams, HistoryPage, ReadBodyParams,
     RequestCancelParams, RequestDeleteParams, RequestExecuteParams, RequestLoadParams,
-    RequestSaveParams, TreeMoveParams, TreeNodeKind, WorkspaceOpenResponse,
+    RequestSaveParams, SavedExample, SavedExampleListResponse, TreeMoveParams, TreeNodeKind,
+    WorkspaceOpenResponse,
 };
 use apix_core::domain::{self, ExecutionId};
 use apix_core::ports::EventSink;
@@ -256,6 +258,38 @@ async fn request_delete(
     params: RequestDeleteParams,
 ) -> Result<WorkspaceOpenResponse, ApiError> {
     request_delete_inner(&state.app, params).await
+}
+
+#[tauri::command]
+async fn example_list(
+    state: State<'_, DesktopState>,
+    params: ExampleListParams,
+) -> Result<SavedExampleListResponse, ApiError> {
+    example_list_inner(&state.app, params).await
+}
+
+#[tauri::command]
+async fn example_load(
+    state: State<'_, DesktopState>,
+    params: ExampleLoadParams,
+) -> Result<SavedExample, ApiError> {
+    example_load_inner(&state.app, params).await
+}
+
+#[tauri::command]
+async fn example_save(
+    state: State<'_, DesktopState>,
+    params: ExampleSaveParams,
+) -> Result<SavedExample, ApiError> {
+    example_save_inner(&state.app, params).await
+}
+
+#[tauri::command]
+async fn example_delete(
+    state: State<'_, DesktopState>,
+    params: ExampleDeleteParams,
+) -> Result<SavedExampleListResponse, ApiError> {
+    example_delete_inner(&state.app, params).await
 }
 
 async fn workspace_open_inner(app: &Application) -> Result<WorkspaceOpenResponse, ApiError> {
@@ -571,6 +605,47 @@ async fn request_delete_inner(
         .map_err(Into::into)
 }
 
+async fn example_list_inner(
+    app: &Application,
+    params: ExampleListParams,
+) -> Result<SavedExampleListResponse, ApiError> {
+    app.example_list(&params.request_id)
+        .await
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+async fn example_load_inner(
+    app: &Application,
+    params: ExampleLoadParams,
+) -> Result<SavedExample, ApiError> {
+    app.example_load(&params.request_id, &params.example_id)
+        .await
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+async fn example_save_inner(
+    app: &Application,
+    params: ExampleSaveParams,
+) -> Result<SavedExample, ApiError> {
+    let draft: domain::SavedExampleDraft = params.draft.into();
+    app.example_save(draft)
+        .await
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
+async fn example_delete_inner(
+    app: &Application,
+    params: ExampleDeleteParams,
+) -> Result<SavedExampleListResponse, ApiError> {
+    app.example_delete(&params.request_id, &params.example_id)
+        .await
+        .map(Into::into)
+        .map_err(Into::into)
+}
+
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
@@ -618,7 +693,11 @@ pub fn run() {
             folder_update,
             folder_delete,
             tree_move,
-            request_delete
+            request_delete,
+            example_list,
+            example_load,
+            example_save,
+            example_delete
         ])
         .run(tauri::generate_context!())
         .expect("APIX desktop failed to start");
@@ -638,7 +717,7 @@ mod tests {
     use apix_core::{contract, domain};
     use tempfile::TempDir;
 
-    const ALL_COMMAND_CONSTANTS: [&str; 29] = [
+    const ALL_COMMAND_CONSTANTS: [&str; 33] = [
         contract::HEALTH_CHECK_COMMAND,
         contract::WORKSPACE_OPEN_COMMAND,
         contract::REQUEST_LOAD_COMMAND,
@@ -668,6 +747,10 @@ mod tests {
         contract::FOLDER_DELETE_COMMAND,
         contract::TREE_MOVE_COMMAND,
         contract::REQUEST_DELETE_COMMAND,
+        contract::EXAMPLE_LIST_COMMAND,
+        contract::EXAMPLE_LOAD_COMMAND,
+        contract::EXAMPLE_SAVE_COMMAND,
+        contract::EXAMPLE_DELETE_COMMAND,
     ];
 
     struct CollectSink {
@@ -823,10 +906,26 @@ mod tests {
             apix_core::contract::REQUEST_DELETE_COMMAND,
             stringify!(request_delete)
         );
-        assert_eq!(ALL_COMMAND_CONSTANTS.len(), 29);
+        assert_eq!(
+            apix_core::contract::EXAMPLE_LIST_COMMAND,
+            stringify!(example_list)
+        );
+        assert_eq!(
+            apix_core::contract::EXAMPLE_LOAD_COMMAND,
+            stringify!(example_load)
+        );
+        assert_eq!(
+            apix_core::contract::EXAMPLE_SAVE_COMMAND,
+            stringify!(example_save)
+        );
+        assert_eq!(
+            apix_core::contract::EXAMPLE_DELETE_COMMAND,
+            stringify!(example_delete)
+        );
+        assert_eq!(ALL_COMMAND_CONSTANTS.len(), 33);
         assert_eq!(
             std::collections::BTreeSet::from(ALL_COMMAND_CONSTANTS).len(),
-            29
+            33
         );
     }
 
@@ -2172,6 +2271,203 @@ mod tests {
             .iter()
             .all(|collection| collection.id != work.id));
         let _ = work_now;
+    }
+
+    #[tokio::test]
+    async fn example_commands_map_params_results_conflicts_and_errors() {
+        let (_temp, app) = temp_app();
+        let initial = workspace_open_inner(&app).await.unwrap();
+        let request_id = initial.requests[0].id.clone();
+        let make_draft = |name: &str| contract::SavedExampleDraft {
+            id: None,
+            request_id: request_id.clone(),
+            name: name.into(),
+            request: contract::SavedExampleRequest {
+                method: "post".into(),
+                url: "http://127.0.0.1:8787/login".into(),
+                query: vec![],
+                headers: vec![KeyValueDto {
+                    key: "Accept".into(),
+                    value: "application/json".into(),
+                    enabled: true,
+                }],
+                body_kind: BodyKind::Json,
+                body: "{\"user\":\"demo\"}".into(),
+                form_fields: vec![],
+                pre_request_script: None,
+                post_response_script: None,
+                timeout_ms: DecimalU64(5_000),
+                auth_ref: None,
+            },
+            response: Some(contract::SavedExampleResponse {
+                status: 200,
+                headers: vec![
+                    contract::SavedResponseHeader {
+                        key: "Content-Type".into(),
+                        value: "application/json".into(),
+                    },
+                    contract::SavedResponseHeader {
+                        key: "Set-Cookie".into(),
+                        value: "session=secret".into(),
+                    },
+                ],
+                body: "{\"ok\":true}".into(),
+                body_truncated: false,
+                body_invalid_utf8: false,
+                body_bytes: DecimalU64(42),
+                duration_ms: Some(DecimalU64(8)),
+            }),
+            base_revision: None,
+        };
+
+        let saved = example_save_inner(
+            &app,
+            contract::ExampleSaveParams {
+                draft: make_draft("Login success"),
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(saved.format_version, 1);
+        assert_eq!(saved.id.len(), 35);
+        assert!(saved.id.starts_with("ex-"));
+        assert_eq!(saved.order, 1);
+        assert_eq!(saved.request.method, "POST");
+        assert_eq!(saved.name, "Login success");
+        assert_eq!(
+            saved.response.as_ref().unwrap().headers[1].value,
+            "[REDACTED]"
+        );
+        let wire = serde_json::to_value(&saved).unwrap();
+        assert_eq!(wire["request"]["timeoutMs"], "5000");
+        assert_eq!(wire["response"]["bodyBytes"], "42");
+        assert_eq!(wire["response"]["durationMs"], "8");
+        assert_eq!(wire["requestId"], request_id);
+
+        let list = example_list_inner(
+            &app,
+            contract::ExampleListParams {
+                request_id: request_id.clone(),
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(list.request_id, request_id);
+        assert_eq!(list.examples.len(), 1);
+        assert_eq!(list.examples[0].id, saved.id);
+        assert_eq!(list.examples[0].response_status, Some(200));
+        assert_eq!(list.examples[0].order, 1);
+
+        let loaded = example_load_inner(
+            &app,
+            contract::ExampleLoadParams {
+                request_id: request_id.clone(),
+                example_id: saved.id.clone(),
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(loaded, saved);
+
+        let mut stale = make_draft("Stale");
+        stale.id = Some(saved.id.clone());
+        stale.request = saved.request.clone();
+        let conflict = example_save_inner(&app, contract::ExampleSaveParams { draft: stale })
+            .await
+            .unwrap_err();
+        assert_eq!(conflict.code, domain::error_codes::SAVE_CONFLICT);
+        assert_eq!(
+            conflict
+                .details
+                .as_ref()
+                .and_then(|details| details.get("currentRevision"))
+                .map(String::as_str),
+            Some(saved.revision.as_str())
+        );
+
+        let renamed = example_save_inner(
+            &app,
+            contract::ExampleSaveParams {
+                draft: contract::SavedExampleDraft {
+                    id: Some(saved.id.clone()),
+                    request_id: request_id.clone(),
+                    name: "Renamed".into(),
+                    request: saved.request.clone(),
+                    response: None,
+                    base_revision: Some(saved.revision.clone()),
+                },
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(renamed.id, saved.id);
+        assert_eq!(renamed.order, 1);
+        assert_eq!(renamed.name, "Renamed");
+        assert_ne!(renamed.revision, saved.revision);
+        assert!(renamed.response.is_none());
+
+        let missing = example_load_inner(
+            &app,
+            contract::ExampleLoadParams {
+                request_id: request_id.clone(),
+                example_id: "ex-ffffffffffffffffffffffffffffffff".into(),
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(missing.code, domain::error_codes::EXAMPLE_NOT_FOUND);
+        assert_eq!(missing.message, "Saved example was not found");
+        assert!(!missing.retryable);
+
+        let bad_request = example_list_inner(
+            &app,
+            contract::ExampleListParams {
+                request_id: "bad/id".into(),
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(bad_request.code, domain::error_codes::INVALID_INPUT);
+        let bad_example = example_load_inner(
+            &app,
+            contract::ExampleLoadParams {
+                request_id: request_id.clone(),
+                example_id: "bad".into(),
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(bad_example.code, domain::error_codes::INVALID_INPUT);
+        let missing_request = example_list_inner(
+            &app,
+            contract::ExampleListParams {
+                request_id: "req-ffffffffffffffffffffffffffffffff".into(),
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(missing_request.code, domain::error_codes::REQUEST_NOT_FOUND);
+
+        let after_delete = example_delete_inner(
+            &app,
+            contract::ExampleDeleteParams {
+                request_id: request_id.clone(),
+                example_id: renamed.id,
+            },
+        )
+        .await
+        .unwrap();
+        assert!(after_delete.examples.is_empty());
+        let after_delete = example_delete_inner(
+            &app,
+            contract::ExampleDeleteParams {
+                request_id: request_id.clone(),
+                example_id: saved.id,
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(after_delete.code, domain::error_codes::EXAMPLE_NOT_FOUND);
     }
 
     #[test]

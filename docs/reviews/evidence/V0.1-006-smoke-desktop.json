@@ -1,0 +1,747 @@
+{
+  "task": "V0.1-006",
+  "rework": "V0.1-006-R1 (C1 P1 + C2/C3/C4 P2)",
+  "generatedAt": "2026-12-23T02:26:39.296Z",
+  "platform": "Windows 11 + WebView2 (Edg 159)",
+  "identifier": "dev.apix.desktop.v01006smoke",
+  "isolatedAppData": "%APPDATA%\\dev.apix.desktop.v01006smoke (deleted after smoke)",
+  "phases": [
+    {
+      "phase": "phase1",
+      "checks": 21,
+      "passed": 21,
+      "failed": 0
+    },
+    {
+      "phase": "phase2",
+      "checks": 16,
+      "passed": 16,
+      "failed": 0
+    },
+    {
+      "phase": "phase3",
+      "checks": 44,
+      "passed": 44,
+      "failed": 0
+    }
+  ],
+  "totalChecks": 81,
+  "passed": 81,
+  "failed": 0,
+  "checks": [
+    {
+      "id": "legacy-request-examples-dir-absent-before",
+      "phase": "phase1",
+      "pass": true,
+      "detail": "C:\\Users\\baozi\\AppData\\Roaming\\dev.apix.desktop.v01006smoke\\workspace\\collections\\col-default\\requests\\req-00000000000000000000000000000001\\examples"
+    },
+    {
+      "id": "legacy-collection-uses-requestIds",
+      "phase": "phase1",
+      "pass": true,
+      "detail": "legacy collection.yaml"
+    },
+    {
+      "id": "legacy-workspace-bytes-unchanged-after-open",
+      "phase": "phase1",
+      "pass": true,
+      "detail": "{\"before\":\"2d20466ce4b7f3a3b38c74aae5c5f2bc9aeb5b14518a91fc14545a1322276f21\",\"after\":\"2d20466ce4b7f3a3b38c74aae5c5f2bc9aeb5b14518a91fc14545a1322276f21\"}"
+    },
+    {
+      "id": "legacy-workspace-bytes-unchanged-after-example-list",
+      "phase": "phase1",
+      "pass": true,
+      "detail": "{\"before\":\"2d20466ce4b7f3a3b38c74aae5c5f2bc9aeb5b14518a91fc14545a1322276f21\",\"after\":\"2d20466ce4b7f3a3b38c74aae5c5f2bc9aeb5b14518a91fc14545a1322276f21\"}"
+    },
+    {
+      "id": "legacy-request-dir-not-created-by-list",
+      "phase": "phase1",
+      "pass": true,
+      "detail": "C:\\Users\\baozi\\AppData\\Roaming\\dev.apix.desktop.v01006smoke\\workspace\\collections\\col-default\\requests\\req-00000000000000000000000000000001"
+    },
+    {
+      "id": "panel-close-returns-focus",
+      "phase": "phase1",
+      "pass": true,
+      "detail": "activeElement is toolbar examples button"
+    },
+    {
+      "id": "examples-button-disabled-for-unsaved-draft",
+      "phase": "phase1",
+      "pass": true,
+      "detail": "请先保存请求后再管理用例"
+    },
+    {
+      "id": "new-request-file-created",
+      "phase": "phase1",
+      "pass": true,
+      "detail": "req-3be13f0babc548678f288d12ec72f2aa"
+    },
+    {
+      "id": "request-save-does-not-create-examples-dir",
+      "phase": "phase1",
+      "pass": true,
+      "detail": "C:\\Users\\baozi\\AppData\\Roaming\\dev.apix.desktop.v01006smoke\\workspace\\collections\\col-default\\requests\\req-3be13f0babc548678f288d12ec72f2aa\\examples"
+    },
+    {
+      "id": "create-dialog-focuses-input",
+      "phase": "phase1",
+      "pass": true,
+      "detail": "input focused"
+    },
+    {
+      "id": "examples-dir-created-only-after-first-example-save",
+      "phase": "phase1",
+      "pass": true,
+      "detail": "C:\\Users\\baozi\\AppData\\Roaming\\dev.apix.desktop.v01006smoke\\workspace\\collections\\col-default\\requests\\req-3be13f0babc548678f288d12ec72f2aa\\examples"
+    },
+    {
+      "id": "example-a-file-created",
+      "phase": "phase1",
+      "pass": true,
+      "detail": "ex-15dd038f7010467f8345b6362cb9db9c.yaml"
+    },
+    {
+      "id": "panel-shows-example-order-and-names",
+      "phase": "phase1",
+      "pass": true,
+      "detail": "Login success|Login second"
+    },
+    {
+      "id": "panel-shows-no-response-state",
+      "phase": "phase1",
+      "pass": true,
+      "detail": "two no-response labels"
+    },
+    {
+      "id": "two-example-files-created",
+      "phase": "phase1",
+      "pass": true,
+      "detail": "ex-15dd038f7010467f8345b6362cb9db9c.yaml,ex-a92e8a622ba94f12a41e0849c94eae94.yaml"
+    },
+    {
+      "id": "example-a-yaml-snapshot",
+      "phase": "phase1",
+      "pass": true,
+      "detail": "{\"id\":\"ex-15dd038f7010467f8345b6362cb9db9c\",\"name\":\"Login success\",\"order\":1,\"filename\":\"ex-15dd038f7010467f8345b6362cb9db9c.yaml\"}"
+    },
+    {
+      "id": "example-b-yaml-snapshot",
+      "phase": "phase1",
+      "pass": true,
+      "detail": "{\"id\":\"ex-a92e8a622ba94f12a41e0849c94eae94\",\"name\":\"Login second\",\"order\":2,\"filename\":\"ex-a92e8a622ba94f12a41e0849c94eae94.yaml\"}"
+    },
+    {
+      "id": "base-request-file-still-unmodified-draft",
+      "phase": "phase1",
+      "pass": true,
+      "detail": "base request yaml"
+    },
+    {
+      "id": "consoleErrors-empty-phase1",
+      "phase": "phase1",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "id": "exceptions-empty-phase1",
+      "phase": "phase1",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "id": "panel-data-recorded",
+      "phase": "phase1",
+      "pass": true,
+      "detail": "{\"requestId\":\"req-3be13f0babc548678f288d12ec72f2aa\",\"examples\":[{\"id\":\"ex-15dd038f7010467f8345b6362cb9db9c\",\"name\":\"Login success\",\"order\":1,\"filename\":\"ex-15dd038f7010467f8345b6362cb9db9c.yaml\"},{\"id\":\"ex-a92e8a622ba94f12a41e0849c94eae94\",\"name\":\"Login second\",\"order\":2,\"filename\":\"ex-a92e8a622ba94f12a41e0849c94eae94.yaml\"}]}"
+    },
+    {
+      "id": "restart-persists-example-order-and-names",
+      "phase": "phase2",
+      "pass": true,
+      "detail": "Login success|Login second"
+    },
+    {
+      "id": "restart-persists-request-snapshot-detail",
+      "phase": "phase2",
+      "pass": true,
+      "detail": "POST http://127.0.0.1:18787/login|POST http://127.0.0.1:18787/login-b"
+    },
+    {
+      "id": "clean-load-shows-example-request-in-editor",
+      "phase": "phase2",
+      "pass": true,
+      "detail": "{\"loadedBody\":\"{\\\"user\\\":\\\"demo\\\"}\",\"loadedHeader\":\"application/json\"}"
+    },
+    {
+      "id": "clean-load-toast-localized",
+      "phase": "phase2",
+      "pass": true,
+      "detail": "已加载用例到编辑器；保存将更新基础请求: Login success"
+    },
+    {
+      "id": "loopback-request-hit-for-example-a",
+      "phase": "phase2",
+      "pass": true,
+      "detail": "{\"ok\":true,\"userId\":1001,\"path\":\"/login\",\"method\":\"POST\",\"body\":\"{\\\"user\\\":\\\"demo\\\"}\"}"
+    },
+    {
+      "id": "response-status-200-after-example-send",
+      "phase": "phase2",
+      "pass": true,
+      "detail": "200 OK"
+    },
+    {
+      "id": "dirty-load-confirm-prompt-default-focus",
+      "phase": "phase2",
+      "pass": true,
+      "detail": "保留草稿"
+    },
+    {
+      "id": "dirty-load-cancel-keeps-draft-and-focus",
+      "phase": "phase2",
+      "pass": true,
+      "detail": "加载 Login second"
+    },
+    {
+      "id": "dirty-load-confirm-overwrites-and-stays-dirty",
+      "phase": "phase2",
+      "pass": true,
+      "detail": "已加载用例到编辑器；保存将更新基础请求: Login second"
+    },
+    {
+      "id": "save-base-request-after-load-no-conflict",
+      "phase": "phase2",
+      "pass": true,
+      "detail": "formatVersion: 1\nid: req-3be13f0babc548678f288d12ec72f2aa\nrevision: rev-b4a93e451497493c9509537497cd80b3\nmethod: POST\nurl: http://127.0.0.1:18787/login-b\nquery: []\nheaders:\n- key: Accept\n  value: application/vnd.api+json\n  enabled: true\nbodyKind: json\nbody: '{\"user\":\"second\"}'\npreRequestScript: null\npostResponseScript: null\ntimeoutMs: 30000\n"
+    },
+    {
+      "id": "second-send-completes-on-loopback",
+      "phase": "phase2",
+      "pass": true,
+      "detail": "{\"ok\":true,\"userId\":1001,\"path\":\"/login-b\",\"method\":\"POST\",\"body\":\"{\\\"user\\\":\\\"second\\\"}\"}"
+    },
+    {
+      "id": "example-a-response-persisted-and-redacted",
+      "phase": "phase2",
+      "pass": true,
+      "detail": "formatVersion: 1\nid: ex-15dd038f7010467f8345b6362cb9db9c\nrequestId: req-3be13f0babc548678f288d12ec72f2aa\nrevision: rev-2998208cb0bc4d0e8c6ae35a122e93d3\norder: 1\nname: Login success\nrequest:\n  method: POST\n  url: http://127.0.0.1:18787/login\n  query: []\n  headers:\n  - key: Accept\n    value: application/json\n    enabled: true\n  bodyKind: json\n  body: '{\"user\":\"demo\"}'\n  formFields: []\n  preRequestScript: null\n  postResponseScript: null\n  timeoutMs: 30000\n  authRef: null\nresponse:\n  status: 200\n  headers:\n  - key: content-type\n    value: application/json\n  - key: set-cookie\n    value: '[REDACTED]'\n  - key: x-trace\n    value: trace-keep\n  - key: x-api-key\n    value: '[REDACTED]'\n  - key: date\n    value: Wed, 23 Dec 2026 02:26:07 GMT\n  - key: connection\n    value: keep-alive\n  - key: keep-alive"
+    },
+    {
+      "id": "example-a-order-and-name-preserved-after-response-save",
+      "phase": "phase2",
+      "pass": true,
+      "detail": "ex-15dd038f7010467f8345b6362cb9db9c.yaml,ex-a92e8a622ba94f12a41e0849c94eae94.yaml"
+    },
+    {
+      "id": "example-b-file-untouched",
+      "phase": "phase2",
+      "pass": true,
+      "detail": "ex-a92e8a622ba94f12a41e0849c94eae94"
+    },
+    {
+      "id": "consoleErrors-empty-phase2",
+      "phase": "phase2",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "id": "exceptions-empty-phase2",
+      "phase": "phase2",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "id": "restart-shows-persisted-example-response-badge",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "Login success200POST http://127.0.0.1:18787/login-b加载重命名复制保存响应删除 || Login second无响应示例POST http://127.0.0.1:18787/login-b加载重命名复制保存响应删除"
+    },
+    {
+      "id": "loaded-example-response-is-read-only-from-example",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "{\"summaryText\":\"示例响应200 OK5 ms90 B\",\"noteText\":\"只读示例响应（来自已保存用例，不写入历史）\"}"
+    },
+    {
+      "id": "example-response-headers-show-redacted-persisted-values",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "content-typeapplication/json || set-cookie[REDACTED] || x-tracetrace-keep || x-api-key[REDACTED] || dateWed, 23 Dec 2026 02:26:07 GMT || connectionkeep-alive || keep-alivetimeout=5 || transfer-encodingchunked"
+    },
+    {
+      "id": "example-load-and-save-response-create-no-history",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "history count=2, sends=2"
+    },
+    {
+      "id": "module-switch-preserves-dirty-example-draft",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "未保存"
+    },
+    {
+      "id": "rename-dialog-prefilled-and-focused",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "Login second"
+    },
+    {
+      "id": "rename-preserves-order-and-response",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "C:\\Users\\baozi\\AppData\\Roaming\\dev.apix.desktop.v01006smoke\\workspace\\collections\\col-default\\requests\\req-3be13f0babc548678f288d12ec72f2aa\\examples\\ex-a92e8a622ba94f12a41e0849c94eae94.yaml"
+    },
+    {
+      "id": "copy-has-new-id-end-order-same-snapshot-and-response",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "{\"copyId\":\"ex-67584008d50240749f68d8a7c7401a95\",\"files\":[\"ex-15dd038f7010467f8345b6362cb9db9c.yaml\",\"ex-67584008d50240749f68d8a7c7401a95.yaml\",\"ex-a92e8a622ba94f12a41e0849c94eae94.yaml\"]}"
+    },
+    {
+      "id": "layout-1280x800-dark-zh-no-overflow-overlap",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "{\"vw\":1280,\"vh\":800,\"noHorizontalOverflow\":true,\"panelInViewport\":true,\"controlsVisible\":true,\"controlsOverlap\":false,\"responsePaneHeight\":338.5249938964844,\"responsePaneRatio\":0.42315624237060545,\"examplesPanelVisible\":true,\"exampleResponseVisible\":true}"
+    },
+    {
+      "id": "layout-1280x800-response-area-ratio",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "ratio=0.423"
+    },
+    {
+      "id": "screenshot-V0.1-006-examples-1280x800-dark-zh.png",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "V0.1-006-examples-1280x800-dark-zh.png"
+    },
+    {
+      "id": "layout-1280x800-dark-en-no-overflow-overlap",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "{\"vw\":1280,\"vh\":800,\"noHorizontalOverflow\":true,\"panelInViewport\":true,\"controlsVisible\":true,\"controlsOverlap\":false,\"responsePaneHeight\":338.5249938964844,\"responsePaneRatio\":0.42315624237060545,\"examplesPanelVisible\":true,\"exampleResponseVisible\":true}"
+    },
+    {
+      "id": "layout-1280x800-response-area-ratio",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "ratio=0.423"
+    },
+    {
+      "id": "screenshot-V0.1-006-examples-1280x800-dark-en.png",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "V0.1-006-examples-1280x800-dark-en.png"
+    },
+    {
+      "id": "layout-1280x800-light-zh-no-overflow-overlap",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "{\"vw\":1280,\"vh\":800,\"noHorizontalOverflow\":true,\"panelInViewport\":true,\"controlsVisible\":true,\"controlsOverlap\":false,\"responsePaneHeight\":338.5249938964844,\"responsePaneRatio\":0.42315624237060545,\"examplesPanelVisible\":true,\"exampleResponseVisible\":true}"
+    },
+    {
+      "id": "layout-1280x800-response-area-ratio",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "ratio=0.423"
+    },
+    {
+      "id": "screenshot-V0.1-006-examples-1280x800-light-zh.png",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "V0.1-006-examples-1280x800-light-zh.png"
+    },
+    {
+      "id": "layout-1280x800-light-en-no-overflow-overlap",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "{\"vw\":1280,\"vh\":800,\"noHorizontalOverflow\":true,\"panelInViewport\":true,\"controlsVisible\":true,\"controlsOverlap\":false,\"responsePaneHeight\":338.5249938964844,\"responsePaneRatio\":0.42315624237060545,\"examplesPanelVisible\":true,\"exampleResponseVisible\":true}"
+    },
+    {
+      "id": "layout-1280x800-response-area-ratio",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "ratio=0.423"
+    },
+    {
+      "id": "screenshot-V0.1-006-examples-1280x800-light-en.png",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "V0.1-006-examples-1280x800-light-en.png"
+    },
+    {
+      "id": "layout-960x600-dark-zh-no-overflow-overlap",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "{\"vw\":960,\"vh\":600,\"noHorizontalOverflow\":true,\"panelInViewport\":true,\"controlsVisible\":true,\"controlsOverlap\":false,\"responsePaneHeight\":234.52500915527344,\"responsePaneRatio\":0.39087501525878904,\"examplesPanelVisible\":true,\"exampleResponseVisible\":true}"
+    },
+    {
+      "id": "screenshot-V0.1-006-examples-960x600-dark-zh.png",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "V0.1-006-examples-960x600-dark-zh.png"
+    },
+    {
+      "id": "layout-960x600-dark-en-no-overflow-overlap",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "{\"vw\":960,\"vh\":600,\"noHorizontalOverflow\":true,\"panelInViewport\":true,\"controlsVisible\":true,\"controlsOverlap\":false,\"responsePaneHeight\":234.52500915527344,\"responsePaneRatio\":0.39087501525878904,\"examplesPanelVisible\":true,\"exampleResponseVisible\":true}"
+    },
+    {
+      "id": "screenshot-V0.1-006-examples-960x600-dark-en.png",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "V0.1-006-examples-960x600-dark-en.png"
+    },
+    {
+      "id": "layout-960x600-light-zh-no-overflow-overlap",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "{\"vw\":960,\"vh\":600,\"noHorizontalOverflow\":true,\"panelInViewport\":true,\"controlsVisible\":true,\"controlsOverlap\":false,\"responsePaneHeight\":234.52500915527344,\"responsePaneRatio\":0.39087501525878904,\"examplesPanelVisible\":true,\"exampleResponseVisible\":true}"
+    },
+    {
+      "id": "screenshot-V0.1-006-examples-960x600-light-zh.png",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "V0.1-006-examples-960x600-light-zh.png"
+    },
+    {
+      "id": "layout-960x600-light-en-no-overflow-overlap",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "{\"vw\":960,\"vh\":600,\"noHorizontalOverflow\":true,\"panelInViewport\":true,\"controlsVisible\":true,\"controlsOverlap\":false,\"responsePaneHeight\":234.52500915527344,\"responsePaneRatio\":0.39087501525878904,\"examplesPanelVisible\":true,\"exampleResponseVisible\":true}"
+    },
+    {
+      "id": "screenshot-V0.1-006-examples-960x600-light-en.png",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "V0.1-006-examples-960x600-light-en.png"
+    },
+    {
+      "id": "layout-800x600-dark-zh-no-overflow-overlap",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "{\"vw\":800,\"vh\":600,\"noHorizontalOverflow\":true,\"panelInViewport\":true,\"controlsVisible\":true,\"controlsOverlap\":false,\"responsePaneHeight\":234.52500915527344,\"responsePaneRatio\":0.39087501525878904,\"examplesPanelVisible\":true,\"exampleResponseVisible\":true}"
+    },
+    {
+      "id": "screenshot-V0.1-006-examples-800x600-dark-zh.png",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "V0.1-006-examples-800x600-dark-zh.png"
+    },
+    {
+      "id": "layout-800x600-dark-en-no-overflow-overlap",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "{\"vw\":800,\"vh\":600,\"noHorizontalOverflow\":true,\"panelInViewport\":true,\"controlsVisible\":true,\"controlsOverlap\":false,\"responsePaneHeight\":234.52500915527344,\"responsePaneRatio\":0.39087501525878904,\"examplesPanelVisible\":true,\"exampleResponseVisible\":true}"
+    },
+    {
+      "id": "screenshot-V0.1-006-examples-800x600-dark-en.png",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "V0.1-006-examples-800x600-dark-en.png"
+    },
+    {
+      "id": "layout-800x600-light-zh-no-overflow-overlap",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "{\"vw\":800,\"vh\":600,\"noHorizontalOverflow\":true,\"panelInViewport\":true,\"controlsVisible\":true,\"controlsOverlap\":false,\"responsePaneHeight\":234.52500915527344,\"responsePaneRatio\":0.39087501525878904,\"examplesPanelVisible\":true,\"exampleResponseVisible\":true}"
+    },
+    {
+      "id": "screenshot-V0.1-006-examples-800x600-light-zh.png",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "V0.1-006-examples-800x600-light-zh.png"
+    },
+    {
+      "id": "layout-800x600-light-en-no-overflow-overlap",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "{\"vw\":800,\"vh\":600,\"noHorizontalOverflow\":true,\"panelInViewport\":true,\"controlsVisible\":true,\"controlsOverlap\":false,\"responsePaneHeight\":234.52500915527344,\"responsePaneRatio\":0.39087501525878904,\"examplesPanelVisible\":true,\"exampleResponseVisible\":true}"
+    },
+    {
+      "id": "screenshot-V0.1-006-examples-800x600-light-en.png",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "V0.1-006-examples-800x600-light-en.png"
+    },
+    {
+      "id": "screenshots-matrix-12",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "V0.1-006-examples-1280x800-dark-zh.png,V0.1-006-examples-1280x800-dark-en.png,V0.1-006-examples-1280x800-light-zh.png,V0.1-006-examples-1280x800-light-en.png,V0.1-006-examples-960x600-dark-zh.png,V0.1-006-examples-960x600-dark-en.png,V0.1-006-examples-960x600-light-zh.png,V0.1-006-examples-960x600-light-en.png,V0.1-006-examples-800x600-dark-zh.png,V0.1-006-examples-800x600-dark-en.png,V0.1-006-examples-800x600-light-zh.png,V0.1-006-examples-800x600-light-en.png"
+    },
+    {
+      "id": "delete-confirm-safe-default-and-prompt",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "取消删除"
+    },
+    {
+      "id": "delete-cancel-keeps-example-and-focus",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "删除 Login success (副本)"
+    },
+    {
+      "id": "delete-confirm-tab-cycles",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "{\"afterTab1\":\"确认删除用例\",\"afterTab2\":\"取消删除\"}"
+    },
+    {
+      "id": "delete-confirm-removes-file-and-keeps-draft",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "ex-15dd038f7010467f8345b6362cb9db9c.yaml,ex-a92e8a622ba94f12a41e0849c94eae94.yaml"
+    },
+    {
+      "id": "delete-request-cascades-yaml-and-examples-dir",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "{\"requestYaml\":false,\"requestDir\":false,\"seedRequest\":true,\"journal\":false}"
+    },
+    {
+      "id": "consoleErrors-empty-phase3",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "id": "exceptions-empty-phase3",
+      "phase": "phase3",
+      "pass": true,
+      "detail": "[]"
+    }
+  ],
+  "consoleErrors": [],
+  "exceptions": [],
+  "screenshots": [
+    "V0.1-006-examples-1280x800-dark-zh.png",
+    "V0.1-006-examples-1280x800-dark-en.png",
+    "V0.1-006-examples-1280x800-light-zh.png",
+    "V0.1-006-examples-1280x800-light-en.png",
+    "V0.1-006-examples-960x600-dark-zh.png",
+    "V0.1-006-examples-960x600-dark-en.png",
+    "V0.1-006-examples-960x600-light-zh.png",
+    "V0.1-006-examples-960x600-light-en.png",
+    "V0.1-006-examples-800x600-dark-zh.png",
+    "V0.1-006-examples-800x600-dark-en.png",
+    "V0.1-006-examples-800x600-light-zh.png",
+    "V0.1-006-examples-800x600-light-en.png",
+    "V0.1-006-example-delete-confirm-1280x800-dark-zh.png"
+  ],
+  "layout": [
+    {
+      "size": "1280x800",
+      "theme": "dark",
+      "language": "zh",
+      "emulated": false,
+      "vw": 1280,
+      "vh": 800,
+      "noHorizontalOverflow": true,
+      "panelInViewport": true,
+      "controlsVisible": true,
+      "controlsOverlap": false,
+      "responsePaneHeight": 338.5249938964844,
+      "responsePaneRatio": 0.42315624237060545,
+      "examplesPanelVisible": true,
+      "exampleResponseVisible": true
+    },
+    {
+      "size": "1280x800",
+      "theme": "dark",
+      "language": "en",
+      "emulated": false,
+      "vw": 1280,
+      "vh": 800,
+      "noHorizontalOverflow": true,
+      "panelInViewport": true,
+      "controlsVisible": true,
+      "controlsOverlap": false,
+      "responsePaneHeight": 338.5249938964844,
+      "responsePaneRatio": 0.42315624237060545,
+      "examplesPanelVisible": true,
+      "exampleResponseVisible": true
+    },
+    {
+      "size": "1280x800",
+      "theme": "light",
+      "language": "zh",
+      "emulated": false,
+      "vw": 1280,
+      "vh": 800,
+      "noHorizontalOverflow": true,
+      "panelInViewport": true,
+      "controlsVisible": true,
+      "controlsOverlap": false,
+      "responsePaneHeight": 338.5249938964844,
+      "responsePaneRatio": 0.42315624237060545,
+      "examplesPanelVisible": true,
+      "exampleResponseVisible": true
+    },
+    {
+      "size": "1280x800",
+      "theme": "light",
+      "language": "en",
+      "emulated": false,
+      "vw": 1280,
+      "vh": 800,
+      "noHorizontalOverflow": true,
+      "panelInViewport": true,
+      "controlsVisible": true,
+      "controlsOverlap": false,
+      "responsePaneHeight": 338.5249938964844,
+      "responsePaneRatio": 0.42315624237060545,
+      "examplesPanelVisible": true,
+      "exampleResponseVisible": true
+    },
+    {
+      "size": "960x600",
+      "theme": "dark",
+      "language": "zh",
+      "emulated": true,
+      "vw": 960,
+      "vh": 600,
+      "noHorizontalOverflow": true,
+      "panelInViewport": true,
+      "controlsVisible": true,
+      "controlsOverlap": false,
+      "responsePaneHeight": 234.52500915527344,
+      "responsePaneRatio": 0.39087501525878904,
+      "examplesPanelVisible": true,
+      "exampleResponseVisible": true
+    },
+    {
+      "size": "960x600",
+      "theme": "dark",
+      "language": "en",
+      "emulated": true,
+      "vw": 960,
+      "vh": 600,
+      "noHorizontalOverflow": true,
+      "panelInViewport": true,
+      "controlsVisible": true,
+      "controlsOverlap": false,
+      "responsePaneHeight": 234.52500915527344,
+      "responsePaneRatio": 0.39087501525878904,
+      "examplesPanelVisible": true,
+      "exampleResponseVisible": true
+    },
+    {
+      "size": "960x600",
+      "theme": "light",
+      "language": "zh",
+      "emulated": true,
+      "vw": 960,
+      "vh": 600,
+      "noHorizontalOverflow": true,
+      "panelInViewport": true,
+      "controlsVisible": true,
+      "controlsOverlap": false,
+      "responsePaneHeight": 234.52500915527344,
+      "responsePaneRatio": 0.39087501525878904,
+      "examplesPanelVisible": true,
+      "exampleResponseVisible": true
+    },
+    {
+      "size": "960x600",
+      "theme": "light",
+      "language": "en",
+      "emulated": true,
+      "vw": 960,
+      "vh": 600,
+      "noHorizontalOverflow": true,
+      "panelInViewport": true,
+      "controlsVisible": true,
+      "controlsOverlap": false,
+      "responsePaneHeight": 234.52500915527344,
+      "responsePaneRatio": 0.39087501525878904,
+      "examplesPanelVisible": true,
+      "exampleResponseVisible": true
+    },
+    {
+      "size": "800x600",
+      "theme": "dark",
+      "language": "zh",
+      "emulated": true,
+      "vw": 800,
+      "vh": 600,
+      "noHorizontalOverflow": true,
+      "panelInViewport": true,
+      "controlsVisible": true,
+      "controlsOverlap": false,
+      "responsePaneHeight": 234.52500915527344,
+      "responsePaneRatio": 0.39087501525878904,
+      "examplesPanelVisible": true,
+      "exampleResponseVisible": true
+    },
+    {
+      "size": "800x600",
+      "theme": "dark",
+      "language": "en",
+      "emulated": true,
+      "vw": 800,
+      "vh": 600,
+      "noHorizontalOverflow": true,
+      "panelInViewport": true,
+      "controlsVisible": true,
+      "controlsOverlap": false,
+      "responsePaneHeight": 234.52500915527344,
+      "responsePaneRatio": 0.39087501525878904,
+      "examplesPanelVisible": true,
+      "exampleResponseVisible": true
+    },
+    {
+      "size": "800x600",
+      "theme": "light",
+      "language": "zh",
+      "emulated": true,
+      "vw": 800,
+      "vh": 600,
+      "noHorizontalOverflow": true,
+      "panelInViewport": true,
+      "controlsVisible": true,
+      "controlsOverlap": false,
+      "responsePaneHeight": 234.52500915527344,
+      "responsePaneRatio": 0.39087501525878904,
+      "examplesPanelVisible": true,
+      "exampleResponseVisible": true
+    },
+    {
+      "size": "800x600",
+      "theme": "light",
+      "language": "en",
+      "emulated": true,
+      "vw": 800,
+      "vh": 600,
+      "noHorizontalOverflow": true,
+      "panelInViewport": true,
+      "controlsVisible": true,
+      "controlsOverlap": false,
+      "responsePaneHeight": 234.52500915527344,
+      "responsePaneRatio": 0.39087501525878904,
+      "examplesPanelVisible": true,
+      "exampleResponseVisible": true
+    }
+  ],
+  "actualWindowSize": {
+    "width": 1280,
+    "height": 800
+  },
+  "emulatedSizes": [
+    "960x600",
+    "800x600"
+  ],
+  "viewportSimulationNote": "CDP Emulation.setDeviceMetricsOverride used for 960x600, 800x600; native window resize for those sizes was not verified.",
+  "state": {
+    "requestId": "req-3be13f0babc548678f288d12ec72f2aa",
+    "exampleAId": "ex-15dd038f7010467f8345b6362cb9db9c",
+    "exampleBId": "ex-a92e8a622ba94f12a41e0849c94eae94",
+    "legacyRequestId": "req-00000000000000000000000000000001",
+    "sends": 2
+  },
+  "note": "1280x800 uses the real configured Tauri window client size (1280x800). 960x600 and 800x600 use CDP Emulation.setDeviceMetricsOverride to drive real WebView2 rendering/screenshots on the same window; native window resizing to those sizes was not verified."
+}

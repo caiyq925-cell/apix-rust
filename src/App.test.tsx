@@ -48,6 +48,10 @@ vi.mock('./contract/client', () => ({
     folderDelete: vi.fn(),
     treeMove: vi.fn(),
     requestDelete: vi.fn(),
+    exampleList: vi.fn(),
+    exampleLoad: vi.fn(),
+    exampleSave: vi.fn(),
+    exampleDelete: vi.fn(),
   },
   createEventChannel: vi.fn(),
 }));

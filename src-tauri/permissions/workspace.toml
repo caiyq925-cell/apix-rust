@@ -30,4 +30,8 @@ commands.allow = [
     "folder_delete",
     "tree_move",
     "request_delete",
+    "example_list",
+    "example_load",
+    "example_save",
+    "example_delete",
 ]

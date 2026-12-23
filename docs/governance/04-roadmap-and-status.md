@@ -2,7 +2,7 @@
 
 > 新接手角色先读 `docs/HANDOFF.md`；该文件包含职责、架构、Git 边界和当前返工交接。
 
-- 最后更新：2026-12-22
+- 最后更新：2026-12-23
 - 当前里程碑：M0 已全部 accepted 并推送；**2026-12-22 永哥确认 D-014–D-063 架构决策**（见 `07-decision-register.md`）；当前处于“TDD V0.2 设计与阶段 0 剩余验证”阶段，v0.1 待 TDD/工程规范/接口草案/PoC 后下发
 - 当前阶段：M0-001/R1、M0-002/R1、M0-003、M0-004 均已通过总监复核并 accepted 且基线全部提交（依次 `f660c88`、`799f681`、`b12909e`、`2795d52`），已推送至 GitHub `caiyq925-cell/apix-rust`（main）；架构扩展决策已确认（D-014–D-063）
 
@@ -128,7 +128,7 @@ M0-001 和 M0-002 必须串行。M0-003 的具体目标在评审前两项后下�
 
 ## 6. 下一次状态更新条件
 
-M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已通过总监复核并 accepted，基线依次 `f660c88`、`799f681`、`b12909e`、`2795d52` 已提交并推送至 GitHub `caiyq925-cell/apix-rust`（main）。v0.1 已按 **D-072** 提前启动并完成 5 个任务（V0.1-001~005，均 accepted）；V0.1-001~004 基线 `11100f5`，V0.1-005 基线 `cedb439`，尚未推送；当前进度与下一步见 `docs/HANDOFF.md` §15。视觉基线当前生效为 **05 §14 v3.0 Route A 精密工业极客风**（2026-12-22，取代 §13 Dracula 与旧方案 01 的配色/圆角/阴影/布局定义；实现真相源 `src/tokens.css`）。
+M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已通过总监复核并 accepted，基线依次 `f660c88`、`799f681`、`b12909e`、`2795d52` 已提交并推送至 GitHub `caiyq925-cell/apix-rust`（main）。v0.1 已按 **D-072** 提前启动并完成 6 个任务（V0.1-001~006，均 accepted）；V0.1-001~004 基线 `11100f5`，V0.1-005 基线 `cedb439`，均尚未推送；V0.1-006 代码、文档与复跑证据尚未提交。当前无开发中任务，**V0.1-007 请求编辑器补全 + BUG-001 窗口稳定性**已解锁待下发。当前进度见 `docs/HANDOFF.md` §16。视觉基线当前生效为 **05 §14 v3.0 Route A 精密工业极客风**（2026-12-22，取代 §13 Dracula 与旧方案 01 的配色/圆角/阴影/布局定义；实现真相源 `src/tokens.css`）。
 
 ## 7. M0-003 必须承接的 M0-002 遗留项（非阻塞 P2，来自 `M0-002-R1-review.md` 第 5 节）
 
@@ -218,8 +218,8 @@ M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已通过总�
 ### 10.2 当前立即顺序
 
 1. **V0.1-005 集合树** 已完成 R1 返工并复审通过（`docs/reviews/V0.1-005-R1-review.md`），状态 accepted。
-2. 下一步生成并下发 **V0.1-006 Saved Example / DebugCase** 提示词。
-3. V0.1-006 accepted 后按 Wave 1 B02–B07 逐批推进。
+2. **V0.1-006 Saved Example / DebugCase** 已完成 C1–C4 返工并复审通过（`docs/reviews/V0.1-006-R1-review.md`），状态 accepted；验收基线尚未提交。
+3. **V0.1-007 请求编辑器补全 + BUG-001 窗口稳定性** 已解锁，待生成并下发提示词；之后按 Wave 1 B03–B07 逐批推进。
 4. Wave 1 通过 Gate A 后才进入 V0.2-001 的 v2/Endpoint 迁移。
 5. 脚本执行、性能任务分别以 POC-JS-001、POC-PERF-001 为门禁。
 
@@ -228,3 +228,7 @@ M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已通过总�
 - 2026-12-22：V0.1-005 总监复核为 **驳回返工**（P0 草稿数据丢失 ×1、P1 同父级移入失败 ×1、P2 严格 null 解析 ×1、P2 证据自洽 ×1）；V0.1-005 为 `changes_required`，V0.1-006~012 未下发。
 - 2026-12-23：V0.1-005-R1 复核 **通过**（Rust 189+1、前端 123、真实桌面 88/88），C1–C4 全部关闭；V0.1-005 accepted，V0.1-006 已解锁，等待生成提示词。
 - 2026-12-23：V0.1-005 验收基线提交为 `cedb439`（90 文件）；V0.1-006 提示词 `docs/prompts/V0.1-006-saved-example-debug-case.md` 已随基线提交；未 push。
+- 2026-12-23：**V0.1-006 开发自检提交**（`docs/reviews/V0.1-006-summary.md`）：Rust 202 passed + 1 ignored、前端 8 files / 137 passed（旧 123 保留）、真实桌面 81/81 checks PASS、`consoleErrors=[]`/`exceptions=[]`、13 张截图、隔离标识符 `dev.apix.desktop.v01006smoke`；覆盖旧工作区字节不变、级联删除/恢复、响应头脱敏、只读示例响应与 Route A 面板。状态 `in_review`，等待总监复核，未提交基线、未 push。
+- 2026-12-23：**V0.1-006 总监复核为 `changes_required`**（`docs/reviews/V0.1-006-review.md`）：P1×1（`{{payload}}` JSON body 等合法变量模板被 repository 解析态校验重复拒绝，保存/load 失败），P2×3（list/delete 竞态、面板关闭全量 example_load、响应 Header 校验缺口）；未 accepted，V0.1-007 未解锁。
+- 2026-12-23：**V0.1-006 返工自检重新提交**（`docs/reviews/V0.1-006-summary.md` §11）：C1 存储结构校验修复模板保存/list/load/重启，C2 并发 list/delete 跳过消失条目，C3 面板关闭零详情读取 + 打开后可见行懒加载/200 项 ≤8 有界，C4 响应 Header token/CRLF/数量/总长校验先于脱敏；Rust 206 passed + 1 ignored、前端 8 files / 138 passed、真实桌面 81/81 checks PASS、13 张截图刷新；状态仍为 `changes_required`，等待复审，V0.1-007 未解锁，未提交基线、未 push。
+- 2026-12-23：**V0.1-006-R1 返工复核通过**（`docs/reviews/V0.1-006-R1-review.md`）：C1–C4 全部关闭；独立复跑 Rust 206 passed + 1 ignored、Example 专项 13 passed、前端 8 files / 138 passed、Biome 无修复，桌面证据 81/81 + 13 张截图；V0.1-006 转 **accepted**，解锁 **B02 / V0.1-007（含 BUG-001）**；验收基线尚未 commit / push。

@@ -30,6 +30,10 @@ fn main() {
             "folder_delete",
             "tree_move",
             "request_delete",
+            "example_list",
+            "example_load",
+            "example_save",
+            "example_delete",
         ]),
     ))
     .expect("unable to build the desktop command permissions");

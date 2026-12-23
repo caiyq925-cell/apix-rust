@@ -47,6 +47,10 @@ pub const FOLDER_UPDATE_COMMAND: &str = "folder_update";
 pub const FOLDER_DELETE_COMMAND: &str = "folder_delete";
 pub const TREE_MOVE_COMMAND: &str = "tree_move";
 pub const REQUEST_DELETE_COMMAND: &str = "request_delete";
+pub const EXAMPLE_LIST_COMMAND: &str = "example_list";
+pub const EXAMPLE_LOAD_COMMAND: &str = "example_load";
+pub const EXAMPLE_SAVE_COMMAND: &str = "example_save";
+pub const EXAMPLE_DELETE_COMMAND: &str = "example_delete";
 
 pub const PREVIEW_LIMIT_BYTES: u64 = limits::PREVIEW_LIMIT_BYTES as u64;
 pub const PREVIEW_EVENT_MAX_BYTES: u64 = limits::PREVIEW_EVENT_MAX_BYTES as u64;
@@ -63,6 +67,7 @@ pub const KEYCHAIN_UNAVAILABLE_ERROR_CODE: &str = domain::error_codes::KEYCHAIN_
 pub const SECRET_NOT_FOUND_ERROR_CODE: &str = domain::error_codes::SECRET_NOT_FOUND;
 pub const COLLECTION_NOT_FOUND_ERROR_CODE: &str = domain::error_codes::COLLECTION_NOT_FOUND;
 pub const FOLDER_NOT_FOUND_ERROR_CODE: &str = domain::error_codes::FOLDER_NOT_FOUND;
+pub const EXAMPLE_NOT_FOUND_ERROR_CODE: &str = domain::error_codes::EXAMPLE_NOT_FOUND;
 
 /// Rust u64 encoded as a canonical decimal string; rejects overflow, signs, floats and integers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, TS)]
@@ -525,6 +530,109 @@ pub struct RequestDeleteParams {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+pub struct SavedExampleRequest {
+    pub method: String,
+    pub url: String,
+    pub query: Vec<KeyValue>,
+    pub headers: Vec<KeyValue>,
+    pub body_kind: BodyKind,
+    pub body: String,
+    pub form_fields: Vec<KeyValue>,
+    pub pre_request_script: Option<String>,
+    pub post_response_script: Option<String>,
+    pub timeout_ms: DecimalU64,
+    pub auth_ref: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedResponseHeader {
+    pub key: String,
+    pub value: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedExampleResponse {
+    pub status: u16,
+    pub headers: Vec<SavedResponseHeader>,
+    pub body: String,
+    pub body_truncated: bool,
+    pub body_invalid_utf8: bool,
+    pub body_bytes: DecimalU64,
+    pub duration_ms: Option<DecimalU64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedExampleSummary {
+    pub id: String,
+    pub request_id: String,
+    pub name: String,
+    pub revision: String,
+    pub order: u32,
+    pub response_status: Option<u16>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedExampleListResponse {
+    pub request_id: String,
+    pub examples: Vec<SavedExampleSummary>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedExample {
+    pub format_version: u32,
+    pub id: String,
+    pub request_id: String,
+    pub revision: String,
+    pub order: u32,
+    pub name: String,
+    pub request: SavedExampleRequest,
+    pub response: Option<SavedExampleResponse>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedExampleDraft {
+    pub id: Option<String>,
+    pub request_id: String,
+    pub name: String,
+    pub request: SavedExampleRequest,
+    pub response: Option<SavedExampleResponse>,
+    pub base_revision: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ExampleListParams {
+    pub request_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ExampleLoadParams {
+    pub request_id: String,
+    pub example_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ExampleSaveParams {
+    pub draft: SavedExampleDraft,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ExampleDeleteParams {
+    pub request_id: String,
+    pub example_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
 pub struct CollectionCreateParams {
     pub name: String,
 }
@@ -903,6 +1011,138 @@ impl From<domain::RequestSummary> for RequestSummary {
             method: value.method,
             url: value.url,
             revision: value.revision,
+        }
+    }
+}
+
+impl From<domain::SavedExampleRequest> for SavedExampleRequest {
+    fn from(value: domain::SavedExampleRequest) -> Self {
+        Self {
+            method: value.method,
+            url: value.url,
+            query: value.query.into_iter().map(Into::into).collect(),
+            headers: value.headers.into_iter().map(Into::into).collect(),
+            body_kind: value.body_kind.into(),
+            body: value.body,
+            form_fields: value.form_fields.into_iter().map(Into::into).collect(),
+            pre_request_script: value.pre_request_script,
+            post_response_script: value.post_response_script,
+            timeout_ms: DecimalU64(value.timeout_ms),
+            auth_ref: value.auth_ref,
+        }
+    }
+}
+
+impl From<SavedExampleRequest> for domain::SavedExampleRequest {
+    fn from(value: SavedExampleRequest) -> Self {
+        Self {
+            method: value.method,
+            url: value.url,
+            query: value.query.into_iter().map(Into::into).collect(),
+            headers: value.headers.into_iter().map(Into::into).collect(),
+            body_kind: value.body_kind.into(),
+            body: value.body,
+            form_fields: value.form_fields.into_iter().map(Into::into).collect(),
+            pre_request_script: value.pre_request_script,
+            post_response_script: value.post_response_script,
+            timeout_ms: value.timeout_ms.get(),
+            auth_ref: value.auth_ref,
+        }
+    }
+}
+
+impl From<domain::SavedResponseHeader> for SavedResponseHeader {
+    fn from(value: domain::SavedResponseHeader) -> Self {
+        Self {
+            key: value.key,
+            value: value.value,
+        }
+    }
+}
+
+impl From<SavedResponseHeader> for domain::SavedResponseHeader {
+    fn from(value: SavedResponseHeader) -> Self {
+        Self {
+            key: value.key,
+            value: value.value,
+        }
+    }
+}
+
+impl From<domain::SavedExampleResponse> for SavedExampleResponse {
+    fn from(value: domain::SavedExampleResponse) -> Self {
+        Self {
+            status: value.status,
+            headers: value.headers.into_iter().map(Into::into).collect(),
+            body: value.body,
+            body_truncated: value.body_truncated,
+            body_invalid_utf8: value.body_invalid_utf8,
+            body_bytes: DecimalU64(value.body_bytes),
+            duration_ms: value.duration_ms.map(DecimalU64),
+        }
+    }
+}
+
+impl From<SavedExampleResponse> for domain::SavedExampleResponse {
+    fn from(value: SavedExampleResponse) -> Self {
+        Self {
+            status: value.status,
+            headers: value.headers.into_iter().map(Into::into).collect(),
+            body: value.body,
+            body_truncated: value.body_truncated,
+            body_invalid_utf8: value.body_invalid_utf8,
+            body_bytes: value.body_bytes.get(),
+            duration_ms: value.duration_ms.map(DecimalU64::get),
+        }
+    }
+}
+
+impl From<domain::SavedExampleSummary> for SavedExampleSummary {
+    fn from(value: domain::SavedExampleSummary) -> Self {
+        Self {
+            id: value.id,
+            request_id: value.request_id,
+            name: value.name,
+            revision: value.revision,
+            order: value.order,
+            response_status: value.response_status,
+        }
+    }
+}
+
+impl From<domain::SavedExampleList> for SavedExampleListResponse {
+    fn from(value: domain::SavedExampleList) -> Self {
+        Self {
+            request_id: value.request_id,
+            examples: value.examples.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+impl From<domain::SavedExample> for SavedExample {
+    fn from(value: domain::SavedExample) -> Self {
+        Self {
+            format_version: WORKSPACE_FORMAT_VERSION,
+            id: value.id,
+            request_id: value.request_id,
+            revision: value.revision,
+            order: value.order,
+            name: value.name,
+            request: value.request.into(),
+            response: value.response.map(Into::into),
+        }
+    }
+}
+
+impl From<SavedExampleDraft> for domain::SavedExampleDraft {
+    fn from(value: SavedExampleDraft) -> Self {
+        Self {
+            id: value.id,
+            request_id: value.request_id,
+            name: value.name,
+            request: value.request.into(),
+            response: value.response.map(Into::into),
+            base_revision: value.base_revision,
         }
     }
 }
@@ -1737,6 +1977,17 @@ pub fn typescript_bindings() -> String {
         TreeNodeKind::decl(&config),
         WorkspaceOpenResponse::decl(&config),
         RequestDeleteParams::decl(&config),
+        SavedExampleRequest::decl(&config),
+        SavedResponseHeader::decl(&config),
+        SavedExampleResponse::decl(&config),
+        SavedExampleSummary::decl(&config),
+        SavedExampleListResponse::decl(&config),
+        SavedExample::decl(&config),
+        SavedExampleDraft::decl(&config),
+        ExampleListParams::decl(&config),
+        ExampleLoadParams::decl(&config),
+        ExampleSaveParams::decl(&config),
+        ExampleDeleteParams::decl(&config),
         CollectionCreateParams::decl(&config),
         CollectionUpdateParams::decl(&config),
         CollectionDeleteParams::decl(&config),
@@ -1831,6 +2082,10 @@ pub fn typescript_bindings() -> String {
         ("FOLDER_DELETE_COMMAND", FOLDER_DELETE_COMMAND),
         ("TREE_MOVE_COMMAND", TREE_MOVE_COMMAND),
         ("REQUEST_DELETE_COMMAND", REQUEST_DELETE_COMMAND),
+        ("EXAMPLE_LIST_COMMAND", EXAMPLE_LIST_COMMAND),
+        ("EXAMPLE_LOAD_COMMAND", EXAMPLE_LOAD_COMMAND),
+        ("EXAMPLE_SAVE_COMMAND", EXAMPLE_SAVE_COMMAND),
+        ("EXAMPLE_DELETE_COMMAND", EXAMPLE_DELETE_COMMAND),
         ("IPC_CONTRACT_VERSION", IPC_CONTRACT_VERSION),
     ] {
         output.push_str(&format!("export const {name} = '{value}' as const;\n"));
@@ -3238,5 +3493,199 @@ mod tests {
             "timeoutMs": "30000",
             "baseRevision": null
         })
+    }
+
+    #[test]
+    fn saved_example_contract_roundtrips_dtos_decimals_and_commands() {
+        let request_id = "req-0123456789abcdef0123456789abcdef";
+        let example_id = "ex-0123456789abcdef0123456789abcdef";
+        let revision = "rev-0123456789abcdef0123456789abcdef";
+        let draft_json = json!({
+            "id": null,
+            "requestId": request_id,
+            "name": "Login success",
+            "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:8787/login",
+                "query": [],
+                "headers": [{"key": "Accept", "value": "application/json", "enabled": true}],
+                "bodyKind": "json",
+                "body": "{\"user\":\"demo\"}",
+                "formFields": [],
+                "preRequestScript": null,
+                "postResponseScript": null,
+                "timeoutMs": "5000",
+                "authRef": null
+            },
+            "response": {
+                "status": 200,
+                "headers": [{"key": "Content-Type", "value": "application/json"}],
+                "body": "{\"ok\":true,\"userId\":1001}",
+                "bodyTruncated": false,
+                "bodyInvalidUtf8": false,
+                "bodyBytes": "42",
+                "durationMs": "8"
+            },
+            "baseRevision": null
+        });
+        let draft: SavedExampleDraft = from_value(draft_json.clone()).unwrap();
+        let wire = to_value(&draft).unwrap();
+        assert_eq!(wire, draft_json);
+        assert_eq!(wire["request"]["timeoutMs"], "5000");
+        assert_eq!(wire["response"]["bodyBytes"], "42");
+        assert_eq!(wire["response"]["durationMs"], "8");
+        let domain_draft: domain::SavedExampleDraft = draft.clone().into();
+        assert_eq!(domain_draft.request.timeout_ms, 5000);
+        assert_eq!(domain_draft.request.body_kind, domain::BodyKind::Json);
+        assert_eq!(domain_draft.response.as_ref().unwrap().body_bytes, 42);
+        assert_eq!(domain_draft.response.as_ref().unwrap().duration_ms, Some(8));
+
+        // The request snapshot DTO on its own roundtrips and rejects non-canonical decimals.
+        let request_dto: SavedExampleRequest = from_value(wire["request"].clone()).unwrap();
+        let request_back: domain::SavedExampleRequest = request_dto.clone().into();
+        assert_eq!(request_back.timeout_ms, 5000);
+        let mut bad_timeout = wire["request"].clone();
+        bad_timeout["timeoutMs"] = json!("05000");
+        assert!(from_value::<SavedExampleRequest>(bad_timeout).is_err());
+
+        // Nullable response and nullable durationMs.
+        let mut no_response = draft_json.clone();
+        no_response["response"] = serde_json::Value::Null;
+        let parsed: SavedExampleDraft = from_value(no_response).unwrap();
+        assert!(parsed.response.is_none());
+        let no_duration = json!({
+            "status": 204,
+            "headers": [],
+            "body": "",
+            "bodyTruncated": false,
+            "bodyInvalidUtf8": false,
+            "bodyBytes": "0",
+            "durationMs": null
+        });
+        let response: SavedExampleResponse = from_value(no_duration).unwrap();
+        assert!(response.duration_ms.is_none());
+        let mut bad_bytes = to_value(&response).unwrap();
+        bad_bytes["bodyBytes"] = json!("-1");
+        assert!(from_value::<SavedExampleResponse>(bad_bytes).is_err());
+        let response: SavedExampleResponse = from_value(json!({
+            "status": 200,
+            "headers": [{"key": "Content-Type", "value": "application/json"}],
+            "body": "{\"ok\":true,\"userId\":1001}",
+            "bodyTruncated": false,
+            "bodyInvalidUtf8": false,
+            "bodyBytes": "42",
+            "durationMs": "8"
+        }))
+        .unwrap();
+
+        let list_json = json!({
+            "requestId": request_id,
+            "examples": [
+                {
+                    "id": example_id,
+                    "requestId": request_id,
+                    "name": "Login success",
+                    "revision": revision,
+                    "order": 1,
+                    "responseStatus": 200
+                },
+                {
+                    "id": "ex-ffffffffffffffffffffffffffffffff",
+                    "requestId": request_id,
+                    "name": "No response",
+                    "revision": revision,
+                    "order": 2,
+                    "responseStatus": null
+                }
+            ]
+        });
+        let list: SavedExampleListResponse = from_value(list_json.clone()).unwrap();
+        assert_eq!(to_value(&list).unwrap(), list_json);
+        assert_eq!(list.examples[0].order, 1);
+        assert_eq!(list.examples[1].response_status, None);
+
+        let domain_list = domain::SavedExampleList {
+            request_id: request_id.into(),
+            examples: vec![domain::SavedExampleSummary {
+                id: example_id.into(),
+                request_id: request_id.into(),
+                name: "Login success".into(),
+                revision: revision.into(),
+                order: 1,
+                response_status: Some(200),
+            }],
+        };
+        let converted: SavedExampleListResponse = domain_list.into();
+        assert_eq!(converted.examples[0].id, example_id);
+
+        let example_dto: SavedExample = SavedExample {
+            format_version: WORKSPACE_FORMAT_VERSION,
+            id: example_id.into(),
+            request_id: request_id.into(),
+            revision: revision.into(),
+            order: 1,
+            name: "Login success".into(),
+            request: request_dto,
+            response: Some(response.clone()),
+        };
+        let example_wire = to_value(&example_dto).unwrap();
+        assert_eq!(example_wire["formatVersion"], 1);
+        assert_eq!(example_wire["request"]["method"], "POST");
+        assert_eq!(example_wire["response"]["status"], 200);
+        let parsed_example: SavedExample = from_value(example_wire).unwrap();
+        assert_eq!(parsed_example, example_dto);
+        let domain_example: domain::SavedExample = domain::SavedExample {
+            id: example_id.into(),
+            request_id: request_id.into(),
+            revision: revision.into(),
+            order: 1,
+            name: "Login success".into(),
+            request: request_back,
+            response: Some(example_dto.response.clone().unwrap().into()),
+        };
+        let converted_example: SavedExample = domain_example.into();
+        assert_eq!(converted_example.format_version, 1);
+        assert_eq!(converted_example.order, 1);
+        assert_eq!(converted_example.request.timeout_ms, DecimalU64(5000));
+
+        let _: ExampleListParams = from_value(json!({"requestId": request_id})).unwrap();
+        let _: ExampleLoadParams = from_value(json!({
+            "requestId": request_id, "exampleId": example_id
+        }))
+        .unwrap();
+        let _: ExampleSaveParams = from_value(json!({"draft": draft_json})).unwrap();
+        let _: ExampleDeleteParams = from_value(json!({
+            "requestId": request_id, "exampleId": example_id
+        }))
+        .unwrap();
+
+        assert_eq!(EXAMPLE_NOT_FOUND_ERROR_CODE, "EXAMPLE_NOT_FOUND");
+        assert!(!domain::AppError::example_not_found().retryable);
+        assert_eq!(
+            domain::AppError::example_not_found().message,
+            "Saved example was not found"
+        );
+        let generated = typescript_bindings();
+        for needle in [
+            "export type SavedExampleRequest = {",
+            "export type SavedResponseHeader = { key: string, value: string, };",
+            "export type SavedExampleResponse = { status: number, headers: Array<SavedResponseHeader>, body: string, bodyTruncated: boolean, bodyInvalidUtf8: boolean, bodyBytes: DecimalU64, durationMs: DecimalU64 | null, };",
+            "export type SavedExampleSummary = { id: string, requestId: string, name: string, revision: string, order: number, responseStatus: number | null, };",
+            "export type SavedExampleListResponse = { requestId: string, examples: Array<SavedExampleSummary>, };",
+            "export type SavedExample = { formatVersion: number, id: string, requestId: string, revision: string, order: number, name: string, request: SavedExampleRequest, response: SavedExampleResponse | null, };",
+            "export type SavedExampleDraft = { id: string | null, requestId: string, name: string, request: SavedExampleRequest, response: SavedExampleResponse | null, baseRevision: string | null, };",
+            "export type ExampleListParams = { requestId: string, };",
+            "export type ExampleLoadParams = { requestId: string, exampleId: string, };",
+            "export type ExampleSaveParams = { draft: SavedExampleDraft, };",
+            "export type ExampleDeleteParams = { requestId: string, exampleId: string, };",
+            "EXAMPLE_LIST_COMMAND = 'example_list'",
+            "EXAMPLE_LOAD_COMMAND = 'example_load'",
+            "EXAMPLE_SAVE_COMMAND = 'example_save'",
+            "EXAMPLE_DELETE_COMMAND = 'example_delete'",
+        ] {
+            assert!(generated.contains(needle), "missing: {needle}");
+        }
+        assert_eq!(IPC_CONTRACT_VERSION, "2");
+        assert_eq!(WORKSPACE_FORMAT_VERSION, 1);
     }
 }

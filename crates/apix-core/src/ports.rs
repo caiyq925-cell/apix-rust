@@ -7,7 +7,8 @@ use crate::domain::{
     AppError, AuthConfig, AuthConfigCreate, AuthConfigDraft, AuthId, BodySlice, Environment,
     EnvironmentDraft, EnvironmentId, EnvironmentList, EnvironmentVariable, ExecutionEvent,
     ExecutionId, ExecutionRecord, HistoryPage, KeychainPort, RequestDefinition, RequestDraft,
-    RequestId, RequestPlacement, SecretCleanupRecord, Timestamp, WorkspaceView,
+    RequestId, RequestPlacement, SavedExample, SavedExampleDraft, SavedExampleList,
+    SecretCleanupRecord, Timestamp, WorkspaceView,
 };
 
 pub trait Clock: Send + Sync {
@@ -92,6 +93,19 @@ pub trait WorkspaceRepository: Send + Sync {
     async fn delete_auth_config(&self, id: &AuthId) -> Result<AuthConfig, AppError>;
     async fn load_secret_cleanup(&self) -> Result<SecretCleanupRecord, AppError>;
     async fn save_secret_cleanup(&self, record: &SecretCleanupRecord) -> Result<(), AppError>;
+
+    async fn list_examples(&self, request_id: &RequestId) -> Result<SavedExampleList, AppError>;
+    async fn load_example(
+        &self,
+        request_id: &RequestId,
+        example_id: &str,
+    ) -> Result<SavedExample, AppError>;
+    async fn save_example(&self, draft: SavedExampleDraft) -> Result<SavedExample, AppError>;
+    async fn delete_example(
+        &self,
+        request_id: &RequestId,
+        example_id: &str,
+    ) -> Result<SavedExampleList, AppError>;
 }
 
 #[async_trait]

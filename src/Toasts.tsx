@@ -28,6 +28,9 @@ interface ToastsProps {
   onTreeConfirmCancel: () => void;
   onTreeConfirmAccept: () => void;
   onTreeConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
+  onExampleConfirmCancel: () => void;
+  onExampleConfirmAccept: () => void;
+  onExampleConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
   reloadButtonRef: RefObject<HTMLButtonElement | null>;
   keepButtonRef: RefObject<HTMLButtonElement | null>;
   acceptButtonRef: RefObject<HTMLButtonElement | null>;
@@ -37,6 +40,8 @@ interface ToastsProps {
   authAcceptButtonRef: RefObject<HTMLButtonElement | null>;
   treeCancelButtonRef: RefObject<HTMLButtonElement | null>;
   treeAcceptButtonRef: RefObject<HTMLButtonElement | null>;
+  exampleCancelButtonRef: RefObject<HTMLButtonElement | null>;
+  exampleAcceptButtonRef: RefObject<HTMLButtonElement | null>;
   reloadActionVisible: boolean;
 }
 
@@ -68,11 +73,16 @@ function messageText(
     }
     case 'historyPage':
       return `${t('historyPagePrefix')} ${message.returned}/${message.total} ${t('bytes')}`;
+    case 'exampleLoaded':
+      return `${t('exampleLoaded')}: ${message.name}`;
     case 'fields':
     case 'confirm':
     case 'envDeleteConfirm':
     case 'authDeleteConfirm':
     case 'treeDeleteConfirm':
+    case 'exampleDeleteConfirm':
+    case 'exampleLoadConfirm':
+    case 'exampleResponseConfirm':
       return '';
   }
 }
@@ -88,6 +98,14 @@ const FIELD_ERROR_KEYS: Record<string, MessageKey> = {
   'Name must not contain control characters': 'treeInvalidName',
   'Name must be 1-128 bytes after trimming whitespace': 'treeInvalidName',
   'A collection may contain at most 5000 nodes': 'treeNodeLimit',
+  'Response status must be between 100 and 599': 'exampleResponseStatusInvalid',
+  'Response body must be at most 262144 bytes': 'exampleResponseBodyTooLarge',
+  'A request may have at most 200 saved examples': 'exampleLimitReached',
+  'Example id must be ex- followed by 32 lowercase hexadecimal characters': 'exampleInvalidId',
+  'At most 256 response headers are allowed': 'exampleResponseHeaderLimit',
+  'Response headers must be at most 65536 bytes': 'exampleResponseHeadersTooLarge',
+  'Response header names must use valid HTTP token characters': 'exampleResponseHeaderNameInvalid',
+  'Response header values must not contain CR, LF or NUL': 'exampleResponseHeaderValueInvalid',
 };
 
 function fieldErrorText(message: string, t: (key: MessageKey) => string): string {
@@ -113,6 +131,9 @@ interface ToastCardProps {
   onTreeConfirmCancel: () => void;
   onTreeConfirmAccept: () => void;
   onTreeConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
+  onExampleConfirmCancel: () => void;
+  onExampleConfirmAccept: () => void;
+  onExampleConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
   reloadButtonRef: RefObject<HTMLButtonElement | null>;
   keepButtonRef: RefObject<HTMLButtonElement | null>;
   acceptButtonRef: RefObject<HTMLButtonElement | null>;
@@ -122,6 +143,8 @@ interface ToastCardProps {
   authAcceptButtonRef: RefObject<HTMLButtonElement | null>;
   treeCancelButtonRef: RefObject<HTMLButtonElement | null>;
   treeAcceptButtonRef: RefObject<HTMLButtonElement | null>;
+  exampleCancelButtonRef: RefObject<HTMLButtonElement | null>;
+  exampleAcceptButtonRef: RefObject<HTMLButtonElement | null>;
   reloadActionVisible: boolean;
 }
 
@@ -143,6 +166,9 @@ function ToastCard({
   onTreeConfirmCancel,
   onTreeConfirmAccept,
   onTreeConfirmKeyDown,
+  onExampleConfirmCancel,
+  onExampleConfirmAccept,
+  onExampleConfirmKeyDown,
   reloadButtonRef,
   keepButtonRef,
   acceptButtonRef,
@@ -152,6 +178,8 @@ function ToastCard({
   authAcceptButtonRef,
   treeCancelButtonRef,
   treeAcceptButtonRef,
+  exampleCancelButtonRef,
+  exampleAcceptButtonRef,
   reloadActionVisible,
 }: ToastCardProps) {
   const [paused, setPaused] = useState(false);
@@ -159,56 +187,80 @@ function ToastCard({
   const envConfirm = toast.key === 'env-confirm';
   const authConfirm = toast.key === 'auth-confirm';
   const treeConfirm = toast.key === 'tree-confirm';
-  const interactive = toast.key === 'confirm' || envConfirm || authConfirm || treeConfirm;
+  const exampleConfirm = toast.key === 'example-confirm';
+  const interactive =
+    toast.key === 'confirm' || envConfirm || authConfirm || treeConfirm || exampleConfirm;
   const keepRef = treeConfirm
     ? treeCancelButtonRef
     : authConfirm
       ? authCancelButtonRef
       : envConfirm
         ? envCancelButtonRef
-        : keepButtonRef;
+        : exampleConfirm
+          ? exampleCancelButtonRef
+          : keepButtonRef;
   const acceptRef = treeConfirm
     ? treeAcceptButtonRef
     : authConfirm
       ? authAcceptButtonRef
       : envConfirm
         ? envAcceptButtonRef
-        : acceptButtonRef;
+        : exampleConfirm
+          ? exampleAcceptButtonRef
+          : acceptButtonRef;
   const handleKeep = treeConfirm
     ? onTreeConfirmCancel
     : authConfirm
       ? onAuthConfirmCancel
       : envConfirm
         ? onEnvConfirmCancel
-        : onConfirmKeep;
+        : exampleConfirm
+          ? onExampleConfirmCancel
+          : onConfirmKeep;
   const handleAccept = treeConfirm
     ? onTreeConfirmAccept
     : authConfirm
       ? onAuthConfirmAccept
       : envConfirm
         ? onEnvConfirmAccept
-        : onConfirmAccept;
+        : exampleConfirm
+          ? onExampleConfirmAccept
+          : onConfirmAccept;
   const handleKeyDown = treeConfirm
     ? onTreeConfirmKeyDown
     : authConfirm
       ? onAuthConfirmKeyDown
       : envConfirm
         ? onEnvConfirmKeyDown
-        : onConfirmKeyDown;
+        : exampleConfirm
+          ? onExampleConfirmKeyDown
+          : onConfirmKeyDown;
   const keepLabel = treeConfirm
     ? t('requestDeleteCancel')
     : authConfirm
       ? t('authDeleteCancel')
       : envConfirm
         ? t('environmentDeleteCancel')
-        : t('conflictKeepDraft');
+        : exampleConfirm
+          ? toast.message.kind === 'exampleLoadConfirm'
+            ? t('exampleLoadCancel')
+            : toast.message.kind === 'exampleResponseConfirm'
+              ? t('exampleResponseOverwriteCancel')
+              : t('exampleDeleteCancel')
+          : t('conflictKeepDraft');
   const acceptLabel = treeConfirm
     ? t('requestDeleteConfirm')
     : authConfirm
       ? t('authDeleteConfirm')
       : envConfirm
         ? t('environmentDeleteConfirm')
-        : t('conflictConfirmReload');
+        : exampleConfirm
+          ? toast.message.kind === 'exampleLoadConfirm'
+            ? t('exampleLoadConfirm')
+            : toast.message.kind === 'exampleResponseConfirm'
+              ? t('exampleResponseOverwriteConfirm')
+              : t('exampleDeleteConfirm')
+          : t('conflictConfirmReload');
   const treePromptKey =
     toast.message.kind === 'treeDeleteConfirm' && toast.message.unsaved
       ? 'requestDeleteUnsavedPrompt'
@@ -223,7 +275,13 @@ function ToastCard({
       ? t('authDeletePrompt')
       : envConfirm
         ? t(envDeletePromptKey)
-        : t('conflictConfirmPrompt');
+        : exampleConfirm
+          ? toast.message.kind === 'exampleLoadConfirm'
+            ? t('exampleLoadPrompt')
+            : toast.message.kind === 'exampleResponseConfirm'
+              ? t('exampleResponseOverwritePrompt')
+              : t('exampleDeletePrompt')
+          : t('conflictConfirmPrompt');
 
   // Auto-dismiss is driven by timers only (no polling); hover/focus inside the toast pauses it.
   useEffect(() => {
@@ -300,6 +358,21 @@ function ToastCard({
           ) : message.kind === 'treeDeleteConfirm' ? (
             <>
               <p className="toast-message">{t(treePromptKey)}</p>
+              <p className="toast-field-list">{message.name}</p>
+            </>
+          ) : message.kind === 'exampleDeleteConfirm' ? (
+            <>
+              <p className="toast-message">{t('exampleDeletePrompt')}</p>
+              <p className="toast-field-list">{message.name}</p>
+            </>
+          ) : message.kind === 'exampleLoadConfirm' ? (
+            <>
+              <p className="toast-message">{t('exampleLoadPrompt')}</p>
+              <p className="toast-field-list">{message.name}</p>
+            </>
+          ) : message.kind === 'exampleResponseConfirm' ? (
+            <>
+              <p className="toast-message">{t('exampleResponseOverwritePrompt')}</p>
               <p className="toast-field-list">{message.name}</p>
             </>
           ) : (
@@ -401,6 +474,9 @@ export function Toasts({
   onTreeConfirmCancel,
   onTreeConfirmAccept,
   onTreeConfirmKeyDown,
+  onExampleConfirmCancel,
+  onExampleConfirmAccept,
+  onExampleConfirmKeyDown,
   reloadButtonRef,
   keepButtonRef,
   acceptButtonRef,
@@ -410,6 +486,8 @@ export function Toasts({
   authAcceptButtonRef,
   treeCancelButtonRef,
   treeAcceptButtonRef,
+  exampleCancelButtonRef,
+  exampleAcceptButtonRef,
   reloadActionVisible,
 }: ToastsProps) {
   return (
@@ -434,6 +512,9 @@ export function Toasts({
           onTreeConfirmCancel={onTreeConfirmCancel}
           onTreeConfirmAccept={onTreeConfirmAccept}
           onTreeConfirmKeyDown={onTreeConfirmKeyDown}
+          onExampleConfirmCancel={onExampleConfirmCancel}
+          onExampleConfirmAccept={onExampleConfirmAccept}
+          onExampleConfirmKeyDown={onExampleConfirmKeyDown}
           reloadButtonRef={reloadButtonRef}
           keepButtonRef={keepButtonRef}
           acceptButtonRef={acceptButtonRef}
@@ -443,6 +524,8 @@ export function Toasts({
           authAcceptButtonRef={authAcceptButtonRef}
           treeCancelButtonRef={treeCancelButtonRef}
           treeAcceptButtonRef={treeAcceptButtonRef}
+          exampleCancelButtonRef={exampleCancelButtonRef}
+          exampleAcceptButtonRef={exampleAcceptButtonRef}
           reloadActionVisible={reloadActionVisible}
         />
       ))}

@@ -145,6 +145,31 @@ describe('M0-004 toast lifecycle model', () => {
     expect(orderToasts(toasts)[0].key).toBe('auth-confirm');
   });
 
+  it('protects and pins the example confirmation like the other interactive confirms', () => {
+    let toasts = [
+      makeToast('workspace', 'error', 1),
+      makeToast('save', 'error', 2),
+      makeToast('execute', 'error', 3),
+      makeToast('history', 'error', 4),
+    ];
+    const exampleConfirm = makeToast('example-confirm', 'warning', 5, {
+      interactive: true,
+      autoDismissMs: null,
+      message: { kind: 'exampleDeleteConfirm', name: 'Login success' },
+    });
+    toasts = upsertToast(toasts, exampleConfirm);
+    expect(toasts).toHaveLength(MAX_TOASTS);
+    expect(toasts[0].key).toBe('example-confirm');
+    expect(toasts.find((toast) => toast.key === 'workspace')).toBeUndefined();
+
+    toasts = upsertToast(toasts, makeToast('request', 'error', 6));
+    toasts = upsertToast(toasts, makeToast('health', 'error', 7));
+    expect(toasts).toHaveLength(MAX_TOASTS);
+    expect(toasts.filter((toast) => toast.key === 'example-confirm')).toHaveLength(1);
+    expect(toasts[0].key).toBe('example-confirm');
+    expect(orderToasts(toasts)[0].key).toBe('example-confirm');
+  });
+
   it('removes single keys and key groups', () => {
     const toasts = [
       makeToast('save', 'error', 1),

@@ -2,6 +2,7 @@ import {
   type CSSProperties,
   type FormEvent as ReactFormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
   useCallback,
@@ -32,6 +33,10 @@ import {
   type RequestDraft,
   type RequestPlacement,
   type RequestSummary,
+  type SavedExampleListResponse,
+  type SavedExampleRequest,
+  type SavedExampleResponse,
+  type SavedExampleSummary,
   WORKSPACE_FORMAT_VERSION,
   type WorkspaceOpenResponse,
 } from './contract/generated';
@@ -78,10 +83,14 @@ import {
   canAcceptNewExecution,
   decodeBase64Text,
   draftFromDefinition,
+  draftFromExample,
+  exampleCopyName,
+  exampleResponseFromExecution,
   type ExecutionState,
   isTerminalPhase,
   newExecutionState,
   normalizeTimeoutInput,
+  savedExampleRequestFromDraft,
   toApiError,
 } from './workbench';
 import './styles.css';
@@ -114,6 +123,7 @@ interface EnvironmentDraftState {
 }
 
 const SPLIT_RATIO_STORAGE_KEY = 'apix.workbench.splitRatio';
+const EXAMPLE_DETAIL_FALLBACK_BATCH = 8;
 const DEFAULT_SPLIT_RATIO = 0.48;
 const MIN_SPLIT_RATIO = 0.22;
 const MAX_SPLIT_RATIO = 0.68;
@@ -175,6 +185,26 @@ interface TreeConfirmTarget {
   requestId: string;
   name: string;
   unsaved: boolean;
+}
+
+type ExampleDialogState = { kind: 'create' } | { kind: 'rename'; example: SavedExampleSummary };
+
+interface ExampleConfirmState {
+  kind: 'delete' | 'load' | 'overwriteResponse';
+  example: SavedExampleSummary;
+  requestId: string;
+}
+
+interface ExampleResponseView {
+  requestId: string;
+  exampleId: string;
+  name: string;
+  response: SavedExampleResponse;
+}
+
+interface ExampleDetail {
+  revision: string;
+  request: SavedExampleRequest;
 }
 interface VisibleTreeItem {
   key: string;
@@ -852,6 +882,38 @@ export function App() {
   const treeConfirmCancelButtonRef = useRef<HTMLButtonElement | null>(null);
   const treeConfirmAcceptButtonRef = useRef<HTMLButtonElement | null>(null);
   const treeBusyRef = useRef(false);
+  const [exampleList, setExampleList] = useState<SavedExampleListResponse | null>(null);
+  const [exampleDetails, setExampleDetails] = useState<Record<string, ExampleDetail>>({});
+  const [examplePanelOpen, setExamplePanelOpen] = useState(false);
+  const [exampleLoading, setExampleLoading] = useState(false);
+  const [exampleBusy, setExampleBusy] = useState(false);
+  const [exampleDialog, setExampleDialog] = useState<ExampleDialogState | null>(null);
+  const [exampleDialogName, setExampleDialogName] = useState('');
+  const [exampleDialogInvalid, setExampleDialogInvalid] = useState(false);
+  const [pendingExampleConfirm, setPendingExampleConfirm] = useState<ExampleConfirmState | null>(
+    null,
+  );
+  const [exampleResponseView, setExampleResponseView] = useState<ExampleResponseView | null>(null);
+  const exampleSeqRef = useRef(0);
+  const exampleBusyRef = useRef(false);
+  const activeRequestIdRef = useRef<string | null>(null);
+  const examplePanelWasOpenRef = useRef(false);
+  const exampleShouldRestoreFocusRef = useRef(false);
+  const examplePanelButtonRef = useRef<HTMLButtonElement | null>(null);
+  const examplePanelCloseRef = useRef<HTMLButtonElement | null>(null);
+  const exampleDialogWasOpenRef = useRef(false);
+  const exampleDialogInputRef = useRef<HTMLInputElement | null>(null);
+  const exampleDialogTriggerRef = useRef<HTMLElement | null>(null);
+  const exampleConfirmWasOpenRef = useRef(false);
+  const exampleConfirmTriggerRef = useRef<HTMLElement | null>(null);
+  const exampleConfirmCancelButtonRef = useRef<HTMLButtonElement | null>(null);
+  const exampleConfirmAcceptButtonRef = useRef<HTMLButtonElement | null>(null);
+  const examplePanelRef = useRef<HTMLDivElement | null>(null);
+  const exampleRowRefs = useRef<Map<string, HTMLElement>>(new Map());
+  const exampleDetailRequestsRef = useRef<Map<string, number>>(new Map());
+  const examplePanelOpenRef = useRef(false);
+  activeRequestIdRef.current = activeRequestId;
+  examplePanelOpenRef.current = examplePanelOpen;
 
   const t = (key: MessageKey) => translate(language, key);
   const desktopReady = health.state === 'ready';
@@ -860,6 +922,7 @@ export function App() {
   const envConfirming = toasts.some((toast) => toast.key === 'env-confirm');
   const authConfirming = toasts.some((toast) => toast.key === 'auth-confirm');
   const treeConfirming = toasts.some((toast) => toast.key === 'tree-confirm');
+  const exampleConfirming = toasts.some((toast) => toast.key === 'example-confirm');
   const hasReloadAction = toasts.some((toast) => toast.key === 'save' && toast.action === 'reload');
   const reloadActionVisible = hasReloadAction && draft.id !== null && !confirming;
 
@@ -921,6 +984,101 @@ export function App() {
       });
     },
     [pushToast],
+  );
+
+  const showExampleError = useCallback(
+    (error: unknown, fallbackKey: MessageKey) => {
+      const apiError = toApiError(error);
+      if (apiError.code === 'SAVE_CONFLICT') {
+        pushToast({
+          key: 'example',
+          tone: 'error',
+          message: { kind: 'plain', key: 'exampleSaveConflict' },
+        });
+        return;
+      }
+      if (apiError.code === 'STORAGE_ERROR') {
+        pushToast({
+          key: 'example',
+          tone: 'error',
+          message: { kind: 'plain', key: 'exampleStorageError' },
+        });
+        return;
+      }
+      if (apiError.fieldErrors.length > 0) {
+        pushToast({
+          key: 'example',
+          tone: 'error',
+          message: { kind: 'fields', error: apiError },
+        });
+        return;
+      }
+      pushToast({
+        key: 'example',
+        tone: 'error',
+        message: { kind: 'api', key: fallbackKey, error: apiError },
+      });
+    },
+    [pushToast],
+  );
+
+  const ensureExampleDetail = useCallback(
+    async (requestId: string, summary: SavedExampleSummary) => {
+      if (activeRequestIdRef.current !== requestId || !examplePanelOpenRef.current) return;
+      const key = `${requestId}:${summary.id}:${summary.revision}`;
+      const seq = exampleSeqRef.current;
+      if (exampleDetailRequestsRef.current.get(key) === seq) return;
+      exampleDetailRequestsRef.current.set(key, seq);
+      try {
+        const full = await desktopClient.exampleLoad({ requestId, exampleId: summary.id });
+        if (seq !== exampleSeqRef.current) return;
+        if (full === undefined || full === null || full.revision !== summary.revision) {
+          if (exampleDetailRequestsRef.current.get(key) === seq) {
+            exampleDetailRequestsRef.current.delete(key);
+          }
+          return;
+        }
+        setExampleDetails((previous) => ({
+          ...previous,
+          [full.id]: { revision: full.revision, request: full.request },
+        }));
+      } catch {
+        // Row keeps the fallback summary; a later refresh/open can retry.
+        if (exampleDetailRequestsRef.current.get(key) === seq) {
+          exampleDetailRequestsRef.current.delete(key);
+        }
+      }
+    },
+    [],
+  );
+
+  const loadExamplesForRequest = useCallback(
+    async (requestId: string): Promise<SavedExampleListResponse | null> => {
+      const seq = ++exampleSeqRef.current;
+      setExampleLoading(true);
+      try {
+        const list = await desktopClient.exampleList({ requestId });
+        if (seq !== exampleSeqRef.current) return null;
+        if (list === undefined || list === null || list.requestId !== requestId) return null;
+        setExampleList(list);
+        return list;
+      } catch (error) {
+        if (seq !== exampleSeqRef.current) return null;
+        showExampleError(error, 'exampleListLoadError');
+        return null;
+      } finally {
+        if (seq === exampleSeqRef.current) setExampleLoading(false);
+      }
+    },
+    [showExampleError],
+  );
+
+  const applyExampleListResponse = useCallback(
+    (_requestId: string, list: SavedExampleListResponse) => {
+      exampleSeqRef.current += 1;
+      setExampleList(list);
+    },
+    [],
   );
 
   const refreshWorkspaceView = useCallback(
@@ -1031,6 +1189,8 @@ export function App() {
         return t('folderNotFound');
       case 'REQUEST_NOT_FOUND':
         return t('requestNotFound');
+      case 'EXAMPLE_NOT_FOUND':
+        return t('exampleNotFound');
       default:
         return error.message;
     }
@@ -1122,6 +1282,7 @@ export function App() {
           'history-binary',
           'history-truncated',
           'history-headers',
+          'example-confirm',
         ]);
         // R-015: keep the sidebar summary in sync with the loaded definition (same guards as
         // the draft update above, so a stale load never rewrites the list).
@@ -1145,6 +1306,8 @@ export function App() {
         executionRef.current = null;
         setExecution(null);
         setHistoryDetail(null);
+        setExampleResponseView(null);
+        setPendingExampleConfirm(null);
         setResponseView('raw');
         if (source === 'reload') {
           pushToast({
@@ -1564,6 +1727,120 @@ export function App() {
     }
   };
 
+  // Examples list follows the active saved request; sequence guards discard stale responses.
+  useEffect(() => {
+    if (activeRequestId === null || !desktopReady) {
+      exampleSeqRef.current += 1;
+      setExampleList(null);
+      setExampleDetails({});
+      exampleDetailRequestsRef.current = new Map();
+      setExampleLoading(false);
+      return;
+    }
+    setExampleList(null);
+    setExampleDetails({});
+    exampleDetailRequestsRef.current = new Map();
+    void loadExamplesForRequest(activeRequestId);
+  }, [activeRequestId, desktopReady, loadExamplesForRequest]);
+
+  // Only rows that are actually visible (IntersectionObserver) request full detail. When the
+  // panel is closed no example_load calls happen; environments without IntersectionObserver
+  // load a bounded first batch instead of all up to 200 examples.
+  useEffect(() => {
+    if (!examplePanelOpen || activeRequestId === null || exampleList === null) return;
+    if (exampleList.requestId !== activeRequestId) return;
+    const examples = exampleList.examples;
+    const root = examplePanelRef.current;
+    if (typeof IntersectionObserver !== 'undefined' && root !== null) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            const id = (entry.target as HTMLElement).dataset.exampleId;
+            const summary = examples.find((item) => item.id === id);
+            if (summary !== undefined) {
+              observer.unobserve(entry.target);
+              void ensureExampleDetail(activeRequestId, summary);
+            }
+          }
+        },
+        { root, rootMargin: '80px', threshold: 0 },
+      );
+      for (const summary of examples) {
+        const row = exampleRowRefs.current.get(summary.id);
+        if (row !== undefined) observer.observe(row);
+      }
+      return () => observer.disconnect();
+    }
+    for (const summary of examples.slice(0, EXAMPLE_DETAIL_FALLBACK_BATCH)) {
+      void ensureExampleDetail(activeRequestId, summary);
+    }
+    return undefined;
+  }, [activeRequestId, ensureExampleDetail, exampleList, examplePanelOpen]);
+
+  useEffect(() => {
+    if (examplePanelOpen) {
+      examplePanelWasOpenRef.current = true;
+      examplePanelCloseRef.current?.focus();
+      return;
+    }
+    if (exampleShouldRestoreFocusRef.current) {
+      exampleShouldRestoreFocusRef.current = false;
+      examplePanelButtonRef.current?.focus();
+    }
+  }, [examplePanelOpen]);
+
+  useEffect(() => {
+    if (exampleDialog !== null) {
+      exampleDialogWasOpenRef.current = true;
+      exampleDialogInputRef.current?.focus();
+      exampleDialogInputRef.current?.select();
+      return;
+    }
+    if (exampleDialogWasOpenRef.current) {
+      exampleDialogWasOpenRef.current = false;
+      exampleDialogTriggerRef.current?.focus();
+    }
+  }, [exampleDialog]);
+
+  useEffect(() => {
+    if (exampleConfirming) {
+      exampleConfirmWasOpenRef.current = true;
+      exampleConfirmCancelButtonRef.current?.focus();
+      return;
+    }
+    if (exampleConfirmWasOpenRef.current) {
+      exampleConfirmWasOpenRef.current = false;
+      exampleConfirmTriggerRef.current?.focus();
+    }
+  }, [exampleConfirming]);
+
+  useEffect(() => {
+    if (!exampleConfirming) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setPendingExampleConfirm(null);
+        dismissToastKey('example-confirm');
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [dismissToastKey, exampleConfirming]);
+
+  const handleExampleConfirmDialogKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Tab') return;
+    const cancel = exampleConfirmCancelButtonRef.current;
+    const accept = exampleConfirmAcceptButtonRef.current;
+    if (cancel === null || accept === null) return;
+    event.preventDefault();
+    if (document.activeElement === cancel) {
+      accept.focus();
+    } else {
+      cancel.focus();
+    }
+  };
+
   const updateDraft = (update: (current: RequestDraft) => RequestDraft) => {
     draftContentVersionRef.current += 1;
     setDraft((current) => update(current));
@@ -1622,10 +1899,13 @@ export function App() {
       'history-binary',
       'history-truncated',
       'history-headers',
+      'example-confirm',
     ]);
     executionRef.current = null;
     setExecution(null);
     setHistoryDetail(null);
+    setExampleResponseView(null);
+    setPendingExampleConfirm(null);
     setEditorTab('headers');
     setResponseTab('body');
     setResponseView('raw');
@@ -2108,6 +2388,424 @@ export function App() {
     }, 'requestDeleteFailed');
   };
 
+  const closeExamplePanel = () => {
+    exampleShouldRestoreFocusRef.current = true;
+    setExamplePanelOpen(false);
+    setExampleDialog(null);
+    setExampleDialogInvalid(false);
+    setPendingExampleConfirm(null);
+    dismissToastKey('example-confirm');
+  };
+
+  const toggleExamplePanel = () => {
+    if (examplePanelOpen) {
+      closeExamplePanel();
+      return;
+    }
+    setEnvironmentPanelOpen(false);
+    setAuthPanelOpen(false);
+    exampleShouldRestoreFocusRef.current = false;
+    setExamplePanelOpen(true);
+    if (activeRequestId !== null) {
+      void loadExamplesForRequest(activeRequestId);
+    }
+  };
+
+  const handleExamplePanelKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape' && !exampleConfirming && exampleDialog === null) {
+      event.preventDefault();
+      closeExamplePanel();
+    }
+  };
+
+  const beginCreateExample = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    if (!desktopReady || activeRequestId === null || exampleBusyRef.current) return;
+    exampleDialogTriggerRef.current = event.currentTarget;
+    setExampleDialog({ kind: 'create' });
+    setExampleDialogName('');
+    setExampleDialogInvalid(false);
+    dismissToastKey('example');
+  };
+
+  const beginRenameExample = (
+    event: ReactMouseEvent<HTMLButtonElement>,
+    summary: SavedExampleSummary,
+  ) => {
+    if (!desktopReady || exampleBusyRef.current) return;
+    exampleDialogTriggerRef.current = event.currentTarget;
+    setExampleDialog({ kind: 'rename', example: summary });
+    setExampleDialogName(summary.name);
+    setExampleDialogInvalid(false);
+    dismissToastKey('example');
+  };
+
+  const closeExampleDialog = () => {
+    if (exampleBusyRef.current) return;
+    setExampleDialog(null);
+    setExampleDialogInvalid(false);
+  };
+
+  const submitExampleDialog = async (event: ReactFormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const dialog = exampleDialog;
+    const requestId = activeRequestId;
+    if (dialog === null || requestId === null || !desktopReady || exampleBusyRef.current) return;
+    const name = exampleDialogName.trim();
+    if (name === '') {
+      setExampleDialogInvalid(true);
+      pushToast({
+        key: 'example',
+        tone: 'error',
+        message: { kind: 'plain', key: 'exampleNameRequired' },
+      });
+      return;
+    }
+    exampleBusyRef.current = true;
+    setExampleBusy(true);
+    setExampleDialogInvalid(false);
+    dismissToastKey('example');
+    try {
+      if (dialog.kind === 'create') {
+        await desktopClient.exampleSave({
+          draft: {
+            id: null,
+            requestId,
+            name,
+            request: savedExampleRequestFromDraft(draft),
+            response: null,
+            baseRevision: null,
+          },
+        });
+        if (activeRequestIdRef.current !== requestId) return;
+        setExampleDialog(null);
+        await loadExamplesForRequest(requestId);
+        pushToast({
+          key: 'example',
+          tone: 'success',
+          message: { kind: 'plain', key: 'exampleCreated' },
+        });
+      } else {
+        const loaded = await desktopClient.exampleLoad({
+          requestId,
+          exampleId: dialog.example.id,
+        });
+        const saved = await desktopClient.exampleSave({
+          draft: {
+            id: loaded.id,
+            requestId,
+            name,
+            request: loaded.request,
+            response: loaded.response,
+            baseRevision: loaded.revision,
+          },
+        });
+        if (activeRequestIdRef.current !== requestId) return;
+        setExampleDialog(null);
+        setExampleResponseView((current) =>
+          current !== null && current.exampleId === saved.id
+            ? { ...current, name: saved.name }
+            : current,
+        );
+        await loadExamplesForRequest(requestId);
+        pushToast({
+          key: 'example',
+          tone: 'success',
+          message: { kind: 'plain', key: 'exampleRenamed' },
+        });
+      }
+    } catch (error) {
+      if (activeRequestIdRef.current !== requestId) return;
+      const apiError = toApiError(error);
+      setExampleDialogInvalid(true);
+      showExampleError(
+        error,
+        dialog.kind === 'create' ? 'exampleCreateFailed' : 'exampleRenameFailed',
+      );
+      if (apiError.code === 'SAVE_CONFLICT' || apiError.code === 'EXAMPLE_NOT_FOUND') {
+        void loadExamplesForRequest(requestId);
+      }
+    } finally {
+      exampleBusyRef.current = false;
+      setExampleBusy(false);
+    }
+  };
+
+  const performLoadExample = async (summary: SavedExampleSummary, requestId: string) => {
+    if (!desktopReady || exampleBusyRef.current) return;
+    exampleBusyRef.current = true;
+    setExampleBusy(true);
+    dismissToastKey('example');
+    try {
+      const loaded = await desktopClient.exampleLoad({ requestId, exampleId: summary.id });
+      if (activeRequestIdRef.current !== requestId) return;
+      draftContentVersionRef.current += 1;
+      setDraft((current) => draftFromExample(loaded.request, current, requestId));
+      setDirty(true);
+      setActiveRequestId(requestId);
+      setResponseView('raw');
+      executionRef.current = null;
+      setExecution(null);
+      setHistoryDetail(null);
+      setExampleResponseView(
+        loaded.response !== null
+          ? {
+              requestId,
+              exampleId: loaded.id,
+              name: loaded.name,
+              response: loaded.response,
+            }
+          : null,
+      );
+      setExampleDetails((previous) => ({
+        ...previous,
+        [loaded.id]: { revision: loaded.revision, request: loaded.request },
+      }));
+      pushToast({
+        key: 'example',
+        tone: 'success',
+        message: { kind: 'exampleLoaded', name: loaded.name },
+      });
+    } catch (error) {
+      if (activeRequestIdRef.current !== requestId) return;
+      showExampleError(error, 'exampleLoadFailed');
+      if (toApiError(error).code === 'EXAMPLE_NOT_FOUND') {
+        void loadExamplesForRequest(requestId);
+      }
+    } finally {
+      exampleBusyRef.current = false;
+      setExampleBusy(false);
+    }
+  };
+
+  const performDeleteExample = async (summary: SavedExampleSummary, requestId: string) => {
+    if (!desktopReady || exampleBusyRef.current) return;
+    exampleBusyRef.current = true;
+    setExampleBusy(true);
+    dismissToastKey('example');
+    try {
+      const list = await desktopClient.exampleDelete({ requestId, exampleId: summary.id });
+      if (activeRequestIdRef.current !== requestId) return;
+      if (list.requestId === requestId) {
+        applyExampleListResponse(requestId, list);
+      } else {
+        void loadExamplesForRequest(requestId);
+      }
+      setExampleResponseView((current) =>
+        current !== null && current.exampleId === summary.id ? null : current,
+      );
+      pushToast({
+        key: 'example',
+        tone: 'success',
+        message: { kind: 'plain', key: 'exampleDeleted' },
+      });
+    } catch (error) {
+      if (activeRequestIdRef.current !== requestId) return;
+      showExampleError(error, 'exampleDeleteFailed');
+      const code = toApiError(error).code;
+      if (code === 'EXAMPLE_NOT_FOUND' || code === 'SAVE_CONFLICT') {
+        void loadExamplesForRequest(requestId);
+      }
+    } finally {
+      exampleBusyRef.current = false;
+      setExampleBusy(false);
+    }
+  };
+
+  const performSaveResponse = async (summary: SavedExampleSummary, requestId: string) => {
+    const current = executionRef.current;
+    if (
+      current === null ||
+      current.phase !== 'completed' ||
+      current.httpStatus === null ||
+      historyDetail !== null ||
+      exampleResponseView !== null
+    ) {
+      pushToast({
+        key: 'example',
+        tone: 'error',
+        message: { kind: 'plain', key: 'exampleResponseNeedsCompleted' },
+      });
+      return;
+    }
+    if (!desktopReady || exampleBusyRef.current) return;
+    const snapshot = exampleResponseFromExecution(current);
+    exampleBusyRef.current = true;
+    setExampleBusy(true);
+    dismissToastKey('example');
+    try {
+      const loaded = await desktopClient.exampleLoad({ requestId, exampleId: summary.id });
+      if (activeRequestIdRef.current !== requestId) return;
+      const saved = await desktopClient.exampleSave({
+        draft: {
+          id: loaded.id,
+          requestId,
+          name: loaded.name,
+          request: loaded.request,
+          response: snapshot,
+          baseRevision: loaded.revision,
+        },
+      });
+      if (activeRequestIdRef.current !== requestId) return;
+      setExampleResponseView((view) =>
+        view !== null && view.exampleId === saved.id && saved.response !== null
+          ? { ...view, name: saved.name, response: saved.response }
+          : view,
+      );
+      await loadExamplesForRequest(requestId);
+      const key: MessageKey =
+        snapshot.bodyTruncated && snapshot.bodyInvalidUtf8
+          ? 'exampleResponseTruncatedAndInvalidSaved'
+          : snapshot.bodyTruncated
+            ? 'exampleResponseTruncatedSaved'
+            : snapshot.bodyInvalidUtf8
+              ? 'exampleResponseInvalidUtf8Saved'
+              : 'exampleResponseSaved';
+      pushToast({
+        key: 'example',
+        tone: 'success',
+        message: { kind: 'plain', key },
+      });
+    } catch (error) {
+      if (activeRequestIdRef.current !== requestId) return;
+      showExampleError(error, 'exampleResponseSaveFailed');
+      const code = toApiError(error).code;
+      if (code === 'SAVE_CONFLICT' || code === 'EXAMPLE_NOT_FOUND') {
+        void loadExamplesForRequest(requestId);
+      }
+    } finally {
+      exampleBusyRef.current = false;
+      setExampleBusy(false);
+    }
+  };
+
+  const handleCopyExample = async (
+    event: ReactMouseEvent<HTMLButtonElement>,
+    summary: SavedExampleSummary,
+  ) => {
+    void event;
+    const requestId = activeRequestId;
+    if (requestId === null || !desktopReady || exampleBusyRef.current) return;
+    exampleBusyRef.current = true;
+    setExampleBusy(true);
+    dismissToastKey('example');
+    try {
+      const loaded = await desktopClient.exampleLoad({ requestId, exampleId: summary.id });
+      if (activeRequestIdRef.current !== requestId) return;
+      await desktopClient.exampleSave({
+        draft: {
+          id: null,
+          requestId,
+          name: exampleCopyName(loaded.name, t('exampleCopySuffix')),
+          request: loaded.request,
+          response: loaded.response,
+          baseRevision: null,
+        },
+      });
+      if (activeRequestIdRef.current !== requestId) return;
+      await loadExamplesForRequest(requestId);
+      pushToast({
+        key: 'example',
+        tone: 'success',
+        message: { kind: 'plain', key: 'exampleCopied' },
+      });
+    } catch (error) {
+      if (activeRequestIdRef.current !== requestId) return;
+      showExampleError(error, 'exampleCopyFailed');
+      const code = toApiError(error).code;
+      if (code === 'EXAMPLE_NOT_FOUND' || code === 'SAVE_CONFLICT') {
+        void loadExamplesForRequest(requestId);
+      }
+    } finally {
+      exampleBusyRef.current = false;
+      setExampleBusy(false);
+    }
+  };
+
+  const requestSaveResponseDisabled = () => {
+    if (execution === null || execution.phase !== 'completed' || execution.httpStatus === null) {
+      return true;
+    }
+    if (historyDetail !== null || exampleResponseView !== null) return true;
+    return false;
+  };
+
+  const handleLoadExampleClick = (
+    event: ReactMouseEvent<HTMLButtonElement>,
+    summary: SavedExampleSummary,
+  ) => {
+    const requestId = activeRequestId;
+    if (requestId === null || !desktopReady || exampleBusyRef.current) return;
+    if (dirty) {
+      exampleConfirmTriggerRef.current = event.currentTarget;
+      setPendingExampleConfirm({ kind: 'load', example: summary, requestId });
+      pushToast({
+        key: 'example-confirm',
+        tone: 'warning',
+        message: { kind: 'exampleLoadConfirm', name: summary.name },
+        interactive: true,
+      });
+      return;
+    }
+    void performLoadExample(summary, requestId);
+  };
+
+  const handleDeleteExampleClick = (
+    event: ReactMouseEvent<HTMLButtonElement>,
+    summary: SavedExampleSummary,
+  ) => {
+    const requestId = activeRequestId;
+    if (requestId === null || !desktopReady || exampleBusyRef.current) return;
+    exampleConfirmTriggerRef.current = event.currentTarget;
+    setPendingExampleConfirm({ kind: 'delete', example: summary, requestId });
+    pushToast({
+      key: 'example-confirm',
+      tone: 'warning',
+      message: { kind: 'exampleDeleteConfirm', name: summary.name },
+      interactive: true,
+    });
+  };
+
+  const handleSaveResponseClick = (
+    event: ReactMouseEvent<HTMLButtonElement>,
+    summary: SavedExampleSummary,
+  ) => {
+    const requestId = activeRequestId;
+    if (requestId === null || !desktopReady || exampleBusyRef.current) return;
+    if (requestSaveResponseDisabled()) return;
+    if (summary.responseStatus !== null) {
+      exampleConfirmTriggerRef.current = event.currentTarget;
+      setPendingExampleConfirm({ kind: 'overwriteResponse', example: summary, requestId });
+      pushToast({
+        key: 'example-confirm',
+        tone: 'warning',
+        message: { kind: 'exampleResponseConfirm', name: summary.name },
+        interactive: true,
+      });
+      return;
+    }
+    void performSaveResponse(summary, requestId);
+  };
+
+  const handleExampleConfirmCancel = () => {
+    setPendingExampleConfirm(null);
+    dismissToastKey('example-confirm');
+  };
+
+  const handleExampleConfirmAccept = () => {
+    const pending = pendingExampleConfirm;
+    setPendingExampleConfirm(null);
+    dismissToastKey('example-confirm');
+    if (pending === null || !desktopReady) return;
+    if (activeRequestIdRef.current !== pending.requestId) return;
+    if (pending.kind === 'delete') {
+      void performDeleteExample(pending.example, pending.requestId);
+    } else if (pending.kind === 'load') {
+      void performLoadExample(pending.example, pending.requestId);
+    } else {
+      void performSaveResponse(pending.example, pending.requestId);
+    }
+  };
+
   const handleSave = async () => {
     if (!desktopReady || savingRef.current) return;
     const draftToSave = draft;
@@ -2543,7 +3241,10 @@ export function App() {
   };
 
   const toggleAuthPanel = () => {
-    if (!authPanelOpen) setEnvironmentPanelOpen(false);
+    if (!authPanelOpen) {
+      setEnvironmentPanelOpen(false);
+      setExamplePanelOpen(false);
+    }
     setAuthPanelOpen(!authPanelOpen);
   };
 
@@ -2810,6 +3511,7 @@ export function App() {
 
   const handleExecute = async () => {
     if (!desktopReady || !canAcceptNewExecution(executionRef.current)) return;
+    setExampleResponseView(null);
     const contextAtStart = draftContextRef.current;
     dismissToastKeys([
       'field',
@@ -2948,6 +3650,7 @@ export function App() {
   };
 
   const openHistoryItem = async (item: HistoryItem) => {
+    setExampleResponseView(null);
     setResponseTab('body');
     setResponseView('raw');
     dismissToastKeys([
@@ -3040,7 +3743,11 @@ export function App() {
       : t('workspaceUnavailable');
 
   const activeResponseText =
-    historyDetail !== null ? historyDetail.bodyText : (execution?.preview ?? '');
+    exampleResponseView !== null
+      ? exampleResponseView.response.body
+      : historyDetail !== null
+        ? historyDetail.bodyText
+        : (execution?.preview ?? '');
   const historyBodyReady =
     historyDetail !== null &&
     !historyDetail.loading &&
@@ -3049,11 +3756,20 @@ export function App() {
   const canFormatResponseBody =
     responseTab === 'body' &&
     activeResponseText.length > 0 &&
-    (historyDetail !== null
-      ? historyBodyReady && looksLikeJsonBody(historyDetail.bodyText)
-      : execution !== null &&
-        isTerminalPhase(execution.phase) &&
-        isJsonContentType(responseContentType(execution.headers)));
+    (exampleResponseView !== null
+      ? isJsonContentType(
+          responseContentType(
+            exampleResponseView.response.headers.map((header) => ({
+              ...header,
+              enabled: true,
+            })),
+          ),
+        )
+      : historyDetail !== null
+        ? historyBodyReady && looksLikeJsonBody(historyDetail.bodyText)
+        : execution !== null &&
+          isTerminalPhase(execution.phase) &&
+          isJsonContentType(responseContentType(execution.headers)));
   const formattedResponse =
     canFormatResponseBody && responseView === 'formatted'
       ? formatJsonText(activeResponseText)
@@ -3192,6 +3908,67 @@ export function App() {
     );
   };
 
+  const renderExampleResponseNotice = () => {
+    if (exampleResponseView === null) return null;
+    return (
+      <div className="example-response-note" role="note">
+        <span className="example-response-note-label">{t('exampleResponseReadOnly')}</span>
+        {exampleResponseView.response.bodyTruncated ? (
+          <span className="example-response-flag">{t('exampleResponseTruncated')}</span>
+        ) : null}
+        {exampleResponseView.response.bodyInvalidUtf8 ? (
+          <span className="example-response-flag">{t('exampleResponseInvalidUtf8')}</span>
+        ) : null}
+      </div>
+    );
+  };
+
+  const renderExampleResponseBody = () => {
+    if (exampleResponseView === null) return null;
+    return (
+      <div className="response-scroll example-response-scroll">
+        {renderExampleResponseNotice()}
+        {activeResponseText.length > 0 ? (
+          <pre
+            className="response-body"
+            data-response-view={responseViewActive}
+            data-readonly-example="true"
+          >
+            {highlightedBody ?? displayedResponseText}
+          </pre>
+        ) : (
+          <div className="response-empty">
+            <strong>{t('responseEmptyCompleted')}</strong>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderExampleResponseHeaders = () => {
+    if (exampleResponseView === null) return null;
+    const headers = exampleResponseView.response.headers;
+    return (
+      <div className="response-scroll">
+        {renderExampleResponseNotice()}
+        {headers.length === 0 ? (
+          <div className="response-empty">
+            <strong>{t('responseEmpty')}</strong>
+          </div>
+        ) : (
+          <div className="header-list">
+            {headers.map((header, index) => (
+              <div className="header-row" key={`${index}-${header.key}-${header.value}`}>
+                <span className="header-key">{header.key}</span>
+                <span className="header-value">{header.value}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const renderHistoryHeaders = () => {
     if (historyDetail === null) return null;
     return (
@@ -3238,12 +4015,18 @@ export function App() {
   };
 
   const renderThroughput = () => {
-    const bytesRaw = historyDetail
-      ? historyDetail.item.bodySizeBytes
-      : (execution?.bodySizeBytes ?? null);
-    const durationRaw = historyDetail
-      ? historyDetail.item.durationMs
-      : (execution?.durationMs ?? null);
+    const bytesRaw =
+      exampleResponseView !== null
+        ? exampleResponseView.response.bodyBytes
+        : historyDetail
+          ? historyDetail.item.bodySizeBytes
+          : (execution?.bodySizeBytes ?? null);
+    const durationRaw =
+      exampleResponseView !== null
+        ? exampleResponseView.response.durationMs
+        : historyDetail
+          ? historyDetail.item.durationMs
+          : (execution?.durationMs ?? null);
     const bytes = bytesRaw === null ? null : Number(bytesRaw);
     const durationMs = durationRaw === null ? null : Number(durationRaw);
     if (
@@ -3290,6 +4073,31 @@ export function App() {
   };
 
   const renderCookies = () => {
+    if (exampleResponseView !== null) {
+      const cookies = exampleResponseView.response.headers.filter(
+        (header) => header.key.toLowerCase() === 'set-cookie',
+      );
+      if (cookies.length === 0) {
+        return (
+          <div className="response-empty">
+            <strong>{t('responseCookiesEmpty')}</strong>
+          </div>
+        );
+      }
+      return (
+        <div className="response-scroll">
+          {renderExampleResponseNotice()}
+          <div className="header-list">
+            {cookies.map((cookie, index) => (
+              <div className="header-row" key={`${index}-${cookie.value}`}>
+                <span className="header-key">Set-Cookie</span>
+                <span className="header-value">{cookie.value}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
     if (historyDetail !== null) {
       return (
         <div className="response-empty">
@@ -3958,36 +4766,53 @@ export function App() {
   };
 
   const tabTitle = draft.url.trim().length > 0 ? draft.url.trim() : t('requestTab');
+  const activeExamples =
+    exampleList !== null && exampleList.requestId === activeRequestId ? exampleList.examples : [];
+  const exampleCount =
+    exampleList !== null && exampleList.requestId === activeRequestId
+      ? exampleList.examples.length
+      : null;
+  const canSaveResponseNow = !requestSaveResponseDisabled();
 
-  const summary = historyDetail
+  const summary = exampleResponseView
     ? {
-        phaseClass: historyDetail.item.status,
-        tone: chipToneForHistory(historyDetail.item.status, historyDetail.item.httpStatus),
-        label: historyStatusLabel(historyDetail.item.status, historyDetail.item.errorCode),
-        httpStatus: historyDetail.item.httpStatus,
-        durationMs: historyDetail.item.durationMs,
-        bodySizeBytes: historyDetail.item.bodySizeBytes,
+        phaseClass: 'completed',
+        tone: toneForHttpStatus(exampleResponseView.response.status),
+        label: t('exampleResponseLabel'),
+        httpStatus: exampleResponseView.response.status,
+        durationMs: exampleResponseView.response.durationMs,
+        bodySizeBytes: exampleResponseView.response.bodyBytes,
         receivedBytes: null as string | null,
       }
-    : execution
+    : historyDetail
       ? {
-          phaseClass: execution.phase === 'starting' ? 'running' : execution.phase,
-          tone: chipToneForState(execution),
-          label:
-            execution.phase === 'failed' && execution.error?.code === 'TLS_ERROR'
-              ? t('tlsFailedShort')
-              : phaseLabel(execution.phase),
-          httpStatus: execution.httpStatus,
-          durationMs: execution.durationMs,
-          bodySizeBytes: execution.bodySizeBytes,
-          receivedBytes:
-            execution.phase === 'starting' ||
-            execution.phase === 'running' ||
-            execution.phase === 'cancelling'
-              ? execution.receivedBytes
-              : null,
+          phaseClass: historyDetail.item.status,
+          tone: chipToneForHistory(historyDetail.item.status, historyDetail.item.httpStatus),
+          label: historyStatusLabel(historyDetail.item.status, historyDetail.item.errorCode),
+          httpStatus: historyDetail.item.httpStatus,
+          durationMs: historyDetail.item.durationMs,
+          bodySizeBytes: historyDetail.item.bodySizeBytes,
+          receivedBytes: null as string | null,
         }
-      : null;
+      : execution
+        ? {
+            phaseClass: execution.phase === 'starting' ? 'running' : execution.phase,
+            tone: chipToneForState(execution),
+            label:
+              execution.phase === 'failed' && execution.error?.code === 'TLS_ERROR'
+                ? t('tlsFailedShort')
+                : phaseLabel(execution.phase),
+            httpStatus: execution.httpStatus,
+            durationMs: execution.durationMs,
+            bodySizeBytes: execution.bodySizeBytes,
+            receivedBytes:
+              execution.phase === 'starting' ||
+              execution.phase === 'running' ||
+              execution.phase === 'cancelling'
+                ? execution.receivedBytes
+                : null,
+          }
+        : null;
 
   return (
     <div className="app apix-app" data-theme={theme}>
@@ -4053,6 +4878,7 @@ export function App() {
                 aria-controls="environment-panel"
                 onClick={() => {
                   setAuthPanelOpen(false);
+                  setExamplePanelOpen(false);
                   setEnvironmentPanelOpen(true);
                 }}
               >
@@ -4071,6 +4897,7 @@ export function App() {
                 aria-controls="environment-panel"
                 onClick={() => {
                   setAuthPanelOpen(false);
+                  setExamplePanelOpen(false);
                   setEnvironmentPanelOpen((open) => !open);
                 }}
               >
@@ -4804,6 +5631,179 @@ export function App() {
               <p className="auth-hint">{t('authSecretHint')}</p>
             </div>
           ) : null}
+          {examplePanelOpen ? (
+            <div
+              id="example-panel"
+              ref={examplePanelRef}
+              className="example-panel"
+              role="dialog"
+              aria-label={t('examplesPanelTitle')}
+              onKeyDown={handleExamplePanelKeyDown}
+            >
+              <div className="example-panel-header">
+                <strong>{t('examplesPanelTitle')}</strong>
+                <div className="example-panel-header-actions">
+                  <button
+                    type="button"
+                    className="outline-button small-button example-create-button"
+                    disabled={!desktopReady || activeRequestId === null || exampleBusy}
+                    aria-label={t('exampleCreate')}
+                    title={activeRequestId === null ? t('examplesNeedSave') : t('exampleCreate')}
+                    onClick={beginCreateExample}
+                  >
+                    {t('exampleCreate')}
+                  </button>
+                  <button
+                    ref={examplePanelCloseRef}
+                    type="button"
+                    className="icon-button example-panel-close"
+                    aria-label={t('examplesPanelClose')}
+                    title={t('examplesPanelClose')}
+                    onClick={closeExamplePanel}
+                  >
+                    <CloseIcon className="icon-md" />
+                  </button>
+                </div>
+              </div>
+              {activeRequestId === null ? (
+                <div className="example-empty">
+                  <strong>{t('examplesNeedSave')}</strong>
+                </div>
+              ) : (
+                <>
+                  <p className="example-hint">{t('exampleResponseWritesYaml')}</p>
+                  {exampleLoading ? (
+                    <div className="example-empty">{t('examplesLoading')}</div>
+                  ) : null}
+                  {!exampleLoading && activeExamples.length === 0 ? (
+                    <div className="example-empty">
+                      <strong>{t('examplesEmptyTitle')}</strong>
+                      <p>{t('examplesEmptyHint')}</p>
+                    </div>
+                  ) : null}
+                  {!exampleLoading && activeExamples.length > 0 ? (
+                    <div className="example-list">
+                      {activeExamples.map((example) => {
+                        const cached = exampleDetails[example.id];
+                        const detail = cached?.revision === example.revision ? cached : undefined;
+                        const method = detail?.request.method ?? draft.method;
+                        const url = detail?.request.url ?? draft.url;
+                        const summaryTitle = `${method} ${url}`;
+                        return (
+                          <div
+                            className="example-item"
+                            key={example.id}
+                            data-example-id={example.id}
+                            ref={(element) => {
+                              if (element !== null) {
+                                exampleRowRefs.current.set(example.id, element);
+                              } else {
+                                exampleRowRefs.current.delete(example.id);
+                              }
+                            }}
+                          >
+                            <div className="example-item-top">
+                              <span className="example-item-name" title={example.name}>
+                                {example.name}
+                              </span>
+                              {example.responseStatus !== null ? (
+                                <span
+                                  className={`status-chip example-status-chip tone-${toneForHttpStatus(example.responseStatus)}`}
+                                >
+                                  {example.responseStatus}
+                                </span>
+                              ) : (
+                                <span className="example-no-response">
+                                  {t('exampleNoResponse')}
+                                </span>
+                              )}
+                            </div>
+                            <span className="example-item-summary" title={summaryTitle}>
+                              {summaryTitle}
+                            </span>
+                            <div className="example-item-actions">
+                              <button
+                                type="button"
+                                className="outline-button small-button example-load-button"
+                                disabled={exampleBusy}
+                                aria-label={`${t('exampleLoad')} ${example.name}`}
+                                title={`${t('exampleLoad')} ${example.name}`}
+                                onClick={(event) => handleLoadExampleClick(event, example)}
+                              >
+                                {t('exampleLoad')}
+                              </button>
+                              <button
+                                type="button"
+                                className="outline-button small-button example-rename-button"
+                                disabled={exampleBusy}
+                                aria-label={`${t('exampleRename')} ${example.name}`}
+                                title={`${t('exampleRename')} ${example.name}`}
+                                onClick={(event) => beginRenameExample(event, example)}
+                              >
+                                {t('exampleRename')}
+                              </button>
+                              <button
+                                type="button"
+                                className="outline-button small-button example-copy-button"
+                                disabled={exampleBusy}
+                                aria-label={`${t('exampleCopy')} ${example.name}`}
+                                title={`${t('exampleCopy')} ${example.name}`}
+                                onClick={(event) => void handleCopyExample(event, example)}
+                              >
+                                {t('exampleCopy')}
+                              </button>
+                              <button
+                                type="button"
+                                className="outline-button small-button example-save-response-button"
+                                disabled={exampleBusy || !canSaveResponseNow}
+                                aria-label={`${t('exampleSaveResponse')} ${example.name}`}
+                                title={
+                                  canSaveResponseNow
+                                    ? `${t('exampleSaveResponse')} ${example.name} — ${t('exampleResponseWritesYaml')}`
+                                    : `${t('exampleSaveResponse')} ${example.name} — ${t('exampleResponseNeedsCompleted')}`
+                                }
+                                onClick={(event) => handleSaveResponseClick(event, example)}
+                              >
+                                {t('exampleSaveResponse')}
+                              </button>
+                              <button
+                                type="button"
+                                className="outline-button small-button toast-danger-action example-delete-button"
+                                disabled={exampleBusy}
+                                aria-label={`${t('exampleDelete')} ${example.name}`}
+                                title={`${t('exampleDelete')} ${example.name}`}
+                                onClick={(event) => handleDeleteExampleClick(event, example)}
+                              >
+                                {t('exampleDelete')}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                  {!canSaveResponseNow ? (
+                    <p className="example-hint example-response-reason">
+                      {t('exampleResponseNeedsCompleted')}
+                    </p>
+                  ) : (
+                    <div className="example-response-flags">
+                      {execution?.previewTruncated ? (
+                        <span className="example-response-flag">
+                          {t('exampleResponseTruncated')}
+                        </span>
+                      ) : null}
+                      {execution?.previewInvalidUtf8 ? (
+                        <span className="example-response-flag">
+                          {t('exampleResponseInvalidUtf8')}
+                        </span>
+                      ) : null}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          ) : null}
           <div
             className={
               editorTab === 'body' && draft.bodyKind === 'formUrlEncoded'
@@ -4861,6 +5861,20 @@ export function App() {
               >
                 <SaveIcon className="icon-md" />
                 <span>{saving ? t('saving') : t('save')}</span>
+              </button>
+              <button
+                type="button"
+                ref={examplePanelButtonRef}
+                className="outline-button small-button example-toggle-button"
+                disabled={!desktopReady || activeRequestId === null}
+                aria-expanded={examplePanelOpen}
+                aria-controls="example-panel"
+                aria-label={t('examples')}
+                title={activeRequestId === null ? t('examplesNeedSave') : t('examples')}
+                onClick={toggleExamplePanel}
+              >
+                {t('examples')}
+                {exampleCount !== null ? ` (${exampleCount})` : ''}
               </button>
               {executionRunning ? (
                 <button
@@ -5017,6 +6031,16 @@ export function App() {
             data-execution-handshake={execution?.handshake ?? 'idle'}
             data-execution-events={execution?.eventCount ?? 0}
             data-execution-sequence={execution?.lastSequence ?? ''}
+            data-example-response-id={exampleResponseView?.exampleId ?? ''}
+            data-response-source={
+              exampleResponseView !== null
+                ? 'example'
+                : historyDetail !== null
+                  ? 'history'
+                  : execution !== null
+                    ? 'execution'
+                    : 'idle'
+            }
           >
             <div className="response-heading">
               <div className="response-tabs" role="tablist" aria-label={t('responseTitle')}>
@@ -5114,13 +6138,17 @@ export function App() {
             </div>
             <div className="response-content">
               {responseTab === 'body'
-                ? historyDetail !== null
-                  ? renderHistoryBody()
-                  : renderExecutionBody()
+                ? exampleResponseView !== null
+                  ? renderExampleResponseBody()
+                  : historyDetail !== null
+                    ? renderHistoryBody()
+                    : renderExecutionBody()
                 : responseTab === 'headers'
-                  ? historyDetail !== null
-                    ? renderHistoryHeaders()
-                    : renderExecutionHeaders()
+                  ? exampleResponseView !== null
+                    ? renderExampleResponseHeaders()
+                    : historyDetail !== null
+                      ? renderHistoryHeaders()
+                      : renderExecutionHeaders()
                   : responseTab === 'tps'
                     ? renderThroughput()
                     : renderCookies()}
@@ -5242,6 +6270,73 @@ export function App() {
           </div>
         </div>
       ) : null}
+      {exampleDialog !== null ? (
+        <div className="tree-dialog-backdrop example-dialog-backdrop">
+          <div
+            className="tree-dialog example-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t(
+              exampleDialog.kind === 'create'
+                ? 'exampleCreateDialogTitle'
+                : 'exampleRenameDialogTitle',
+            )}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.preventDefault();
+                closeExampleDialog();
+              }
+            }}
+          >
+            <form
+              className="tree-dialog-form"
+              onSubmit={(event) => void submitExampleDialog(event)}
+            >
+              <strong className="tree-dialog-title">
+                {t(
+                  exampleDialog.kind === 'create'
+                    ? 'exampleCreateDialogTitle'
+                    : 'exampleRenameDialogTitle',
+                )}
+              </strong>
+              <label className="tree-dialog-field">
+                <span>{t('exampleNameLabel')}</span>
+                <input
+                  ref={exampleDialogInputRef}
+                  type="text"
+                  aria-label={t('exampleNameLabel')}
+                  placeholder={t('exampleNamePlaceholder')}
+                  value={exampleDialogName}
+                  maxLength={128}
+                  disabled={exampleBusy}
+                  aria-invalid={exampleDialogInvalid}
+                  onChange={(event) => {
+                    setExampleDialogName(event.target.value);
+                    if (exampleDialogInvalid) setExampleDialogInvalid(false);
+                  }}
+                />
+              </label>
+              <div className="tree-dialog-actions">
+                <button
+                  type="button"
+                  className="outline-button small-button example-dialog-cancel"
+                  disabled={exampleBusy}
+                  onClick={closeExampleDialog}
+                >
+                  {t('treeCancel')}
+                </button>
+                <button
+                  type="submit"
+                  className="outline-button small-button example-dialog-confirm"
+                  disabled={exampleBusy}
+                >
+                  {t('treeConfirmAction')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
       <Toasts
         toasts={toasts}
         t={t}
@@ -5260,6 +6355,9 @@ export function App() {
         onTreeConfirmCancel={handleTreeConfirmCancel}
         onTreeConfirmAccept={handleTreeConfirmAccept}
         onTreeConfirmKeyDown={handleTreeConfirmDialogKeyDown}
+        onExampleConfirmCancel={handleExampleConfirmCancel}
+        onExampleConfirmAccept={handleExampleConfirmAccept}
+        onExampleConfirmKeyDown={handleExampleConfirmDialogKeyDown}
         reloadButtonRef={conflictReloadButtonRef}
         keepButtonRef={conflictKeepButtonRef}
         acceptButtonRef={conflictConfirmButtonRef}
@@ -5269,6 +6367,8 @@ export function App() {
         authAcceptButtonRef={authConfirmAcceptButtonRef}
         treeCancelButtonRef={treeConfirmCancelButtonRef}
         treeAcceptButtonRef={treeConfirmAcceptButtonRef}
+        exampleCancelButtonRef={exampleConfirmCancelButtonRef}
+        exampleAcceptButtonRef={exampleConfirmAcceptButtonRef}
         reloadActionVisible={reloadActionVisible}
       />
     </div>

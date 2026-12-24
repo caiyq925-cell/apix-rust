@@ -235,8 +235,8 @@ pub(super) fn invalid_stored_auth() -> AppError {
 }
 
 impl AuthConfigFile {
-    pub(super) fn into_config(self) -> Result<AuthConfig, AppError> {
-        if self.format_version != apix_core::domain::limits::WORKSPACE_FORMAT_VERSION {
+    pub(super) fn into_config_version(self, expected_version: u32) -> Result<AuthConfig, AppError> {
+        if self.format_version != expected_version {
             return Err(AppError::new(
                 error_codes::UNSUPPORTED_FORMAT,
                 "Authentication file formatVersion is not supported",
@@ -367,9 +367,9 @@ impl AuthConfigFile {
         Ok(config)
     }
 
-    pub(super) fn from_config(config: &AuthConfig) -> Self {
+    pub(super) fn from_config_version(config: &AuthConfig, version: u32) -> Self {
         let mut file = Self {
-            format_version: apix_core::domain::limits::WORKSPACE_FORMAT_VERSION,
+            format_version: version,
             id: config.id.0.clone(),
             revision: config.revision.clone(),
             name: config.name.clone(),

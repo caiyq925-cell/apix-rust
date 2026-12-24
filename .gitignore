@@ -24,3 +24,4 @@ Thumbs.db
 .idea/
 
 # Retained M0-001 QA evidence lives in docs/reviews/evidence/.
+/.workbuddy

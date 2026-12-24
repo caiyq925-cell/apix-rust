@@ -2,7 +2,8 @@
 
 > 新接手角色先读 `docs/HANDOFF.md`；该文件包含职责、架构、Git 边界和当前返工交接。
 
-- 最后更新：2026-12-24
+- 最后更新：2026-12-24（V0.2-001 S1a 自检提交）
+- 当前进行中：**V0.2-001 请求模型 v2 与 Endpoint 层（B08）S1a** 已自检提交 **changes_required 待复审**（`48c0650` 基线；v2 域/文件模型、严格校验、纯 v1→v2 映射、v2 加载器 v1 只读兼容与 `ensure_writable()` 写守卫；总结 `docs/reviews/V0.2-001-S1a-summary.md`、证据 `docs/reviews/evidence/V0.2-001-S1a-*`；Rust 366 passed + 1 ignored、前端 27 files/295 passed）；S1b 待 S1a accepted 后解锁，未 commit/push。
 - 当前里程碑：M0 已全部 accepted 并推送；**2026-12-22 永哥确认 D-014–D-063 架构决策**（见 `07-decision-register.md`）；v0.1 已按 D-072 提前推进，**V0.1-001~011 均已 accepted**（V0.1-008 经 R1/R2、V0.1-010 经 R1/R2、V0.1-011 经 R1/R2 返工后通过；最终复核 `docs/reviews/V0.1-011-R2-review.md`），**V0.1-008~010 基线 `ac95c9b`、V0.1-011 基线 `dd77591`、V0.1-012 S1 基线 `371f95a`、S2a 基线 `2726c92` 均已提交（未 push）**；**V0.1-012 工作台效率增强（父任务 `in_development`）拆为 S1 集合侧栏搜索/过滤（accepted，复核 `docs/reviews/V0.1-012-S1-review.md`）、S2a 多标签/独立草稿/保存冲突/执行上下文隔离（初审 C1-C5 驳回，R1 关闭后复审 **accepted**，基线 `2726c92`；最终复核 `docs/reviews/V0.1-012-S2a-R1-review.md`）与 S2b 同 workspace 刷新确认/完整标签键盘/三尺寸矩阵与父任务最终 V3（已开发自检提交，**changes_required 待复审**，总结 `docs/reviews/V0.1-012-S2b-summary.md`）**
 - 当前阶段：M0-001/R1、M0-002/R1、M0-003、M0-004 均已通过总监复核并 accepted 且基线全部提交（依次 `f660c88`、`799f681`、`b12909e`、`2795d52`），已推送至 GitHub `caiyq925-cell/apix-rust`（main）；架构扩展决策已确认（D-014–D-063）
 - 执行协议（2026-12-24 生效）：后续新任务/未解锁子批次按 `docs/governance/08-task-execution-playbook.md` 拆成 S1/S2 子批次，首次开发先预检并提交风险矩阵，验证按 V1/V2/V3/Rx 分级；V0.1-012 起正式按新协议执行。

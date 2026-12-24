@@ -5,7 +5,7 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use apix_core::domain::limits::WORKSPACE_FORMAT_VERSION;
 use apix_core::domain::{
@@ -35,13 +35,13 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 const DEFAULT_COLLECTION_ID: &str = "col-default";
-/// Production default wait for the cross-process workspace OS lock.
-pub const DEFAULT_LOCK_TIMEOUT: Duration = Duration::from_secs(2);
-const LOCK_POLL_INTERVAL: Duration = Duration::from_millis(10);
+mod lock;
+pub use lock::{WorkspaceLockGuard, DEFAULT_LOCK_TIMEOUT};
 #[path = "workspace/auth_config.rs"]
 mod auth_config;
 #[path = "workspace/auth_tree.rs"]
 mod auth_tree;
+pub mod v2;
 use auth_config::AuthConfigFile;
 use auth_tree::validate_collection_node_auth;
 #[path = "workspace/network.rs"]
@@ -823,13 +823,13 @@ impl SavedExampleRequestFile {
         })
     }
 }
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct SavedResponseHeaderFile {
     key: String,
     value: String,
 }
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct SavedExampleResponseFile {
     status: u16,
@@ -1000,13 +1000,6 @@ pub struct FileWorkspaceRepository {
     #[cfg(test)]
     fail_yaml_writes: Mutex<Option<usize>>,
 }
-/// Guard holding the in-process mutex and the cross-process OS lock on
-/// `<workspace_root>/.apix/workspace.lock`. Dropping it releases the OS lock; process exit or
-/// crash releases it automatically because the OS closes the file handle.
-pub struct WorkspaceLockGuard<'a> {
-    _process: std::sync::MutexGuard<'a, ()>,
-    _file: fs::File,
-}
 impl FileWorkspaceRepository {
     pub fn new(root: PathBuf, ids: Arc<dyn IdGenerator>) -> Self {
         Self {
@@ -1032,49 +1025,9 @@ impl FileWorkspaceRepository {
         }
     }
     /// Acquires the workspace write lock: first serializes with other tasks in this process,
-    /// then takes the OS-level exclusive lock with the configured timeout. If `.apix/` cannot
-    /// be created or the lock file cannot be locked, this returns `STORAGE_ERROR`; it never
-    /// falls back to an unlocked write.
+    /// then takes the OS-level exclusive lock with the configured timeout.
     pub fn lock(&self) -> Result<WorkspaceLockGuard<'_>, AppError> {
-        let process_guard = self
-            .write_lock
-            .lock()
-            .map_err(|_| AppError::storage("Workspace lock is unavailable"))?;
-        let file = self.acquire_os_lock()?;
-        Ok(WorkspaceLockGuard {
-            _process: process_guard,
-            _file: file,
-        })
-    }
-    fn acquire_os_lock(&self) -> Result<fs::File, AppError> {
-        let state_dir = self.root.join(".apix");
-        fs::create_dir_all(&state_dir)
-            .map_err(|_| AppError::storage("Failed to create workspace state directory"))?;
-        let lock_path = state_dir.join("workspace.lock");
-        let file = fs::OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .open(&lock_path)
-            .map_err(|_| AppError::storage("Failed to open workspace lock file"))?;
-        let started = Instant::now();
-        loop {
-            match file.try_lock() {
-                Ok(()) => return Ok(file),
-                Err(fs::TryLockError::WouldBlock) => {
-                    let elapsed = started.elapsed();
-                    if elapsed >= self.lock_timeout {
-                        return Err(AppError::workspace_locked());
-                    }
-                    let remaining = self.lock_timeout.saturating_sub(elapsed);
-                    std::thread::sleep(LOCK_POLL_INTERVAL.min(remaining));
-                }
-                Err(fs::TryLockError::Error(_)) => {
-                    return Err(AppError::storage("Failed to lock workspace"));
-                }
-            }
-        }
+        lock::acquire_workspace_lock(&self.root, &self.write_lock, self.lock_timeout)
     }
     fn state_dir(&self) -> PathBuf {
         self.root.join(".apix")
@@ -1865,7 +1818,7 @@ impl FileWorkspaceRepository {
                 "Authentication configuration file id does not match its filename",
             ));
         }
-        file.into_config()
+        file.into_config_version(WORKSPACE_FORMAT_VERSION)
     }
 
     fn read_auth_config_list(
@@ -3130,7 +3083,7 @@ impl WorkspaceRepository for FileWorkspaceRepository {
         let revision = self.ids.next_id("rev");
         let config = build_auth_config(auth_id.clone(), create.name, revision, &create.spec)
             .map_err(|issues| AppError::validation("Authentication validation failed", issues))?;
-        let file = AuthConfigFile::from_config(&config);
+        let file = AuthConfigFile::from_config_version(&config, WORKSPACE_FORMAT_VERSION);
         let mut workspace = self.read_workspace_file()?;
         let record = PendingTransaction::create_auth_config(auth_id.as_str());
         self.write_journal(&record)?;
@@ -3194,7 +3147,7 @@ impl WorkspaceRepository for FileWorkspaceRepository {
         let revision = self.ids.next_id("rev");
         let updated = build_auth_config(draft.id, draft.name, revision, &draft.spec)
             .map_err(|issues| AppError::validation("Authentication validation failed", issues))?;
-        let file = AuthConfigFile::from_config(&updated);
+        let file = AuthConfigFile::from_config_version(&updated, WORKSPACE_FORMAT_VERSION);
         self.write_yaml_checked(&self.auth_config_path(updated.id.as_str()), &file)?;
         Ok(updated)
     }
@@ -5537,7 +5490,7 @@ mod tests {
         .unwrap();
         write_yaml_atomic(
             &repo.auth_config_path(orphan_id),
-            &AuthConfigFile::from_config(&orphan_config),
+            &AuthConfigFile::from_config_version(&orphan_config, WORKSPACE_FORMAT_VERSION),
         )
         .unwrap();
         repo.write_journal(&PendingTransaction::create_auth_config(orphan_id))
@@ -5561,7 +5514,7 @@ mod tests {
         .unwrap();
         write_yaml_atomic(
             &repo.auth_config_path(committed_id),
-            &AuthConfigFile::from_config(&committed_config),
+            &AuthConfigFile::from_config_version(&committed_config, WORKSPACE_FORMAT_VERSION),
         )
         .unwrap();
         let mut workspace = repo.read_workspace_file().unwrap();

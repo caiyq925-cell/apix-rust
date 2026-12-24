@@ -16,6 +16,7 @@ mod cookie_jar;
 mod curl_export;
 mod dynamic_values;
 mod example_validation;
+mod hash;
 mod import_export;
 mod network;
 mod network_rules;
@@ -23,6 +24,8 @@ mod sanitize;
 mod sanitize_xml;
 pub mod url_query;
 mod variables;
+mod workspace_migration;
+mod workspace_v2;
 pub use auth::*;
 pub use auth_crypto::*;
 pub use auth_inheritance::*;
@@ -31,6 +34,7 @@ pub use cookie_jar::*;
 pub use curl_export::*;
 pub use dynamic_values::*;
 pub use example_validation::*;
+pub use hash::sha256_hex;
 pub use import_export::*;
 pub use network::*;
 pub use network_rules::*;
@@ -38,51 +42,10 @@ pub use sanitize::*;
 pub use sanitize_xml::sanitize_xml_payload;
 pub use url_query::*;
 pub use variables::*;
+pub use workspace_migration::*;
+pub use workspace_v2::*;
 
-/// Bounded, explicit limits shared by application, adapters, UI and tests.
-pub mod limits {
-    pub const WORKSPACE_FORMAT_VERSION: u32 = 1;
-    pub const PREVIEW_LIMIT_BYTES: usize = 64 * 1024;
-    pub const PREVIEW_EVENT_MAX_BYTES: usize = 16 * 1024;
-    pub const PROGRESS_STEP_BYTES: u64 = 32 * 1024;
-    pub const PROGRESS_INTERVAL_MS: u64 = 100;
-    pub const BODY_PAGE_MAX_BYTES: u64 = 64 * 1024;
-    pub const DEFAULT_HISTORY_PAGE_SIZE: u32 = 20;
-    pub const MAX_HISTORY_PAGE_SIZE: u32 = 50;
-    pub const DEFAULT_TIMEOUT_MS: u64 = 30_000;
-    pub const MIN_TIMEOUT_MS: u64 = 1;
-    pub const MAX_TIMEOUT_MS: u64 = 300_000;
-    pub const MAX_URL_BYTES: usize = 8 * 1024;
-    pub const MAX_HEADERS: usize = 256;
-    pub const MAX_METHOD_BYTES: usize = 16;
-    pub const MAX_ENVIRONMENT_NAME_BYTES: usize = 128;
-    pub const MAX_VARIABLE_NAME_BYTES: usize = 64;
-    pub const MAX_AUTH_NAME_BYTES: usize = 128;
-    pub const MAX_AUTH_USERNAME_BYTES: usize = 256;
-    pub const MAX_API_KEY_NAME_BYTES: usize = 128;
-    pub const MAX_SECRET_VALUE_BYTES: usize = 4096;
-    pub const MAX_SECRET_ACCOUNT_BYTES: usize = 160;
-    pub const MAX_COLLECTION_NODES: usize = 5000;
-    pub const MAX_FOLDER_DEPTH: usize = 8;
-    pub const MAX_COLLECTION_NAME_BYTES: usize = 128;
-    pub const MAX_FOLDER_NAME_BYTES: usize = 128;
-    pub const MAX_REQUEST_NAME_BYTES: usize = 128;
-    pub const MAX_EXAMPLES_PER_REQUEST: usize = 200;
-    pub const MAX_EXAMPLE_NAME_BYTES: usize = 128;
-    pub const MAX_EXAMPLE_RESPONSE_BODY_BYTES: usize = 262_144;
-    pub const MAX_RESPONSE_HEADER_BYTES: usize = 64 * 1024;
-    pub const MAX_PATH_PARAMS: usize = 64;
-    pub const MAX_PATH_PARAM_VALUE_BYTES: usize = 2048;
-    pub const MAX_MULTIPART_FIELDS: usize = 32;
-    pub const MAX_MULTIPART_TEXT_BYTES: usize = 65536;
-    pub const MAX_MULTIPART_FILE_BYTES: usize = 2 * 1024 * 1024;
-    pub const MAX_MULTIPART_TOTAL_FILE_BYTES: usize = 4 * 1024 * 1024;
-    pub const MAX_BINARY_BODY_BYTES: usize = 2 * 1024 * 1024;
-    pub const MAX_FILE_NAME_BYTES: usize = 255;
-    pub const MAX_GRAPHQL_VARIABLES_BYTES: usize = 262_144;
-    pub const MAX_GRAPHQL_OPERATION_NAME_BYTES: usize = 128;
-    pub const MAX_MULTIPART_KEY_BYTES: usize = 128;
-}
+pub mod limits;
 
 pub mod error_codes {
     pub const INVALID_INPUT: &str = "INVALID_INPUT";
@@ -115,6 +78,8 @@ pub mod error_codes {
     pub const IMPORT_PLAN_EXPIRED: &str = "IMPORT_PLAN_EXPIRED";
     pub const IMPORT_CONFLICT: &str = "IMPORT_CONFLICT";
     pub const EXPORT_INVALID: &str = "EXPORT_INVALID";
+    pub const WORKSPACE_READ_ONLY: &str = "WORKSPACE_READ_ONLY";
+    pub const MIGRATION_CONFLICT: &str = "MIGRATION_CONFLICT";
 }
 
 /// Fixed OS keychain coordinates. SecretRef is the only persisted representation.
@@ -265,91 +230,6 @@ pub fn env_secret_account_prefix_is_valid(prefix: &str) -> bool {
 /// True for any cleanup-ledger prefix this application can write: auth or environment.
 pub fn secret_account_prefix_is_valid(prefix: &str) -> bool {
     auth_account_prefix_is_valid(prefix) || env_secret_account_prefix_is_valid(prefix)
-}
-
-const SHA256_K: [u32; 64] = [
-    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
-];
-
-/// Pure-std SHA-256 used to derive stable, collision-resistant keychain segments for variable
-/// names outside the keychain account charset. No extra dependency is introduced.
-fn sha256_hex(data: &[u8]) -> String {
-    let mut state: [u32; 8] = [
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
-        0x5be0cd19,
-    ];
-    let bit_len = (data.len() as u64).wrapping_mul(8);
-    let mut padded = data.to_vec();
-    padded.push(0x80);
-    while padded.len() % 64 != 56 {
-        padded.push(0);
-    }
-    padded.extend_from_slice(&bit_len.to_be_bytes());
-    for chunk in padded.chunks_exact(64) {
-        let mut words = [0u32; 64];
-        for (index, word) in words.iter_mut().take(16).enumerate() {
-            let base = index * 4;
-            *word = u32::from_be_bytes([
-                chunk[base],
-                chunk[base + 1],
-                chunk[base + 2],
-                chunk[base + 3],
-            ]);
-        }
-        for index in 16..64 {
-            let s0 = words[index - 15].rotate_right(7)
-                ^ words[index - 15].rotate_right(18)
-                ^ (words[index - 15] >> 3);
-            let s1 = words[index - 2].rotate_right(17)
-                ^ words[index - 2].rotate_right(19)
-                ^ (words[index - 2] >> 10);
-            words[index] = words[index - 16]
-                .wrapping_add(s0)
-                .wrapping_add(words[index - 7])
-                .wrapping_add(s1);
-        }
-        let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut h] = state;
-        for index in 0..64 {
-            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
-            let ch = (e & f) ^ ((!e) & g);
-            let temp1 = h
-                .wrapping_add(s1)
-                .wrapping_add(ch)
-                .wrapping_add(SHA256_K[index])
-                .wrapping_add(words[index]);
-            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
-            let maj = (a & b) ^ (a & c) ^ (b & c);
-            let temp2 = s0.wrapping_add(maj);
-            h = g;
-            g = f;
-            f = e;
-            e = d.wrapping_add(temp1);
-            d = c;
-            c = b;
-            b = a;
-            a = temp1.wrapping_add(temp2);
-        }
-        state[0] = state[0].wrapping_add(a);
-        state[1] = state[1].wrapping_add(b);
-        state[2] = state[2].wrapping_add(c);
-        state[3] = state[3].wrapping_add(d);
-        state[4] = state[4].wrapping_add(e);
-        state[5] = state[5].wrapping_add(f);
-        state[6] = state[6].wrapping_add(g);
-        state[7] = state[7].wrapping_add(h);
-    }
-    let mut output = String::with_capacity(64);
-    for word in state {
-        output.push_str(&format!("{word:08x}"));
-    }
-    output
 }
 
 const HASHED_ENV_KEY_PREFIX: &str = "sha256-";
@@ -5100,4 +4980,5 @@ mod tests {
 
     mod auth_ext_tests;
     mod variable_scope_tests;
+    mod workspace_v2_tests;
 }

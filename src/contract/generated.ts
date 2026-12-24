@@ -182,6 +182,7 @@ export const IMPORT_APPLY_COMMAND = 'import_apply' as const;
 export const REQUEST_EXPORT_CURL_COMMAND = 'request_export_curl' as const;
 export const IPC_CONTRACT_VERSION = '2' as const;
 export const WORKSPACE_FORMAT_VERSION = 1 as const;
+export const WORKSPACE_FORMAT_VERSION_V2 = 2 as const;
 export const PREVIEW_LIMIT_BYTES = 65536 as const;
 export const PREVIEW_EVENT_MAX_BYTES = 16384 as const;
 export const BODY_PAGE_MAX_BYTES = 65536 as const;

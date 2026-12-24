@@ -20,9 +20,9 @@
 
 1. **必读协议**：`docs/governance/08-task-execution-playbook.md`、`docs/governance/03-delivery-governance.md` §10、`docs/engineering/standards.md` §2.4–§2.7、§3.5。
 2. **任务模板**：后续新任务统一由 `docs/prompts/_TEMPLATE.md` 生成；交接给新 AI 的协议采用提示词为 `docs/prompts/AI-HANDOFF-EXECUTION-PROTOCOL.md`。
-3. **当前工作**：V0.1-001~012 全部 accepted。**V0.1-012 工作台效率增强（B07）** 按执行协议拆 S1/S2a/S2b 全部子批次 accepted：S1 集合搜索/过滤（基线 `371f95a`）、S2a 多标签/独立草稿/保存冲突/执行上下文隔离（R1 复审通过，基线 `2726c92`）、S2b 同 workspace 刷新安全收口/完整标签键盘/V3 矩阵（复审通过，基线 `14c349f`，复核 `docs/reviews/V0.1-012-S2b-review.md`、总结 `docs/reviews/V0.1-012-S2b-summary.md`、证据 `docs/reviews/evidence/V0.1-012-S2b-*`：前端 27 files/295 passed、构建哈希一致、最终源码真实桌面 38/38 PASS、V3 矩阵 12/12、28 张截图、空错误）。**Wave 1（B01–B07）全部验收完成。**
+3. **当前工作**：V0.1-001~012 全部 accepted；**Wave 1（B01–B07）全部验收完成**。**V0.2-001 请求模型 v2 与 Endpoint 层（B08）** 已按 S1a/S1b 拆分：**S1a** 已开发自检提交 **changes_required 待复审**（v2 域模型/严格文件模型与校验、纯 v1→v2 映射、v2 加载器 v1 只读兼容与 `ensure_writable()` 写守卫、`WORKSPACE_FORMAT_VERSION_V2=2` 契约常量；不含六步迁移编排/备份/journal/原子替换/回滚；基线与提交 `48c0650`，总结 `docs/reviews/V0.2-001-S1a-summary.md`，证据 `docs/reviews/evidence/V0.2-001-S1a-*`：Rust 366 passed + 1 ignored、前端 27 files/295 passed、全量门禁全 0）；S1b 待 S1a accepted 后下发。
 4. **当前验证节奏**：V0.1-012 起按执行协议拆 `S1/S2/...`，首次子批次先提交一页预检并等待确认；后续按 V1/V2/V3/Rx 分级验证。
-5. **当前下一步**：Wave 1 已收官。下次按 Gate A 进入 v0.2 资产层（Wave 2，B08–B13）；不主动 commit/push；当前所有验收基线尚未推送至远端。
+5. **当前下一步**：等待总监复审 V0.2-001 S1a（`changes_required` 保持）；S1a accepted 后才解锁 S1b（六步迁移编排、备份、journal、原子替换、失败回滚），本轮不进入 S1b/V0.2；不主动 commit/push；当前所有验收基线尚未推送至远端。
 
 历史章节（§1～§24）保留用于追溯，除非当前任务引用，否则不是新 AI 首次接手的必读材料。当前事实仍以最新复核记录、本节、`docs/governance/04-roadmap-and-status.md` 和 Git 状态为准。
 

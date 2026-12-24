@@ -686,3 +686,66 @@ response:                # 可省略或为 null（仅请求用例）
   3. `apix.yaml` 已引用且 `collection.yaml` 可读 → 仅清理残留 journal；若引用损坏则移除引用与目录。
   恢复仍复用 OS 锁、`prepare_workspace()`、原子写与临时文件清理；未涉及旧文件字节不变。
 - **敏感与限制**：导入不得把 Authorization/Cookie/Proxy 凭据等明文秘密写入请求 YAML、集合变量、设置、预览或报告；敏感值在预览/报告仅显示 `[REDACTED]` 或变量占位并附 `unrecognizedAuth`/敏感诊断。OpenAPI/Postman 集合变量中的敏感值会被清空，需通过 Auth 或环境 secret 另行配置。单次导入总量 ≤ 50 MiB、文件数 ≤ 1000、条目数 ≤ 10000；OpenAPI `$ref` 深度 ≤ 32 且只允许文档内 `#/...`；Postman v3 拒绝 YAML anchor/alias、绝对路径/盘符/`..`/反斜杠/NUL；`import_plan_create` 只读不写工作区；内存计划最多 4 个、TTL 30 分钟，工作区切换失效。
+
+## 19. V0.2-001 S1a：`formatVersion: 2` 模型、纯映射与只读加载（S1a，未激活迁移）
+
+- **范围**：本批次只定义 v2 域模型/文件模型、严格校验、纯函数 v1→v2 映射、v2 加载器对 v1 工作区的只读兼容与 `ensure_writable()` 写守卫。默认 `workspace_open` 与 `FileWorkspaceRepository` 的 v1 读写路径不变；六步迁移编排、备份、journal、原子替换、崩溃恢复与回滚归 S1b；Endpoint/Operation/DataModel/Mock/MCP 语义不在本批。
+- **版本常量**：`WORKSPACE_FORMAT_VERSION = 1`（既有 v1 写入不变）、`WORKSPACE_FORMAT_VERSION_V2 = 2`、`MAX_SUPPORTED_WORKSPACE_FORMAT_VERSION = 2`；`IPC_CONTRACT_VERSION` 保持 `"2"`，不新增 Command、权限、SQLite 表、Blob 或依赖。`generate-contract` 输出新增 `WORKSPACE_FORMAT_VERSION_V2 = 2 as const`，错误码不进入生成常量。
+- **v2 文件形状**（所有文件 `deny_unknown_fields`，可选字段按 `serde(default/skip_serializing_if)` 省略）：
+  - `apix.yaml`：`formatVersion: 2`，`id/name/collections/environments?/activeEnvironment?/authConfigs?` 与 v1 同名同语义；环境/Auth 引用是否存在与列表唯一性严格校验。
+  - `collection.yaml`：`formatVersion: 2`、`id/name/revision`（必需规范 `rev-<32hex>`）、可选 `authMode/authRef`、必需 `nodes`（不再接受旧 `requestIds` 形状；未知字段与缺失 revision/nodes 拒绝）。
+  - `requests/<requestId>.yaml`：
+
+    ```yaml
+    formatVersion: 2
+    id: req-...
+    revision: rev-...
+    name: Get user            # 可选
+    description: null         # 可选/省略；迁移不写入
+    protocol: http            # S1 仅 http 扩展体可得
+    auth:                     # 可选；authMode/authRef 映射
+      mode: config            # inherit | none | config，保留显式存在
+      ref: auth-...           # 可选
+    variables: []             # KeyValue；空省略
+    scripts:                  # 可选；保留文本，不执行
+      preRequest: null
+      postResponse: null
+    execution:
+      timeoutMs: 30000        # 1..=300000，缺省 30000
+      network: {}             # 可选，v1 稀疏覆盖原字段名
+    metadata:                 # 可选，空对象省略
+      tags: []
+      source: { kind: openapi, key: "openapi:GET /users" }  # v1 importSource
+      operationKey: null      # 预留稳定操作标识
+      createdAt: null         # RFC 3339；迁移不虚构
+      updatedAt: null
+      updatedBy: user         # user | agent | import | mcp
+    extension:
+      kind: http              # 必须等于 protocol
+      method: GET
+      url: "..."
+      query: []
+      headers: []
+      bodyKind: none
+      body: ''
+      formFields: []
+      pathParams: []
+      multipartFields: []
+      bodyFileName: null
+      graphqlVariables: ''
+      graphqlOperationName: null
+    ```
+
+  - Example：`formatVersion: 2`，`id/requestId/revision/order/name/response` 不变；`request` 为 `RequestContentV2`（只含 `protocol/auth/variables/scripts/execution/extension`，**不含** `id/revision/name/metadata/description`）。
+  - `environments/<envId>.yaml`、`authConfigs/<authId>.yaml`、`globals.yaml`、`collections/<id>/variables.yaml`、`network.yaml`：Schema 与 v1 相同，仅 `formatVersion: 2`；secret 行仍只写 `secretRef`，出现明文 `value` 即拒绝。
+- **严格校验**：`protocol != extension.kind`、非 `http` 协议、缺 `extension`/`kind`、未知字段、`id`/`revision`/名称非法、URL 空或 >8192 字节、方法白名单外、Header 行数/控制字符非法、timeout 越界、变量 key 非法、auth 组合非法、网络覆盖越界、metadata tags >32/重复/非法、`operationKey` >256、时间戳非 RFC 3339、集合树/文件夹名/深度/认证非法、Example order=0/响应越界等均被拒绝；文件内错误返回 `STORAGE_ERROR`（`fieldErrors` 记录字段路径），`formatVersion` 非 2 返回 `UNSUPPORTED_FORMAT`。存储层校验保持 v1 结构校验语义（模板 URL/`{{payload}}` 等未解析文本合法）。
+- **v1→v2 纯映射**（`apix_core::domain::{migrate_request_v1_to_v2, migrate_saved_example_request_v1_to_v2, migrate_saved_example_v1_to_v2, migrate_collection_v1_to_v2}` / `HttpRequestModelMigratorV1ToV2`）：
+  - 请求：`id/revision/name` 原值保留；HTTP 字段整体进入 `extension.kind=http`；`authMode/authRef`→`auth.mode/auth.ref` 并保留缺省/显式存在语义；`scripts`、`execution.timeoutMs/network`、`variables`、`metadata.source`（来自 `importSource`）逐项等价；不写入 `description/tags/operationKey/createdAt/updatedAt/updatedBy` 等虚构值。
+  - 集合：已有 `nodes` 时 `nodes`、顺序、`revision`、认证设置原样保留；旧 `requestIds` 用 `legacy_request_ids_to_nodes` 升级为根层 request 节点，revision 由调用方提供规范 `rev-<32hex>`（非法返回 `INVALID_INPUT` 字段 `revision`）。
+  - 映射成功但显式要求迁移冲突/失败时使用 `MIGRATION_CONFLICT`（`retryable=false`，固定消息 `Workspace migration plan has conflicts`）。
+- **加载器分发与只读兼容**（`apix_adapters::workspace::v2::V2Workspace`）：
+  - 读取 `apix.yaml` `formatVersion`：`1` → v1 只读句柄（`format_version() == 1`、`is_read_only() == true`），复用 v1 严格读取器，不调用 `prepare_workspace()`、不建 `.apix`/锁、不写任何字节、不支持自动初始化；`load_request`/`load_example` 返回映射后的 v2 域模型；旧 `requestIds` 与 `nodes` 集合形状沿用 v1 解析器兼容路径。
+  - `2` → v2 视图（`format_version() == 2`），严格加载根文件、集合、请求、Example、环境、Auth、Globals、集合变量与网络文件并校验引用。
+  - 其他版本（0、3+）返回 `UNSUPPORTED_FORMAT`；缺失 `apix.yaml`/损坏返回 `STORAGE_ERROR`。
+  - 写守卫：`ensure_writable()` 对 v1 返回 `WORKSPACE_READ_ONLY`（`retryable=false`，固定消息 `Workspace formatVersion 1 is read-only; migrate to formatVersion 2 before writing`，不携带路径/文件名）；`save_request_skeleton` 等写路径在 S1a 仅保留骨架（v1 命中守卫在上述目录/锁/临时文件创建前拒绝，v2 为 `unreachable!`，真实写入在 S1b 激活）。
+- **实现位置与测试**：`crates/apix-core/src/domain/{workspace_v2.rs,workspace_migration.rs,limits.rs,hash.rs}`；`crates/apix-adapters/src/workspace/{lock.rs,v2/{mod.rs,files.rs,request_files.rs,loader.rs}}`；测试 `crates/apix-core/src/domain/tests/workspace_v2_tests.rs`、`crates/apix-adapters/src/workspace/v2/tests.rs`、`crates/apix-adapters/tests/workspace_v2_compat.rs`（全部临时目录，不触碰真实 `apix.yaml`）。

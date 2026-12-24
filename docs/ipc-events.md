@@ -487,3 +487,10 @@ executionReadBody({ executionId, offset: "0", length: "65536" })
 - 单次导入总量 ≤ 50 MiB、文件数 ≤ 1000、条目/操作 ≤ 10000；OpenAPI `$ref` 仅文档内 `#/...`、深度 ≤ 32 且环检测；OpenAPI 只支持本地 `.json`/`.yaml` 单文件，不抓取 URL，不解析 `http(s)`/`file` 外部引用。
 - 计划会话最多 4 个、TTL 30 分钟；`workspace_open` 检测工作区 ID 变化后清空全部会话；进程退出自然失效。
 - 预览/报告/导出不包含 Authorization、Proxy-Authorization、Cookie、Set-Cookie、Userinfo、`-u`/`--proxy-user`、Postman auth 秘密、敏感集合变量值或敏感 JSON/form 字段的明文；文件引用（cURL `@path`、Postman file/formdata、v3 examples/scripts）不读取本地文件、不执行脚本。
+
+## 20. V0.2-001 S1a 常量导出（IPC `"2"` / Command 不变）
+
+- 工作区只读加载/模型映射在 S1a 尚未接入任何 Command；`IPC_CONTRACT_VERSION` 保持 `"2"`，Command 数量、参数形状、DTO、事件与错误结构均不变。
+- `generate-contract` 新增导出数值常量 `WORKSPACE_FORMAT_VERSION_V2 = 2`（`WORKSPACE_FORMAT_VERSION = 1` 仍为既有 v1 写入版本）；前端 `src/contract/client.ts` 同步重新导出。
+- 新增错误码 `WORKSPACE_READ_ONLY`（`retryable=false`，固定消息 `Workspace formatVersion 1 is read-only; migrate to formatVersion 2 before writing`）与 `MIGRATION_CONFLICT`（`retryable=false`，固定消息 `Workspace migration plan has conflicts`）；均不进入 `generated.ts` 常量。
+- 技术细节见 `docs/workspace-format.md` §19；六步迁移编排/备份/原子替换/回滚与 Command 接入归 S1b 及后续批次。

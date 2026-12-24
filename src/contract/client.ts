@@ -117,6 +117,7 @@ import {
   TREE_MOVE_COMMAND,
   type TreeMoveParams,
   WORKSPACE_FORMAT_VERSION,
+  WORKSPACE_FORMAT_VERSION_V2,
   WORKSPACE_OPEN_COMMAND,
   type WorkspaceOpenResponse,
 } from './generated';
@@ -296,4 +297,4 @@ export const desktopClient = {
   },
 };
 
-export { IPC_CONTRACT_VERSION, WORKSPACE_FORMAT_VERSION };
+export { IPC_CONTRACT_VERSION, WORKSPACE_FORMAT_VERSION, WORKSPACE_FORMAT_VERSION_V2 };

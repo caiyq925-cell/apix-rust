@@ -145,7 +145,7 @@ impl NetworkSettingsFile {
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct NetworkFile {
+pub(super) struct NetworkFile {
     format_version: u32,
     revision: String,
     settings: NetworkSettingsFile,
@@ -153,7 +153,28 @@ struct NetworkFile {
 
 impl NetworkFile {
     fn into_scope(self) -> Result<NetworkScope, AppError> {
-        if self.format_version != WORKSPACE_FORMAT_VERSION {
+        self.into_scope_version(WORKSPACE_FORMAT_VERSION)
+    }
+
+    pub(super) fn into_scope_v2(self) -> Result<NetworkScope, AppError> {
+        self.into_scope_version(apix_core::domain::limits::WORKSPACE_FORMAT_VERSION_V2)
+    }
+
+    pub(super) fn from_scope_v2(scope: &NetworkScope) -> Result<Self, AppError> {
+        let revision = scope
+            .revision
+            .clone()
+            .filter(|value| is_safe_revision(value))
+            .ok_or_else(|| AppError::storage("Network file has an invalid revision"))?;
+        Ok(Self {
+            format_version: apix_core::domain::limits::WORKSPACE_FORMAT_VERSION_V2,
+            revision,
+            settings: NetworkSettingsFile::from_domain(&scope.settings),
+        })
+    }
+
+    fn into_scope_version(self, expected_version: u32) -> Result<NetworkScope, AppError> {
+        if self.format_version != expected_version {
             return Err(AppError::storage(
                 "Network file formatVersion is not supported",
             ));
@@ -168,7 +189,7 @@ impl NetworkFile {
     }
 }
 
-#[derive(Debug, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct RequestNetworkFile {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -320,4 +341,16 @@ impl FileWorkspaceRepository {
             revision: Some(revision),
         })
     }
+}
+
+pub(super) fn parse_network_file_v2(raw: &str) -> Result<NetworkScope, AppError> {
+    let file: NetworkFile = serde_yaml_ng::from_str(raw)
+        .map_err(|_| AppError::storage("Network file is not valid YAML"))?;
+    file.into_scope_v2()
+}
+
+pub(super) fn network_file_v2_yaml(scope: &NetworkScope) -> Result<String, AppError> {
+    let file = NetworkFile::from_scope_v2(scope)?;
+    serde_yaml_ng::to_string(&file)
+        .map_err(|_| AppError::storage("Failed to serialize network file"))
 }

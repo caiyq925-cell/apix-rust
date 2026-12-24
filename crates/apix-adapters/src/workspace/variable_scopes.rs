@@ -12,7 +12,28 @@ struct GlobalsFile {
 
 impl GlobalsFile {
     fn into_scope(self) -> Result<PlainVariableScope, AppError> {
-        if self.format_version != WORKSPACE_FORMAT_VERSION {
+        self.into_scope_version(WORKSPACE_FORMAT_VERSION)
+    }
+
+    pub(super) fn into_scope_v2(self) -> Result<PlainVariableScope, AppError> {
+        self.into_scope_version(apix_core::domain::limits::WORKSPACE_FORMAT_VERSION_V2)
+    }
+
+    pub(super) fn from_scope_v2(scope: &PlainVariableScope) -> Result<Self, AppError> {
+        let revision = scope
+            .revision
+            .clone()
+            .filter(|value| is_safe_revision(value))
+            .ok_or_else(|| AppError::storage("Globals file has an invalid revision"))?;
+        Ok(Self {
+            format_version: apix_core::domain::limits::WORKSPACE_FORMAT_VERSION_V2,
+            revision,
+            variables: scope.variables.iter().map(Into::into).collect(),
+        })
+    }
+
+    fn into_scope_version(self, expected_version: u32) -> Result<PlainVariableScope, AppError> {
+        if self.format_version != expected_version {
             return Err(AppError::storage(
                 "Globals file formatVersion is not supported",
             ));
@@ -41,8 +62,45 @@ struct CollectionVariablesFile {
 }
 
 impl CollectionVariablesFile {
-    fn into_scope(mut self, expected_collection_id: &str) -> Result<PlainVariableScope, AppError> {
-        if self.format_version != WORKSPACE_FORMAT_VERSION {
+    fn into_scope(self, expected_collection_id: &str) -> Result<PlainVariableScope, AppError> {
+        self.into_scope_version(expected_collection_id, WORKSPACE_FORMAT_VERSION)
+    }
+
+    pub(super) fn into_scope_v2(
+        self,
+        expected_collection_id: &str,
+    ) -> Result<PlainVariableScope, AppError> {
+        self.into_scope_version(
+            expected_collection_id,
+            apix_core::domain::limits::WORKSPACE_FORMAT_VERSION_V2,
+        )
+    }
+
+    pub(super) fn from_scope_v2(
+        collection_id: &str,
+        scope: &PlainVariableScope,
+    ) -> Result<Self, AppError> {
+        let revision = scope
+            .revision
+            .clone()
+            .filter(|value| is_safe_revision(value))
+            .ok_or_else(|| {
+                AppError::storage("Collection variables file has an invalid revision")
+            })?;
+        Ok(Self {
+            format_version: apix_core::domain::limits::WORKSPACE_FORMAT_VERSION_V2,
+            collection_id: collection_id.to_owned(),
+            revision,
+            variables: scope.variables.iter().map(Into::into).collect(),
+        })
+    }
+
+    fn into_scope_version(
+        mut self,
+        expected_collection_id: &str,
+        expected_version: u32,
+    ) -> Result<PlainVariableScope, AppError> {
+        if self.format_version != expected_version {
             return Err(AppError::storage(
                 "Collection variables file formatVersion is not supported",
             ));
@@ -202,4 +260,34 @@ impl FileWorkspaceRepository {
             revision: Some(revision),
         })
     }
+}
+
+pub(super) fn parse_globals_file_v2(raw: &str) -> Result<PlainVariableScope, AppError> {
+    let file: GlobalsFile = serde_yaml_ng::from_str(raw)
+        .map_err(|_| AppError::storage("Globals file is not valid YAML"))?;
+    file.into_scope_v2()
+}
+
+pub(super) fn globals_file_v2_yaml(scope: &PlainVariableScope) -> Result<String, AppError> {
+    let file = GlobalsFile::from_scope_v2(scope)?;
+    serde_yaml_ng::to_string(&file)
+        .map_err(|_| AppError::storage("Failed to serialize globals file"))
+}
+
+pub(super) fn parse_collection_variables_file_v2(
+    raw: &str,
+    collection_id: &str,
+) -> Result<PlainVariableScope, AppError> {
+    let file: CollectionVariablesFile = serde_yaml_ng::from_str(raw)
+        .map_err(|_| AppError::storage("Collection variables file is not valid YAML"))?;
+    file.into_scope_v2(collection_id)
+}
+
+pub(super) fn collection_variables_file_v2_yaml(
+    collection_id: &str,
+    scope: &PlainVariableScope,
+) -> Result<String, AppError> {
+    let file = CollectionVariablesFile::from_scope_v2(collection_id, scope)?;
+    serde_yaml_ng::to_string(&file)
+        .map_err(|_| AppError::storage("Failed to serialize collection variables file"))
 }

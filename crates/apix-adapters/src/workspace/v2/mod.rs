@@ -1,0 +1,102 @@
+//! formatVersion 2 workspace file models, pure mapping adapters and the read-only/full loader.
+//! S1a intentionally has no migration orchestration (scan/backup/atomic replace/rollback).
+
+use apix_core::domain::{
+    AppError, AuthConfig, CollectionV2, Environment, PlainVariableScope, RequestDefinitionV2,
+    SavedExampleV2,
+};
+
+pub(super) mod files;
+mod loader;
+pub(super) mod request_files;
+pub use files::WorkspaceFileV2;
+pub use loader::V2Workspace;
+
+/// Strict v2 request envelope YAML parsing (protocol/extension consistency and bounds enforced).
+pub fn parse_request_file_v2(raw: &str) -> Result<RequestDefinitionV2, AppError> {
+    request_files::RequestFileV2::parse(raw)?.into_domain()
+}
+
+/// Serializes a v2 request envelope with optional fields omitted canonically.
+pub fn serialize_request_file_v2(request: &RequestDefinitionV2) -> Result<String, AppError> {
+    request_files::RequestFileV2::from_domain(request).to_yaml()
+}
+
+/// Strict v2 saved example parsing (request snapshot is the shared content body).
+pub fn parse_saved_example_file_v2(
+    raw: &str,
+    expected_request_id: &str,
+    expected_example_id: &str,
+) -> Result<SavedExampleV2, AppError> {
+    request_files::SavedExampleFileV2::parse(raw)?
+        .into_domain(expected_request_id, expected_example_id)
+}
+
+pub fn serialize_saved_example_file_v2(example: &SavedExampleV2) -> Result<String, AppError> {
+    request_files::SavedExampleFileV2::from_domain(example).to_yaml()
+}
+
+pub fn parse_collection_file_v2(
+    raw: &str,
+    expected_collection_id: &str,
+) -> Result<CollectionV2, AppError> {
+    files::CollectionFileV2::parse(raw)?.into_domain(expected_collection_id)
+}
+
+pub fn serialize_collection_file_v2(collection: &CollectionV2) -> Result<String, AppError> {
+    files::CollectionFileV2::from_domain(collection).to_yaml()
+}
+
+pub fn parse_environment_file_v2(
+    raw: &str,
+    expected_environment_id: &str,
+) -> Result<Environment, AppError> {
+    files::EnvironmentFileV2::parse(raw)?.into_domain(expected_environment_id)
+}
+
+pub fn serialize_environment_file_v2(environment: &Environment) -> Result<String, AppError> {
+    files::EnvironmentFileV2::from_domain(environment).to_yaml()
+}
+
+pub fn parse_auth_config_file_v2(raw: &str) -> Result<AuthConfig, AppError> {
+    files::parse_auth_config_file_v2(raw)
+}
+
+pub fn serialize_auth_config_file_v2(config: &AuthConfig) -> Result<String, AppError> {
+    files::auth_config_file_v2_yaml(config)
+}
+
+pub fn parse_globals_file_v2(raw: &str) -> Result<PlainVariableScope, AppError> {
+    super::variable_scopes::parse_globals_file_v2(raw)
+}
+
+pub fn serialize_globals_file_v2(scope: &PlainVariableScope) -> Result<String, AppError> {
+    super::variable_scopes::globals_file_v2_yaml(scope)
+}
+
+pub fn parse_collection_variables_file_v2(
+    raw: &str,
+    collection_id: &str,
+) -> Result<PlainVariableScope, AppError> {
+    super::variable_scopes::parse_collection_variables_file_v2(raw, collection_id)
+}
+
+pub fn serialize_collection_variables_file_v2(
+    collection_id: &str,
+    scope: &PlainVariableScope,
+) -> Result<String, AppError> {
+    super::variable_scopes::collection_variables_file_v2_yaml(collection_id, scope)
+}
+
+pub fn parse_network_file_v2(raw: &str) -> Result<apix_core::domain::NetworkScope, AppError> {
+    super::network::parse_network_file_v2(raw)
+}
+
+pub fn serialize_network_file_v2(
+    scope: &apix_core::domain::NetworkScope,
+) -> Result<String, AppError> {
+    super::network::network_file_v2_yaml(scope)
+}
+
+#[cfg(test)]
+mod tests;

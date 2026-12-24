@@ -22,7 +22,7 @@ mod convert;
 mod import_export;
 mod network;
 mod typescript;
-pub use crate::domain::limits::WORKSPACE_FORMAT_VERSION;
+pub use crate::domain::limits::{WORKSPACE_FORMAT_VERSION, WORKSPACE_FORMAT_VERSION_V2};
 pub use auth::*;
 pub use import_export::*;
 pub use network::*;

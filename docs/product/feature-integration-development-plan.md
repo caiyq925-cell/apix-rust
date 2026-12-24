@@ -33,7 +33,7 @@
 | 波次 | 版本 | 任务范围 | 任务数 | 已验收 | 开发中 | 未开始 | 状态 |
 | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
 | Wave 1 | v0.1 | B01–B07 / V0.1-006–012 | 7 | 6 | 1 | 0 | V0.1-011 accepted；V0.1-012 S1 accepted（`371f95a`）、S2a accepted（`2726c92`），S2b changes_required 待复审 |
-| Wave 2 | v0.2 | B08–B13 / V0.2-001–006 | 6 | 0 | 0 | 6 | 未开始，等 Wave 1 |
+| Wave 2 | v0.2 | B08–B13 / V0.2-001–006 | 6 | 0 | 1（S1a） | 5 | V0.2-001 S1a changes_required 待复审；S1b 未解锁 |
 | Wave 3 | v0.2 | B14–B21 / V0.2-007–014 | 8 | 0 | 0 | 8 | 未开始，含 JS/性能 PoC 门禁 |
 | Wave 4 | v0.3 | B22–B27 / V0.3-001–006 | 6 | 0 | 0 | 6 | 未开始 |
 | Wave 5 | v0.3 | B28–B31 / V0.3-007–010 | 4 | 0 | 0 | 4 | 未开始，含安全门禁 G2 |
@@ -62,6 +62,7 @@
 
 ### 0.5 当前下一步
 
+0. **V0.2-001 请求模型 v2 与 Endpoint 层（B08）S1a**：已开发自检提交 **changes_required 待复审**（v2 域/文件模型、严格校验、纯 v1→v2 映射、v2 加载器 v1 只读兼容与写守卫、`WORKSPACE_FORMAT_VERSION_V2=2` 契约常量），基线与提交 `48c0650`，总结 `docs/reviews/V0.2-001-S1a-summary.md`、证据 `docs/reviews/evidence/V0.2-001-S1a-*`；Rust 366 passed + 1 ignored、前端 27 files/295 passed。S1a accepted 后解锁 S1b（六步迁移编排/备份/journal/原子替换/回滚）。
 1. **V0.1-012 S2b 同 workspace 刷新安全收口、完整标签键盘/响应式与父任务最终 V3**：已开发自检提交（changes_required 待复审），总结 `docs/reviews/V0.1-012-S2b-summary.md`、证据 `docs/reviews/evidence/V0.1-012-S2b-*`（真实桌面 38/38、矩阵 12/12、28 张截图）；S1 基线 `371f95a`、S2a 基线 `2726c92` 均已提交未 push。
 2. S2b accepted 后父任务整体 accepted，完成 Wave 1 并按 Gate A 进入 v0.2 资产层。
 3. Wave 1 完成并通过 Gate A 后，才进入 Wave 2 的 v0.2 资产层。
@@ -256,7 +257,7 @@ G1  V0.1-005 总监复核（当前工作树）
 
 | 批次 | 建议任务 | 吸收来源 | 核心交付 | 依赖 |
 | --- | --- | --- | --- | --- |
-| B08 | **V0.2-001 请求模型 v2 与 Endpoint 层** | Apifox Operation + Postman Request | v2 信封、协议判别、显式迁移器、Endpoint/Operation、目录继承框架、旧 v1 只读/迁移/回滚 | Wave 1 完成 |
+| B08 | **V0.2-001 请求模型 v2 与 Endpoint 层** | Apifox Operation + Postman Request | v2 信封、协议判别、显式迁移器、Endpoint/Operation、目录继承框架、旧 v1 只读/迁移/回滚；**S1a 已自检提交待复审（v2 模型/纯映射/v1 只读兼容），S1b 未解锁** | Wave 1 完成 |
 | B09 | **V0.2-002 DataModel 与多状态响应** | Apifox DataModel/响应定义 | 项目级 DataModel、JSON Schema、`$ref`、字段顺序、示例/中文名/Mock 提示、多状态响应、响应校验 | V0.2-001 |
 | B10 | **V0.2-003 Apifox 原生导入** | Apifox 原生包 | 318 API/361 模型/300 DebugCase 导入；Module/Folder/Endpoint/DataModel/Case；ImportPlan、rawPreserved、幂等 | V0.2-001/002 |
 | B11 | **V0.2-004 Postman v3 与 ProjectSettings** | Postman Local View + 集合继承 | v3 目录导入/导出、ProjectSettings、目录 Auth/变量/脚本继承、Example 往返、真实样本 24 个 `FMT209` 规范化 | V0.1-011、V0.2-001 |

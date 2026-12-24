@@ -222,7 +222,7 @@ pub fn typescript_bindings() -> String {
         output.push_str(&format!("export const {name} = '{value}' as const;\n"));
     }
     output.push_str(&format!(
-        "export const WORKSPACE_FORMAT_VERSION = {WORKSPACE_FORMAT_VERSION} as const;\n"
+        "export const WORKSPACE_FORMAT_VERSION = {WORKSPACE_FORMAT_VERSION} as const;\nexport const WORKSPACE_FORMAT_VERSION_V2 = {WORKSPACE_FORMAT_VERSION_V2} as const;\n"
     ));
     for (name, value) in [
         ("PREVIEW_LIMIT_BYTES", PREVIEW_LIMIT_BYTES),

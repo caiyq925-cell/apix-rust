@@ -12,6 +12,7 @@ const featureCssPaths = [
   'src/features/network/network.css',
   'src/features/auth/auth.css',
   'src/features/importExport/importExport.css',
+  'src/features/collections/collectionSearch.css',
 ];
 const featureCss = featureCssPaths
   .map((file) => readFileSync(resolve(root, file), 'utf8'))
@@ -32,6 +33,14 @@ const featureSources = [
   'src/features/toast/confirmation.ts',
   'src/features/toast/fieldErrors.ts',
   'src/features/collections/treeModel.ts',
+  'src/features/collections/treeKeyboard.ts',
+  'src/features/collections/collectionSearch.ts',
+  'src/features/collections/useCollectionSearch.ts',
+  'src/features/collections/CollectionSearchBar.tsx',
+  'src/features/collections/CollectionSearchResults.tsx',
+  'src/features/collections/CollectionSidebarActions.tsx',
+  'src/features/collections/messages.ts',
+  'src/features/collections/index.ts',
   'src/features/environment/EnvironmentVariableEditor.tsx',
   'src/components/KeyValueEditor.tsx',
   'src/features/network/NetworkArea.tsx',

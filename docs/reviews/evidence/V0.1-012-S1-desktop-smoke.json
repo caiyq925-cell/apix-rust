@@ -1,0 +1,571 @@
+{
+  "task": "V0.1-012-S1",
+  "identifier": "dev.apix.desktop.v01011smoke",
+  "checks": [
+    {
+      "name": "app window ready with isolated title",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "seeded workspace loaded with six requests",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "geometry initial-controls 1280x800 dark zh",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "initial geometry uses 1280x800 viewport",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "collapse Auth folder",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "collapsed tree hides Sign in",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "type deep query",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "text search finds collapsed deep request with path",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "preview count shows 1/6",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "geometry search-results 1280x800 dark zh",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "method POST AND text auth yields two posts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "AND count shows 2/6",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "OPTIONS enum filters the options request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "empty state text visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "empty count shows 0/6",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "clear restores normal tree and keeps Auth collapsed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "clear removes Sign in from tree",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "filtering does not write workspace YAML",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "geometry empty-state 800x600 dark zh",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "english labels and localized count",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "geometry search-results 800x600 light en",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "keyboard Enter opens result and keeps query",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "dirty result click shows existing confirmation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "dirty confirmation keeps filter, result and draft",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "cancel keeps draft, query and result",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "cancel returns focus to result button",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "confirm loads target and keeps active filter",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "load failure keeps dirty draft, query and result",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "restored workspace YAML matches initial hashes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "filter state not persisted to localStorage",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "restart clears filter and shows normal tree",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "restart keeps workspace YAML unchanged",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "geometry": [
+    {
+      "state": "initial-controls",
+      "viewport": "1280x800",
+      "theme": "dark",
+      "lang": "zh",
+      "data": {
+        "vw": 1280,
+        "vh": 800,
+        "sidebarRect": [
+          48,
+          48,
+          232,
+          726
+        ],
+        "docOverflow": false,
+        "sidebarOverflow": false,
+        "entries": [
+          {
+            "selector": ".collection-search-input",
+            "ok": true,
+            "rect": [
+              56,
+              108,
+              215.2,
+              28
+            ],
+            "hit": "INPUT.collection-search-input",
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinSidebar": true,
+            "overflow": false
+          },
+          {
+            "selector": ".collection-search-method",
+            "ok": true,
+            "rect": [
+              56,
+              164,
+              215.2,
+              28
+            ],
+            "hit": "SELECT.collection-search-method",
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinSidebar": true,
+            "overflow": false
+          }
+        ]
+      },
+      "ok": true
+    },
+    {
+      "state": "search-results",
+      "viewport": "1280x800",
+      "theme": "dark",
+      "lang": "zh",
+      "data": {
+        "vw": 1280,
+        "vh": 800,
+        "sidebarRect": [
+          48,
+          48,
+          232,
+          726
+        ],
+        "docOverflow": false,
+        "sidebarOverflow": false,
+        "entries": [
+          {
+            "selector": ".collection-search-input",
+            "ok": true,
+            "rect": [
+              56,
+              108,
+              215.2,
+              28
+            ],
+            "hit": "INPUT.collection-search-input",
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinSidebar": true,
+            "overflow": false
+          },
+          {
+            "selector": ".collection-search-method",
+            "ok": true,
+            "rect": [
+              56,
+              164,
+              215.2,
+              28
+            ],
+            "hit": "SELECT.collection-search-method",
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinSidebar": true,
+            "overflow": false
+          },
+          {
+            "selector": ".collection-search-clear",
+            "ok": true,
+            "rect": [
+              205.6,
+              200,
+              65.6,
+              28
+            ],
+            "hit": "BUTTON.outline-button small-button collection-search-clear",
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinSidebar": true,
+            "overflow": false
+          },
+          {
+            "selector": ".collection-search-results",
+            "ok": true,
+            "rect": [
+              50,
+              240.8,
+              227.2,
+              70.8
+            ],
+            "hit": "SPAN.collection-search-result-url",
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinSidebar": true,
+            "overflow": false
+          },
+          {
+            "selector": ".collection-search-result",
+            "ok": true,
+            "rect": [
+              50,
+              240.8,
+              227.2,
+              70.8
+            ],
+            "hit": "SPAN.collection-search-result-url",
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinSidebar": true,
+            "overflow": false
+          }
+        ]
+      },
+      "ok": true
+    },
+    {
+      "state": "empty-state",
+      "viewport": "800x600",
+      "theme": "dark",
+      "lang": "zh",
+      "data": {
+        "vw": 800,
+        "vh": 600,
+        "sidebarRect": [
+          48,
+          48,
+          232,
+          526
+        ],
+        "docOverflow": false,
+        "sidebarOverflow": false,
+        "entries": [
+          {
+            "selector": ".collection-search-input",
+            "ok": true,
+            "rect": [
+              56,
+              108,
+              215.2,
+              28
+            ],
+            "hit": "INPUT.collection-search-input",
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinSidebar": true,
+            "overflow": false
+          },
+          {
+            "selector": ".collection-search-method",
+            "ok": true,
+            "rect": [
+              56,
+              164,
+              215.2,
+              28
+            ],
+            "hit": "SELECT.collection-search-method",
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinSidebar": true,
+            "overflow": false
+          },
+          {
+            "selector": ".collection-search-clear",
+            "ok": true,
+            "rect": [
+              205.6,
+              200,
+              65.6,
+              28
+            ],
+            "hit": "BUTTON.outline-button small-button collection-search-clear",
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinSidebar": true,
+            "overflow": false
+          },
+          {
+            "selector": ".collection-search-empty",
+            "ok": true,
+            "rect": [
+              50,
+              240.8,
+              227.2,
+              68
+            ],
+            "hit": "OUTPUT.collection-search-empty",
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinSidebar": true,
+            "overflow": false
+          }
+        ]
+      },
+      "ok": true
+    },
+    {
+      "state": "search-results",
+      "viewport": "800x600",
+      "theme": "light",
+      "lang": "en",
+      "data": {
+        "vw": 800,
+        "vh": 600,
+        "sidebarRect": [
+          48,
+          48,
+          232,
+          526
+        ],
+        "docOverflow": false,
+        "sidebarOverflow": false,
+        "entries": [
+          {
+            "selector": ".collection-search-input",
+            "ok": true,
+            "rect": [
+              56,
+              108,
+              215.2,
+              28
+            ],
+            "hit": "INPUT.collection-search-input",
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinSidebar": true,
+            "overflow": false
+          },
+          {
+            "selector": ".collection-search-method",
+            "ok": true,
+            "rect": [
+              56,
+              164,
+              215.2,
+              28
+            ],
+            "hit": "SELECT.collection-search-method",
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinSidebar": true,
+            "overflow": false
+          },
+          {
+            "selector": ".collection-search-clear",
+            "ok": true,
+            "rect": [
+              191.9,
+              200,
+              79.3,
+              28
+            ],
+            "hit": "BUTTON.outline-button small-button collection-search-clear",
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinSidebar": true,
+            "overflow": false
+          },
+          {
+            "selector": ".collection-search-results",
+            "ok": true,
+            "rect": [
+              50,
+              240.8,
+              227.2,
+              70.8
+            ],
+            "hit": "SPAN.collection-search-result-url",
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinSidebar": true,
+            "overflow": false
+          },
+          {
+            "selector": ".collection-search-result",
+            "ok": true,
+            "rect": [
+              50,
+              240.8,
+              227.2,
+              70.8
+            ],
+            "hit": "SPAN.collection-search-result-url",
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinSidebar": true,
+            "overflow": false
+          }
+        ]
+      },
+      "ok": true
+    }
+  ],
+  "screenshots": [
+    "V0.1-012-S1-search-results-1280x800-dark-zh.png",
+    "V0.1-012-S1-method-empty-800x600-dark-zh.png",
+    "V0.1-012-S1-search-results-800x600-light-en.png",
+    "V0.1-012-S1-dirty-cancel-1280x800-dark-zh.png",
+    "V0.1-012-S1-restart-cleared-1280x800-dark-zh.png"
+  ],
+  "consoleErrors": [],
+  "exceptions": [],
+  "summary": {
+    "passed": 32,
+    "failed": 0,
+    "total": 32,
+    "shots": 5,
+    "exe": "D:\\Users\\AI\\apix-rust\\target\\debug\\apix-desktop.exe",
+    "exeMtime": "2026-12-24T14:57:46",
+    "exeSha256": "ed450882d9eb5562180e1cadc3eee08966d2b31a7a4ab15bd341434888749f7d",
+    "distAssets": [
+      {
+        "name": "main-BAWFoDJE.js",
+        "sha256": "72feed9c8ffee8db47d11ce4880b20a6c2c6982fbbc9b4ebfe5b57ad8d5671d3",
+        "mtime": "2026-12-24T14:56:37"
+      },
+      {
+        "name": "main-C9MnAE-Y.css",
+        "sha256": "de8e47c378159ef86df78fb1b967d8b371630cbdedefa408e8a1a376eae85b92",
+        "mtime": "2026-12-24T14:56:37"
+      }
+    ],
+    "windowGeometry": {
+      "phase1": {
+        "title": "APIX · Workbench",
+        "outer": [
+          1294,
+          837
+        ],
+        "client": [
+          1280,
+          799
+        ]
+      },
+      "phase1_800": {
+        "title": "APIX · Workbench",
+        "outer": [
+          814,
+          637
+        ],
+        "client": [
+          800,
+          599
+        ]
+      },
+      "phase1_1280": {
+        "title": "APIX · Workbench",
+        "outer": [
+          1294,
+          837
+        ],
+        "client": [
+          1280,
+          799
+        ]
+      },
+      "phase2": {
+        "title": "APIX · Workbench",
+        "outer": [
+          1294,
+          837
+        ],
+        "client": [
+          1280,
+          799
+        ]
+      }
+    },
+    "initialWorkspaceYamlFiles": 10,
+    "startedAt": "2026-12-24T14:58:53",
+    "finishedAt": "2026-12-24T14:59:08"
+  }
+}

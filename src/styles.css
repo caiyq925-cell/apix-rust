@@ -5,6 +5,7 @@
 @import "./features/network/network.css";
 @import "./features/auth/auth.css";
 @import "./features/importExport/importExport.css";
+@import "./features/collections/collectionSearch.css";
 
 * {
   box-sizing: border-box;

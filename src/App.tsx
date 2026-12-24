@@ -45,7 +45,6 @@ import {
   type ApiError,
   BODY_PAGE_MAX_BYTES,
   type BodySlice,
-  type CollectionNode,
   type CollectionSummary,
   type EnvironmentListResponse,
   type ExecutionEvent,
@@ -90,8 +89,15 @@ import {
   treeCollectionKey,
   treeFolderKey,
   treeRequestKey,
-  type VisibleTreeItem,
 } from './features/collections/treeModel';
+import {
+  CollectionSearchBar,
+  CollectionSearchResults,
+  CollectionSidebarActions,
+  handleCollectionTreeKeyDown,
+  type RequestSearchEntry,
+  useCollectionSearch,
+} from './features/collections';
 import { AuthPanel } from './features/auth/AuthPanel';
 import { NodeAuthDialog } from './features/auth/NodeAuthDialog';
 import { RequestAuthControl } from './features/auth/RequestAuthControl';
@@ -122,7 +128,6 @@ import {
   FolderIcon,
   HistoryIcon,
   MoreIcon,
-  PlusIcon,
   RefreshIcon,
   RequestsIcon,
   SaveIcon,
@@ -250,6 +255,8 @@ export function App() {
   const conflictKeepButtonRef = useRef<HTMLButtonElement | null>(null);
   const conflictConfirmButtonRef = useRef<HTMLButtonElement | null>(null);
   const conflictWasOpenRef = useRef(false);
+  const pendingSearchOpenRef = useRef<RequestSearchEntry | null>(null);
+  const pendingSearchTriggerRef = useRef<HTMLElement | null>(null);
   const environmentSeqRef = useRef(0);
   const environmentContentVersionRef = useRef(0);
   const environmentSavingRef = useRef(false);
@@ -891,6 +898,25 @@ export function App() {
     });
   };
 
+  const openSearchEntry = (entry: RequestSearchEntry, trigger: HTMLElement | null) => {
+    const context: TreeSelection = {
+      collectionId: entry.collectionId,
+      folderId: entry.folderId,
+    };
+    if (!dirty) {
+      navigateRequest(entry.request.id, context, trigger);
+      return;
+    }
+    pendingSearchOpenRef.current = entry;
+    pendingSearchTriggerRef.current = trigger;
+    pushToast({
+      key: 'confirm',
+      tone: 'warning',
+      message: { kind: 'confirm' },
+      interactive: true,
+    });
+  };
+
   const applyEnvironmentList = useCallback((list: EnvironmentListResponse) => {
     environmentContentVersionRef.current += 1;
     setEnvironmentSecretInputs({});
@@ -1061,7 +1087,10 @@ export function App() {
     }
     if (conflictWasOpenRef.current) {
       conflictWasOpenRef.current = false;
-      conflictReloadButtonRef.current?.focus();
+      const trigger = pendingSearchTriggerRef.current ?? conflictReloadButtonRef.current;
+      pendingSearchTriggerRef.current = null;
+      pendingSearchOpenRef.current = null;
+      trigger?.focus();
     }
   }, [confirming]);
 
@@ -1586,6 +1615,19 @@ export function App() {
     setTreeMenu(null);
     setTreeDialogName('');
     setTreeDialog({ kind: 'new-folder', collectionId, parentFolderId });
+  };
+
+  const beginNewFolderFromSidebar = () => {
+    if (workspace === null) return;
+    const context = selectedContext;
+    if (
+      context !== null &&
+      workspace.collections.some((item) => item.id === context.collectionId)
+    ) {
+      beginNewFolder(context.collectionId, context.folderId);
+    } else if (workspace.collections.length > 0) {
+      beginNewFolder(workspace.collections[0].id, null);
+    }
   };
 
   const beginMoveDialog = (menu: TreeMenuState) => {
@@ -2968,6 +3010,8 @@ export function App() {
 
   const handleConflictReloadClick = () => {
     if (draft.id === null || !hasReloadAction) return;
+    pendingSearchOpenRef.current = null;
+    pendingSearchTriggerRef.current = null;
     pushToast({
       key: 'confirm',
       tone: 'warning',
@@ -2982,7 +3026,17 @@ export function App() {
 
   const handleConflictConfirmReload = () => {
     const id = draft.id;
+    const pending = pendingSearchOpenRef.current;
+    pendingSearchOpenRef.current = null;
     dismissToastKey('confirm');
+    if (pending !== null) {
+      navigateRequest(
+        pending.request.id,
+        { collectionId: pending.collectionId, folderId: pending.folderId },
+        null,
+      );
+      return;
+    }
     if (id === null) return;
     void loadRequestById(id, 'reload');
   };
@@ -4364,6 +4418,11 @@ export function App() {
       flattenVisibleTree(workspace?.collections ?? [], workspace?.requests ?? [], collapsedTree),
     [workspace, collapsedTree],
   );
+  const collectionSearch = useCollectionSearch(
+    workspace?.workspaceId ?? null,
+    workspace?.collections ?? [],
+    workspace?.requests ?? [],
+  );
 
   useEffect(() => {
     if (treeMenu === null) return;
@@ -4373,128 +4432,24 @@ export function App() {
     firstItem?.focus();
   }, [treeMenu]);
 
-  const focusTreeItem = (key: string) => {
-    setPendingTreeFocusKey(key);
-  };
-
-  const firstChildKey = (item: VisibleTreeItem): string | null => {
-    if (workspace === null) return null;
-    const collection = workspace.collections.find((entry) => entry.id === item.collectionId);
-    if (collection === undefined) return null;
-    let child: CollectionNode | undefined;
-    if (item.kind === 'collection') {
-      child = collection.nodes[0];
-    } else if (item.kind === 'folder') {
-      const folder = findFolderInNodes(collection.nodes, item.id);
-      child = folder?.children[0];
-    }
-    if (child === undefined) return null;
-    return child.kind === 'folder' ? treeFolderKey(child.id) : treeRequestKey(child.requestId);
-  };
-
-  const handleTreeKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    const target = event.target as HTMLElement | null;
-    if (
-      target !== null &&
-      (target instanceof HTMLInputElement ||
-        target instanceof HTMLTextAreaElement ||
-        target instanceof HTMLSelectElement ||
-        target.closest('.tree-menu') !== null)
-    ) {
-      return;
-    }
-    if (visibleTreeItems.length === 0) return;
-    const itemElement = target?.closest<HTMLElement>('[data-tree-key]') ?? null;
-    const currentKey = itemElement?.dataset.treeKey ?? treeFocusedKey;
-    let index = visibleTreeItems.findIndex((item) => item.key === currentKey);
-    if (index < 0) index = 0;
-    const current = visibleTreeItems[index];
-    switch (event.key) {
-      case 'ArrowDown':
-        event.preventDefault();
-        focusTreeItem(visibleTreeItems[Math.min(visibleTreeItems.length - 1, index + 1)].key);
-        break;
-      case 'ArrowUp':
-        event.preventDefault();
-        focusTreeItem(visibleTreeItems[Math.max(0, index - 1)].key);
-        break;
-      case 'Home':
-        event.preventDefault();
-        focusTreeItem(visibleTreeItems[0].key);
-        break;
-      case 'End':
-        event.preventDefault();
-        focusTreeItem(visibleTreeItems[visibleTreeItems.length - 1].key);
-        break;
-      case 'ArrowRight': {
-        if (current.kind === 'request') break;
-        event.preventDefault();
-        if (collapsedTree.has(current.key)) {
-          toggleTreeKey(current.key);
-        }
-        const childKey = firstChildKey(current);
-        if (childKey !== null) focusTreeItem(childKey);
-        break;
-      }
-      case 'ArrowLeft': {
-        if (current.kind !== 'request' && !collapsedTree.has(current.key)) {
-          event.preventDefault();
-          toggleTreeKey(current.key);
-          break;
-        }
-        if (current.parentKey !== null) {
-          event.preventDefault();
-          focusTreeItem(current.parentKey);
-        }
-        break;
-      }
-      case 'Enter': {
-        event.preventDefault();
-        if (current.kind === 'request') {
-          navigateRequest(
-            current.id,
-            { collectionId: current.collectionId, folderId: current.parentFolderId },
-            itemElement,
-          );
-        } else {
-          selectTreeContext(
-            {
-              collectionId: current.collectionId,
-              folderId: current.kind === 'folder' ? current.id : null,
-            },
-            itemElement,
-            current.key,
-          );
-        }
-        break;
-      }
-      case 'F2': {
-        if (renameTarget !== null) break;
-        event.preventDefault();
-        let rawName = current.name;
-        if (current.kind === 'request') {
-          const summary = workspace?.requests.find((request) => request.id === current.id);
-          rawName = summary?.name ?? '';
-        }
-        beginRename({
-          kind: current.kind,
-          id: current.id,
-          collectionId: current.collectionId,
-          parentFolderId: current.parentFolderId,
-          name: rawName,
-        });
-        break;
-      }
-      case 'Escape':
-        if (treeMenu !== null) {
-          event.preventDefault();
-          setTreeMenu(null);
-        }
-        break;
-      default:
-        break;
-    }
-  };
+  const handleTreeKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) =>
+    handleCollectionTreeKeyDown(event, {
+      collections: workspace?.collections ?? [],
+      requests: workspace?.requests ?? [],
+      visibleItems: visibleTreeItems,
+      collapsed: collapsedTree,
+      focusedKey: treeFocusedKey,
+      menuOpen: treeMenu !== null,
+      renameActive: renameTarget !== null,
+      focusKey: setPendingTreeFocusKey,
+      toggleKey: toggleTreeKey,
+      openRequest: (requestId, collectionId, folderId, trigger) =>
+        navigateRequest(requestId, { collectionId, folderId }, trigger),
+      selectContext: (collectionId, folderId, trigger, key) =>
+        selectTreeContext({ collectionId, folderId }, trigger, key),
+      beginRename: (target) => beginRename(target),
+      closeMenu: () => setTreeMenu(null),
+    });
 
   const startRenameFromMenu = (menu: TreeMenuState) => {
     let rawName = menu.name;
@@ -5352,72 +5307,52 @@ export function App() {
             <div className="sidebar-section collections-section">
               <div className="sidebar-heading tree-heading">
                 <span>{t('collections')}</span>
-                <span className="heading-actions">
-                  <span className="heading-count">{workspace?.requests.length ?? 0}</span>
-                  <button
-                    type="button"
-                    className="icon-button tree-heading-button"
-                    aria-label={t('treeNewCollection')}
-                    title={t('treeNewCollection')}
-                    disabled={!desktopReady || treeBusy}
-                    onClick={beginNewCollection}
-                  >
-                    <PlusIcon className="icon-sm" />
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-button tree-heading-button"
-                    aria-label={t('treeNewFolder')}
-                    title={t('treeNewFolder')}
-                    disabled={!desktopReady || treeBusy || workspace === null}
-                    onClick={() => {
-                      if (workspace === null) return;
-                      const context = selectedContext;
-                      if (
-                        context !== null &&
-                        workspace.collections.some((item) => item.id === context.collectionId)
-                      ) {
-                        beginNewFolder(context.collectionId, context.folderId);
-                      } else if (workspace.collections.length > 0) {
-                        beginNewFolder(workspace.collections[0].id, null);
-                      }
-                    }}
-                  >
-                    <FolderIcon className="icon-sm" />
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-button tree-heading-button"
-                    aria-label={t('treeRefresh')}
-                    title={t('treeRefresh')}
-                    disabled={!desktopReady || treeBusy}
-                    onClick={(event) => void handleTreeRefresh(event.currentTarget)}
-                  >
-                    <RefreshIcon className="icon-sm" />
-                  </button>
-                  <button
-                    type="button"
-                    className="outline-button small-button new-request-button"
-                    disabled={!desktopReady}
-                    onClick={() => handleNewRequest()}
-                  >
-                    {t('newRequest')}
-                  </button>
-                </span>
+                <CollectionSidebarActions
+                  t={t}
+                  desktopReady={desktopReady}
+                  treeBusy={treeBusy}
+                  workspaceReady={workspace !== null}
+                  requestCount={workspace?.requests.length ?? 0}
+                  onNewCollection={beginNewCollection}
+                  onNewFolder={beginNewFolderFromSidebar}
+                  onRefresh={(trigger) => void handleTreeRefresh(trigger)}
+                  onNewRequest={() => handleNewRequest()}
+                />
               </div>
+              <CollectionSearchBar
+                t={t}
+                query={collectionSearch.query}
+                method={collectionSearch.method}
+                active={collectionSearch.active}
+                resultCount={collectionSearch.results.length}
+                totalCount={workspace?.requests.length ?? 0}
+                disabled={!desktopReady || workspace === null}
+                onQueryChange={collectionSearch.setQuery}
+                onMethodChange={collectionSearch.setMethod}
+                onClear={collectionSearch.clear}
+              />
               <div className="sidebar-list tree-list">
                 {workspaceLoading && workspace === null ? (
                   <div className="sidebar-note">{t('loading')}</div>
                 ) : null}
                 {workspace !== null ? (
-                  <div
-                    role="tree"
-                    aria-label={t('collections')}
-                    className="collection-tree"
-                    onKeyDown={handleTreeKeyDown}
-                  >
-                    {workspace.collections.map((collection) => renderCollectionNode(collection))}
-                  </div>
+                  collectionSearch.active ? (
+                    <CollectionSearchResults
+                      t={t}
+                      entries={collectionSearch.results}
+                      activeRequestId={activeRequestId}
+                      onOpen={openSearchEntry}
+                    />
+                  ) : (
+                    <div
+                      role="tree"
+                      aria-label={t('collections')}
+                      className="collection-tree"
+                      onKeyDown={handleTreeKeyDown}
+                    >
+                      {workspace.collections.map((collection) => renderCollectionNode(collection))}
+                    </div>
+                  )
                 ) : null}
                 {workspace !== null && workspace.requests.length === 0 ? (
                   <div className="sidebar-note">{t('noRequests')}</div>

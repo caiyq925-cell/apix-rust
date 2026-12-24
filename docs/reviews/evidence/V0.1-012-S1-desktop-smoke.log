@@ -1,0 +1,34 @@
+== V0.1-012 S1 desktop smoke ==
+PASS app window ready with isolated title
+PASS seeded workspace loaded with six requests
+PASS geometry initial-controls 1280x800 dark zh
+PASS initial geometry uses 1280x800 viewport
+PASS collapse Auth folder
+PASS collapsed tree hides Sign in
+PASS type deep query
+PASS text search finds collapsed deep request with path
+PASS preview count shows 1/6
+PASS geometry search-results 1280x800 dark zh
+PASS method POST AND text auth yields two posts
+PASS AND count shows 2/6
+PASS OPTIONS enum filters the options request
+PASS empty state text visible
+PASS empty count shows 0/6
+PASS clear restores normal tree and keeps Auth collapsed
+PASS clear removes Sign in from tree
+PASS filtering does not write workspace YAML
+PASS geometry empty-state 800x600 dark zh
+PASS english labels and localized count
+PASS geometry search-results 800x600 light en
+PASS keyboard Enter opens result and keeps query
+PASS dirty result click shows existing confirmation
+PASS dirty confirmation keeps filter, result and draft
+PASS cancel keeps draft, query and result
+PASS cancel returns focus to result button
+PASS confirm loads target and keeps active filter
+PASS load failure keeps dirty draft, query and result
+PASS restored workspace YAML matches initial hashes
+PASS filter state not persisted to localStorage
+PASS restart clears filter and shows normal tree
+PASS restart keeps workspace YAML unchanged
+SUMMARY passed=32 failed=0 total=32 shots=5 consoleErrors=0 exceptions=0

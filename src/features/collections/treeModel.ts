@@ -147,6 +147,55 @@ export function locateNode(
   return search(collection.nodes, null);
 }
 
+export interface RequestSearchEntry {
+  request: RequestSummary;
+  requestId: string;
+  collectionId: string;
+  collectionName: string;
+  folderId: string | null;
+  folderPath: string[];
+  pathLabel: string;
+}
+
+/** Collects every request in tree DFS order with its collection/folder ancestor path, ignoring
+ * collapsed state and without mutating the workspace tree data. */
+export function collectRequestSearchEntries(
+  collections: CollectionSummary[],
+  requests: RequestSummary[],
+): RequestSearchEntry[] {
+  const requestMap = new Map<string, RequestSummary>();
+  for (const request of requests) requestMap.set(request.id, request);
+  const output: RequestSearchEntry[] = [];
+  const walk = (
+    nodes: CollectionNode[],
+    collection: CollectionSummary,
+    folderPath: string[],
+    parentFolderId: string | null,
+  ) => {
+    for (const node of nodes) {
+      if (node.kind === 'folder') {
+        walk(node.children, collection, [...folderPath, node.name], node.id);
+        continue;
+      }
+      const request = requestMap.get(node.requestId);
+      if (request === undefined) continue;
+      output.push({
+        request,
+        requestId: node.requestId,
+        collectionId: collection.id,
+        collectionName: collection.name,
+        folderId: parentFolderId,
+        folderPath,
+        pathLabel: [collection.name, ...folderPath].join(' / '),
+      });
+    }
+  };
+  for (const collection of collections) {
+    walk(collection.nodes, collection, [], null);
+  }
+  return output;
+}
+
 export function flattenVisibleTree(
   collections: CollectionSummary[],
   requests: RequestSummary[],

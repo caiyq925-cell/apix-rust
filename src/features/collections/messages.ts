@@ -1,0 +1,26 @@
+export const collectionMessages = {
+  zh: {
+    collectionSearchRegion: '集合搜索与过滤',
+    collectionSearchInput: '搜索请求',
+    collectionSearchPlaceholder: '名称、URL、方法或路径',
+    collectionSearchMethod: '方法过滤',
+    collectionSearchAllMethods: '全部方法',
+    collectionSearchCount: '结果',
+    collectionSearchClear: '清除过滤',
+    collectionSearchResults: '搜索结果',
+    collectionSearchEmptyTitle: '没有匹配的请求',
+    collectionSearchEmptyHint: '调整搜索文本或方法过滤后再试。',
+  },
+  en: {
+    collectionSearchRegion: 'Collection search and filter',
+    collectionSearchInput: 'Search requests',
+    collectionSearchPlaceholder: 'Name, URL, method or path',
+    collectionSearchMethod: 'Method filter',
+    collectionSearchAllMethods: 'All methods',
+    collectionSearchCount: 'Results',
+    collectionSearchClear: 'Clear filters',
+    collectionSearchResults: 'Search results',
+    collectionSearchEmptyTitle: 'No matching requests',
+    collectionSearchEmptyHint: 'Try a different search text or method filter.',
+  },
+} as const;

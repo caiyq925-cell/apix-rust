@@ -6,8 +6,8 @@
 - 验收基线提交：`2795d524036b248b601d545a0a5177fca58d55b4`
 - 基线内容：`feat: establish accepted M0-004 visual and toast baseline`（M0-004，62 个文件：前端视觉/Toast 实现、证据、总结与复核）
 - 上一基线：`b12909e0f28565f85f0fb36c620c36ef885bae27`（`feat: establish accepted M0-003 hardening baseline`）；再上 `799f6812540e7d00f35499fdc8c7b9286b2024a2`（M0-002）、`f660c88f6395f14d2843c358fa85731efc1625e6`（M0-001）
-- 最近验收基线提交：`dd77591`（`feat: establish accepted V0.1-011 import export baseline`，123 个文件，含 V0.1-011 代码/测试/评审/证据与 AI 任务执行协议；未 push）；上一基线 `ac95c9b`（V0.1-008~010）
-- 当前真实阶段：**M0 四个里程碑均已 accepted 并推送至 GitHub `caiyq925-cell/apix-rust`（main）**；永哥已确认 D-014–D-073（D-072/D-073 修正 v0.1 启动与格式路线）；**V0.1-001~011 均已 accepted**，其中 V0.1-008~010 基线 `ac95c9b`、V0.1-011 基线 `dd77591`（均未 push）；**V0.1-012 工作台效率增强已解锁，按执行协议拆为 S1 集合搜索/过滤、S2 多标签与独立草稿/执行上下文；S1 提示词已生成待转交，S2 未解锁**。工作树仅保留其他会话/未归属文件。当前状态以本文件 §21 与最新复核记录为准。
+- 最近验收基线提交：`371f95a`（`feat: establish accepted V0.1-012 S1 collection search baseline`，28 个文件，含 V0.1-012 S1 集合侧栏搜索/过滤的代码/测试/评审/证据；未 push）；上一基线 `dd77591`（V0.1-011，未 push）与 `970c33c`（V0.1-011 交接记录）；再上 `ac95c9b`（V0.1-008~010）
+- 当前真实阶段：**M0 四个里程碑均已 accepted 并推送至 GitHub `caiyq925-cell/apix-rust`（main）**；永哥已确认 D-014–D-073（D-072/D-073 修正 v0.1 启动与格式路线）；**V0.1-001~011 均已 accepted**，其中 V0.1-008~010 基线 `ac95c9b`、V0.1-011 基线 `dd77591`（均未 push）；**V0.1-012 工作台效率增强按执行协议拆为 S1 集合侧栏搜索/过滤、S2 多标签与独立草稿/执行上下文；S1 已复审 accepted 并提交基线 `371f95a`（未 push），S2 已解锁、提示词已生成待转交（首次先预检）**。工作树仅保留其他会话/未归属文件。当前状态以本文件 §22 与最新复核记录为准。
 - 文档目的：让另一位 AI 不依赖聊天记录，也能以相同角色和标准继续跟进
 
 > 本文件是当前状态快照。后续实际状态以最新评审、`docs/governance/04-roadmap-and-status.md` 和 Git 状态为准；不得把历史快照当成新完成证据。
@@ -20,11 +20,11 @@
 
 1. **必读协议**：`docs/governance/08-task-execution-playbook.md`、`docs/governance/03-delivery-governance.md` §10、`docs/engineering/standards.md` §2.4–§2.7、§3.5。
 2. **任务模板**：后续新任务统一由 `docs/prompts/_TEMPLATE.md` 生成；交接给新 AI 的协议采用提示词为 `docs/prompts/AI-HANDOFF-EXECUTION-PROTOCOL.md`。
-3. **当前工作**：V0.1-011 已完成 R2 并复审 **accepted**，基线 `dd77591`；V0.1-012 已解锁并拆为 S1 集合搜索/过滤（提示词 `docs/prompts/V0.1-012-S1-collection-search-filter.md` 待转交）、S2 多标签与独立草稿/执行上下文（未解锁）。
+3. **当前工作**：V0.1-011 已 R2 复审 **accepted**，基线 `dd77591`；V0.1-012 已拆为 S1 集合侧栏搜索/过滤与 S2 多标签/独立草稿/执行上下文。**S1 已复审 accepted 并提交验收基线 `371f95a`（未 push）**：`docs/reviews/V0.1-012-S1-review.md` 通过文本/方法过滤、平铺结果、折叠忽略、安全打开与 dirty 草稿确认保留、工作区切换/重启清空；独立复跑 Rust **342 passed + 1 ignored**、前端 **21 files / 236 passed**、最终源码真实桌面 **32/32 PASS**（5 张截图、`consoleErrors=[]`/`exceptions=[]`）。父任务 V0.1-012 仍 `in_development`；**S2 已解锁**，提示词 `docs/prompts/V0.1-012-S2-multitab-drafts-execution.md` 待转交（S2a/S2b 拆批建议由预检提出并等待确认）。
 4. **当前验证节奏**：V0.1-012 起按执行协议拆 `S1/S2/...`，首次子批次先提交一页预检并等待确认；后续按 V1/V2/V3/Rx 分级验证。
-5. **当前下一步**：把 V0.1-012 S1 提示词转交开发 AI；首次开发先提交一页预检并等待确认，S2 保持未解锁；未收到提示词前不写产品代码、不 commit、不 push。
+5. **当前下一步**：把 **V0.1-012 S2（多标签、独立草稿/revision、执行上下文）** 提示词转交开发 AI；S2 首次开发必须先提交一页预检并等待确认，确认前不写产品代码；S2 是父任务最后子批次，其 V3 需完整三尺寸×明暗×中英矩阵。不主动 push；未收到具体任务提示词前不写代码。
 
-历史章节（§1～§21）保留用于追溯，除非当前任务引用，否则不是新 AI 首次接手的必读材料。当前事实仍以最新复核记录、本节、`docs/governance/04-roadmap-and-status.md` 和 Git 状态为准。
+历史章节（§1～§22）保留用于追溯，除非当前任务引用，否则不是新 AI 首次接手的必读材料。当前事实仍以最新复核记录、本节、`docs/governance/04-roadmap-and-status.md` 和 Git 状态为准。
 
 ---
 
@@ -454,7 +454,8 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 | V0.1-011 R1 复核 | `docs/reviews/V0.1-011-R1-review.md`（驳回继续返工，changes_required；C1-A/B/C/D/F 关闭，唯一剩余 C1-E XML CDATA/注释/处理指令脱敏绕过） |
 | V0.1-011-R2 返工提示词 | `docs/prompts/V0.1-011-R2-review-fixes.md`（XML CDATA/不透明段脱敏、公开入口 sentinel 回归与最终同源证据） |
 | V0.1-011 R2 复核 | `docs/reviews/V0.1-011-R2-review.md`（通过，accepted；C1-E XML 不透明段关闭，V0.1-012 解锁） |
-| V0.1-012 S1 提示词（待转交） | `docs/prompts/V0.1-012-S1-collection-search-filter.md`（集合侧栏文本搜索 + HTTP 方法过滤；首次先预检；S2 多标签未解锁） |
+| V0.1-012 S1 提示词/复核 | `docs/prompts/V0.1-012-S1-collection-search-filter.md`（集合侧栏文本搜索 + HTTP 方法过滤；已 accepted，基线 `371f95a`）；`docs/reviews/V0.1-012-S1-review.md`（通过） |
+| V0.1-012 S2 提示词（已解锁，待转交） | `docs/prompts/V0.1-012-S2-multitab-drafts-execution.md`（多标签、独立草稿/revision/保存冲突、执行与响应上下文隔离、安全关闭回落；首次先提交一页预检等待确认） |
 | V0.1-007 桌面证据 | `docs/reviews/evidence/V0.1-007-desktop-smoke.json`、`V0.1-007-{rust,frontend}-gates.log` 与 17 张 `V0.1-007-*.png`（返工后最终源码同源） |
 | 视觉唯一基线（当前 §14 v3.0 Route A） | `docs/governance/05-visual-style-baseline.md`（§14 生效；§1–§13 历史）；实现真相源 `src/tokens.css`；静态守护 `src/styles.guard.test.ts` |
 | 通知与反馈设计（统一 Toast，已在 M0-004 实现） | `docs/governance/06-notification-toast-design.md`（D-013） |
@@ -681,4 +682,18 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
   - **门禁（R2 最终源码）**：Rust **342 passed + 1 ignored**（旧 337+1 保留，fmt/clippy/check/test 全 0，`V0.1-011-rust-gates.log`）；前端 **19 files / 221 passed**（format/lint/contract/typecheck:m0/build:m0/diff-check 全 0，`V0.1-011-frontend-gates.log`）；真实样本只读计数保持（v2.1 13/16、v3 318 请求/24 冲突/44 disabled query、OpenAPI 3.0/3.1 各 274 ops）。
   - **真实桌面（最终源码，按 §3.5 不重复 12 张视觉矩阵）**：`dev.apix.desktop.v01011smoke`，dist 13:57:13 → exe 13:58:49（SHA-256 `02590e36274525c4898a52b1a7d1dd2491248b8f7f1928ff1a90729f37952312`）→ smoke 14:03:59；`V0.1-011-desktop-smoke.json` **33/33 PASS**、`consoleErrors=[]`、`exceptions=[]`、**4 张 R2 截图**（预览/导入正文/导出/重启后导出，均无 sentinel，下载 `.sh` 无 sentinel），工作区 YAML 6 文件无 sentinel；原生 outer 1294×837 / client 1280×799。
   - **体量/清理**：`sanitize_xml.rs` 258→446、`sanitize_tests.rs` 186→315、`import_security.rs` 741→1044；无新增生产文件/依赖/表/Command/DTO/UI 改动；R2 scratch/下载、隔离 appdata/进程/CDP 已清理，未创建 Keychain 凭据。
-- **下一步**：V0.1-011 验收基线已提交 `dd77591`；V0.1-012 已按执行协议拆为 **S1 集合搜索/过滤**（`docs/prompts/V0.1-012-S1-collection-search-filter.md`，先预检确认后开发）与 **S2 多标签/独立草稿/执行上下文**（未解锁）。当前不 push。
+- **下一步**：V0.1-011 验收基线已提交 `dd77591`；V0.1-012 已按执行协议拆为 **S1 集合搜索/过滤**（已 accepted，基线 `371f95a`，见 §22）与 **S2 多标签/独立草稿/执行上下文**（已解锁，见 §22）。当前不 push。
+
+---
+
+## 22. 2026-12-24 V0.1-012 S1 集合侧栏搜索与按方法过滤（B07，复审通过，accepted）
+
+- **状态**：**accepted（2026-12-24 总监复核通过）**；复核 `docs/reviews/V0.1-012-S1-review.md`、开发总结 `docs/reviews/V0.1-012-S1-summary.md`；验收基线 `371f95acfd9b0901a52886b947ea447a57966f8f`（`371f95a`，28 个文件，未 push）。父任务 V0.1-012 仍 `in_development`，S2 已解锁。
+- **唯一用户结果**：集合侧栏可按文本（请求名/URL/method/collection/folder 路径，trim 后大小写不敏感 substring、特殊字符字面量）与 HTTP 方法（完整 7 方法含 `OPTIONS`，文本+方法 AND）过滤当前工作区请求，平铺展示含完整路径的结果并安全打开；无过滤时原集合树、折叠状态、键盘与 CRUD 不变；过滤状态仅驻留 React 会话内存，不写 YAML/SQLite/localStorage。
+- **交付与复用**：新增 `src/features/collections/`（`collectionSearch.ts` 63、`useCollectionSearch.ts` 44、`CollectionSearchBar.tsx` 84、`CollectionSearchResults.tsx` 70、`CollectionSidebarActions.tsx` 70、`treeKeyboard.ts` 156、`messages.ts` 26、`index.ts` 29、`collectionSearch.css` 174）；`treeModel.ts` 227→276 新增 DFS `collectRequestSearchEntries`（祖先路径、忽略折叠、不改树），复用 `requestNameOf/requestRowText/requestFullTitle`；`App.tsx` 6626→6561（-65，仅最小接线），`styles.css` 2892→2893（仅 1 行 `@import`），`i18n.ts` 展开 feature 中英文案；复用既有 `navigateRequest`/`guardRequestById`/`loadRequestByIdNow`/`loadSeqRef`/草稿保护/失败 Toast 与既有安全确认 Toast。无后端/IPC/契约/`formatVersion`/SQLite/依赖变化。
+- **独立复核结论**：风险矩阵全部关闭——空过滤恢复原树与折叠；文本/方法/组合/空态/清除；折叠深层命中；dirty 草稿打开结果复用既有 `confirm` Toast（取消零新增 `requestLoad`、保留草稿/过滤/结果并归还焦点，确认后加载目标且过滤保留）；受控 Promise 验证晚到响应被 `loadSeqRef` 丢弃；真实文件缺失加载失败保留 dirty 草稿/过滤/结果；同 workspace 刷新保留、workspaceId 变化与重启清空；工作区 10 个 YAML 哈希全程不变。
+- **独立验证**：Rust `fmt --all -- --check`、`clippy --workspace --all-targets --offline -- -D warnings`、`check --workspace --all-targets --offline`、`test --workspace --offline` 全 0，**342 passed + 1 ignored**；前端 Biome format 115 / lint 116 无修复、`generate-contract --check`、`tsc --noEmit -p tsconfig.m0.json`、Vitest **21 files / 236 passed**、`vite build --config vite.m0.config.ts` **549.71 kB JS / 120.27 kB CSS**、`git diff --check` 全 0；`styles.guard.test.ts` 6 项通过。构建同源：`main-BAWFoDJE.js` SHA-256 `72feed9c8ffee8db47d11ce4880b20a6c2c6982fbbc9b4ebfe5b57ad8d5671d3`、`main-C9MnAE-Y.css` SHA-256 `de8e47c378159ef86df78fb1b967d8b371630cbdedefa408e8a1a376eae85b92`、隔离 exe SHA-256 `ed450882d9eb5562180e1cadc3eee08966d2b31a7a4ab15bd341434888749f7d`。
+- **真实桌面（最终源码）**：隔离标识符 `dev.apix.desktop.v01011smoke`，`docs/reviews/evidence/V0.1-012-S1-desktop-smoke.json` **32/32 checks PASS**、`consoleErrors=[]`、`exceptions=[]`、**5 张截图**（人工核对结果态 1280×800 dark zh、空态 800×600 dark zh、结果态 800×600 light en、dirty 取消确认 1280×800 dark zh、重启清除恢复树 1280×800 dark zh）；1280×800 dark zh、800×600 dark zh、800×600 light en 三组状态的搜索框/方法/清除/结果/空态满足 bounding rect、sidebar/viewport 内、`elementFromPoint` 命中、无横溢；原生窗口 1280×800→outer 1294×837/client 1280×799，800×600→outer 814×637/client 800×599；最终源码构建链 dist 14:56:37 → exe 14:57:46 → smoke 14:59:08。按协议未重复无关视觉矩阵，完整三尺寸×明暗×中英矩阵留待父任务 V3（S2）。
+- **非阻塞观察（P2）**：①工作区本身零请求且过滤已激活时，可能同时出现搜索空态与底部“暂无请求”提示，后续可只保留搜索空态；②S1 桌面证据复用隔离标识符 `dev.apix.desktop.v01011smoke`，仍与真实 appdata 隔离，后续可按批次换独立 identifier；③**S2 必须显式演进 dirty 语义**：多标签下 dirty 标签打开另一请求应保留 dirty 标签并新开/切换标签，不能沿用 S1“dirty 打开触发丢弃确认”；S1 相关测试需按 S2 多标签语义更新，其余 dirty 导航/变量守卫/失败保护不得回退。
+- **清理**：`.box-agent-scratch/v01012s1`、隔离 appdata（Roaming/Local）、桌面/WebView2 进程与 CDP 9348 已清理；未启动测试服务、未创建 Keychain 凭据；未触碰其他 scratch 与真实 `dev.apix.desktop`；证据保留于 `docs/reviews/evidence/`。
+- **下一步**：转交 `docs/prompts/V0.1-012-S2-multitab-drafts-execution.md`；S2 首次开发先提交一页预检并等待确认（唯一结果：多标签、独立草稿/revision、保存冲突与执行/响应上下文隔离、安全关闭与回落；若预算不足由预检建议拆 S2a/S2b）。S2 accepted 后 V0.1-012 才整体 accepted。当前不 push。

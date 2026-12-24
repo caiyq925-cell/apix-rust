@@ -6,8 +6,8 @@
 - 验收基线提交：`2795d524036b248b601d545a0a5177fca58d55b4`
 - 基线内容：`feat: establish accepted M0-004 visual and toast baseline`（M0-004，62 个文件：前端视觉/Toast 实现、证据、总结与复核）
 - 上一基线：`b12909e0f28565f85f0fb36c620c36ef885bae27`（`feat: establish accepted M0-003 hardening baseline`）；再上 `799f6812540e7d00f35499fdc8c7b9286b2024a2`（M0-002）、`f660c88f6395f14d2843c358fa85731efc1625e6`（M0-001）
-- 最近验收基线提交：`2726c92`（`feat: establish accepted V0.1-012 S2a multi-tab baseline`，48 个文件，含 V0.1-012 S2a 多标签/独立草稿/保存冲突/执行上下文隔离的代码、测试、评审与证据；未 push）；上一基线 `371f95a`（V0.1-012 S1，未 push）；再上 `dd77591`（V0.1-011）、`970c33c`（V0.1-011 交接记录）、`ac95c9b`（V0.1-008~010）
-- 当前真实阶段：**M0 四个里程碑均已 accepted 并推送至 GitHub `caiyq925-cell/apix-rust`（main）**；永哥已确认 D-014–D-073（D-072/D-073 修正 v0.1 启动与格式路线）；**V0.1-001~011 均已 accepted**，其中 V0.1-008~010 基线 `ac95c9b`、V0.1-011 基线 `dd77591`（均未 push）；**V0.1-012 工作台效率增强按执行协议拆为 S1 集合侧栏搜索/过滤（accepted，基线 `371f95a`）、S2a 多标签/独立草稿/保存冲突/执行上下文隔离（R1 复审 accepted，基线 `2726c92`，未 push）与 S2b 同 workspace 刷新确认/完整标签键盘/三尺寸矩阵与父任务最终 V3（已解锁，提示词待转交，首次先预检）**。父任务 V0.1-012 仍 `in_development`。工作树仅保留其他会话/受保护文件。当前状态以本文件 §0 与最新复核记录为准。
+- 最近验收基线提交：`14c349f`（`feat: establish accepted V0.1-012 S2b workspace-refresh keyboard V3 baseline`，56 个文件，含 V0.1-012 S2b 刷新安全收口/完整标签键盘/12 矩阵 V3 的代码、测试、评审与证据；未 push）；上一基线 `2726c92`（V0.1-012 S2a）、`371f95a`（V0.1-012 S1）、`dd77591`（V0.1-011）、`ac95c9b`（V0.1-008~010）
+- 当前真实阶段：**M0 四个里程碑均已 accepted 并推送至 GitHub `caiyq925-cell/apix-rust`（main）**；永哥已确认 D-014–D-073；**V0.1-001~012 均已 accepted**，其中 V0.1-008~010 基线 `ac95c9b`、V0.1-011 基线 `dd77591`、V0.1-012 S1 基线 `371f95a`、S2a 基线 `2726c92`、S2b 基线 `14c349f`（均未 push）；**V0.1-012 工作台效率增强（B07）全部子批次 accepted，父任务整体 accepted**。Wave 1（B01–B07）全部验收完成。工作树仅保留其他会话/受保护文件。当前状态以本文件 §0/§24 与最新复核记录为准。
 - 文档目的：让另一位 AI 不依赖聊天记录，也能以相同角色和标准继续跟进
 
 > 本文件是当前状态快照。后续实际状态以最新评审、`docs/governance/04-roadmap-and-status.md` 和 Git 状态为准；不得把历史快照当成新完成证据。
@@ -20,11 +20,11 @@
 
 1. **必读协议**：`docs/governance/08-task-execution-playbook.md`、`docs/governance/03-delivery-governance.md` §10、`docs/engineering/standards.md` §2.4–§2.7、§3.5。
 2. **任务模板**：后续新任务统一由 `docs/prompts/_TEMPLATE.md` 生成；交接给新 AI 的协议采用提示词为 `docs/prompts/AI-HANDOFF-EXECUTION-PROTOCOL.md`。
-3. **当前工作**：V0.1-011 已 R2 复审 **accepted**，基线 `dd77591`；V0.1-012 已拆为 S1 集合侧栏搜索/过滤（**accepted**，基线 `371f95a`，复核 `docs/reviews/V0.1-012-S1-review.md`）与 S2 多标签/独立草稿/执行上下文。**S2 经预检按 playbook §2 拆为 S2a/S2b；S2a（多标签/独立草稿/revision/保存与冲突/执行上下文隔离、关闭确认/回落、workspaceId 变化与重启清空）经初审 C1-C5 驳回后由 R1 关闭全部阻断，复审 accepted，验收基线 `2726c92`（48 个文件，未 push）**：最终复核 `docs/reviews/V0.1-012-S2a-R1-review.md`，初审 `docs/reviews/V0.1-012-S2a-review.md`，返工提示词 `docs/prompts/V0.1-012-S2a-R1-review-fixes.md`，总结 `docs/reviews/V0.1-012-S2a-summary.md`，证据 `docs/reviews/evidence/V0.1-012-S2a-*`（前端 24 files/275 passed、构建哈希一致、最终源码真实桌面 20/20 PASS、4 张 R1 截图、空错误）。父任务 V0.1-012 仍 `in_development`；**S2b 已解锁**（同 workspace 刷新确认/取消/重建、完整标签键盘/横向滚动、三尺寸×明暗×中英矩阵与父任务最终 V3），提示词 `docs/prompts/V0.1-012-S2b-workspace-refresh-keyboard-v3.md` 待转交，首次先提交预检。
+3. **当前工作**：V0.1-001~012 全部 accepted。**V0.1-012 工作台效率增强（B07）** 按执行协议拆 S1/S2a/S2b 全部子批次 accepted：S1 集合搜索/过滤（基线 `371f95a`）、S2a 多标签/独立草稿/保存冲突/执行上下文隔离（R1 复审通过，基线 `2726c92`）、S2b 同 workspace 刷新安全收口/完整标签键盘/V3 矩阵（复审通过，基线 `14c349f`，复核 `docs/reviews/V0.1-012-S2b-review.md`、总结 `docs/reviews/V0.1-012-S2b-summary.md`、证据 `docs/reviews/evidence/V0.1-012-S2b-*`：前端 27 files/295 passed、构建哈希一致、最终源码真实桌面 38/38 PASS、V3 矩阵 12/12、28 张截图、空错误）。**Wave 1（B01–B07）全部验收完成。**
 4. **当前验证节奏**：V0.1-012 起按执行协议拆 `S1/S2/...`，首次子批次先提交一页预检并等待确认；后续按 V1/V2/V3/Rx 分级验证。
-5. **当前下一步**：把 **`docs/prompts/V0.1-012-S2b-workspace-refresh-keyboard-v3.md`** 转交开发 AI；S2b 首次开发必须先提交一页预检并等待确认（预检需说明同 workspace 刷新干净/脏/运行中语义、App≤6300 拆法、键盘/6+ 长标题/三尺寸×明暗×中英 V3 计划），确认前不写代码。S2b 是父任务最后子批次，S2b accepted 后 V0.1-012 才整体 accepted；不主动 commit/push。
+5. **当前下一步**：Wave 1 已收官。下次按 Gate A 进入 v0.2 资产层（Wave 2，B08–B13）；不主动 commit/push；当前所有验收基线尚未推送至远端。
 
-历史章节（§1～§23）保留用于追溯，除非当前任务引用，否则不是新 AI 首次接手的必读材料。当前事实仍以最新复核记录、本节、`docs/governance/04-roadmap-and-status.md` 和 Git 状态为准。
+历史章节（§1～§24）保留用于追溯，除非当前任务引用，否则不是新 AI 首次接手的必读材料。当前事实仍以最新复核记录、本节、`docs/governance/04-roadmap-and-status.md` 和 Git 状态为准。
 
 ---
 
@@ -456,7 +456,7 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 | V0.1-011 R2 复核 | `docs/reviews/V0.1-011-R2-review.md`（通过，accepted；C1-E XML 不透明段关闭，V0.1-012 解锁） |
 | V0.1-012 S1 提示词/复核 | `docs/prompts/V0.1-012-S1-collection-search-filter.md`（集合侧栏文本搜索 + HTTP 方法过滤；已 accepted，基线 `371f95a`）；`docs/reviews/V0.1-012-S1-review.md`（通过） |
 | V0.1-012 S2 拆批与 S2a 提示词/复核 | `docs/prompts/V0.1-012-S2-multitab-drafts-execution.md`（S2 初始）；`docs/prompts/V0.1-012-S2a-R1-review-fixes.md`（C1-C5 返工）；`docs/reviews/V0.1-012-S2a-review.md`（初审驳回）、`docs/reviews/V0.1-012-S2a-R1-review.md`（R1 通过，accepted，基线 `2726c92`）、`docs/reviews/V0.1-012-S2a-summary.md` |
-| V0.1-012 S2b 提示词（已解锁，待转交） | `docs/prompts/V0.1-012-S2b-workspace-refresh-keyboard-v3.md`（同 workspace 刷新确认/取消/重建、完整标签键盘/6+ 长标题横向滚动、三尺寸×明暗×中英矩阵与父任务最终 V3；首次先提交一页预检等待确认） |
+| V0.1-012 S2b 提示词/总结（自检提交，changes_required 待复审） | `docs/prompts/V0.1-012-S2b-workspace-refresh-keyboard-v3.md`；`docs/reviews/V0.1-012-S2b-summary.md`（同 workspace 刷新确认/取消/重建、完整标签键盘/6+ 长标题横向滚动、12 矩阵与父任务最终 V3；证据 `docs/reviews/evidence/V0.1-012-S2b-*`） |
 | V0.1-007 桌面证据 | `docs/reviews/evidence/V0.1-007-desktop-smoke.json`、`V0.1-007-{rust,frontend}-gates.log` 与 17 张 `V0.1-007-*.png`（返工后最终源码同源） |
 | 视觉唯一基线（当前 §14 v3.0 Route A） | `docs/governance/05-visual-style-baseline.md`（§14 生效；§1–§13 历史）；实现真相源 `src/tokens.css`；静态守护 `src/styles.guard.test.ts` |
 | 通知与反馈设计（统一 Toast，已在 M0-004 实现） | `docs/governance/06-notification-toast-design.md`（D-013） |
@@ -712,3 +712,28 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 - **体量/清理**：`App.tsx` 6295≤6300；`useTabsController.ts` 397、`useTabExecution.ts` 394、新增 `useTabFileOrigin.ts` 72、`tabWorkspaceSummary.ts` 22，均≤400；测试 ≤1200；无新依赖/Command/表。隔离标识符 `dev.apix.desktop.v01012s2ar1smoke`、隔离 appdata、scratch、测试服务/CDP/桌面进程已清理；未触碰其他会话文件、真实 `dev.apix.desktop`、Keychain/用户下载目录。
 - **非阻塞观察（P2）**：后台保存成功 Toast 未带标签标题（失败已带）；后台冲突重载确认 Toast 为通用文案（错误 Toast 已带标题）；`terminalSideEffectsRef` 会话内只增不减，长期会话可按需清理。
 - **下一步**：转交 `docs/prompts/V0.1-012-S2b-workspace-refresh-keyboard-v3.md`；S2b 首次开发先提交一页预检并等待确认（同 workspace 刷新干净/脏/运行中语义、完整标签键盘/6+ 横向滚动、三尺寸×明暗×中英矩阵与父任务最终 V3）。S2b accepted 后 V0.1-012 才整体 accepted。当前不 push。
+
+---
+
+## 24. 2026-12-24 V0.1-012 S2b 同 workspace 刷新安全收口、完整标签键盘/V3 矩阵（B07，复审通过，accepted）
+
+- **状态**：**accepted（2026-12-24 总监复核通过）**；复核 `docs/reviews/V0.1-012-S2b-review.md`、开发总结 `docs/reviews/V0.1-012-S2b-summary.md`；验收基线 `14c349fa4381b523fddce172f4fe900142d9b293`（`14c349f`，56 个文件，未 push）。父任务 V0.1-012 与 Wave 1 整体 accepted。
+- **唯一用户结果**：同 workspace 刷新干净保留标签/草稿/选中；dirty/saving/running 经统一 tab-confirm（复用 tabRefreshConfirm）安全确认，取消零请求另配焦点归还，确认后批量单次 cancel 运行中执行、单次 workspaceOpen、代次失效并单次重建首标签（焦点落新活动标签）；标签栏完整 roving/Home/End/Enter/Space/Tab、关闭按钮原生 Enter/Space 同一流程、6+ 长标题横向滚动、认证槽固定、三尺寸×明暗×中英 12 组合 V3 矩阵与父任务最终相关桌面阶段/重启通过。
+- **交付与复用**：新增 `src/features/tabs/tabRefreshModel.ts` 49、`useTabWorkspaceRefresh.ts` 172、`useTabCancel.ts` 107、`useTabQueries.ts` 23；测试 `tabRefreshModel.test.ts` 94/4 项、`tabsRefresh.test.tsx` 522/11 项、`tabsKeyboard.test.tsx` 293/5 项；`App.tsx` 6295→6279（≤6280）；`RequestTabs.tsx` 141→178、`tabs.css` 56→60；`useTabExecution.ts` 394→347（cancel 与 batch cancel 抽入 `useTabCancel`）、`useTabConfirm.ts` 115→124（onCancel 解锁）、`useTabsController.ts` 397→391（resetForWorkspace cancelRunning 选项 + useTabQueries 抽取）。未改 Toast 文件/key，无新依赖/Command/契约/表。复用既有 tab-confirm/焦点契约/workspaceSeqRef/终态副作用去重/S1/S2a 测试夹具。
+- **独立复核结论**：工作区刷新干净保留、dirty/saving/running 确认/取消/重建、单次 cancel/workspaceOpen、取消失败/workspaceOpen 失败保留、重复点击 no-op、旧响应丢弃、面板守卫顺序无叠加、键盘 roving/Home/End/Enter/Space/Tab/关闭/焦点归还/滚动可见、6+ 长标题 12 组合矩阵与父任务 V3 回归全部通过。
+- **独立验证**：标签专项 `tabModel(15)+tabRefreshModel(4)+tabs(14)+tabsR1(7)+tabsRefresh(11)+tabsKeyboard(5)=56 passed`；`biome format 142/lint 143` exit 0；构建 `dist-m0` `main-DsrJgjTW.js` SHA-256 `afdeb19b...9a`、`main-DUVkgQEB.css` `8fe8a560...98`、exe SHA-256 `9f290e6c...ed` 与 JSON `build` 一致。Rust R1 日志 `V0.1-012-S2b-rust-gates.log` fmt/clippy/check/test exit 0、**342 passed + 1 ignored**（无 crates 改动）。
+- **真实桌面（最终源码）**：`docs/reviews/evidence/V0.1-012-S2b-desktop-smoke.json` **38/38 PASS**、V3 矩阵 **12/12**（1280×800/960×600/800×600 × dark/light × zh/en focus/confirm）、**28 张截图**、`consoleErrors=[]`、`exceptions=[]`；覆盖 S1 搜索→多标签→保存/冲突→A/B 执行/取消→关闭 dirty/running/确认→刷新确认/取消/重建→键盘→重启单首标签/YAML 不变。同源链：源码 20:39:12→dist 20:45:23→exe 20:47:44→smoke 20:48:35–58。
+- **体量/清理**：`App.tsx` 6279≤6300；新增/修改生产文件均≤400、测试≤1200、CSS≤600；无新依赖/表。隔离标识符 `dev.apix.desktop.v01012s2bsmoke`、隔离 appdata/scratch/进程/CDP 已清理；未触碰其他会话文件、真实 `dev.apix.desktop`、Keychain。
+- **下一步**：Wave 1 收官，下次按 Gate A 进入 v0.2 资产层（Wave 2，B08–B13）。当前不 push。
+
+---
+
+## 24. 2026-12-24 V0.1-012 S2b 刷新安全确认/重建、完整标签键盘与父任务 V3（B07，自检提交，changes_required 待复审）
+
+- **状态**：**changes_required（自检完成等待复审）**；父任务 V0.1-012 仍 `in_development`，S2b accepted 后整体 accepted；未 commit、未 push。
+- **唯一用户结果**：多标签刷新按需统一 `tab-confirm`（`tabRefreshConfirm`）确认/取消/重建；干净刷新保持列表刷新与标签/草稿/选中；确认后按 executionId 单次批量 cancel、单次 `workspaceOpen`、代次失效并 `resetForWorkspace(firstId,{cancelRunning:false})` 重建单首标签（首请求 1 次加载/空工作区单 blank/焦点新活动标签）；`workspaceOpen` 失败保留标签/草稿并释放锁。标签栏 6+ 长标题横向滚动、完整 roving/Home/End/Enter/Space/Tab、关闭按钮 Enter/Space 同一流程、活动标签与关闭按钮滚动可见、认证槽固定；12 组合（1280×800/960×600/800×600 × dark/light × zh/en）全矩阵通过。
+- **交付/复用**：新增 `tabRefreshModel.ts` 49、`useTabWorkspaceRefresh.ts` 172、`useTabCancel.ts` 107、`useTabQueries.ts` 23；`RequestTabs.tsx` 141→178、`useTabConfirm.ts` 115→124、`useTabExecution.ts` 394→347、`useTabsController.ts` 397→391、`tabs.css` 56→60、`messages.ts` 29→31、`styles.guard.test.ts` 401→407；`App.tsx` 6295→6279（≤6280≤6300）；测试 `tabRefreshModel.test.ts` 94/4、`tabsRefresh.test.tsx` 522/11、`tabsKeyboard.test.tsx` 293/5、`tabsS2bSupport.tsx` 211；`tabs.test.tsx`/`tabsR1.test.tsx`/`App.test.tsx`/`variables.test.tsx` 仅按 S2b 刷新确认/标签名称/关闭 Enter 语义更新。未修改 `toast.ts`/`Toasts.tsx`/`confirmation.ts`/`toastContent.tsx`，无新 key/依赖/Command/契约/表。
+- **验证**：Rust `V0.1-012-S2b-rust-gates.log` fmt/clippy/check/test exit 0、**342 passed + 1 ignored**；前端 `V0.1-012-S2b-frontend-gates.log` format 142/lint 143/contract/typecheck:m0/test **27 files / 295 passed**/build:m0（`main-DsrJgjTW.js` 579.34 kB / `main-DUVkgQEB.css` 121.33 kB）/diff-check 全 0；最终源码同源链：源码 20:39:12 → dist 20:45:23（JS SHA-256 `afdeb19b8338379872ebef4af10801e83aca30ed88d88f2307afbe56e9a7159a`、CSS `8fe8a56071c3b36f07761cfd9713f0cdce8f2a35916c7bc2581cce8e20955198`）→ exe 20:47:44（SHA-256 `9f290e6c6fb471a4d8a121b7a23b5895e9074ca743efa7e4cc3163345ebbb7ed`）→ smoke 20:48:35–20:48:58（`V0.1-012-S2b-tauri-build.log` exit 0）。
+- **真实桌面 V3**：`V0.1-012-S2b-desktop-smoke.json` **38/38 PASS**、**矩阵 12/12**、**28 张截图**、`consoleErrors=[]`/`exceptions=[]`；阶段覆盖启动单首标签→S1 搜索→干净刷新保留→保存/冲突隔离→A/B 执行取消隔离→原生 Enter/Space dirty 关闭确认/焦点→运行中关闭→7 标签长标题 dirty+running 矩阵（每组合 focus/confirm 两截图+rect/容器/`elementFromPoint`/滚动到底新建可达/焦点可见）→workspaceOpen 失败保留标签/草稿并释放锁→确认刷新重建单首标签/焦点/取消历史→重启单首标签/无 tab 存储/YAML 哈希不变；几何 4 组全通过。
+- **清理**：`.box-agent-scratch/v01012s2b/`、隔离 appdata `%APPDATA%`/`%LOCALAPPDATA%\dev.apix.desktop.v01012s2bsmoke` 已删除；测试服务/CDP/桌面进程已停；证据保留 `docs/reviews/evidence/V0.1-012-S2b-*`。
+- **下一步**：总监复核 `docs/reviews/V0.1-012-S2b-summary.md` 与证据；通过后提交 S2b 验收基线并整体 accepted V0.1-012。

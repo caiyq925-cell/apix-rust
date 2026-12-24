@@ -6,8 +6,8 @@
 - 验收基线提交：`2795d524036b248b601d545a0a5177fca58d55b4`
 - 基线内容：`feat: establish accepted M0-004 visual and toast baseline`（M0-004，62 个文件：前端视觉/Toast 实现、证据、总结与复核）
 - 上一基线：`b12909e0f28565f85f0fb36c620c36ef885bae27`（`feat: establish accepted M0-003 hardening baseline`）；再上 `799f6812540e7d00f35499fdc8c7b9286b2024a2`（M0-002）、`f660c88f6395f14d2843c358fa85731efc1625e6`（M0-001）
-- 最近验收基线提交：`ac95c9b`（`feat: establish accepted V0.1-008 to V0.1-010 baseline`，277 个文件，合并纳入 V0.1-008/009/010 accepted 成果、证据、治理更新与 V0.1-011 提示词；未 push）
-- 当前真实阶段：**M0 四个里程碑均已 accepted 并推送至 GitHub `caiyq925-cell/apix-rust`（main）**；永哥已确认 D-014–D-073（D-072/D-073 修正 v0.1 启动与格式路线）；**V0.1-001~011 均已 accepted**，其中 V0.1-008~010 验收基线已合并提交为 `ac95c9b`（未 push），V0.1-011 验收基线已 accepted 但尚未 commit/push；**V0.1-012 工作台效率增强已解锁，待按执行协议拆 S1/S2 并生成任务提示词**。工作树保留 V0.1-011 验收成果及其他会话/未归属文件。当前状态以本文件 §21 与最新复核记录为准。
+- 最近验收基线提交：`dd77591`（`feat: establish accepted V0.1-011 import export baseline`，123 个文件，含 V0.1-011 代码/测试/评审/证据与 AI 任务执行协议；未 push）；上一基线 `ac95c9b`（V0.1-008~010）
+- 当前真实阶段：**M0 四个里程碑均已 accepted 并推送至 GitHub `caiyq925-cell/apix-rust`（main）**；永哥已确认 D-014–D-073（D-072/D-073 修正 v0.1 启动与格式路线）；**V0.1-001~011 均已 accepted**，其中 V0.1-008~010 基线 `ac95c9b`、V0.1-011 基线 `dd77591`（均未 push）；**V0.1-012 工作台效率增强已解锁，按执行协议拆为 S1 集合搜索/过滤、S2 多标签与独立草稿/执行上下文；S1 提示词已生成待转交，S2 未解锁**。工作树仅保留其他会话/未归属文件。当前状态以本文件 §21 与最新复核记录为准。
 - 文档目的：让另一位 AI 不依赖聊天记录，也能以相同角色和标准继续跟进
 
 > 本文件是当前状态快照。后续实际状态以最新评审、`docs/governance/04-roadmap-and-status.md` 和 Git 状态为准；不得把历史快照当成新完成证据。
@@ -20,9 +20,9 @@
 
 1. **必读协议**：`docs/governance/08-task-execution-playbook.md`、`docs/governance/03-delivery-governance.md` §10、`docs/engineering/standards.md` §2.4–§2.7、§3.5。
 2. **任务模板**：后续新任务统一由 `docs/prompts/_TEMPLATE.md` 生成；交接给新 AI 的协议采用提示词为 `docs/prompts/AI-HANDOFF-EXECUTION-PROTOCOL.md`。
-3. **当前工作**：V0.1-011 已完成 R2 并复审 **accepted**（`docs/reviews/V0.1-011-R2-review.md`）；C1-A～C1-F 全部关闭，V0.1-012 已解锁但尚未生成/下发子批次提示词。
+3. **当前工作**：V0.1-011 已完成 R2 并复审 **accepted**，基线 `dd77591`；V0.1-012 已解锁并拆为 S1 集合搜索/过滤（提示词 `docs/prompts/V0.1-012-S1-collection-search-filter.md` 待转交）、S2 多标签与独立草稿/执行上下文（未解锁）。
 4. **当前验证节奏**：V0.1-012 起按执行协议拆 `S1/S2/...`，首次子批次先提交一页预检并等待确认；后续按 V1/V2/V3/Rx 分级验证。
-5. **当前下一步**：等待 V0.1-012 的具体子批次提示词；未收到提示词前不写产品代码、不 commit、不 push。
+5. **当前下一步**：把 V0.1-012 S1 提示词转交开发 AI；首次开发先提交一页预检并等待确认，S2 保持未解锁；未收到提示词前不写产品代码、不 commit、不 push。
 
 历史章节（§1～§21）保留用于追溯，除非当前任务引用，否则不是新 AI 首次接手的必读材料。当前事实仍以最新复核记录、本节、`docs/governance/04-roadmap-and-status.md` 和 Git 状态为准。
 
@@ -454,6 +454,7 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 | V0.1-011 R1 复核 | `docs/reviews/V0.1-011-R1-review.md`（驳回继续返工，changes_required；C1-A/B/C/D/F 关闭，唯一剩余 C1-E XML CDATA/注释/处理指令脱敏绕过） |
 | V0.1-011-R2 返工提示词 | `docs/prompts/V0.1-011-R2-review-fixes.md`（XML CDATA/不透明段脱敏、公开入口 sentinel 回归与最终同源证据） |
 | V0.1-011 R2 复核 | `docs/reviews/V0.1-011-R2-review.md`（通过，accepted；C1-E XML 不透明段关闭，V0.1-012 解锁） |
+| V0.1-012 S1 提示词（待转交） | `docs/prompts/V0.1-012-S1-collection-search-filter.md`（集合侧栏文本搜索 + HTTP 方法过滤；首次先预检；S2 多标签未解锁） |
 | V0.1-007 桌面证据 | `docs/reviews/evidence/V0.1-007-desktop-smoke.json`、`V0.1-007-{rust,frontend}-gates.log` 与 17 张 `V0.1-007-*.png`（返工后最终源码同源） |
 | 视觉唯一基线（当前 §14 v3.0 Route A） | `docs/governance/05-visual-style-baseline.md`（§14 生效；§1–§13 历史）；实现真相源 `src/tokens.css`；静态守护 `src/styles.guard.test.ts` |
 | 通知与反馈设计（统一 Toast，已在 M0-004 实现） | `docs/governance/06-notification-toast-design.md`（D-013） |
@@ -655,7 +656,7 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 
 ## 21. 2026-12-24 V0.1-011 导入导出 MVP 与诊断（B06，R2 复核通过，accepted）
 
-- **状态**：**accepted（2026-12-24 R2 复核通过）**；最终复核 `docs/reviews/V0.1-011-R2-review.md`，初审/R1/R2 历史记录保留。V0.1-011 验收基线尚未 commit、未 push；V0.1-012 不再被本任务阻断。
+- **状态**：**accepted（2026-12-24 R2 复核通过）**；最终复核 `docs/reviews/V0.1-011-R2-review.md`，初审/R1/R2 历史记录保留。V0.1-011 验收基线已提交 `dd77591`（123 个文件，未 push）；V0.1-012 已解锁。
 - **R2 复核结论**：独立复跑 Rust **342 passed + 1 ignored**、前端 **19 files / 221 passed**、构建三资产/隔离 exe 哈希一致、真实样本计数保持、最终源码桌面 **33/33 PASS**（4 张 R2 截图、空错误；R1 55/55 与 28 张基线证据保留）。独立探针确认 CDATA form/JSON、注释、PI、DOCTYPE/ENTITY 敏感内容全部脱敏或省略，普通 `user=a`/`Ada` 保留，草稿与导出均无 sentinel；C1-E 关闭，P2 仅记录脱敏标记重复扫描多一个 `]` 与普通字段 `key` 过度脱敏。
 - **R1 复核结论**：独立复跑 Rust **337 passed + 1 ignored**、前端 **19 files / 221 passed**、真实样本与最终源码桌面 **55/55 PASS**（28 张截图、空错误）成立；C1-A（常见 API Key Header）、C1-B/C（OpenAPI server/参数/请求体）、C1-D（GraphQL variables）、C1-F（cURL 导出）与初审原始复现均关闭。但 C1-E 仍有合法 XML 不透明段绕过：`<root><![CDATA[password=CDATA-SECRET&user=a]]></root>` 及 CDATA JSON/注释/处理指令被 `sanitize_xml_inner` 原样复制，进入 draft/导出；因此继续 `changes_required`。P2 观察：普通字段 `key` 被过度脱敏。
 - **初审结论**：独立复跑 Rust **320 passed + 1 ignored**、前端 **19 files / 221 passed**、真实桌面 **49/49 PASS**、真实本地样本计数均成立；主体导入管线、Query 规范化、事务恢复与 UI 通过。但 **C1（P1）**：脱敏边界存在多条可复现绕过路径——`X-Goog-Api-Key` 等常见 API Key Header 未识别；OpenAPI `servers[0].url` userinfo/敏感 query 与 query 参数 literal 原样进入变量/请求；Postman v2.1/v3 GraphQL variables 未脱敏；非法 JSON/无 mime HAR raw fallback 保留密码；`request_export_curl` 的 JSON/raw/XML/GraphQL variables 导出未脱敏。违反提示词“密钥/密码不得写入请求 YAML/预览/报告/导出”和 D-005 默认脱敏要求。详细复现与关闭标准见 `docs/reviews/V0.1-011-review.md`。
@@ -680,4 +681,4 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
   - **门禁（R2 最终源码）**：Rust **342 passed + 1 ignored**（旧 337+1 保留，fmt/clippy/check/test 全 0，`V0.1-011-rust-gates.log`）；前端 **19 files / 221 passed**（format/lint/contract/typecheck:m0/build:m0/diff-check 全 0，`V0.1-011-frontend-gates.log`）；真实样本只读计数保持（v2.1 13/16、v3 318 请求/24 冲突/44 disabled query、OpenAPI 3.0/3.1 各 274 ops）。
   - **真实桌面（最终源码，按 §3.5 不重复 12 张视觉矩阵）**：`dev.apix.desktop.v01011smoke`，dist 13:57:13 → exe 13:58:49（SHA-256 `02590e36274525c4898a52b1a7d1dd2491248b8f7f1928ff1a90729f37952312`）→ smoke 14:03:59；`V0.1-011-desktop-smoke.json` **33/33 PASS**、`consoleErrors=[]`、`exceptions=[]`、**4 张 R2 截图**（预览/导入正文/导出/重启后导出，均无 sentinel，下载 `.sh` 无 sentinel），工作区 YAML 6 文件无 sentinel；原生 outer 1294×837 / client 1280×799。
   - **体量/清理**：`sanitize_xml.rs` 258→446、`sanitize_tests.rs` 186→315、`import_security.rs` 741→1044；无新增生产文件/依赖/表/Command/DTO/UI 改动；R2 scratch/下载、隔离 appdata/进程/CDP 已清理，未创建 Keychain 凭据。
-- **下一步**：V0.1-011 已 accepted，解锁 **V0.1-012 工作台效率增强**；按执行协议拆 `S1/S2/...` 并以 `docs/prompts/_TEMPLATE.md` 生成子批次提示词，首次开发先提交一页预检等待确认。V0.1-011 验收基线等待用户明确要求后再选择性提交，不 push。
+- **下一步**：V0.1-011 验收基线已提交 `dd77591`；V0.1-012 已按执行协议拆为 **S1 集合搜索/过滤**（`docs/prompts/V0.1-012-S1-collection-search-filter.md`，先预检确认后开发）与 **S2 多标签/独立草稿/执行上下文**（未解锁）。当前不 push。

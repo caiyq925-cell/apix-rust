@@ -1,0 +1,1383 @@
+{
+  "status": "PASS",
+  "phase": 1,
+  "checks": [
+    {
+      "name": "legacy byte unchanged apix.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "legacy byte unchanged collections/col-default/collection.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "legacy byte unchanged collections/col-default/requests/req-0123456789abcdef0123456789abcdef.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "legacy byte unchanged collections/col-22222222222222222222222222222222/collection.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "legacy byte unchanged collections/col-22222222222222222222222222222222/requests/req-22222222222222222222222222222222.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "legacy byte unchanged environments/env-default.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "no globals/variables created on open",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "globals v1 created with five rows",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "globals save isolated",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "collection vars v1 created",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "collection save isolated",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "request variables dirty",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "request scope no second save",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "request variables saved v1",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "env secret not DOM and file secretRef only",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "temporary keeps request clean",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "precedence temp wins",
+      "pass": true,
+      "detail": "{\"body\":\"layer=temporary\",\"bodyLength\":15,\"headers\":[[\"accept\",\"application/json\"],[\"x-layer\",\"temporary\"],[\"host\",\"127.0.0.1:18798\"],[\"content-length\",\"15\"]],\"method\":\"POST\",\"path\":\"/variables-echo\",\"query\":\"layer=temporary&only_req=from-request&only_col=from-collection&only_global=from-global\"}"
+    },
+    {
+      "name": "falls back to environment",
+      "pass": true,
+      "detail": "{\"body\":\"layer=environment\",\"bodyLength\":17,\"headers\":[[\"accept\",\"application/json\"],[\"x-layer\",\"environment\"],[\"host\",\"127.0.0.1:18798\"],[\"content-length\",\"17\"]],\"method\":\"POST\",\"path\":\"/variables-echo\",\"query\":\"layer=environment&only_req=from-request&only_col=from-collection&only_global=from-global\"}"
+    },
+    {
+      "name": "falls back to request",
+      "pass": true,
+      "detail": "{\"body\":\"layer=request\",\"bodyLength\":13,\"headers\":[[\"accept\",\"application/json\"],[\"x-layer\",\"request\"],[\"host\",\"127.0.0.1:18798\"],[\"content-length\",\"13\"]],\"method\":\"POST\",\"path\":\"/variables-echo\",\"query\":\"layer=request&only_req=from-request&only_col=from-collection&only_global=from-global\"}"
+    },
+    {
+      "name": "falls back to collection",
+      "pass": true,
+      "detail": "{\"body\":\"layer=collection\",\"bodyLength\":16,\"headers\":[[\"accept\",\"application/json\"],[\"x-layer\",\"collection\"],[\"host\",\"127.0.0.1:18798\"],[\"content-length\",\"16\"]],\"method\":\"POST\",\"path\":\"/variables-echo\",\"query\":\"layer=collection&only_req=from-request&only_col=from-collection&only_global=from-global\"}"
+    },
+    {
+      "name": "falls back to global",
+      "pass": true,
+      "detail": "{\"body\":\"layer=global\",\"bodyLength\":12,\"headers\":[[\"accept\",\"application/json\"],[\"x-layer\",\"global\"],[\"host\",\"127.0.0.1:18798\"],[\"content-length\",\"12\"]],\"method\":\"POST\",\"path\":\"/variables-echo\",\"query\":\"layer=global&only_req=from-request&only_col=from-collection&only_global=from-global\"}"
+    },
+    {
+      "name": "unresolved toast localized",
+      "pass": true,
+      "detail": "存在未解析的变量url: Unresolved variable: layer (URL 字段)headers[1].value: Unresolved variable: layer (请求头 #2 · 值)body: Unresolved variable: layer (正文)"
+    },
+    {
+      "name": "unresolved zero network/history",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "secret execution ok and absent DOM",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "history secret redacted",
+      "pass": true,
+      "detail": "成功HTTP 200 · 3ms · 40 字节POST http://127.0.0.1:18798/ok?token=[REDACTED] | 成功HTTP 200 · 4ms · 288 字节POST http://127.0.0.1:18798/variables-echo?layer=global&only_req=from-request&only_col=from-collection&only_global=from-global | 成功HTTP 200 · 4ms · 300 字节POST http://127.0.0.1:18798/variables-echo?layer=collection&only_req=from-request&only_col=from-collection&only_global=from-global | 成功HTTP 200 · 5ms · 291 字节POST http://127.0.0.1:18798/variables-echo?layer=request&only_req=from-request&only_col=from-collection&only_global=from-global | 成功HTTP 200 · 5ms · 303 字节POST http://127.0.0.1:18798/variables-echo?layer=environment&only_req=from-request&only_col=from-collection&only_global=from-global | 成功HTTP 200 · 6ms · 297 字节POST http://127.0.0.1:18798/variables-echo?layer=[REDACTED]&only_req=from-request&only_col=from-collection&only_global=from-global"
+    },
+    {
+      "name": "temp shadows env secret",
+      "pass": true,
+      "detail": "{\"body\":\"\",\"bodyLength\":0,\"headers\":[[\"accept\",\"application/json\"],[\"x-layer\",\"80827a15-82da-44cc-858a-7f0e26bd9985\"],[\"host\",\"127.0.0.1:18798\"]],\"method\":\"POST\",\"path\":\"/variables-echo\",\"query\":\"token=[REDACTED]\"}"
+    },
+    {
+      "name": "history temp redacted",
+      "pass": true,
+      "detail": "成功HTTP 200 · 3ms · 214 字节POST http://127.0.0.1:18798/variables-echo?token=[REDACTED] | 成功HTTP 200 · 3ms · 40 字节POST http://127.0.0.1:18798/ok?token=[REDACTED] | 成功HTTP 200 · 4ms · 288 字节POST http://127.0.0.1:18798/variables-echo?layer=global&only_req=from-request&only_col=from-collection&only_global=from-global | 成功HTTP 200 · 4ms · 300 字节POST http://127.0.0.1:18798/variables-echo?layer=collection&only_req=from-request&only_col=from-collection&only_global=from-global | 成功HTTP 200 · 5ms · 291 字节POST http://127.0.0.1:18798/variables-echo?layer=request&only_req=from-request&only_col=from-collection&only_global=from-global | 成功HTTP 200 · 5ms · 303 字节POST http://127.0.0.1:18798/variables-echo?layer=environment&only_req=from-request&only_col=from-collection&only_global=from-global | 成功HTTP 200 · 6ms · 297 字节POST http://127.0.0.1:18798/variables-echo?layer=[REDACTED]&only_req=from-request&only_col=from-collection&only_global=from-global"
+    },
+    {
+      "name": "dynamic guid format",
+      "pass": true,
+      "detail": "d0d8f989-7867-4e41-b479-574e5c3f18e4"
+    },
+    {
+      "name": "dynamic same token consistent",
+      "pass": true,
+      "detail": {
+        "g1": "d0d8f989-7867-4e41-b479-574e5c3f18e4",
+        "hg": "d0d8f989-7867-4e41-b479-574e5c3f18e4",
+        "body": "guid=d0d8f989-7867-4e41-b479-574e5c3f18e4"
+      }
+    },
+    {
+      "name": "dynamic regenerated",
+      "pass": true,
+      "detail": {
+        "g1": "d0d8f989-7867-4e41-b479-574e5c3f18e4",
+        "g2": "d509faa0-6ceb-427a-a108-f331c5402e5a"
+      }
+    },
+    {
+      "name": "dynamic formats",
+      "pass": true,
+      "detail": {
+        "guid": "d0d8f989-7867-4e41-b479-574e5c3f18e4",
+        "ts": "1798027248",
+        "iso": "2026-12-23T12:00:48Z",
+        "int": "677",
+        "alpha": "3"
+      }
+    },
+    {
+      "name": "unknown dynamic blocked",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "url toast",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量url: Unresolved variable: missing_url (URL 字段)",
+        "tab": "请求正文",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "url focus highlight",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量url: Unresolved variable: missing_url (URL 字段)",
+        "tab": "请求正文",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "url zero network",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "query toast",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量query[0].value: Unresolved variable: missing_query (查询参数 #1 · 值)",
+        "tab": "参数",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "query tab",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量query[0].value: Unresolved variable: missing_query (查询参数 #1 · 值)",
+        "tab": "参数",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "query focus highlight",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量query[0].value: Unresolved variable: missing_query (查询参数 #1 · 值)",
+        "tab": "参数",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "query zero network",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "header toast",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量headers[1].value: Unresolved variable: missing_header (请求头 #2 · 值)",
+        "tab": "请求头",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "header tab",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量headers[1].value: Unresolved variable: missing_header (请求头 #2 · 值)",
+        "tab": "请求头",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "header focus highlight",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量headers[1].value: Unresolved variable: missing_header (请求头 #2 · 值)",
+        "tab": "请求头",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "header zero network",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "body toast",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量body: Unresolved variable: missing_body (正文)",
+        "tab": "请求正文",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "body tab",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量body: Unresolved variable: missing_body (正文)",
+        "tab": "请求正文",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "body focus highlight",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量body: Unresolved variable: missing_body (正文)",
+        "tab": "请求正文",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "body zero network",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "multipart toast",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量multipartFields[0].value: Unresolved variable: missing_multipart (Multipart 文本字段 #1)",
+        "tab": "请求正文",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "multipart tab",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量multipartFields[0].value: Unresolved variable: missing_multipart (Multipart 文本字段 #1)",
+        "tab": "请求正文",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "multipart focus highlight",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量multipartFields[0].value: Unresolved variable: missing_multipart (Multipart 文本字段 #1)",
+        "tab": "请求正文",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "multipart zero network",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "graphql toast",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量graphqlVariables: Unresolved variable: missing_gql (GraphQL 变量)",
+        "tab": "请求正文",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "graphql tab",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量graphqlVariables: Unresolved variable: missing_gql (GraphQL 变量)",
+        "tab": "请求正文",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "graphql focus highlight",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量graphqlVariables: Unresolved variable: missing_gql (GraphQL 变量)",
+        "tab": "请求正文",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "graphql zero network",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "unresolved never creates history",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "globals conflict keeps draft",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "globals reload external",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "collection conflict keeps draft",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "collection reload external",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "native viewport 1280x800",
+      "pass": true,
+      "detail": {
+        "target": {
+          "w": 1280,
+          "h": 800
+        },
+        "outer": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1511,
+          "bottom": 1023,
+          "outerWidth": 1294,
+          "outerHeight": 838,
+          "clientWidth": 1280,
+          "clientHeight": 800
+        },
+        "inner": {
+          "w": 1280,
+          "h": 800
+        },
+        "doc": {
+          "sw": 1280,
+          "sh": 800,
+          "cw": 1280,
+          "ch": 800
+        }
+      }
+    },
+    {
+      "name": "layout 1280x800-dark-zh",
+      "pass": true,
+      "detail": {
+        "vw": 1280,
+        "vh": 800,
+        "scrollW": 1280,
+        "scrollH": 800,
+        "cw": 1280,
+        "ch": 800,
+        "appOk": true,
+        "panelOk": true,
+        "panelWidthOk": true,
+        "topbarOk": true,
+        "tov": [],
+        "ov": [],
+        "scrollOk": true
+      }
+    },
+    {
+      "name": "BUG-001 outer 1280x800-dark-zh",
+      "pass": true,
+      "detail": {
+        "baseOuter": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1511,
+          "bottom": 1023,
+          "outerWidth": 1294,
+          "outerHeight": 838,
+          "clientWidth": 1280,
+          "clientHeight": 800
+        },
+        "o": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1511,
+          "bottom": 1023,
+          "outerWidth": 1294,
+          "outerHeight": 838,
+          "clientWidth": 1280,
+          "clientHeight": 800
+        }
+      }
+    },
+    {
+      "name": "BUG-001 inner 1280x800-dark-zh",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "layout 1280x800-dark-en",
+      "pass": true,
+      "detail": {
+        "vw": 1280,
+        "vh": 800,
+        "scrollW": 1280,
+        "scrollH": 800,
+        "cw": 1280,
+        "ch": 800,
+        "appOk": true,
+        "panelOk": true,
+        "panelWidthOk": true,
+        "topbarOk": true,
+        "tov": [],
+        "ov": [],
+        "scrollOk": true
+      }
+    },
+    {
+      "name": "BUG-001 outer 1280x800-dark-en",
+      "pass": true,
+      "detail": {
+        "baseOuter": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1511,
+          "bottom": 1023,
+          "outerWidth": 1294,
+          "outerHeight": 838,
+          "clientWidth": 1280,
+          "clientHeight": 800
+        },
+        "o": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1511,
+          "bottom": 1023,
+          "outerWidth": 1294,
+          "outerHeight": 838,
+          "clientWidth": 1280,
+          "clientHeight": 800
+        }
+      }
+    },
+    {
+      "name": "BUG-001 inner 1280x800-dark-en",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "layout 1280x800-light-zh",
+      "pass": true,
+      "detail": {
+        "vw": 1280,
+        "vh": 800,
+        "scrollW": 1280,
+        "scrollH": 800,
+        "cw": 1280,
+        "ch": 800,
+        "appOk": true,
+        "panelOk": true,
+        "panelWidthOk": true,
+        "topbarOk": true,
+        "tov": [],
+        "ov": [],
+        "scrollOk": true
+      }
+    },
+    {
+      "name": "BUG-001 outer 1280x800-light-zh",
+      "pass": true,
+      "detail": {
+        "baseOuter": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1511,
+          "bottom": 1023,
+          "outerWidth": 1294,
+          "outerHeight": 838,
+          "clientWidth": 1280,
+          "clientHeight": 800
+        },
+        "o": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1511,
+          "bottom": 1023,
+          "outerWidth": 1294,
+          "outerHeight": 838,
+          "clientWidth": 1280,
+          "clientHeight": 800
+        }
+      }
+    },
+    {
+      "name": "BUG-001 inner 1280x800-light-zh",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "layout 1280x800-light-en",
+      "pass": true,
+      "detail": {
+        "vw": 1280,
+        "vh": 800,
+        "scrollW": 1280,
+        "scrollH": 800,
+        "cw": 1280,
+        "ch": 800,
+        "appOk": true,
+        "panelOk": true,
+        "panelWidthOk": true,
+        "topbarOk": true,
+        "tov": [],
+        "ov": [],
+        "scrollOk": true
+      }
+    },
+    {
+      "name": "BUG-001 outer 1280x800-light-en",
+      "pass": true,
+      "detail": {
+        "baseOuter": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1511,
+          "bottom": 1023,
+          "outerWidth": 1294,
+          "outerHeight": 838,
+          "clientWidth": 1280,
+          "clientHeight": 800
+        },
+        "o": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1511,
+          "bottom": 1023,
+          "outerWidth": 1294,
+          "outerHeight": 838,
+          "clientWidth": 1280,
+          "clientHeight": 800
+        }
+      }
+    },
+    {
+      "name": "BUG-001 inner 1280x800-light-en",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "size retained 1280x800",
+      "pass": true,
+      "detail": {
+        "w": 1280,
+        "h": 800
+      }
+    },
+    {
+      "name": "native viewport 960x600",
+      "pass": true,
+      "detail": {
+        "target": {
+          "w": 960,
+          "h": 600
+        },
+        "outer": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1191,
+          "bottom": 822,
+          "outerWidth": 974,
+          "outerHeight": 637,
+          "clientWidth": 960,
+          "clientHeight": 599
+        },
+        "inner": {
+          "w": 960,
+          "h": 600
+        },
+        "doc": {
+          "sw": 960,
+          "sh": 600,
+          "cw": 960,
+          "ch": 600
+        }
+      }
+    },
+    {
+      "name": "layout 960x600-dark-zh",
+      "pass": true,
+      "detail": {
+        "vw": 960,
+        "vh": 600,
+        "scrollW": 960,
+        "scrollH": 600,
+        "cw": 960,
+        "ch": 600,
+        "appOk": true,
+        "panelOk": true,
+        "panelWidthOk": true,
+        "topbarOk": true,
+        "tov": [],
+        "ov": [],
+        "scrollOk": true
+      }
+    },
+    {
+      "name": "BUG-001 outer 960x600-dark-zh",
+      "pass": true,
+      "detail": {
+        "baseOuter": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1191,
+          "bottom": 822,
+          "outerWidth": 974,
+          "outerHeight": 637,
+          "clientWidth": 960,
+          "clientHeight": 599
+        },
+        "o": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1191,
+          "bottom": 822,
+          "outerWidth": 974,
+          "outerHeight": 637,
+          "clientWidth": 960,
+          "clientHeight": 599
+        }
+      }
+    },
+    {
+      "name": "BUG-001 inner 960x600-dark-zh",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "layout 960x600-dark-en",
+      "pass": true,
+      "detail": {
+        "vw": 960,
+        "vh": 600,
+        "scrollW": 960,
+        "scrollH": 600,
+        "cw": 960,
+        "ch": 600,
+        "appOk": true,
+        "panelOk": true,
+        "panelWidthOk": true,
+        "topbarOk": true,
+        "tov": [],
+        "ov": [],
+        "scrollOk": true
+      }
+    },
+    {
+      "name": "BUG-001 outer 960x600-dark-en",
+      "pass": true,
+      "detail": {
+        "baseOuter": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1191,
+          "bottom": 822,
+          "outerWidth": 974,
+          "outerHeight": 637,
+          "clientWidth": 960,
+          "clientHeight": 599
+        },
+        "o": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1191,
+          "bottom": 822,
+          "outerWidth": 974,
+          "outerHeight": 637,
+          "clientWidth": 960,
+          "clientHeight": 599
+        }
+      }
+    },
+    {
+      "name": "BUG-001 inner 960x600-dark-en",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "layout 960x600-light-zh",
+      "pass": true,
+      "detail": {
+        "vw": 960,
+        "vh": 600,
+        "scrollW": 960,
+        "scrollH": 600,
+        "cw": 960,
+        "ch": 600,
+        "appOk": true,
+        "panelOk": true,
+        "panelWidthOk": true,
+        "topbarOk": true,
+        "tov": [],
+        "ov": [],
+        "scrollOk": true
+      }
+    },
+    {
+      "name": "BUG-001 outer 960x600-light-zh",
+      "pass": true,
+      "detail": {
+        "baseOuter": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1191,
+          "bottom": 822,
+          "outerWidth": 974,
+          "outerHeight": 637,
+          "clientWidth": 960,
+          "clientHeight": 599
+        },
+        "o": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1191,
+          "bottom": 822,
+          "outerWidth": 974,
+          "outerHeight": 637,
+          "clientWidth": 960,
+          "clientHeight": 599
+        }
+      }
+    },
+    {
+      "name": "BUG-001 inner 960x600-light-zh",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "layout 960x600-light-en",
+      "pass": true,
+      "detail": {
+        "vw": 960,
+        "vh": 600,
+        "scrollW": 960,
+        "scrollH": 600,
+        "cw": 960,
+        "ch": 600,
+        "appOk": true,
+        "panelOk": true,
+        "panelWidthOk": true,
+        "topbarOk": true,
+        "tov": [],
+        "ov": [],
+        "scrollOk": true
+      }
+    },
+    {
+      "name": "BUG-001 outer 960x600-light-en",
+      "pass": true,
+      "detail": {
+        "baseOuter": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1191,
+          "bottom": 822,
+          "outerWidth": 974,
+          "outerHeight": 637,
+          "clientWidth": 960,
+          "clientHeight": 599
+        },
+        "o": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1191,
+          "bottom": 822,
+          "outerWidth": 974,
+          "outerHeight": 637,
+          "clientWidth": 960,
+          "clientHeight": 599
+        }
+      }
+    },
+    {
+      "name": "BUG-001 inner 960x600-light-en",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "size retained 960x600",
+      "pass": true,
+      "detail": {
+        "w": 960,
+        "h": 600
+      }
+    },
+    {
+      "name": "native viewport 800x600",
+      "pass": true,
+      "detail": {
+        "target": {
+          "w": 800,
+          "h": 600
+        },
+        "outer": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1031,
+          "bottom": 822,
+          "outerWidth": 814,
+          "outerHeight": 637,
+          "clientWidth": 800,
+          "clientHeight": 599
+        },
+        "inner": {
+          "w": 800,
+          "h": 600
+        },
+        "doc": {
+          "sw": 800,
+          "sh": 600,
+          "cw": 800,
+          "ch": 600
+        }
+      }
+    },
+    {
+      "name": "layout 800x600-dark-zh",
+      "pass": true,
+      "detail": {
+        "vw": 800,
+        "vh": 600,
+        "scrollW": 800,
+        "scrollH": 600,
+        "cw": 800,
+        "ch": 600,
+        "appOk": true,
+        "panelOk": true,
+        "panelWidthOk": true,
+        "topbarOk": true,
+        "tov": [],
+        "ov": [],
+        "scrollOk": true
+      }
+    },
+    {
+      "name": "BUG-001 outer 800x600-dark-zh",
+      "pass": true,
+      "detail": {
+        "baseOuter": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1031,
+          "bottom": 822,
+          "outerWidth": 814,
+          "outerHeight": 637,
+          "clientWidth": 800,
+          "clientHeight": 599
+        },
+        "o": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1031,
+          "bottom": 822,
+          "outerWidth": 814,
+          "outerHeight": 637,
+          "clientWidth": 800,
+          "clientHeight": 599
+        }
+      }
+    },
+    {
+      "name": "BUG-001 inner 800x600-dark-zh",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "layout 800x600-dark-en",
+      "pass": true,
+      "detail": {
+        "vw": 800,
+        "vh": 600,
+        "scrollW": 800,
+        "scrollH": 600,
+        "cw": 800,
+        "ch": 600,
+        "appOk": true,
+        "panelOk": true,
+        "panelWidthOk": true,
+        "topbarOk": true,
+        "tov": [],
+        "ov": [],
+        "scrollOk": true
+      }
+    },
+    {
+      "name": "BUG-001 outer 800x600-dark-en",
+      "pass": true,
+      "detail": {
+        "baseOuter": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1031,
+          "bottom": 822,
+          "outerWidth": 814,
+          "outerHeight": 637,
+          "clientWidth": 800,
+          "clientHeight": 599
+        },
+        "o": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1031,
+          "bottom": 822,
+          "outerWidth": 814,
+          "outerHeight": 637,
+          "clientWidth": 800,
+          "clientHeight": 599
+        }
+      }
+    },
+    {
+      "name": "BUG-001 inner 800x600-dark-en",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "layout 800x600-light-zh",
+      "pass": true,
+      "detail": {
+        "vw": 800,
+        "vh": 600,
+        "scrollW": 800,
+        "scrollH": 600,
+        "cw": 800,
+        "ch": 600,
+        "appOk": true,
+        "panelOk": true,
+        "panelWidthOk": true,
+        "topbarOk": true,
+        "tov": [],
+        "ov": [],
+        "scrollOk": true
+      }
+    },
+    {
+      "name": "BUG-001 outer 800x600-light-zh",
+      "pass": true,
+      "detail": {
+        "baseOuter": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1031,
+          "bottom": 822,
+          "outerWidth": 814,
+          "outerHeight": 637,
+          "clientWidth": 800,
+          "clientHeight": 599
+        },
+        "o": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1031,
+          "bottom": 822,
+          "outerWidth": 814,
+          "outerHeight": 637,
+          "clientWidth": 800,
+          "clientHeight": 599
+        }
+      }
+    },
+    {
+      "name": "BUG-001 inner 800x600-light-zh",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "layout 800x600-light-en",
+      "pass": true,
+      "detail": {
+        "vw": 800,
+        "vh": 600,
+        "scrollW": 800,
+        "scrollH": 600,
+        "cw": 800,
+        "ch": 600,
+        "appOk": true,
+        "panelOk": true,
+        "panelWidthOk": true,
+        "topbarOk": true,
+        "tov": [],
+        "ov": [],
+        "scrollOk": true
+      }
+    },
+    {
+      "name": "BUG-001 outer 800x600-light-en",
+      "pass": true,
+      "detail": {
+        "baseOuter": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1031,
+          "bottom": 822,
+          "outerWidth": 814,
+          "outerHeight": 637,
+          "clientWidth": 800,
+          "clientHeight": 599
+        },
+        "o": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1031,
+          "bottom": 822,
+          "outerWidth": 814,
+          "outerHeight": 637,
+          "clientWidth": 800,
+          "clientHeight": 599
+        }
+      }
+    },
+    {
+      "name": "BUG-001 inner 800x600-light-en",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "size retained 800x600",
+      "pass": true,
+      "detail": {
+        "w": 800,
+        "h": 600
+      }
+    },
+    {
+      "name": "native viewport 1280x800",
+      "pass": true,
+      "detail": {
+        "target": {
+          "w": 1280,
+          "h": 800
+        },
+        "outer": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1511,
+          "bottom": 1022,
+          "outerWidth": 1294,
+          "outerHeight": 837,
+          "clientWidth": 1280,
+          "clientHeight": 799
+        },
+        "inner": {
+          "w": 1280,
+          "h": 800
+        },
+        "doc": {
+          "sw": 1280,
+          "sh": 800,
+          "cw": 1280,
+          "ch": 800
+        }
+      }
+    },
+    {
+      "name": "consoleErrors empty",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "exceptions empty",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "screenshots": [
+    "V0.1-008-precedence-temporary-1280x800-dark-zh.png",
+    "V0.1-008-dynamic-1280x800-dark-zh.png",
+    "V0.1-008-unresolved-query-1280x800-dark-zh.png",
+    "V0.1-008-conflict-globals-1280x800-dark-zh.png",
+    "V0.1-008-variables-1280x800-dark-zh.png",
+    "V0.1-008-variables-1280x800-dark-en.png",
+    "V0.1-008-variables-1280x800-light-zh.png",
+    "V0.1-008-variables-1280x800-light-en.png",
+    "V0.1-008-variables-960x600-dark-zh.png",
+    "V0.1-008-variables-960x600-dark-en.png",
+    "V0.1-008-variables-960x600-light-zh.png",
+    "V0.1-008-variables-960x600-light-en.png",
+    "V0.1-008-variables-800x600-dark-zh.png",
+    "V0.1-008-variables-800x600-dark-en.png",
+    "V0.1-008-variables-800x600-light-zh.png",
+    "V0.1-008-variables-800x600-light-en.png"
+  ],
+  "metricsLog": [
+    {
+      "target": {
+        "w": 1280,
+        "h": 800
+      },
+      "outer": {
+        "pid": 49472,
+        "hwnd": 6495982,
+        "left": 217,
+        "top": 185,
+        "right": 1511,
+        "bottom": 1023,
+        "outerWidth": 1294,
+        "outerHeight": 838,
+        "clientWidth": 1280,
+        "clientHeight": 800
+      },
+      "inner": {
+        "w": 1280,
+        "h": 800
+      },
+      "doc": {
+        "sw": 1280,
+        "sh": 800,
+        "cw": 1280,
+        "ch": 800
+      }
+    },
+    {
+      "target": {
+        "w": 960,
+        "h": 600
+      },
+      "outer": {
+        "pid": 49472,
+        "hwnd": 6495982,
+        "left": 217,
+        "top": 185,
+        "right": 1191,
+        "bottom": 822,
+        "outerWidth": 974,
+        "outerHeight": 637,
+        "clientWidth": 960,
+        "clientHeight": 599
+      },
+      "inner": {
+        "w": 960,
+        "h": 600
+      },
+      "doc": {
+        "sw": 960,
+        "sh": 600,
+        "cw": 960,
+        "ch": 600
+      }
+    },
+    {
+      "target": {
+        "w": 800,
+        "h": 600
+      },
+      "outer": {
+        "pid": 49472,
+        "hwnd": 6495982,
+        "left": 217,
+        "top": 185,
+        "right": 1031,
+        "bottom": 822,
+        "outerWidth": 814,
+        "outerHeight": 637,
+        "clientWidth": 800,
+        "clientHeight": 599
+      },
+      "inner": {
+        "w": 800,
+        "h": 600
+      },
+      "doc": {
+        "sw": 800,
+        "sh": 600,
+        "cw": 800,
+        "ch": 600
+      }
+    },
+    {
+      "target": {
+        "w": 1280,
+        "h": 800
+      },
+      "outer": {
+        "pid": 49472,
+        "hwnd": 6495982,
+        "left": 217,
+        "top": 185,
+        "right": 1511,
+        "bottom": 1022,
+        "outerWidth": 1294,
+        "outerHeight": 837,
+        "clientWidth": 1280,
+        "clientHeight": 799
+      },
+      "inner": {
+        "w": 1280,
+        "h": 800
+      },
+      "doc": {
+        "sw": 1280,
+        "sh": 800,
+        "cw": 1280,
+        "ch": 800
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "exceptions": [],
+  "logErrors": []
+}

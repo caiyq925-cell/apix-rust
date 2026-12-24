@@ -16,7 +16,14 @@ use crate::domain::limits;
 use crate::domain::FieldIssue;
 
 pub const IPC_CONTRACT_VERSION: &str = "2";
+
+mod auth;
+mod convert;
+mod network;
+mod typescript;
 pub use crate::domain::limits::WORKSPACE_FORMAT_VERSION;
+pub use auth::*;
+pub use network::*;
 
 pub const HEALTH_CHECK_COMMAND: &str = "health_check";
 pub const WORKSPACE_OPEN_COMMAND: &str = "workspace_open";
@@ -33,12 +40,6 @@ pub const ENVIRONMENT_DELETE_COMMAND: &str = "environment_delete";
 pub const ENVIRONMENT_SET_ACTIVE_COMMAND: &str = "environment_set_active";
 pub const ENVIRONMENT_SET_SECRET_COMMAND: &str = "environment_set_secret";
 pub const ENVIRONMENT_CLEAR_SECRET_COMMAND: &str = "environment_clear_secret";
-pub const AUTH_LIST_COMMAND: &str = "auth_list";
-pub const AUTH_CREATE_COMMAND: &str = "auth_create";
-pub const AUTH_UPDATE_COMMAND: &str = "auth_update";
-pub const AUTH_DELETE_COMMAND: &str = "auth_delete";
-pub const AUTH_SET_SECRET_COMMAND: &str = "auth_set_secret";
-pub const AUTH_CLEAR_SECRET_COMMAND: &str = "auth_clear_secret";
 pub const COLLECTION_CREATE_COMMAND: &str = "collection_create";
 pub const COLLECTION_UPDATE_COMMAND: &str = "collection_update";
 pub const COLLECTION_DELETE_COMMAND: &str = "collection_delete";
@@ -51,6 +52,10 @@ pub const EXAMPLE_LIST_COMMAND: &str = "example_list";
 pub const EXAMPLE_LOAD_COMMAND: &str = "example_load";
 pub const EXAMPLE_SAVE_COMMAND: &str = "example_save";
 pub const EXAMPLE_DELETE_COMMAND: &str = "example_delete";
+pub const GLOBALS_LOAD_COMMAND: &str = "globals_load";
+pub const GLOBALS_UPDATE_COMMAND: &str = "globals_update";
+pub const COLLECTION_VARIABLES_LOAD_COMMAND: &str = "collection_variables_load";
+pub const COLLECTION_VARIABLES_UPDATE_COMMAND: &str = "collection_variables_update";
 
 pub const PREVIEW_LIMIT_BYTES: u64 = limits::PREVIEW_LIMIT_BYTES as u64;
 pub const PREVIEW_EVENT_MAX_BYTES: u64 = limits::PREVIEW_EVENT_MAX_BYTES as u64;
@@ -284,6 +289,9 @@ pub struct RequestDraft {
     pub base_revision: Option<String>,
     #[serde(default)]
     pub auth_ref: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub auth_mode: Option<AuthMode>,
     #[serde(default)]
     pub path_params: Vec<KeyValue>,
     #[serde(default)]
@@ -294,6 +302,11 @@ pub struct RequestDraft {
     pub graphql_variables: String,
     #[serde(default)]
     pub graphql_operation_name: Option<String>,
+    #[serde(default)]
+    pub variables: Vec<KeyValue>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub network: Option<RequestNetwork>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -318,6 +331,9 @@ pub struct RequestDefinition {
     pub timeout_ms: DecimalU64,
     #[serde(default)]
     pub auth_ref: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub auth_mode: Option<AuthMode>,
     #[serde(default)]
     pub path_params: Vec<KeyValue>,
     #[serde(default)]
@@ -328,6 +344,11 @@ pub struct RequestDefinition {
     pub graphql_variables: String,
     #[serde(default)]
     pub graphql_operation_name: Option<String>,
+    #[serde(default)]
+    pub variables: Vec<KeyValue>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub network: Option<RequestNetwork>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -352,6 +373,12 @@ pub enum CollectionNode {
     Folder {
         id: String,
         name: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        auth_mode: Option<AuthMode>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        auth_ref: Option<String>,
         children: Vec<CollectionNode>,
     },
     Request {
@@ -365,8 +392,13 @@ pub struct CollectionSummary {
     pub id: String,
     pub name: String,
     pub revision: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub auth_mode: Option<AuthMode>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub auth_ref: Option<String>,
     pub nodes: Vec<CollectionNode>,
-    /// Compatibility projection derived from `nodes` (DFS preorder).
     pub request_ids: Vec<String>,
 }
 
@@ -472,94 +504,32 @@ pub struct EnvironmentClearSecretParams {
     pub key: String,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-pub enum AuthType {
-    Bearer,
-    Basic,
-    ApiKey,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-pub enum ApiKeyLocation {
-    Header,
-    Query,
+pub struct PlainVariableScope {
+    pub variables: Vec<KeyValue>,
+    pub revision: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-pub struct AuthConfig {
-    pub id: String,
-    pub name: String,
-    #[serde(rename = "type")]
-    #[ts(rename = "type")]
-    pub auth_type: AuthType,
-    pub revision: String,
-    pub token_secret_ref: Option<String>,
-    pub username: Option<String>,
-    pub password_secret_ref: Option<String>,
-    pub api_key_name: Option<String>,
-    pub api_key_location: Option<ApiKeyLocation>,
-    pub api_key_value_secret_ref: Option<String>,
-    pub secret_configured: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-pub struct AuthListResponse {
-    pub auth_configs: Vec<AuthConfig>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-pub struct AuthCreateParams {
-    pub name: String,
-    #[serde(rename = "type")]
-    #[ts(rename = "type")]
-    pub auth_type: AuthType,
-    #[serde(default)]
-    pub username: Option<String>,
-    #[serde(default)]
-    pub api_key_name: Option<String>,
-    #[serde(default)]
-    pub api_key_location: Option<ApiKeyLocation>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-pub struct AuthUpdateParams {
-    pub auth_id: String,
-    pub name: String,
-    #[serde(rename = "type")]
-    #[ts(rename = "type")]
-    pub auth_type: AuthType,
-    #[serde(default)]
-    pub username: Option<String>,
-    #[serde(default)]
-    pub api_key_name: Option<String>,
-    #[serde(default)]
-    pub api_key_location: Option<ApiKeyLocation>,
+pub struct GlobalsUpdateParams {
+    pub variables: Vec<KeyValue>,
     pub base_revision: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-pub struct AuthDeleteParams {
-    pub auth_id: String,
+pub struct CollectionVariablesLoadParams {
+    pub collection_id: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
-pub struct AuthSetSecretParams {
-    pub auth_id: String,
-    pub value: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-pub struct AuthClearSecretParams {
-    pub auth_id: String,
+pub struct CollectionVariablesUpdateParams {
+    pub collection_id: String,
+    pub variables: Vec<KeyValue>,
+    pub base_revision: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -575,6 +545,8 @@ pub struct RequestSaveParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub placement: Option<RequestPlacement>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub temporary_variables: Vec<KeyValue>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -597,6 +569,9 @@ pub struct SavedExampleRequest {
     pub post_response_script: Option<String>,
     pub timeout_ms: DecimalU64,
     pub auth_ref: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub auth_mode: Option<AuthMode>,
     #[serde(default)]
     pub path_params: Vec<KeyValue>,
     #[serde(default)]
@@ -607,6 +582,11 @@ pub struct SavedExampleRequest {
     pub graphql_variables: String,
     #[serde(default)]
     pub graphql_operation_name: Option<String>,
+    #[serde(default)]
+    pub variables: Vec<KeyValue>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub network: Option<RequestNetwork>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -687,6 +667,8 @@ pub struct ExampleLoadParams {
 #[serde(rename_all = "camelCase")]
 pub struct ExampleSaveParams {
     pub draft: SavedExampleDraft,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub temporary_variables: Vec<KeyValue>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -764,6 +746,14 @@ pub struct TreeMoveParams {
 #[serde(rename_all = "camelCase")]
 pub struct RequestExecuteParams {
     pub draft: RequestDraft,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub collection_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional = nullable)]
+    pub parent_folder_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub temporary_variables: Vec<KeyValue>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -980,80 +970,6 @@ impl From<KeyValue> for domain::KeyValue {
     }
 }
 
-impl From<domain::BodyKind> for BodyKind {
-    fn from(value: domain::BodyKind) -> Self {
-        match value {
-            domain::BodyKind::None => Self::None,
-            domain::BodyKind::Json => Self::Json,
-            domain::BodyKind::Raw => Self::Raw,
-            domain::BodyKind::FormUrlEncoded => Self::FormUrlEncoded,
-            domain::BodyKind::Xml => Self::Xml,
-            domain::BodyKind::Binary => Self::Binary,
-            domain::BodyKind::Graphql => Self::Graphql,
-            domain::BodyKind::FormData => Self::FormData,
-        }
-    }
-}
-
-impl From<BodyKind> for domain::BodyKind {
-    fn from(value: BodyKind) -> Self {
-        match value {
-            BodyKind::None => Self::None,
-            BodyKind::Json => Self::Json,
-            BodyKind::Raw => Self::Raw,
-            BodyKind::FormUrlEncoded => Self::FormUrlEncoded,
-            BodyKind::Xml => Self::Xml,
-            BodyKind::Binary => Self::Binary,
-            BodyKind::Graphql => Self::Graphql,
-            BodyKind::FormData => Self::FormData,
-        }
-    }
-}
-
-impl From<domain::MultipartFieldKind> for MultipartFieldKind {
-    fn from(value: domain::MultipartFieldKind) -> Self {
-        match value {
-            domain::MultipartFieldKind::Text => Self::Text,
-            domain::MultipartFieldKind::File => Self::File,
-        }
-    }
-}
-
-impl From<MultipartFieldKind> for domain::MultipartFieldKind {
-    fn from(value: MultipartFieldKind) -> Self {
-        match value {
-            MultipartFieldKind::Text => Self::Text,
-            MultipartFieldKind::File => Self::File,
-        }
-    }
-}
-
-impl From<domain::MultipartField> for MultipartField {
-    fn from(value: domain::MultipartField) -> Self {
-        Self {
-            key: value.key,
-            kind: value.kind.into(),
-            value: value.value,
-            file_name: value.file_name,
-            content_type: value.content_type,
-            enabled: value.enabled,
-        }
-    }
-}
-
-impl From<MultipartField> for domain::MultipartField {
-    fn from(value: MultipartField) -> Self {
-        Self {
-            key: value.key,
-            kind: value.kind.into(),
-            value: value.value,
-            file_name: value.file_name,
-            content_type: value.content_type,
-            enabled: value.enabled,
-        }
-    }
-}
-
 impl From<RequestDraft> for domain::RequestDraft {
     fn from(value: RequestDraft) -> Self {
         Self {
@@ -1072,12 +988,18 @@ impl From<RequestDraft> for domain::RequestDraft {
             },
             timeout_ms: value.timeout_ms.get(),
             base_revision: value.base_revision,
+            auth_mode: value.auth_mode.map(Into::into),
             auth_ref: value.auth_ref,
             path_params: value.path_params.into_iter().map(Into::into).collect(),
             multipart_fields: value.multipart_fields.into_iter().map(Into::into).collect(),
             body_file_name: value.body_file_name,
             graphql_variables: value.graphql_variables,
             graphql_operation_name: value.graphql_operation_name,
+            variables: value.variables.into_iter().map(Into::into).collect(),
+            network: value
+                .network
+                .map(Into::into)
+                .and_then(domain::RequestNetwork::normalized),
         }
     }
 }
@@ -1098,12 +1020,15 @@ impl From<domain::RequestDraft> for RequestDraft {
             post_response_script: value.hooks.post_response,
             timeout_ms: DecimalU64(value.timeout_ms),
             base_revision: value.base_revision,
+            auth_mode: value.auth_mode.map(Into::into),
             auth_ref: value.auth_ref,
             path_params: value.path_params.into_iter().map(Into::into).collect(),
             multipart_fields: value.multipart_fields.into_iter().map(Into::into).collect(),
             body_file_name: value.body_file_name,
             graphql_variables: value.graphql_variables,
             graphql_operation_name: value.graphql_operation_name,
+            variables: value.variables.into_iter().map(Into::into).collect(),
+            network: value.network.map(Into::into),
         }
     }
 }
@@ -1125,12 +1050,15 @@ impl From<domain::RequestDefinition> for RequestDefinition {
             pre_request_script: value.hooks.pre_request,
             post_response_script: value.hooks.post_response,
             timeout_ms: DecimalU64(value.timeout_ms),
+            auth_mode: value.auth_mode.map(Into::into),
             auth_ref: value.auth_ref,
             path_params: value.path_params.into_iter().map(Into::into).collect(),
             multipart_fields: value.multipart_fields.into_iter().map(Into::into).collect(),
             body_file_name: value.body_file_name,
             graphql_variables: value.graphql_variables,
             graphql_operation_name: value.graphql_operation_name,
+            variables: value.variables.into_iter().map(Into::into).collect(),
+            network: value.network.map(Into::into),
         }
     }
 }
@@ -1160,12 +1088,15 @@ impl From<domain::SavedExampleRequest> for SavedExampleRequest {
             pre_request_script: value.pre_request_script,
             post_response_script: value.post_response_script,
             timeout_ms: DecimalU64(value.timeout_ms),
+            auth_mode: value.auth_mode.map(Into::into),
             auth_ref: value.auth_ref,
             path_params: value.path_params.into_iter().map(Into::into).collect(),
             multipart_fields: value.multipart_fields.into_iter().map(Into::into).collect(),
             body_file_name: value.body_file_name,
             graphql_variables: value.graphql_variables,
             graphql_operation_name: value.graphql_operation_name,
+            variables: value.variables.into_iter().map(Into::into).collect(),
+            network: value.network.map(Into::into),
         }
     }
 }
@@ -1183,12 +1114,18 @@ impl From<SavedExampleRequest> for domain::SavedExampleRequest {
             pre_request_script: value.pre_request_script,
             post_response_script: value.post_response_script,
             timeout_ms: value.timeout_ms.get(),
+            auth_mode: value.auth_mode.map(Into::into),
             auth_ref: value.auth_ref,
             path_params: value.path_params.into_iter().map(Into::into).collect(),
             multipart_fields: value.multipart_fields.into_iter().map(Into::into).collect(),
             body_file_name: value.body_file_name,
             graphql_variables: value.graphql_variables,
             graphql_operation_name: value.graphql_operation_name,
+            variables: value.variables.into_iter().map(Into::into).collect(),
+            network: value
+                .network
+                .map(Into::into)
+                .and_then(domain::RequestNetwork::normalized),
         }
     }
 }
@@ -1292,9 +1229,17 @@ impl From<SavedExampleDraft> for domain::SavedExampleDraft {
 impl From<domain::CollectionNode> for CollectionNode {
     fn from(value: domain::CollectionNode) -> Self {
         match value {
-            domain::CollectionNode::Folder { id, name, children } => Self::Folder {
+            domain::CollectionNode::Folder {
                 id,
                 name,
+                auth_mode,
+                auth_ref,
+                children,
+            } => Self::Folder {
+                id,
+                name,
+                auth_mode: (auth_mode != domain::AuthMode::Inherit).then(|| auth_mode.into()),
+                auth_ref,
                 children: children.into_iter().map(Into::into).collect(),
             },
             domain::CollectionNode::Request { request_id } => Self::Request { request_id },
@@ -1305,9 +1250,19 @@ impl From<domain::CollectionNode> for CollectionNode {
 impl From<CollectionNode> for domain::CollectionNode {
     fn from(value: CollectionNode) -> Self {
         match value {
-            CollectionNode::Folder { id, name, children } => Self::Folder {
+            CollectionNode::Folder {
                 id,
                 name,
+                auth_mode,
+                auth_ref,
+                children,
+            } => Self::Folder {
+                id,
+                name,
+                auth_mode: auth_mode
+                    .map(Into::into)
+                    .unwrap_or(domain::AuthMode::Inherit),
+                auth_ref,
                 children: children.into_iter().map(Into::into).collect(),
             },
             CollectionNode::Request { request_id } => Self::Request { request_id },
@@ -1321,6 +1276,8 @@ impl From<domain::Collection> for CollectionSummary {
             id: value.id,
             name: value.name,
             revision: value.revision,
+            auth_mode: (value.auth_mode != domain::AuthMode::None).then(|| value.auth_mode.into()),
+            auth_ref: value.auth_ref,
             nodes: value.nodes.into_iter().map(Into::into).collect(),
             request_ids: value.request_ids,
         }
@@ -1378,6 +1335,15 @@ impl From<domain::EnvironmentVariableView> for EnvironmentVariable {
             value: variable.value,
             secret_ref: variable.secret_ref.map(|secret_ref| secret_ref.to_uri()),
             secret_configured: value.secret_configured,
+        }
+    }
+}
+
+impl From<domain::PlainVariableScope> for PlainVariableScope {
+    fn from(value: domain::PlainVariableScope) -> Self {
+        Self {
+            variables: value.variables.into_iter().map(Into::into).collect(),
+            revision: value.revision,
         }
     }
 }
@@ -1552,233 +1518,6 @@ impl TryFrom<EnvironmentUpdateParams> for domain::EnvironmentDraft {
             variables,
             base_revision: value.base_revision,
         })
-    }
-}
-
-impl From<domain::AuthType> for AuthType {
-    fn from(value: domain::AuthType) -> Self {
-        match value {
-            domain::AuthType::Bearer => Self::Bearer,
-            domain::AuthType::Basic => Self::Basic,
-            domain::AuthType::ApiKey => Self::ApiKey,
-        }
-    }
-}
-
-impl From<AuthType> for domain::AuthType {
-    fn from(value: AuthType) -> Self {
-        match value {
-            AuthType::Bearer => Self::Bearer,
-            AuthType::Basic => Self::Basic,
-            AuthType::ApiKey => Self::ApiKey,
-        }
-    }
-}
-
-impl From<domain::ApiKeyLocation> for ApiKeyLocation {
-    fn from(value: domain::ApiKeyLocation) -> Self {
-        match value {
-            domain::ApiKeyLocation::Header => Self::Header,
-            domain::ApiKeyLocation::Query => Self::Query,
-        }
-    }
-}
-
-impl From<ApiKeyLocation> for domain::ApiKeyLocation {
-    fn from(value: ApiKeyLocation) -> Self {
-        match value {
-            ApiKeyLocation::Header => Self::Header,
-            ApiKeyLocation::Query => Self::Query,
-        }
-    }
-}
-
-impl From<domain::AuthConfigView> for AuthConfig {
-    fn from(value: domain::AuthConfigView) -> Self {
-        let config = value.config;
-        let mut dto = Self {
-            id: config.id.0,
-            name: config.name,
-            auth_type: config.params.auth_type().into(),
-            revision: config.revision,
-            token_secret_ref: None,
-            username: None,
-            password_secret_ref: None,
-            api_key_name: None,
-            api_key_location: None,
-            api_key_value_secret_ref: None,
-            secret_configured: value.secret_configured,
-        };
-        match config.params {
-            domain::AuthParams::Bearer { token_secret_ref } => {
-                dto.token_secret_ref = Some(token_secret_ref.to_uri());
-            }
-            domain::AuthParams::Basic {
-                username,
-                password_secret_ref,
-            } => {
-                dto.username = Some(username);
-                dto.password_secret_ref = Some(password_secret_ref.to_uri());
-            }
-            domain::AuthParams::ApiKey {
-                api_key_name,
-                api_key_location,
-                api_key_value_secret_ref,
-            } => {
-                dto.api_key_name = Some(api_key_name);
-                dto.api_key_location = Some(api_key_location.into());
-                dto.api_key_value_secret_ref = Some(api_key_value_secret_ref.to_uri());
-            }
-        }
-        dto
-    }
-}
-
-/// Converts an auth configuration DTO back to the domain model while enforcing type/field
-/// mutual exclusion and canonical SecretRef ownership.
-impl TryFrom<AuthConfig> for domain::AuthConfigView {
-    type Error = domain::AppError;
-
-    fn try_from(value: AuthConfig) -> Result<Self, Self::Error> {
-        let AuthConfig {
-            id,
-            name,
-            auth_type,
-            revision,
-            token_secret_ref,
-            username,
-            password_secret_ref,
-            api_key_name,
-            api_key_location,
-            api_key_value_secret_ref,
-            secret_configured,
-        } = value;
-        let id = domain::AuthId(id);
-        let auth_type: domain::AuthType = auth_type.into();
-        let parse_ref = |raw: Option<String>| -> Result<domain::SecretRef, domain::AppError> {
-            match raw {
-                Some(raw) => domain::SecretRef::parse(&raw).map_err(|_| {
-                    domain::AppError::validation(
-                        "Authentication validation failed",
-                        vec![domain::FieldIssue::new(
-                            "secretRef",
-                            "Invalid secret reference",
-                        )],
-                    )
-                }),
-                None => Err(domain::AppError::validation(
-                    "Authentication validation failed",
-                    vec![domain::FieldIssue::new(
-                        "secretRef",
-                        "Secret reference is required",
-                    )],
-                )),
-            }
-        };
-        let extra_field = match auth_type {
-            domain::AuthType::Bearer => {
-                username.is_some()
-                    || password_secret_ref.is_some()
-                    || api_key_name.is_some()
-                    || api_key_location.is_some()
-                    || api_key_value_secret_ref.is_some()
-            }
-            domain::AuthType::Basic => {
-                token_secret_ref.is_some()
-                    || api_key_name.is_some()
-                    || api_key_location.is_some()
-                    || api_key_value_secret_ref.is_some()
-            }
-            domain::AuthType::ApiKey => {
-                token_secret_ref.is_some() || username.is_some() || password_secret_ref.is_some()
-            }
-        };
-        let params = match auth_type {
-            domain::AuthType::Bearer => domain::AuthParams::Bearer {
-                token_secret_ref: parse_ref(token_secret_ref)?,
-            },
-            domain::AuthType::Basic => domain::AuthParams::Basic {
-                username: username.unwrap_or_default(),
-                password_secret_ref: parse_ref(password_secret_ref)?,
-            },
-            domain::AuthType::ApiKey => {
-                let location = api_key_location.ok_or_else(|| {
-                    domain::AppError::validation(
-                        "Authentication validation failed",
-                        vec![domain::FieldIssue::new(
-                            "apiKeyLocation",
-                            "apiKeyLocation is required for apiKey authentication",
-                        )],
-                    )
-                })?;
-                domain::AuthParams::ApiKey {
-                    api_key_name: api_key_name.unwrap_or_default(),
-                    api_key_location: location.into(),
-                    api_key_value_secret_ref: parse_ref(api_key_value_secret_ref)?,
-                }
-            }
-        };
-        let config = domain::AuthConfig {
-            id,
-            name,
-            revision,
-            params,
-        };
-        let mut issues = domain::validate_auth_config(&config);
-        if extra_field {
-            issues.push(domain::FieldIssue::new(
-                "type",
-                "Authentication type and fields are mutually exclusive",
-            ));
-        }
-        if !issues.is_empty() {
-            return Err(domain::AppError::validation(
-                "Authentication validation failed",
-                issues,
-            ));
-        }
-        Ok(domain::AuthConfigView {
-            config,
-            secret_configured,
-        })
-    }
-}
-
-impl From<domain::AuthConfigList> for AuthListResponse {
-    fn from(value: domain::AuthConfigList) -> Self {
-        Self {
-            auth_configs: value.auth_configs.into_iter().map(Into::into).collect(),
-        }
-    }
-}
-
-impl From<AuthCreateParams> for domain::AuthConfigCreate {
-    fn from(value: AuthCreateParams) -> Self {
-        Self {
-            name: value.name,
-            spec: domain::AuthConfigSpec {
-                auth_type: value.auth_type.into(),
-                username: value.username,
-                api_key_name: value.api_key_name,
-                api_key_location: value.api_key_location.map(Into::into),
-            },
-        }
-    }
-}
-
-impl From<AuthUpdateParams> for domain::AuthConfigDraft {
-    fn from(value: AuthUpdateParams) -> Self {
-        Self {
-            id: domain::AuthId(value.auth_id),
-            name: value.name,
-            spec: domain::AuthConfigSpec {
-                auth_type: value.auth_type.into(),
-                username: value.username,
-                api_key_name: value.api_key_name,
-                api_key_location: value.api_key_location.map(Into::into),
-            },
-            base_revision: value.base_revision,
-        }
     }
 }
 
@@ -2101,174 +1840,7 @@ impl From<ExecutionEvent> for domain::ExecutionEvent {
     }
 }
 
-/// Deterministic single-file generator output; never hand-edited.
-pub fn typescript_bindings() -> String {
-    let config = Config::default();
-    let declarations = [
-        DecimalU64::decl(&config),
-        UtcTimestamp::decl(&config),
-        ExecutionId::decl(&config),
-        KeyValue::decl(&config),
-        MultipartFieldKind::decl(&config),
-        MultipartField::decl(&config),
-        BodyKind::decl(&config),
-        RequestDraft::decl(&config),
-        RequestDefinition::decl(&config),
-        RequestSummary::decl(&config),
-        CollectionSummary::decl(&config),
-        CollectionNode::decl(&config),
-        RequestPlacement::decl(&config),
-        TreeNodeKind::decl(&config),
-        WorkspaceOpenResponse::decl(&config),
-        RequestDeleteParams::decl(&config),
-        SavedExampleRequest::decl(&config),
-        SavedResponseHeader::decl(&config),
-        SavedExampleResponse::decl(&config),
-        SavedExampleSummary::decl(&config),
-        SavedExampleListResponse::decl(&config),
-        SavedExample::decl(&config),
-        SavedExampleDraft::decl(&config),
-        ExampleListParams::decl(&config),
-        ExampleLoadParams::decl(&config),
-        ExampleSaveParams::decl(&config),
-        ExampleDeleteParams::decl(&config),
-        CollectionCreateParams::decl(&config),
-        CollectionUpdateParams::decl(&config),
-        CollectionDeleteParams::decl(&config),
-        FolderCreateParams::decl(&config),
-        FolderUpdateParams::decl(&config),
-        FolderDeleteParams::decl(&config),
-        TreeMoveParams::decl(&config),
-        EnvironmentVariableKind::decl(&config),
-        EnvironmentVariable::decl(&config),
-        Environment::decl(&config),
-        EnvironmentListResponse::decl(&config),
-        EnvironmentCreateParams::decl(&config),
-        EnvironmentUpdateParams::decl(&config),
-        EnvironmentDeleteParams::decl(&config),
-        EnvironmentSetActiveParams::decl(&config),
-        EnvironmentSetSecretParams::decl(&config),
-        EnvironmentClearSecretParams::decl(&config),
-        AuthType::decl(&config),
-        ApiKeyLocation::decl(&config),
-        AuthConfig::decl(&config),
-        AuthListResponse::decl(&config),
-        AuthCreateParams::decl(&config),
-        AuthUpdateParams::decl(&config),
-        AuthDeleteParams::decl(&config),
-        AuthSetSecretParams::decl(&config),
-        AuthClearSecretParams::decl(&config),
-        RequestLoadParams::decl(&config),
-        RequestSaveParams::decl(&config),
-        RequestExecuteParams::decl(&config),
-        ExecuteResponse::decl(&config),
-        RequestCancelParams::decl(&config),
-        CancelOutcome::decl(&config),
-        CancelResponse::decl(&config),
-        ExecutionStatus::decl(&config),
-        HistoryListParams::decl(&config),
-        HistoryItem::decl(&config),
-        HistoryPage::decl(&config),
-        ReadBodyParams::decl(&config),
-        BodySlice::decl(&config),
-        FieldError::decl(&config),
-        ApiError::decl(&config),
-        HealthStatus::decl(&config),
-        HealthResponse::decl(&config),
-        ExecutionEventEnvelope::decl(&config),
-        ExecutionEvent::decl(&config),
-    ];
-    let mut output = String::from(
-        "// Generated by cargo run -p apix-core --bin generate-contract. DO NOT EDIT.\n",
-    );
-    for declaration in declarations {
-        output.push_str("export ");
-        output.push_str(&declaration);
-        output.push('\n');
-    }
-    output.push('\n');
-    for (name, value) in [
-        ("HEALTH_CHECK_COMMAND", HEALTH_CHECK_COMMAND),
-        ("WORKSPACE_OPEN_COMMAND", WORKSPACE_OPEN_COMMAND),
-        ("REQUEST_LOAD_COMMAND", REQUEST_LOAD_COMMAND),
-        ("REQUEST_SAVE_COMMAND", REQUEST_SAVE_COMMAND),
-        ("REQUEST_EXECUTE_COMMAND", REQUEST_EXECUTE_COMMAND),
-        ("REQUEST_CANCEL_COMMAND", REQUEST_CANCEL_COMMAND),
-        ("HISTORY_LIST_COMMAND", HISTORY_LIST_COMMAND),
-        ("EXECUTION_READ_BODY_COMMAND", EXECUTION_READ_BODY_COMMAND),
-        ("ENVIRONMENT_LIST_COMMAND", ENVIRONMENT_LIST_COMMAND),
-        ("ENVIRONMENT_CREATE_COMMAND", ENVIRONMENT_CREATE_COMMAND),
-        ("ENVIRONMENT_UPDATE_COMMAND", ENVIRONMENT_UPDATE_COMMAND),
-        ("ENVIRONMENT_DELETE_COMMAND", ENVIRONMENT_DELETE_COMMAND),
-        (
-            "ENVIRONMENT_SET_ACTIVE_COMMAND",
-            ENVIRONMENT_SET_ACTIVE_COMMAND,
-        ),
-        (
-            "ENVIRONMENT_SET_SECRET_COMMAND",
-            ENVIRONMENT_SET_SECRET_COMMAND,
-        ),
-        (
-            "ENVIRONMENT_CLEAR_SECRET_COMMAND",
-            ENVIRONMENT_CLEAR_SECRET_COMMAND,
-        ),
-        ("AUTH_LIST_COMMAND", AUTH_LIST_COMMAND),
-        ("AUTH_CREATE_COMMAND", AUTH_CREATE_COMMAND),
-        ("AUTH_UPDATE_COMMAND", AUTH_UPDATE_COMMAND),
-        ("AUTH_DELETE_COMMAND", AUTH_DELETE_COMMAND),
-        ("AUTH_SET_SECRET_COMMAND", AUTH_SET_SECRET_COMMAND),
-        ("AUTH_CLEAR_SECRET_COMMAND", AUTH_CLEAR_SECRET_COMMAND),
-        ("COLLECTION_CREATE_COMMAND", COLLECTION_CREATE_COMMAND),
-        ("COLLECTION_UPDATE_COMMAND", COLLECTION_UPDATE_COMMAND),
-        ("COLLECTION_DELETE_COMMAND", COLLECTION_DELETE_COMMAND),
-        ("FOLDER_CREATE_COMMAND", FOLDER_CREATE_COMMAND),
-        ("FOLDER_UPDATE_COMMAND", FOLDER_UPDATE_COMMAND),
-        ("FOLDER_DELETE_COMMAND", FOLDER_DELETE_COMMAND),
-        ("TREE_MOVE_COMMAND", TREE_MOVE_COMMAND),
-        ("REQUEST_DELETE_COMMAND", REQUEST_DELETE_COMMAND),
-        ("EXAMPLE_LIST_COMMAND", EXAMPLE_LIST_COMMAND),
-        ("EXAMPLE_LOAD_COMMAND", EXAMPLE_LOAD_COMMAND),
-        ("EXAMPLE_SAVE_COMMAND", EXAMPLE_SAVE_COMMAND),
-        ("EXAMPLE_DELETE_COMMAND", EXAMPLE_DELETE_COMMAND),
-        ("IPC_CONTRACT_VERSION", IPC_CONTRACT_VERSION),
-    ] {
-        output.push_str(&format!("export const {name} = '{value}' as const;\n"));
-    }
-    output.push_str(&format!(
-        "export const WORKSPACE_FORMAT_VERSION = {WORKSPACE_FORMAT_VERSION} as const;\n"
-    ));
-    for (name, value) in [
-        ("PREVIEW_LIMIT_BYTES", PREVIEW_LIMIT_BYTES),
-        ("PREVIEW_EVENT_MAX_BYTES", PREVIEW_EVENT_MAX_BYTES),
-        ("BODY_PAGE_MAX_BYTES", BODY_PAGE_MAX_BYTES),
-        ("MAX_PATH_PARAMS", MAX_PATH_PARAMS as u64),
-        (
-            "MAX_PATH_PARAM_VALUE_BYTES",
-            MAX_PATH_PARAM_VALUE_BYTES as u64,
-        ),
-        ("MAX_MULTIPART_FIELDS", MAX_MULTIPART_FIELDS as u64),
-        ("MAX_MULTIPART_TEXT_BYTES", MAX_MULTIPART_TEXT_BYTES as u64),
-        ("MAX_MULTIPART_FILE_BYTES", MAX_MULTIPART_FILE_BYTES as u64),
-        (
-            "MAX_MULTIPART_TOTAL_FILE_BYTES",
-            MAX_MULTIPART_TOTAL_FILE_BYTES as u64,
-        ),
-        ("MAX_BINARY_BODY_BYTES", MAX_BINARY_BODY_BYTES as u64),
-        ("MAX_FILE_NAME_BYTES", MAX_FILE_NAME_BYTES as u64),
-        (
-            "MAX_GRAPHQL_VARIABLES_BYTES",
-            MAX_GRAPHQL_VARIABLES_BYTES as u64,
-        ),
-        (
-            "MAX_GRAPHQL_OPERATION_NAME_BYTES",
-            MAX_GRAPHQL_OPERATION_NAME_BYTES as u64,
-        ),
-        ("MAX_MULTIPART_KEY_BYTES", MAX_MULTIPART_KEY_BYTES as u64),
-    ] {
-        output.push_str(&format!("export const {name} = {value} as const;\n"));
-    }
-    output
-}
+pub use typescript::typescript_bindings;
 
 #[cfg(test)]
 mod tests {
@@ -2510,12 +2082,16 @@ mod tests {
             post_response_script: Some("post".into()),
             timeout_ms: DecimalU64(12_345),
             base_revision: None,
+            auth_mode: None,
+
             auth_ref: None,
             path_params: vec![],
             multipart_fields: vec![],
             body_file_name: None,
             graphql_variables: String::new(),
             graphql_operation_name: None,
+            variables: vec![],
+            network: None,
         };
         let domain_draft: domain::RequestDraft = dto.clone().into();
         assert_eq!(domain_draft.headers.len(), 2);
@@ -2545,7 +2121,11 @@ mod tests {
             graphql_operation_name: None,
             hooks: domain::RequestHooks::default(),
             timeout_ms: 30_000,
+            auth_mode: None,
+
             auth_ref: None,
+            variables: vec![],
+            network: None,
         };
         let definition_dto: RequestDefinition = definition.into();
         assert_eq!(definition_dto.format_version, WORKSPACE_FORMAT_VERSION);
@@ -2594,12 +2174,16 @@ mod tests {
             post_response_script: None,
             timeout_ms: DecimalU64(30_000),
             base_revision: None,
+            auth_mode: None,
+
             auth_ref: None,
             path_params: vec![],
             multipart_fields: vec![],
             body_file_name: None,
             graphql_variables: String::new(),
             graphql_operation_name: None,
+            variables: vec![],
+            network: None,
         };
         let wire = to_value(&dto).unwrap();
         assert_eq!(wire["bodyKind"], "formUrlEncoded");
@@ -2981,6 +2565,7 @@ mod tests {
         domain::AuthConfigView {
             config,
             secret_configured,
+            oauth2_status: None,
         }
     }
 
@@ -3036,6 +2621,8 @@ mod tests {
             basic_id,
             domain::AuthConfigSpec {
                 auth_type: domain::AuthType::Basic,
+                oauth2: None,
+                jwt_bearer: None,
                 username: Some("alice".into()),
                 api_key_name: None,
                 api_key_location: None,
@@ -3072,6 +2659,8 @@ mod tests {
                 id,
                 domain::AuthConfigSpec {
                     auth_type: domain::AuthType::ApiKey,
+                    oauth2: None,
+                    jwt_bearer: None,
                     username: None,
                     api_key_name: Some(secret_name.into()),
                     api_key_location: Some(location),
@@ -3322,7 +2911,7 @@ mod tests {
         ] {
             assert!(generated.contains(command), "missing command {command}");
         }
-        assert!(generated.contains("export type AuthType = \"bearer\" | \"basic\" | \"apiKey\";"));
+        assert!(generated.contains("export type AuthType = \"bearer\" | \"basic\" | \"apiKey\" | \"oauth2\" | \"jwtBearer\";"));
         assert!(generated.contains("export type ApiKeyLocation = \"header\" | \"query\";"));
         assert!(generated.contains("authRef: string | null"));
         assert!(generated.contains("type: AuthType"));
@@ -3441,6 +3030,10 @@ mod tests {
             vec![domain::CollectionNode::Folder {
                 id: folder_id.into(),
                 name: "Auth".into(),
+
+                auth_mode: domain::AuthMode::Inherit,
+
+                auth_ref: None,
                 children: vec![domain::CollectionNode::Request {
                     request_id: request_id.into(),
                 }],
@@ -3535,12 +3128,16 @@ mod tests {
             pre_request_script: None,
             post_response_script: None,
             timeout_ms: DecimalU64(30_000),
+            auth_mode: None,
+
             auth_ref: None,
             path_params: vec![],
             multipart_fields: vec![],
             body_file_name: None,
             graphql_variables: String::new(),
             graphql_operation_name: None,
+            variables: vec![],
+            network: None,
         };
         assert!(to_value(&unnamed_definition).unwrap().get("name").is_none());
         let named_definition = RequestDefinition {
@@ -3636,8 +3233,8 @@ mod tests {
             "parentFolderId: string | null",
             "index: number | null",
             "export type TreeNodeKind = \"folder\" | \"request\";",
-            "export type RequestSaveParams = { draft: RequestDraft, placement?: RequestPlacement, };",
-            "export type CollectionSummary = { id: string, name: string, revision: string | null, nodes: Array<CollectionNode>, ",
+            "export type RequestSaveParams = { draft: RequestDraft, placement?: RequestPlacement, temporaryVariables?: Array<KeyValue>, };",
+            "export type CollectionSummary = { id: string, name: string, revision: string | null, authMode?: AuthMode, authRef?: string, nodes: Array<CollectionNode>, ",
             "name?: string",
             "COLLECTION_CREATE_COMMAND = 'collection_create'",
             "COLLECTION_UPDATE_COMMAND = 'collection_update'",
@@ -3707,7 +3304,8 @@ mod tests {
                 "multipartFields": [],
                 "bodyFileName": null,
                 "graphqlVariables": "",
-                "graphqlOperationName": null
+                "graphqlOperationName": null,
+                "variables": []
             },
             "response": {
                 "status": 200,
@@ -3868,7 +3466,7 @@ mod tests {
             "export type SavedExampleDraft = { id: string | null, requestId: string, name: string, request: SavedExampleRequest, response: SavedExampleResponse | null, baseRevision: string | null, };",
             "export type ExampleListParams = { requestId: string, };",
             "export type ExampleLoadParams = { requestId: string, exampleId: string, };",
-            "export type ExampleSaveParams = { draft: SavedExampleDraft, };",
+            "export type ExampleSaveParams = { draft: SavedExampleDraft, temporaryVariables?: Array<KeyValue>, };",
             "export type ExampleDeleteParams = { requestId: string, exampleId: string, };",
             "EXAMPLE_LIST_COMMAND = 'example_list'",
             "EXAMPLE_LOAD_COMMAND = 'example_load'",
@@ -4030,7 +3628,11 @@ mod tests {
             pre_request_script: None,
             post_response_script: None,
             timeout_ms: 5000,
+            auth_mode: None,
+
             auth_ref: None,
+            variables: vec![],
+            network: None,
         };
         let saved_dto: SavedExampleRequest = saved_domain.into();
         let saved_wire = to_value(&saved_dto).unwrap();
@@ -4060,4 +3662,5 @@ mod tests {
         assert_eq!(IPC_CONTRACT_VERSION, "2");
         assert_eq!(WORKSPACE_FORMAT_VERSION, 1);
     }
+    mod scope_contract_tests;
 }

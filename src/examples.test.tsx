@@ -94,6 +94,7 @@ function definition(overrides: Partial<RequestDefinition> = {}): RequestDefiniti
     graphqlVariables: '',
     graphqlOperationName: null,
     ...overrides,
+    variables: overrides.variables ?? [],
   };
 }
 
@@ -150,6 +151,7 @@ const exampleRequestSnapshot: SavedExampleRequest = {
   bodyFileName: null,
   graphqlVariables: '',
   graphqlOperationName: null,
+  variables: [],
 };
 
 function savedResponse(overrides: Partial<SavedExampleResponse> = {}): SavedExampleResponse {

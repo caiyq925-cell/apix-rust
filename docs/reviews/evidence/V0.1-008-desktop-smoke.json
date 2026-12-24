@@ -1,0 +1,2104 @@
+{
+  "task": "V0.1-008 variable scopes and dynamic variables (R2 rework)",
+  "date": "2026-12-23",
+  "status": "PASS",
+  "environment": {
+    "os": "Windows 11 Home China 10.0.26300",
+    "host": "Windows Tauri v2 + WebView2",
+    "appIdentifier": "dev.apix.desktop.v01008smoke",
+    "isolatedAppData": "Roaming/Local dev.apix.desktop.v01008smoke (deleted after test; dev.apix.desktop untouched)",
+    "frontend": "Vite 5173 isolated dev server",
+    "loopbackServer": "apix-test-server 18798",
+    "cdpPort": 9348,
+    "evidenceSource": "final R2 source; phase1 105 + R1 16 + restart1 phase2 25 + restart2 phase3 25 + R2 19"
+  },
+  "totals": {
+    "checks": 190,
+    "passed": 190,
+    "failed": 0,
+    "phases": [
+      105,
+      16,
+      25,
+      25,
+      19
+    ],
+    "screenshots": 25
+  },
+  "consoleErrors": [],
+  "exceptions": [],
+  "nativeMetrics": [
+    {
+      "target": {
+        "w": 1280,
+        "h": 800
+      },
+      "outer": {
+        "pid": 49472,
+        "hwnd": 6495982,
+        "left": 217,
+        "top": 185,
+        "right": 1511,
+        "bottom": 1023,
+        "outerWidth": 1294,
+        "outerHeight": 838,
+        "clientWidth": 1280,
+        "clientHeight": 800
+      },
+      "inner": {
+        "w": 1280,
+        "h": 800
+      },
+      "doc": {
+        "sw": 1280,
+        "sh": 800,
+        "cw": 1280,
+        "ch": 800
+      }
+    },
+    {
+      "target": {
+        "w": 960,
+        "h": 600
+      },
+      "outer": {
+        "pid": 49472,
+        "hwnd": 6495982,
+        "left": 217,
+        "top": 185,
+        "right": 1191,
+        "bottom": 822,
+        "outerWidth": 974,
+        "outerHeight": 637,
+        "clientWidth": 960,
+        "clientHeight": 599
+      },
+      "inner": {
+        "w": 960,
+        "h": 600
+      },
+      "doc": {
+        "sw": 960,
+        "sh": 600,
+        "cw": 960,
+        "ch": 600
+      }
+    },
+    {
+      "target": {
+        "w": 800,
+        "h": 600
+      },
+      "outer": {
+        "pid": 49472,
+        "hwnd": 6495982,
+        "left": 217,
+        "top": 185,
+        "right": 1031,
+        "bottom": 822,
+        "outerWidth": 814,
+        "outerHeight": 637,
+        "clientWidth": 800,
+        "clientHeight": 599
+      },
+      "inner": {
+        "w": 800,
+        "h": 600
+      },
+      "doc": {
+        "sw": 800,
+        "sh": 600,
+        "cw": 800,
+        "ch": 600
+      }
+    },
+    {
+      "target": {
+        "w": 1280,
+        "h": 800
+      },
+      "outer": {
+        "pid": 49472,
+        "hwnd": 6495982,
+        "left": 217,
+        "top": 185,
+        "right": 1511,
+        "bottom": 1022,
+        "outerWidth": 1294,
+        "outerHeight": 837,
+        "clientWidth": 1280,
+        "clientHeight": 799
+      },
+      "inner": {
+        "w": 1280,
+        "h": 800
+      },
+      "doc": {
+        "sw": 1280,
+        "sh": 800,
+        "cw": 1280,
+        "ch": 800
+      }
+    }
+  ],
+  "screenshots": [
+    "V0.1-008-precedence-temporary-1280x800-dark-zh.png",
+    "V0.1-008-dynamic-1280x800-dark-zh.png",
+    "V0.1-008-unresolved-query-1280x800-dark-zh.png",
+    "V0.1-008-conflict-globals-1280x800-dark-zh.png",
+    "V0.1-008-variables-1280x800-dark-zh.png",
+    "V0.1-008-variables-1280x800-dark-en.png",
+    "V0.1-008-variables-1280x800-light-zh.png",
+    "V0.1-008-variables-1280x800-light-en.png",
+    "V0.1-008-variables-960x600-dark-zh.png",
+    "V0.1-008-variables-960x600-dark-en.png",
+    "V0.1-008-variables-960x600-light-zh.png",
+    "V0.1-008-variables-960x600-light-en.png",
+    "V0.1-008-variables-800x600-dark-zh.png",
+    "V0.1-008-variables-800x600-dark-en.png",
+    "V0.1-008-variables-800x600-light-zh.png",
+    "V0.1-008-variables-800x600-light-en.png",
+    "V0.1-008-r1-cross-collection-confirm-1280x800-dark-zh.png",
+    "V0.1-008-r1-inflight-settled-1280x800-dark-zh.png",
+    "V0.1-008-postrestart-variables-1280x800-dark-zh.png",
+    "V0.1-008-r2-request-delete-confirm-1280x800-dark-zh.png",
+    "V0.1-008-r2-request-delete-fallback-1280x800-dark-zh.png",
+    "V0.1-008-r2-cross-collection-confirm-1280x800-dark-zh.png",
+    "V0.1-008-r2-cross-collection-switched-1280x800-dark-zh.png",
+    "V0.1-008-r2-delete-collection-confirm-1280x800-dark-zh.png",
+    "V0.1-008-r2-final-1280x800-dark-zh.png"
+  ],
+  "phaseResults": [
+    "docs/reviews/evidence/V0.1-008-phase1-result.json",
+    "docs/reviews/evidence/V0.1-008-r1-result.json",
+    "docs/reviews/evidence/V0.1-008-phase2-result.json",
+    "docs/reviews/evidence/V0.1-008-phase3-result.json",
+    "docs/reviews/evidence/V0.1-008-r2-result.json"
+  ],
+  "checks": [
+    {
+      "name": "legacy byte unchanged apix.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "legacy byte unchanged collections/col-default/collection.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "legacy byte unchanged collections/col-default/requests/req-0123456789abcdef0123456789abcdef.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "legacy byte unchanged collections/col-22222222222222222222222222222222/collection.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "legacy byte unchanged collections/col-22222222222222222222222222222222/requests/req-22222222222222222222222222222222.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "legacy byte unchanged environments/env-default.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "no globals/variables created on open",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "globals v1 created with five rows",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "globals save isolated",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "collection vars v1 created",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "collection save isolated",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "request variables dirty",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "request scope no second save",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "request variables saved v1",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "env secret not DOM and file secretRef only",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "temporary keeps request clean",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "precedence temp wins",
+      "pass": true,
+      "detail": "{\"body\":\"layer=temporary\",\"bodyLength\":15,\"headers\":[[\"accept\",\"application/json\"],[\"x-layer\",\"temporary\"],[\"host\",\"127.0.0.1:18798\"],[\"content-length\",\"15\"]],\"method\":\"POST\",\"path\":\"/variables-echo\",\"query\":\"layer=temporary&only_req=from-request&only_col=from-collection&only_global=from-global\"}"
+    },
+    {
+      "name": "falls back to environment",
+      "pass": true,
+      "detail": "{\"body\":\"layer=environment\",\"bodyLength\":17,\"headers\":[[\"accept\",\"application/json\"],[\"x-layer\",\"environment\"],[\"host\",\"127.0.0.1:18798\"],[\"content-length\",\"17\"]],\"method\":\"POST\",\"path\":\"/variables-echo\",\"query\":\"layer=environment&only_req=from-request&only_col=from-collection&only_global=from-global\"}"
+    },
+    {
+      "name": "falls back to request",
+      "pass": true,
+      "detail": "{\"body\":\"layer=request\",\"bodyLength\":13,\"headers\":[[\"accept\",\"application/json\"],[\"x-layer\",\"request\"],[\"host\",\"127.0.0.1:18798\"],[\"content-length\",\"13\"]],\"method\":\"POST\",\"path\":\"/variables-echo\",\"query\":\"layer=request&only_req=from-request&only_col=from-collection&only_global=from-global\"}"
+    },
+    {
+      "name": "falls back to collection",
+      "pass": true,
+      "detail": "{\"body\":\"layer=collection\",\"bodyLength\":16,\"headers\":[[\"accept\",\"application/json\"],[\"x-layer\",\"collection\"],[\"host\",\"127.0.0.1:18798\"],[\"content-length\",\"16\"]],\"method\":\"POST\",\"path\":\"/variables-echo\",\"query\":\"layer=collection&only_req=from-request&only_col=from-collection&only_global=from-global\"}"
+    },
+    {
+      "name": "falls back to global",
+      "pass": true,
+      "detail": "{\"body\":\"layer=global\",\"bodyLength\":12,\"headers\":[[\"accept\",\"application/json\"],[\"x-layer\",\"global\"],[\"host\",\"127.0.0.1:18798\"],[\"content-length\",\"12\"]],\"method\":\"POST\",\"path\":\"/variables-echo\",\"query\":\"layer=global&only_req=from-request&only_col=from-collection&only_global=from-global\"}"
+    },
+    {
+      "name": "unresolved toast localized",
+      "pass": true,
+      "detail": "存在未解析的变量url: Unresolved variable: layer (URL 字段)headers[1].value: Unresolved variable: layer (请求头 #2 · 值)body: Unresolved variable: layer (正文)"
+    },
+    {
+      "name": "unresolved zero network/history",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "secret execution ok and absent DOM",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "history secret redacted",
+      "pass": true,
+      "detail": "成功HTTP 200 · 3ms · 40 字节POST http://127.0.0.1:18798/ok?token=[REDACTED] | 成功HTTP 200 · 4ms · 288 字节POST http://127.0.0.1:18798/variables-echo?layer=global&only_req=from-request&only_col=from-collection&only_global=from-global | 成功HTTP 200 · 4ms · 300 字节POST http://127.0.0.1:18798/variables-echo?layer=collection&only_req=from-request&only_col=from-collection&only_global=from-global | 成功HTTP 200 · 5ms · 291 字节POST http://127.0.0.1:18798/variables-echo?layer=request&only_req=from-request&only_col=from-collection&only_global=from-global | 成功HTTP 200 · 5ms · 303 字节POST http://127.0.0.1:18798/variables-echo?layer=environment&only_req=from-request&only_col=from-collection&only_global=from-global | 成功HTTP 200 · 6ms · 297 字节POST http://127.0.0.1:18798/variables-echo?layer=[REDACTED]&only_req=from-request&only_col=from-collection&only_global=from-global"
+    },
+    {
+      "name": "temp shadows env secret",
+      "pass": true,
+      "detail": "{\"body\":\"\",\"bodyLength\":0,\"headers\":[[\"accept\",\"application/json\"],[\"x-layer\",\"80827a15-82da-44cc-858a-7f0e26bd9985\"],[\"host\",\"127.0.0.1:18798\"]],\"method\":\"POST\",\"path\":\"/variables-echo\",\"query\":\"token=[REDACTED]\"}"
+    },
+    {
+      "name": "history temp redacted",
+      "pass": true,
+      "detail": "成功HTTP 200 · 3ms · 214 字节POST http://127.0.0.1:18798/variables-echo?token=[REDACTED] | 成功HTTP 200 · 3ms · 40 字节POST http://127.0.0.1:18798/ok?token=[REDACTED] | 成功HTTP 200 · 4ms · 288 字节POST http://127.0.0.1:18798/variables-echo?layer=global&only_req=from-request&only_col=from-collection&only_global=from-global | 成功HTTP 200 · 4ms · 300 字节POST http://127.0.0.1:18798/variables-echo?layer=collection&only_req=from-request&only_col=from-collection&only_global=from-global | 成功HTTP 200 · 5ms · 291 字节POST http://127.0.0.1:18798/variables-echo?layer=request&only_req=from-request&only_col=from-collection&only_global=from-global | 成功HTTP 200 · 5ms · 303 字节POST http://127.0.0.1:18798/variables-echo?layer=environment&only_req=from-request&only_col=from-collection&only_global=from-global | 成功HTTP 200 · 6ms · 297 字节POST http://127.0.0.1:18798/variables-echo?layer=[REDACTED]&only_req=from-request&only_col=from-collection&only_global=from-global"
+    },
+    {
+      "name": "dynamic guid format",
+      "pass": true,
+      "detail": "d0d8f989-7867-4e41-b479-574e5c3f18e4"
+    },
+    {
+      "name": "dynamic same token consistent",
+      "pass": true,
+      "detail": {
+        "g1": "d0d8f989-7867-4e41-b479-574e5c3f18e4",
+        "hg": "d0d8f989-7867-4e41-b479-574e5c3f18e4",
+        "body": "guid=d0d8f989-7867-4e41-b479-574e5c3f18e4"
+      }
+    },
+    {
+      "name": "dynamic regenerated",
+      "pass": true,
+      "detail": {
+        "g1": "d0d8f989-7867-4e41-b479-574e5c3f18e4",
+        "g2": "d509faa0-6ceb-427a-a108-f331c5402e5a"
+      }
+    },
+    {
+      "name": "dynamic formats",
+      "pass": true,
+      "detail": {
+        "guid": "d0d8f989-7867-4e41-b479-574e5c3f18e4",
+        "ts": "1798027248",
+        "iso": "2026-12-23T12:00:48Z",
+        "int": "677",
+        "alpha": "3"
+      }
+    },
+    {
+      "name": "unknown dynamic blocked",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "url toast",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量url: Unresolved variable: missing_url (URL 字段)",
+        "tab": "请求正文",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "url focus highlight",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量url: Unresolved variable: missing_url (URL 字段)",
+        "tab": "请求正文",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "url zero network",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "query toast",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量query[0].value: Unresolved variable: missing_query (查询参数 #1 · 值)",
+        "tab": "参数",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "query tab",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量query[0].value: Unresolved variable: missing_query (查询参数 #1 · 值)",
+        "tab": "参数",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "query focus highlight",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量query[0].value: Unresolved variable: missing_query (查询参数 #1 · 值)",
+        "tab": "参数",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "query zero network",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "header toast",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量headers[1].value: Unresolved variable: missing_header (请求头 #2 · 值)",
+        "tab": "请求头",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "header tab",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量headers[1].value: Unresolved variable: missing_header (请求头 #2 · 值)",
+        "tab": "请求头",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "header focus highlight",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量headers[1].value: Unresolved variable: missing_header (请求头 #2 · 值)",
+        "tab": "请求头",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "header zero network",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "body toast",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量body: Unresolved variable: missing_body (正文)",
+        "tab": "请求正文",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "body tab",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量body: Unresolved variable: missing_body (正文)",
+        "tab": "请求正文",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "body focus highlight",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量body: Unresolved variable: missing_body (正文)",
+        "tab": "请求正文",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "body zero network",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "multipart toast",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量multipartFields[0].value: Unresolved variable: missing_multipart (Multipart 文本字段 #1)",
+        "tab": "请求正文",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "multipart tab",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量multipartFields[0].value: Unresolved variable: missing_multipart (Multipart 文本字段 #1)",
+        "tab": "请求正文",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "multipart focus highlight",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量multipartFields[0].value: Unresolved variable: missing_multipart (Multipart 文本字段 #1)",
+        "tab": "请求正文",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "multipart zero network",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "graphql toast",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量graphqlVariables: Unresolved variable: missing_gql (GraphQL 变量)",
+        "tab": "请求正文",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "graphql tab",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量graphqlVariables: Unresolved variable: missing_gql (GraphQL 变量)",
+        "tab": "请求正文",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "graphql focus highlight",
+      "pass": true,
+      "detail": {
+        "toast": "存在未解析的变量graphqlVariables: Unresolved variable: missing_gql (GraphQL 变量)",
+        "tab": "请求正文",
+        "activeMatch": true,
+        "highlight": true,
+        "attr": "true",
+        "found": true
+      }
+    },
+    {
+      "name": "graphql zero network",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "unresolved never creates history",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "globals conflict keeps draft",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "globals reload external",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "collection conflict keeps draft",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "collection reload external",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "native viewport 1280x800",
+      "pass": true,
+      "detail": {
+        "target": {
+          "w": 1280,
+          "h": 800
+        },
+        "outer": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1511,
+          "bottom": 1023,
+          "outerWidth": 1294,
+          "outerHeight": 838,
+          "clientWidth": 1280,
+          "clientHeight": 800
+        },
+        "inner": {
+          "w": 1280,
+          "h": 800
+        },
+        "doc": {
+          "sw": 1280,
+          "sh": 800,
+          "cw": 1280,
+          "ch": 800
+        }
+      }
+    },
+    {
+      "name": "layout 1280x800-dark-zh",
+      "pass": true,
+      "detail": {
+        "vw": 1280,
+        "vh": 800,
+        "scrollW": 1280,
+        "scrollH": 800,
+        "cw": 1280,
+        "ch": 800,
+        "appOk": true,
+        "panelOk": true,
+        "panelWidthOk": true,
+        "topbarOk": true,
+        "tov": [],
+        "ov": [],
+        "scrollOk": true
+      }
+    },
+    {
+      "name": "BUG-001 outer 1280x800-dark-zh",
+      "pass": true,
+      "detail": {
+        "baseOuter": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1511,
+          "bottom": 1023,
+          "outerWidth": 1294,
+          "outerHeight": 838,
+          "clientWidth": 1280,
+          "clientHeight": 800
+        },
+        "o": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1511,
+          "bottom": 1023,
+          "outerWidth": 1294,
+          "outerHeight": 838,
+          "clientWidth": 1280,
+          "clientHeight": 800
+        }
+      }
+    },
+    {
+      "name": "BUG-001 inner 1280x800-dark-zh",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "layout 1280x800-dark-en",
+      "pass": true,
+      "detail": {
+        "vw": 1280,
+        "vh": 800,
+        "scrollW": 1280,
+        "scrollH": 800,
+        "cw": 1280,
+        "ch": 800,
+        "appOk": true,
+        "panelOk": true,
+        "panelWidthOk": true,
+        "topbarOk": true,
+        "tov": [],
+        "ov": [],
+        "scrollOk": true
+      }
+    },
+    {
+      "name": "BUG-001 outer 1280x800-dark-en",
+      "pass": true,
+      "detail": {
+        "baseOuter": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1511,
+          "bottom": 1023,
+          "outerWidth": 1294,
+          "outerHeight": 838,
+          "clientWidth": 1280,
+          "clientHeight": 800
+        },
+        "o": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1511,
+          "bottom": 1023,
+          "outerWidth": 1294,
+          "outerHeight": 838,
+          "clientWidth": 1280,
+          "clientHeight": 800
+        }
+      }
+    },
+    {
+      "name": "BUG-001 inner 1280x800-dark-en",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "layout 1280x800-light-zh",
+      "pass": true,
+      "detail": {
+        "vw": 1280,
+        "vh": 800,
+        "scrollW": 1280,
+        "scrollH": 800,
+        "cw": 1280,
+        "ch": 800,
+        "appOk": true,
+        "panelOk": true,
+        "panelWidthOk": true,
+        "topbarOk": true,
+        "tov": [],
+        "ov": [],
+        "scrollOk": true
+      }
+    },
+    {
+      "name": "BUG-001 outer 1280x800-light-zh",
+      "pass": true,
+      "detail": {
+        "baseOuter": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1511,
+          "bottom": 1023,
+          "outerWidth": 1294,
+          "outerHeight": 838,
+          "clientWidth": 1280,
+          "clientHeight": 800
+        },
+        "o": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1511,
+          "bottom": 1023,
+          "outerWidth": 1294,
+          "outerHeight": 838,
+          "clientWidth": 1280,
+          "clientHeight": 800
+        }
+      }
+    },
+    {
+      "name": "BUG-001 inner 1280x800-light-zh",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "layout 1280x800-light-en",
+      "pass": true,
+      "detail": {
+        "vw": 1280,
+        "vh": 800,
+        "scrollW": 1280,
+        "scrollH": 800,
+        "cw": 1280,
+        "ch": 800,
+        "appOk": true,
+        "panelOk": true,
+        "panelWidthOk": true,
+        "topbarOk": true,
+        "tov": [],
+        "ov": [],
+        "scrollOk": true
+      }
+    },
+    {
+      "name": "BUG-001 outer 1280x800-light-en",
+      "pass": true,
+      "detail": {
+        "baseOuter": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1511,
+          "bottom": 1023,
+          "outerWidth": 1294,
+          "outerHeight": 838,
+          "clientWidth": 1280,
+          "clientHeight": 800
+        },
+        "o": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1511,
+          "bottom": 1023,
+          "outerWidth": 1294,
+          "outerHeight": 838,
+          "clientWidth": 1280,
+          "clientHeight": 800
+        }
+      }
+    },
+    {
+      "name": "BUG-001 inner 1280x800-light-en",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "size retained 1280x800",
+      "pass": true,
+      "detail": {
+        "w": 1280,
+        "h": 800
+      }
+    },
+    {
+      "name": "native viewport 960x600",
+      "pass": true,
+      "detail": {
+        "target": {
+          "w": 960,
+          "h": 600
+        },
+        "outer": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1191,
+          "bottom": 822,
+          "outerWidth": 974,
+          "outerHeight": 637,
+          "clientWidth": 960,
+          "clientHeight": 599
+        },
+        "inner": {
+          "w": 960,
+          "h": 600
+        },
+        "doc": {
+          "sw": 960,
+          "sh": 600,
+          "cw": 960,
+          "ch": 600
+        }
+      }
+    },
+    {
+      "name": "layout 960x600-dark-zh",
+      "pass": true,
+      "detail": {
+        "vw": 960,
+        "vh": 600,
+        "scrollW": 960,
+        "scrollH": 600,
+        "cw": 960,
+        "ch": 600,
+        "appOk": true,
+        "panelOk": true,
+        "panelWidthOk": true,
+        "topbarOk": true,
+        "tov": [],
+        "ov": [],
+        "scrollOk": true
+      }
+    },
+    {
+      "name": "BUG-001 outer 960x600-dark-zh",
+      "pass": true,
+      "detail": {
+        "baseOuter": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1191,
+          "bottom": 822,
+          "outerWidth": 974,
+          "outerHeight": 637,
+          "clientWidth": 960,
+          "clientHeight": 599
+        },
+        "o": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1191,
+          "bottom": 822,
+          "outerWidth": 974,
+          "outerHeight": 637,
+          "clientWidth": 960,
+          "clientHeight": 599
+        }
+      }
+    },
+    {
+      "name": "BUG-001 inner 960x600-dark-zh",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "layout 960x600-dark-en",
+      "pass": true,
+      "detail": {
+        "vw": 960,
+        "vh": 600,
+        "scrollW": 960,
+        "scrollH": 600,
+        "cw": 960,
+        "ch": 600,
+        "appOk": true,
+        "panelOk": true,
+        "panelWidthOk": true,
+        "topbarOk": true,
+        "tov": [],
+        "ov": [],
+        "scrollOk": true
+      }
+    },
+    {
+      "name": "BUG-001 outer 960x600-dark-en",
+      "pass": true,
+      "detail": {
+        "baseOuter": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1191,
+          "bottom": 822,
+          "outerWidth": 974,
+          "outerHeight": 637,
+          "clientWidth": 960,
+          "clientHeight": 599
+        },
+        "o": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1191,
+          "bottom": 822,
+          "outerWidth": 974,
+          "outerHeight": 637,
+          "clientWidth": 960,
+          "clientHeight": 599
+        }
+      }
+    },
+    {
+      "name": "BUG-001 inner 960x600-dark-en",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "layout 960x600-light-zh",
+      "pass": true,
+      "detail": {
+        "vw": 960,
+        "vh": 600,
+        "scrollW": 960,
+        "scrollH": 600,
+        "cw": 960,
+        "ch": 600,
+        "appOk": true,
+        "panelOk": true,
+        "panelWidthOk": true,
+        "topbarOk": true,
+        "tov": [],
+        "ov": [],
+        "scrollOk": true
+      }
+    },
+    {
+      "name": "BUG-001 outer 960x600-light-zh",
+      "pass": true,
+      "detail": {
+        "baseOuter": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1191,
+          "bottom": 822,
+          "outerWidth": 974,
+          "outerHeight": 637,
+          "clientWidth": 960,
+          "clientHeight": 599
+        },
+        "o": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1191,
+          "bottom": 822,
+          "outerWidth": 974,
+          "outerHeight": 637,
+          "clientWidth": 960,
+          "clientHeight": 599
+        }
+      }
+    },
+    {
+      "name": "BUG-001 inner 960x600-light-zh",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "layout 960x600-light-en",
+      "pass": true,
+      "detail": {
+        "vw": 960,
+        "vh": 600,
+        "scrollW": 960,
+        "scrollH": 600,
+        "cw": 960,
+        "ch": 600,
+        "appOk": true,
+        "panelOk": true,
+        "panelWidthOk": true,
+        "topbarOk": true,
+        "tov": [],
+        "ov": [],
+        "scrollOk": true
+      }
+    },
+    {
+      "name": "BUG-001 outer 960x600-light-en",
+      "pass": true,
+      "detail": {
+        "baseOuter": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1191,
+          "bottom": 822,
+          "outerWidth": 974,
+          "outerHeight": 637,
+          "clientWidth": 960,
+          "clientHeight": 599
+        },
+        "o": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1191,
+          "bottom": 822,
+          "outerWidth": 974,
+          "outerHeight": 637,
+          "clientWidth": 960,
+          "clientHeight": 599
+        }
+      }
+    },
+    {
+      "name": "BUG-001 inner 960x600-light-en",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "size retained 960x600",
+      "pass": true,
+      "detail": {
+        "w": 960,
+        "h": 600
+      }
+    },
+    {
+      "name": "native viewport 800x600",
+      "pass": true,
+      "detail": {
+        "target": {
+          "w": 800,
+          "h": 600
+        },
+        "outer": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1031,
+          "bottom": 822,
+          "outerWidth": 814,
+          "outerHeight": 637,
+          "clientWidth": 800,
+          "clientHeight": 599
+        },
+        "inner": {
+          "w": 800,
+          "h": 600
+        },
+        "doc": {
+          "sw": 800,
+          "sh": 600,
+          "cw": 800,
+          "ch": 600
+        }
+      }
+    },
+    {
+      "name": "layout 800x600-dark-zh",
+      "pass": true,
+      "detail": {
+        "vw": 800,
+        "vh": 600,
+        "scrollW": 800,
+        "scrollH": 600,
+        "cw": 800,
+        "ch": 600,
+        "appOk": true,
+        "panelOk": true,
+        "panelWidthOk": true,
+        "topbarOk": true,
+        "tov": [],
+        "ov": [],
+        "scrollOk": true
+      }
+    },
+    {
+      "name": "BUG-001 outer 800x600-dark-zh",
+      "pass": true,
+      "detail": {
+        "baseOuter": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1031,
+          "bottom": 822,
+          "outerWidth": 814,
+          "outerHeight": 637,
+          "clientWidth": 800,
+          "clientHeight": 599
+        },
+        "o": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1031,
+          "bottom": 822,
+          "outerWidth": 814,
+          "outerHeight": 637,
+          "clientWidth": 800,
+          "clientHeight": 599
+        }
+      }
+    },
+    {
+      "name": "BUG-001 inner 800x600-dark-zh",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "layout 800x600-dark-en",
+      "pass": true,
+      "detail": {
+        "vw": 800,
+        "vh": 600,
+        "scrollW": 800,
+        "scrollH": 600,
+        "cw": 800,
+        "ch": 600,
+        "appOk": true,
+        "panelOk": true,
+        "panelWidthOk": true,
+        "topbarOk": true,
+        "tov": [],
+        "ov": [],
+        "scrollOk": true
+      }
+    },
+    {
+      "name": "BUG-001 outer 800x600-dark-en",
+      "pass": true,
+      "detail": {
+        "baseOuter": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1031,
+          "bottom": 822,
+          "outerWidth": 814,
+          "outerHeight": 637,
+          "clientWidth": 800,
+          "clientHeight": 599
+        },
+        "o": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1031,
+          "bottom": 822,
+          "outerWidth": 814,
+          "outerHeight": 637,
+          "clientWidth": 800,
+          "clientHeight": 599
+        }
+      }
+    },
+    {
+      "name": "BUG-001 inner 800x600-dark-en",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "layout 800x600-light-zh",
+      "pass": true,
+      "detail": {
+        "vw": 800,
+        "vh": 600,
+        "scrollW": 800,
+        "scrollH": 600,
+        "cw": 800,
+        "ch": 600,
+        "appOk": true,
+        "panelOk": true,
+        "panelWidthOk": true,
+        "topbarOk": true,
+        "tov": [],
+        "ov": [],
+        "scrollOk": true
+      }
+    },
+    {
+      "name": "BUG-001 outer 800x600-light-zh",
+      "pass": true,
+      "detail": {
+        "baseOuter": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1031,
+          "bottom": 822,
+          "outerWidth": 814,
+          "outerHeight": 637,
+          "clientWidth": 800,
+          "clientHeight": 599
+        },
+        "o": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1031,
+          "bottom": 822,
+          "outerWidth": 814,
+          "outerHeight": 637,
+          "clientWidth": 800,
+          "clientHeight": 599
+        }
+      }
+    },
+    {
+      "name": "BUG-001 inner 800x600-light-zh",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "layout 800x600-light-en",
+      "pass": true,
+      "detail": {
+        "vw": 800,
+        "vh": 600,
+        "scrollW": 800,
+        "scrollH": 600,
+        "cw": 800,
+        "ch": 600,
+        "appOk": true,
+        "panelOk": true,
+        "panelWidthOk": true,
+        "topbarOk": true,
+        "tov": [],
+        "ov": [],
+        "scrollOk": true
+      }
+    },
+    {
+      "name": "BUG-001 outer 800x600-light-en",
+      "pass": true,
+      "detail": {
+        "baseOuter": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1031,
+          "bottom": 822,
+          "outerWidth": 814,
+          "outerHeight": 637,
+          "clientWidth": 800,
+          "clientHeight": 599
+        },
+        "o": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1031,
+          "bottom": 822,
+          "outerWidth": 814,
+          "outerHeight": 637,
+          "clientWidth": 800,
+          "clientHeight": 599
+        }
+      }
+    },
+    {
+      "name": "BUG-001 inner 800x600-light-en",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "size retained 800x600",
+      "pass": true,
+      "detail": {
+        "w": 800,
+        "h": 600
+      }
+    },
+    {
+      "name": "native viewport 1280x800",
+      "pass": true,
+      "detail": {
+        "target": {
+          "w": 1280,
+          "h": 800
+        },
+        "outer": {
+          "pid": 49472,
+          "hwnd": 6495982,
+          "left": 217,
+          "top": 185,
+          "right": 1511,
+          "bottom": 1022,
+          "outerWidth": 1294,
+          "outerHeight": 837,
+          "clientWidth": 1280,
+          "clientHeight": 799
+        },
+        "inner": {
+          "w": 1280,
+          "h": 800
+        },
+        "doc": {
+          "sw": 1280,
+          "sh": 800,
+          "cw": 1280,
+          "ch": 800
+        }
+      }
+    },
+    {
+      "name": "consoleErrors empty",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "exceptions empty",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "r1 invoke hook available",
+      "pass": true,
+      "detail": "function"
+    },
+    {
+      "name": "r1 initial legacy request active",
+      "pass": true,
+      "detail": "http://127.0.0.1:18798/variables-echo?guid={{$guid}}&ts={{$timestamp}}&iso={{$isoTimestamp}}&int={{$randomInt}}&alpha={{$randomAlphaNumeric}}"
+    },
+    {
+      "name": "r1 A draft dirty",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r1 confirm shown before cross-collection navigation",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r1 cancel keeps A draft and active request",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r1 confirm loads B with empty rows and B title",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r1 OS workspace lock held for in-flight save",
+      "pass": true,
+      "detail": {
+        "lockPath": "C:/Users/baozi/AppData/Roaming/dev.apix.desktop.v01008smoke/workspace/.apix/workspace.lock"
+      }
+    },
+    {
+      "name": "r1 B save in flight waiting on workspace lock",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r1 A rows restored while B save still in flight",
+      "pass": true,
+      "detail": [
+        {
+          "key": "layer",
+          "value": "collection",
+          "enabled": false
+        },
+        {
+          "key": "only_col",
+          "value": "from-collection",
+          "enabled": true
+        },
+        {
+          "key": "disabled bad key",
+          "value": "kept-disabled",
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "name": "r1 OS lock released cleanly",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "r1 B save completes after lock release",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r1 stale B save response ignored on A view",
+      "pass": true,
+      "detail": {
+        "aBefore": [
+          {
+            "key": "layer",
+            "value": "collection",
+            "enabled": false
+          },
+          {
+            "key": "only_col",
+            "value": "from-collection",
+            "enabled": true
+          },
+          {
+            "key": "disabled bad key",
+            "value": "kept-disabled",
+            "enabled": false
+          }
+        ],
+        "aAfter": [
+          {
+            "key": "layer",
+            "value": "collection",
+            "enabled": false
+          },
+          {
+            "key": "only_col",
+            "value": "from-collection",
+            "enabled": true
+          },
+          {
+            "key": "disabled bad key",
+            "value": "kept-disabled",
+            "enabled": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "r1 B save persisted to B file only",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r1 A save after stale response succeeds with A revision",
+      "pass": true,
+      "detail": "formatVersion: 1\ncollectionId: col-default\nrevision: rev-39c370b963c244c69a178ea47c0bba4e\nvariables:\n- key: layer\n  value: collection\n  enabled: false\n- key: only_col\n  value: from-collection-r1\n  enabled: true\n- key: disabled bad key\n  value: kept-disabled\n  enabled: false\n"
+    },
+    {
+      "name": "r1 consoleErrors empty",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "r1 exceptions empty",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "restart2 exists apix.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 exists globals.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 exists collections/col-default/collection.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 exists collections/col-default/variables.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 exists collections/col-default/requests/req-0123456789abcdef0123456789abcdef.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 exists environments/env-default.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 no temporary persisted",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 v1 files",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 globals rows",
+      "pass": true,
+      "detail": [
+        {
+          "key": "layer",
+          "value": "global",
+          "enabled": false
+        },
+        {
+          "key": "only_global",
+          "value": "from-global",
+          "enabled": true
+        },
+        {
+          "key": "dup",
+          "value": "first",
+          "enabled": true
+        },
+        {
+          "key": "dup",
+          "value": "second",
+          "enabled": true
+        },
+        {
+          "key": "disabled bad key",
+          "value": "kept",
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "name": "restart2 collection rows",
+      "pass": true,
+      "detail": [
+        {
+          "key": "layer",
+          "value": "collection",
+          "enabled": false
+        },
+        {
+          "key": "only_col",
+          "value": "from-collection-r1",
+          "enabled": true
+        },
+        {
+          "key": "disabled bad key",
+          "value": "kept-disabled",
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "name": "restart2 request rows",
+      "pass": true,
+      "detail": [
+        {
+          "key": "layer",
+          "value": "request",
+          "enabled": false
+        },
+        {
+          "key": "only_req",
+          "value": "from-request",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "restart2 temporary cleared",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 secret not DOM",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 secret status only",
+      "pass": true,
+      "detail": {
+        "key": "api_token",
+        "source": "environment",
+        "text": "api_token环境已设置"
+      }
+    },
+    {
+      "name": "restart2 disabled layer excluded",
+      "pass": true,
+      "detail": [
+        {
+          "key": "api_token",
+          "source": "environment",
+          "text": "api_token环境已设置"
+        },
+        {
+          "key": "only_req",
+          "source": "request",
+          "text": "only_req请求from-request"
+        },
+        {
+          "key": "only_col",
+          "source": "collection",
+          "text": "only_col集合from-collection-r1"
+        },
+        {
+          "key": "only_global",
+          "source": "global",
+          "text": "only_global全局from-global"
+        },
+        {
+          "key": "dup",
+          "source": "global",
+          "text": "dup全局first"
+        }
+      ]
+    },
+    {
+      "name": "restart2 dynamic names visible",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 dynamic persisted executes",
+      "pass": true,
+      "detail": {
+        "guid": "dd7a69af-4525-4b4a-b1e4-5f325f4eb9a5",
+        "hg": "dd7a69af-4525-4b4a-b1e4-5f325f4eb9a5",
+        "body": "guid=dd7a69af-4525-4b4a-b1e4-5f325f4eb9a5"
+      }
+    },
+    {
+      "name": "restart2 read-only apix.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 read-only globals.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 read-only collections/col-default/collection.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 read-only collections/col-default/variables.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 read-only collections/col-default/requests/req-0123456789abcdef0123456789abcdef.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 read-only environments/env-default.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 consoleErrors empty",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "restart2 exceptions empty",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "restart3 exists apix.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart3 exists globals.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart3 exists collections/col-default/collection.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart3 exists collections/col-default/variables.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart3 exists collections/col-default/requests/req-0123456789abcdef0123456789abcdef.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart3 exists environments/env-default.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart3 no temporary persisted",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart3 v1 files",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart3 globals rows",
+      "pass": true,
+      "detail": [
+        {
+          "key": "layer",
+          "value": "global",
+          "enabled": false
+        },
+        {
+          "key": "only_global",
+          "value": "from-global",
+          "enabled": true
+        },
+        {
+          "key": "dup",
+          "value": "first",
+          "enabled": true
+        },
+        {
+          "key": "dup",
+          "value": "second",
+          "enabled": true
+        },
+        {
+          "key": "disabled bad key",
+          "value": "kept",
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "name": "restart3 collection rows",
+      "pass": true,
+      "detail": [
+        {
+          "key": "layer",
+          "value": "collection",
+          "enabled": false
+        },
+        {
+          "key": "only_col",
+          "value": "from-collection-r1",
+          "enabled": true
+        },
+        {
+          "key": "disabled bad key",
+          "value": "kept-disabled",
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "name": "restart3 request rows",
+      "pass": true,
+      "detail": [
+        {
+          "key": "layer",
+          "value": "request",
+          "enabled": false
+        },
+        {
+          "key": "only_req",
+          "value": "from-request",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "restart3 temporary cleared",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart3 secret not DOM",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart3 secret status only",
+      "pass": true,
+      "detail": {
+        "key": "api_token",
+        "source": "environment",
+        "text": "api_token环境已设置"
+      }
+    },
+    {
+      "name": "restart3 disabled layer excluded",
+      "pass": true,
+      "detail": [
+        {
+          "key": "api_token",
+          "source": "environment",
+          "text": "api_token环境已设置"
+        },
+        {
+          "key": "only_req",
+          "source": "request",
+          "text": "only_req请求from-request"
+        },
+        {
+          "key": "only_col",
+          "source": "collection",
+          "text": "only_col集合from-collection-r1"
+        },
+        {
+          "key": "only_global",
+          "source": "global",
+          "text": "only_global全局from-global"
+        },
+        {
+          "key": "dup",
+          "source": "global",
+          "text": "dup全局first"
+        }
+      ]
+    },
+    {
+      "name": "restart3 dynamic names visible",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart3 dynamic persisted executes",
+      "pass": true,
+      "detail": {
+        "guid": "ece69979-ce6e-4a7c-aad0-1ac6c22c25e2",
+        "hg": "ece69979-ce6e-4a7c-aad0-1ac6c22c25e2",
+        "body": "guid=ece69979-ce6e-4a7c-aad0-1ac6c22c25e2"
+      }
+    },
+    {
+      "name": "restart3 read-only apix.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart3 read-only globals.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart3 read-only collections/col-default/collection.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart3 read-only collections/col-default/variables.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart3 read-only collections/col-default/requests/req-0123456789abcdef0123456789abcdef.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart3 read-only environments/env-default.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart3 consoleErrors empty",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "restart3 exceptions empty",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "r2 initial Legacy Echo request active in default collection",
+      "pass": true,
+      "detail": "http://127.0.0.1:18798/variables-echo?guid={{$guid}}&ts={{$timestamp}}&iso={{$isoTimestamp}}&int={{$randomInt}}&alpha={{$randomAlphaNumeric}}"
+    },
+    {
+      "name": "r2 collection A draft dirty",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 variables confirm appears before cross-collection requestDelete",
+      "pass": true,
+      "detail": {
+        "reqAExists": true,
+        "url": "http://127.0.0.1:18798/variables-echo?guid={{$guid}}&ts={{$timestamp}}&iso={{$isoTimestamp}}&int={{$randomInt}}&alpha={{$randomAlphaNumeric}}"
+      }
+    },
+    {
+      "name": "r2 cancel keeps req-a file, editor and A draft",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 second delete still waits on variables confirm",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 confirm deletes req-a and loads req-b in Second collection",
+      "pass": true,
+      "detail": {
+        "panel": "变量作用域\n当前环境\nDefault\n2 变量\n管理环境\n全局\n集合\n请求\n临时\n集合 · Second\n当前集合 variables.yaml；与 collection.yaml 独立保存。\n变量已保存\n保存变量\n还原\n变量名\n变量值\n+\n添加变量\n生效顺序\n临时 > 环境 > 请求 > 集合 > 全局\napi_to"
+      }
+    },
+    {
+      "name": "r2 discarded A draft not persisted and B file intact",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 deleting last request with no fallback adds no variables confirm",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 A dirty with no active request keeps no false confirm on clean switch",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 collection label click confirms before switching to Second",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 cancel on collection click keeps Default and draft",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 collection Enter confirms before switching to Second",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 confirm discards Default draft and loads Second rows",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 delete empty active collection confirms before collectionDelete",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 cancel keeps empty Default collection and draft",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 confirm deletes Default collection and falls back to Second",
+      "pass": true,
+      "detail": {
+        "colAExists": false
+      }
+    },
+    {
+      "name": "r2 workspace formatVersion 1 retained",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 consoleErrors empty",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "r2 exceptions empty",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "coverage": {
+    "legacyWorkspaceUntouched": true,
+    "lazyScopeFiles": "globals.yaml and collections/<id>/variables.yaml created on first save only; request variables in request YAML; formatVersion 1",
+    "precedence": "Temporary > Environment > Request > Collection > Global with sequential disable fallback",
+    "dynamic": "5 tokens; same token cached per resolution; deterministic save validation; real execution values",
+    "secret": "Environment secret Keychain ref only; masked/redacted; absent from DOM; temp shadows env secret without reading Keychain",
+    "unresolved": "url/query/header/body/multipart/GraphQL toast + tab switch + focus + temporary highlight; zero network/history",
+    "conflicts": "Globals/Collection optimistic conflict keeps draft; reload applies external value",
+    "restart": "two restarts preserve scopes/rows/enabled/duplicates/disabled; temporary clears",
+    "r1CrossCollection": "R1: dirty Collection A -> click request B shows shared safe confirm; cancel keeps A draft/URL; accept reloads B with empty rows and B title; B load failure shows no A rows (jsdom)",
+    "r1InFlightSave": "R1: Collection B save held in flight on real workspace OS lock; switch to A -> stale B response ignored on A rows/dirty; B file updated only; later A save succeeds with A revision",
+    "r1WorkspacePrepare": "R1: globals_update/collection_variables_update call prepare_workspace() before validation/read/write; uninitialized root, pending transaction recovery, stale temp cleanup and legacy env migration verified in Rust tests",
+    "r2TreeDeleteGuards": "R2 real desktop: dirty Collection variables guard tree context clicks/Enter, new collection/folder/move, deleting active empty collection, and cross-collection request-delete fallback before backend writes; cancel preserves collection/draft/editor and zero writes; same collection or no fallback does not add extra confirms"
+  },
+  "cleanup": {
+    "appProcessStopped": true,
+    "viteStopped": true,
+    "testServerStopped": true,
+    "isolatedAppDataDeleted": true,
+    "scratchDeleted": true,
+    "secretClearedFromKeychain": true,
+    "note": "Stopped isolated apix-desktop/WebView2, Vite 5173 and test-server 18798; removed Roaming/Local dev.apix.desktop.v01008smoke and .box-agent-scratch/v01008*; test Keychain secret cleared via UI (status 未设置); dev.apix.desktop untouched."
+  }
+}

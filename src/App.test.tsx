@@ -82,6 +82,7 @@ const baseDefinition: RequestDefinition = {
   bodyFileName: null,
   graphqlVariables: '',
   graphqlOperationName: null,
+  variables: [],
 };
 
 const baseWorkspace: WorkspaceOpenResponse = {
@@ -120,9 +121,7 @@ const baseEnvironmentList: EnvironmentListResponse = {
   ],
   activeEnvironmentId: 'env-default',
 };
-
 const baseAuthList: AuthListResponse = { authConfigs: [] };
-
 function apiError(code: string, message = 'error'): ApiError {
   return { code, message, retryable: false, fieldErrors: [], details: null };
 }
@@ -2383,6 +2382,7 @@ describe('V0.1-001 request editor enhancements', () => {
         bodyFileName: null,
         graphqlVariables: '',
         graphqlOperationName: null,
+        variables: params.draft.variables,
       };
     });
     vi.mocked(desktopClient.requestExecute).mockImplementation(async (params) => {
@@ -3115,22 +3115,27 @@ describe('V0.1-003 authentication and keychain', () => {
     expect(desktopClient.authList).toHaveBeenCalledTimes(1);
     const select = screen.getByLabelText('请求认证') as HTMLSelectElement;
     expect(Array.from(select.options).map((option) => [option.value, option.textContent])).toEqual([
-      ['', '无认证'],
-      [bearerAuth.id, 'GitHub'],
+      ['inherit', '继承上级'],
+      ['none', '无认证'],
+      ['config', '认证配置'],
     ]);
-    expect(select.value).toBe('');
-    fireEvent.change(select, { target: { value: bearerAuth.id } });
-    expect(select.value).toBe(bearerAuth.id);
+    expect(select.value).toBe('none');
+    fireEvent.change(select, { target: { value: 'config' } });
+    const configSelect = screen.getByLabelText('选择认证配置') as HTMLSelectElement;
+    fireEvent.change(configSelect, { target: { value: bearerAuth.id } });
+    expect(select.value).toBe('config');
+    expect(configSelect.value).toBe(bearerAuth.id);
     expect(screen.getByText('未保存')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '发送' }));
     await waitFor(() => expect(capture.executed?.authRef).toBe(bearerAuth.id));
 
     fireEvent.change(screen.getByLabelText('语言'), { target: { value: 'en' } });
     const englishSelect = screen.getByLabelText('Request auth') as HTMLSelectElement;
-    expect(englishSelect.value).toBe(bearerAuth.id);
+    expect(englishSelect.value).toBe('config');
     expect(Array.from(englishSelect.options).map((option) => option.textContent)).toEqual([
+      'Inherit from parent',
       'No auth',
-      'GitHub',
+      'Auth config',
     ]);
     expect(screen.getByRole('button', { name: 'Manage auth' })).toBeTruthy();
   });
@@ -3221,7 +3226,10 @@ describe('V0.1-003 authentication and keychain', () => {
     await renderLoaded();
 
     const select = screen.getByLabelText('请求认证') as HTMLSelectElement;
-    fireEvent.change(select, { target: { value: basicAuth.id } });
+    fireEvent.change(select, { target: { value: 'config' } });
+    fireEvent.change(screen.getByLabelText('选择认证配置'), {
+      target: { value: basicAuth.id },
+    });
     fireEvent.click(screen.getByRole('button', { name: '管理认证' }));
     const dialog = screen.getByRole('dialog', { name: '认证配置' });
     const bearerRow = authRow(bearerAuth.id);
@@ -3281,7 +3289,7 @@ describe('V0.1-003 authentication and keychain', () => {
     await waitFor(() => expect(toastElement('auth')?.textContent).toContain('认证已删除'));
     expect(document.querySelector(`.auth-item[data-auth-id="${basicAuth.id}"]`)).toBeNull();
     await waitFor(() =>
-      expect((screen.getByLabelText('请求认证') as HTMLSelectElement).value).toBe(''),
+      expect((screen.getByLabelText('请求认证') as HTMLSelectElement).value).toBe('none'),
     );
     expect(dialog).toBeTruthy();
   });

@@ -1,0 +1,146 @@
+{
+  "status": "PASS",
+  "phase": "r1",
+  "checks": [
+    {
+      "name": "r1 invoke hook available",
+      "pass": true,
+      "detail": "function"
+    },
+    {
+      "name": "r1 initial legacy request active",
+      "pass": true,
+      "detail": "http://127.0.0.1:18798/variables-echo?guid={{$guid}}&ts={{$timestamp}}&iso={{$isoTimestamp}}&int={{$randomInt}}&alpha={{$randomAlphaNumeric}}"
+    },
+    {
+      "name": "r1 A draft dirty",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r1 confirm shown before cross-collection navigation",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r1 cancel keeps A draft and active request",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r1 confirm loads B with empty rows and B title",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r1 OS workspace lock held for in-flight save",
+      "pass": true,
+      "detail": {
+        "lockPath": "C:/Users/baozi/AppData/Roaming/dev.apix.desktop.v01008smoke/workspace/.apix/workspace.lock"
+      }
+    },
+    {
+      "name": "r1 B save in flight waiting on workspace lock",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r1 A rows restored while B save still in flight",
+      "pass": true,
+      "detail": [
+        {
+          "key": "layer",
+          "value": "collection",
+          "enabled": false
+        },
+        {
+          "key": "only_col",
+          "value": "from-collection",
+          "enabled": true
+        },
+        {
+          "key": "disabled bad key",
+          "value": "kept-disabled",
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "name": "r1 OS lock released cleanly",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "r1 B save completes after lock release",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r1 stale B save response ignored on A view",
+      "pass": true,
+      "detail": {
+        "aBefore": [
+          {
+            "key": "layer",
+            "value": "collection",
+            "enabled": false
+          },
+          {
+            "key": "only_col",
+            "value": "from-collection",
+            "enabled": true
+          },
+          {
+            "key": "disabled bad key",
+            "value": "kept-disabled",
+            "enabled": false
+          }
+        ],
+        "aAfter": [
+          {
+            "key": "layer",
+            "value": "collection",
+            "enabled": false
+          },
+          {
+            "key": "only_col",
+            "value": "from-collection",
+            "enabled": true
+          },
+          {
+            "key": "disabled bad key",
+            "value": "kept-disabled",
+            "enabled": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "r1 B save persisted to B file only",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r1 A save after stale response succeeds with A revision",
+      "pass": true,
+      "detail": "formatVersion: 1\ncollectionId: col-default\nrevision: rev-39c370b963c244c69a178ea47c0bba4e\nvariables:\n- key: layer\n  value: collection\n  enabled: false\n- key: only_col\n  value: from-collection-r1\n  enabled: true\n- key: disabled bad key\n  value: kept-disabled\n  enabled: false\n"
+    },
+    {
+      "name": "r1 consoleErrors empty",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "r1 exceptions empty",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "screenshots": [
+    "V0.1-008-r1-cross-collection-confirm-1280x800-dark-zh.png",
+    "V0.1-008-r1-inflight-settled-1280x800-dark-zh.png"
+  ],
+  "consoleErrors": [],
+  "exceptions": [],
+  "logErrors": []
+}

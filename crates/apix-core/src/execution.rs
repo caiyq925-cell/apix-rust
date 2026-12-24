@@ -4,10 +4,14 @@
 use std::fmt;
 use std::time::Duration;
 
+mod scoped;
+pub use scoped::{prepare_snapshot_with_scopes, prepare_snapshot_with_scopes_and_network};
+
 use crate::domain::{
-    self, ApiKeyLocation, AppError, AuthConfig, AuthParams, BodyKind, EnvironmentVariable,
-    ExecutionId, ExecutionStage, FieldIssue, KeyValue, KeychainPort, RequestDraft, RequestHooks,
-    RequestId, Timestamp,
+    self, ApiKeyLocation, AppError, AuthConfig, AuthParams, BodyKind, DeterministicDynamicValues,
+    DynamicValueProvider, EnvironmentVariable, ExecutionId, ExecutionStage, FieldIssue, KeyValue,
+    KeychainPort, NetworkSettings, RequestDraft, RequestHooks, RequestId, Timestamp,
+    VariableScopes,
 };
 
 pub const PIPELINE_STAGES: [ExecutionStage; 9] = [
@@ -74,6 +78,9 @@ pub struct ExecutionSnapshot {
     /// Resolved secret plaintexts (env secret variables and auth secrets) collected for this
     /// execution only. Never printed by `Debug`; used to replace values in history/debug output.
     sensitive_values: Vec<String>,
+    network: NetworkSettings,
+    ca_pem: Option<String>,
+    client_identity_pem: Option<String>,
 }
 
 impl fmt::Debug for ExecutionSnapshot {
@@ -118,6 +125,8 @@ impl fmt::Debug for ExecutionSnapshot {
 pub struct ExecutionAuth<'a> {
     pub config: &'a AuthConfig,
     pub keychain: &'a dyn KeychainPort,
+    /// Pre-resolved OAuth2 access token (application requested/refreshed before snapshot).
+    pub oauth2_access_token: Option<&'a str>,
 }
 
 impl ExecutionSnapshot {
@@ -177,6 +186,18 @@ impl ExecutionSnapshot {
     pub fn created_at(&self) -> Timestamp {
         self.created_at
     }
+
+    pub fn network_settings(&self) -> &NetworkSettings {
+        &self.network
+    }
+
+    pub fn ca_pem(&self) -> Option<&str> {
+        self.ca_pem.as_deref()
+    }
+
+    pub fn client_identity_pem(&self) -> Option<&str> {
+        self.client_identity_pem.as_deref()
+    }
 }
 
 fn invalid_auth_secret() -> AppError {
@@ -201,175 +222,21 @@ pub fn prepare_snapshot(
     auth: Option<ExecutionAuth<'_>>,
     keychain: &dyn KeychainPort,
 ) -> Result<ExecutionSnapshot, AppError> {
-    let resolved_request = domain::resolve_request_draft_variables(draft, variables, keychain)?;
-    let mut sensitive_values = resolved_request.secret_values;
-    let mut resolved = resolved_request.draft;
-    resolved.method = domain::normalize_method(&resolved.method);
-    let issues = domain::validate_request_content(&resolved);
-    if !issues.is_empty() {
-        return Err(AppError::validation("Request validation failed", issues));
-    }
-
-    let mut sensitive_headers: Vec<String> = Vec::new();
-    let mut sensitive_queries: Vec<String> = Vec::new();
-    let mut injected_header: Option<KeyValue> = None;
-    let mut injected_query: Option<KeyValue> = None;
-    if let Some(auth) = auth {
-        let conflicts = domain::validate_auth_header_conflict(&resolved.headers, auth.config);
-        if !conflicts.is_empty() {
-            return Err(AppError::validation("Request validation failed", conflicts));
-        }
-        let secret = auth
-            .keychain
-            .get_secret(auth.config.secret_ref().account())
-            .map_err(domain::keychain_error_to_app)?;
-        if !secret.is_empty() && !sensitive_values.contains(&secret) {
-            sensitive_values.push(secret.clone());
-        }
-        match &auth.config.params {
-            AuthParams::Bearer { .. } => {
-                let value = format!("Bearer {secret}");
-                if !domain::is_valid_header_value(&value) {
-                    return Err(invalid_auth_secret());
-                }
-                sensitive_headers.push("Authorization".to_owned());
-                injected_header = Some(KeyValue::enabled("Authorization", value));
-            }
-            AuthParams::Basic { username, .. } => {
-                use base64::Engine as _;
-                let encoded = base64::engine::general_purpose::STANDARD
-                    .encode(format!("{username}:{secret}").as_bytes());
-                sensitive_headers.push("Authorization".to_owned());
-                injected_header = Some(KeyValue::enabled(
-                    "Authorization",
-                    format!("Basic {encoded}"),
-                ));
-            }
-            AuthParams::ApiKey {
-                api_key_name,
-                api_key_location,
-                ..
-            } => match api_key_location {
-                ApiKeyLocation::Header => {
-                    if !domain::is_valid_header_name(api_key_name)
-                        || !domain::is_valid_header_value(&secret)
-                    {
-                        return Err(invalid_auth_secret());
-                    }
-                    sensitive_headers.push(api_key_name.clone());
-                    injected_header = Some(KeyValue::enabled(api_key_name.clone(), secret));
-                }
-                ApiKeyLocation::Query => {
-                    if !domain::is_valid_api_key_name(api_key_name, ApiKeyLocation::Query) {
-                        return Err(invalid_auth_secret());
-                    }
-                    sensitive_queries.push(api_key_name.clone());
-                    injected_query = Some(KeyValue::enabled(api_key_name.clone(), secret));
-                }
-            },
-        }
-    }
-
-    if let Some(query) = injected_query {
-        resolved.query.push(query);
-    }
-    let path_resolved_url = domain::replace_path_placeholders(&resolved.url, &resolved.path_params)
-        .map_err(|issues| AppError::validation("Request validation failed", issues))?;
-    let url = domain::resolve_url(&path_resolved_url, &resolved.query).ok_or_else(|| {
-        AppError::validation(
-            "Request validation failed",
-            vec![FieldIssue::new("url", "Invalid URL")],
-        )
-    })?;
-
-    let mut generated_content_type: Option<String> = None;
-    let body = match resolved.body_kind {
-        BodyKind::None => None,
-        BodyKind::Json | BodyKind::Raw | BodyKind::Xml => Some(resolved.body.as_bytes().to_vec()),
-        BodyKind::FormUrlEncoded => {
-            Some(domain::encode_form_fields(&resolved.form_fields).into_bytes())
-        }
-        BodyKind::Binary => {
-            Some(domain::decode_base64_strict(&resolved.body).ok_or_else(|| {
-                AppError::validation(
-                    "Request validation failed",
-                    vec![FieldIssue::new("body", "Binary body must be valid base64")],
-                )
-            })?)
-        }
-        BodyKind::Graphql => {
-            let envelope = domain::build_graphql_body(
-                &resolved.body,
-                &resolved.graphql_variables,
-                resolved.graphql_operation_name.as_deref(),
-            )
-            .map_err(|issue| AppError::validation("Request validation failed", vec![issue]))?;
-            Some(envelope)
-        }
-        BodyKind::FormData => {
-            let seed = format!("{}:{}", execution_id.as_str(), created_at.to_rfc3339());
-            let (bytes, content_type) =
-                domain::build_multipart_payload(&resolved.multipart_fields, &seed).map_err(
-                    |issue| AppError::validation("Request validation failed", vec![issue]),
-                )?;
-            generated_content_type = Some(content_type);
-            Some(bytes)
-        }
-    };
-
-    let mut headers: Vec<KeyValue> = resolved
-        .headers
-        .iter()
-        .filter(|header| header.enabled)
-        .cloned()
-        .collect();
-    if let Some(header) = injected_header {
-        headers.push(header);
-    }
-    let has_content_type = headers
-        .iter()
-        .any(|header| header.key.eq_ignore_ascii_case("content-type"));
-    match resolved.body_kind {
-        BodyKind::FormData => {
-            headers.retain(|header| !header.key.eq_ignore_ascii_case("content-type"));
-            if let Some(content_type) = generated_content_type {
-                headers.push(KeyValue::enabled("Content-Type", content_type));
-            }
-        }
-        BodyKind::Json | BodyKind::Graphql if !has_content_type => {
-            headers.push(KeyValue::enabled("Content-Type", domain::JSON_MEDIA_TYPE));
-        }
-        BodyKind::FormUrlEncoded if !has_content_type => {
-            headers.push(KeyValue::enabled(
-                "Content-Type",
-                domain::FORM_URLENCODED_MEDIA_TYPE,
-            ));
-        }
-        BodyKind::Xml if !has_content_type => {
-            headers.push(KeyValue::enabled("Content-Type", domain::XML_MEDIA_TYPE));
-        }
-        BodyKind::Binary if !has_content_type => {
-            headers.push(KeyValue::enabled("Content-Type", domain::BINARY_MEDIA_TYPE));
-        }
-        _ => {}
-    }
-
-    let hooks: &RequestHooks = &draft.hooks;
-    Ok(ExecutionSnapshot {
+    prepare_snapshot_with_scopes_and_network(
+        draft,
         execution_id,
-        request_id: draft.id.clone(),
-        method: resolved.method,
-        url,
-        headers,
-        body,
-        timeout: Duration::from_millis(resolved.timeout_ms),
-        pre_hook: DisabledHook::new(HookStage::PreRequest, hooks.pre_request.clone()),
-        post_hook: DisabledHook::new(HookStage::PostResponse, hooks.post_response.clone()),
         created_at,
-        sensitive_headers,
-        sensitive_queries,
-        sensitive_values,
-    })
+        VariableScopes {
+            environment: variables,
+            ..VariableScopes::default()
+        },
+        &DeterministicDynamicValues,
+        auth,
+        keychain,
+        NetworkSettings::default(),
+        None,
+        None,
+    )
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -579,12 +446,16 @@ mod tests {
             },
             timeout_ms: 30_000,
             base_revision: None,
+            auth_mode: None,
+
             auth_ref: None,
             path_params: vec![],
             multipart_fields: vec![],
             body_file_name: None,
             graphql_variables: String::new(),
             graphql_operation_name: None,
+            variables: vec![],
+            network: None,
         }
     }
 
@@ -1032,7 +903,11 @@ mod tests {
             ExecutionId("exec-auth".into()),
             Timestamp::parse_rfc3339("2026-12-22T00:00:00Z").unwrap(),
             variables,
-            Some(ExecutionAuth { config, keychain }),
+            Some(ExecutionAuth {
+                config,
+                keychain,
+                oauth2_access_token: None,
+            }),
             keychain,
         )
     }
@@ -1041,7 +916,7 @@ mod tests {
     fn bearer_auth_injects_standard_header_after_variable_interpolation_and_redacts_debug() {
         let secret = "synthetic-bearer-value-123";
         let config = bearer_config();
-        let keychain = TestKeychain::with_secret(config.secret_ref().account(), secret);
+        let keychain = TestKeychain::with_secret(config.secret_ref().unwrap().account(), secret);
         let mut input = draft();
         input.method = "GET".into();
         input.url = "http://{{host}}/echo".into();
@@ -1080,11 +955,13 @@ mod tests {
         let password = "synthetic-basic-password-456";
         let config = auth_config(crate::domain::AuthConfigSpec {
             auth_type: crate::domain::AuthType::Basic,
+            oauth2: None,
+            jwt_bearer: None,
             username: Some("alice".into()),
             api_key_name: None,
             api_key_location: None,
         });
-        let keychain = TestKeychain::with_secret(config.secret_ref().account(), password);
+        let keychain = TestKeychain::with_secret(config.secret_ref().unwrap().account(), password);
         let mut input = draft();
         input.method = "GET".into();
         input.body_kind = BodyKind::None;
@@ -1108,11 +985,14 @@ mod tests {
         let value = "synthetic key&value";
         let header_config = auth_config(crate::domain::AuthConfigSpec {
             auth_type: crate::domain::AuthType::ApiKey,
+            oauth2: None,
+            jwt_bearer: None,
             username: None,
             api_key_name: Some("X-Custom-Key".into()),
             api_key_location: Some(ApiKeyLocation::Header),
         });
-        let keychain = TestKeychain::with_secret(header_config.secret_ref().account(), value);
+        let keychain =
+            TestKeychain::with_secret(header_config.secret_ref().unwrap().account(), value);
         let mut input = draft();
         input.method = "GET".into();
         input.body_kind = BodyKind::None;
@@ -1131,11 +1011,14 @@ mod tests {
 
         let query_config = auth_config(crate::domain::AuthConfigSpec {
             auth_type: crate::domain::AuthType::ApiKey,
+            oauth2: None,
+            jwt_bearer: None,
             username: None,
             api_key_name: Some("api_key".into()),
             api_key_location: Some(ApiKeyLocation::Query),
         });
-        let keychain = TestKeychain::with_secret(query_config.secret_ref().account(), value);
+        let keychain =
+            TestKeychain::with_secret(query_config.secret_ref().unwrap().account(), value);
         let mut query_input = draft();
         query_input.method = "GET".into();
         query_input.body_kind = BodyKind::None;
@@ -1169,7 +1052,7 @@ mod tests {
         assert_eq!(error.code, domain::error_codes::SECRET_NOT_FOUND);
         assert!(!error.retryable);
         assert_eq!(error.message, "Secret was not found");
-        assert!(!format!("{error:?}").contains(config.secret_ref().account()));
+        assert!(!format!("{error:?}").contains(config.secret_ref().unwrap().account()));
 
         let unavailable = TestKeychain::failing(KeychainError::Unavailable);
         let error = prepared_with_auth(&draft(), &[], &config, &unavailable).unwrap_err();
@@ -1212,7 +1095,7 @@ mod tests {
             &[],
             &config,
             &TestKeychain::with_secret(
-                config.secret_ref().account(),
+                config.secret_ref().unwrap().account(),
                 "synthetic-disabled-conflict",
             ),
         )
@@ -1225,6 +1108,8 @@ mod tests {
 
         let api_key = auth_config(crate::domain::AuthConfigSpec {
             auth_type: crate::domain::AuthType::ApiKey,
+            oauth2: None,
+            jwt_bearer: None,
             username: None,
             api_key_name: Some("X-Api-Key".into()),
             api_key_location: Some(ApiKeyLocation::Header),
@@ -1234,7 +1119,10 @@ mod tests {
             &input,
             &[],
             &api_key,
-            &TestKeychain::with_secret(api_key.secret_ref().account(), "synthetic-api-key"),
+            &TestKeychain::with_secret(
+                api_key.secret_ref().unwrap().account(),
+                "synthetic-api-key",
+            ),
         )
         .unwrap_err();
         assert_eq!(error.code, domain::error_codes::INVALID_INPUT);
@@ -1244,7 +1132,8 @@ mod tests {
     #[test]
     fn invalid_secret_values_cannot_inject_header_breaks_or_empty_values() {
         let config = bearer_config();
-        let keychain = TestKeychain::with_secret(config.secret_ref().account(), "line\nbreak");
+        let keychain =
+            TestKeychain::with_secret(config.secret_ref().unwrap().account(), "line\nbreak");
         let mut input = draft();
         input.method = "GET".into();
         input.body_kind = BodyKind::None;
@@ -1363,4 +1252,5 @@ mod tests {
         assert!(error.field_errors.iter().any(|issue| issue.field == "url"));
         assert!(!format!("{error:?}").contains("file://"));
     }
+    mod scope_tests;
 }

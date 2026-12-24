@@ -45,12 +45,16 @@ fn draft(method: &str, url: &str) -> RequestDraft {
         hooks: RequestHooks::default(),
         timeout_ms: 5_000,
         base_revision: None,
+        auth_mode: None,
+
         auth_ref: None,
         path_params: vec![],
         multipart_fields: vec![],
         body_file_name: None,
         graphql_variables: String::new(),
         graphql_operation_name: None,
+        variables: vec![],
+        network: None,
     }
 }
 
@@ -493,12 +497,16 @@ async fn orphan_blobs_are_cleaned_after_sqlite_deleted_and_workspace_yaml_is_unt
             hooks: RequestHooks::default(),
             timeout_ms: 5_000,
             base_revision: Some(saved.revision.clone()),
+            auth_mode: None,
+
             auth_ref: None,
             path_params: vec![],
             multipart_fields: vec![],
             body_file_name: None,
             graphql_variables: String::new(),
             graphql_operation_name: None,
+            variables: vec![],
+            network: None,
         })
         .await
         .unwrap();

@@ -15,18 +15,18 @@ use apix_core::domain::{
     normalize_collection_name, normalize_example_name, normalize_folder_name, normalize_method,
     normalize_request_name, parent_folder_depth, redact_saved_response_headers,
     secret_account_prefix_is_valid, subtree_folder_height, tree_contains_request,
-    validate_auth_config, validate_auth_config_create, validate_auth_config_draft,
+    validate_auth_config_create, validate_auth_config_draft, validate_collection_auth_fields,
     validate_collection_tree, validate_environment_content, validate_environment_draft,
-    validate_environment_variable_refs, validate_new_environment,
-    validate_request_extension_fields, validate_saved_example_request_storage,
-    validate_saved_example_response, ApiKeyLocation, AppError, AuthConfig, AuthConfigCreate,
-    AuthConfigDraft, AuthId, AuthParams, AuthType, BodyKind, Collection, CollectionNode,
+    validate_environment_variable_refs, validate_folder_auth_fields, validate_new_environment,
+    validate_plain_variable_rows, validate_request_extension_fields,
+    validate_saved_example_request_storage, validate_saved_example_response, AppError, AuthConfig,
+    AuthConfigCreate, AuthConfigDraft, AuthId, AuthMode, BodyKind, Collection, CollectionNode,
     Environment, EnvironmentDraft, EnvironmentId, EnvironmentList, EnvironmentVariable,
     EnvironmentVariableKind, FieldIssue, KeyValue, MultipartField, MultipartFieldKind,
-    RequestDefinition, RequestDraft, RequestHooks, RequestId, RequestPlacement, SavedExample,
-    SavedExampleDraft, SavedExampleList, SavedExampleRequest, SavedExampleResponse,
-    SavedExampleSummary, SavedResponseHeader, SecretCleanupRecord, SecretRef, WorkspaceView,
-    DEFAULT_ENVIRONMENT_ID,
+    NetworkScope, NetworkSettings, PlainVariableScope, RequestDefinition, RequestDraft,
+    RequestHooks, RequestId, RequestPlacement, SavedExample, SavedExampleDraft, SavedExampleList,
+    SavedExampleRequest, SavedExampleResponse, SavedExampleSummary, SavedResponseHeader,
+    SecretCleanupRecord, SecretRef, TreeAuthUpdate, WorkspaceView, DEFAULT_ENVIRONMENT_ID,
 };
 use apix_core::ports::{IdGenerator, WorkspaceRepository};
 use async_trait::async_trait;
@@ -37,296 +37,23 @@ const DEFAULT_COLLECTION_ID: &str = "col-default";
 /// Production default wait for the cross-process workspace OS lock.
 pub const DEFAULT_LOCK_TIMEOUT: Duration = Duration::from_secs(2);
 const LOCK_POLL_INTERVAL: Duration = Duration::from_millis(10);
-/// Recovery record (transaction intent journal) stored under `.apix/`.
-pub const RECOVERY_RECORD_FILE: &str = "pending-tx.json";
-const RECOVERY_VERSION: u32 = 1;
-const TX_CREATE_REQUEST: &str = "createRequest";
-const TX_INIT_WORKSPACE: &str = "initWorkspace";
-const TX_CREATE_ENVIRONMENT: &str = "createEnvironment";
-const TX_DELETE_ENVIRONMENT: &str = "deleteEnvironment";
-const TX_CREATE_AUTH_CONFIG: &str = "createAuthConfig";
-const TX_DELETE_AUTH_CONFIG: &str = "deleteAuthConfig";
-const TX_CREATE_COLLECTION: &str = "createCollection";
-const TX_DELETE_COLLECTION: &str = "deleteCollection";
-const TX_DELETE_REQUEST: &str = "deleteRequest";
-const CLEANUP_RECORD_VERSION: u32 = 1;
-
-/// A recovery record is written atomically before a multi-file mutation starts. Its presence
-/// tells the next `open`/`save` how to deterministically finish or roll back the mutation.
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct PendingTransaction {
-    version: u32,
-    kind: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    request_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    collection_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    workspace_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    environment_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    auth_id: Option<String>,
-}
-
-enum PendingTx {
-    CreateRequest {
-        collection_id: String,
-        request_id: String,
-    },
-    InitWorkspace {
-        request_id: String,
-        workspace_id: String,
-    },
-    CreateEnvironment {
-        environment_id: String,
-    },
-    DeleteEnvironment {
-        environment_id: String,
-    },
-    CreateAuthConfig {
-        auth_id: String,
-    },
-    DeleteAuthConfig {
-        auth_id: String,
-    },
-    CreateCollection {
-        collection_id: String,
-    },
-    DeleteCollection {
-        collection_id: String,
-    },
-    DeleteRequest {
-        collection_id: String,
-        request_id: String,
-    },
-}
-
-fn invalid_recovery_record() -> AppError {
-    // Explicit failure rule: a corrupt/untrusted recovery record never triggers speculative
-    // repair or silent overwrites; workspace YAML stays untouched until an operator inspects it.
-    AppError::storage("Workspace recovery record is invalid")
-}
-
-impl PendingTransaction {
-    fn create_request(collection_id: &str, request_id: &str) -> Self {
-        Self {
-            version: RECOVERY_VERSION,
-            kind: TX_CREATE_REQUEST.to_owned(),
-            request_id: Some(request_id.to_owned()),
-            collection_id: Some(collection_id.to_owned()),
-            workspace_id: None,
-            environment_id: None,
-            auth_id: None,
-        }
-    }
-
-    fn init_workspace(request_id: &str, workspace_id: &str) -> Self {
-        Self {
-            version: RECOVERY_VERSION,
-            kind: TX_INIT_WORKSPACE.to_owned(),
-            request_id: Some(request_id.to_owned()),
-            collection_id: None,
-            workspace_id: Some(workspace_id.to_owned()),
-            environment_id: None,
-            auth_id: None,
-        }
-    }
-
-    fn create_environment(environment_id: &str) -> Self {
-        Self {
-            version: RECOVERY_VERSION,
-            kind: TX_CREATE_ENVIRONMENT.to_owned(),
-            request_id: None,
-            collection_id: None,
-            workspace_id: None,
-            environment_id: Some(environment_id.to_owned()),
-            auth_id: None,
-        }
-    }
-
-    fn delete_environment(environment_id: &str) -> Self {
-        Self {
-            version: RECOVERY_VERSION,
-            kind: TX_DELETE_ENVIRONMENT.to_owned(),
-            request_id: None,
-            collection_id: None,
-            workspace_id: None,
-            environment_id: Some(environment_id.to_owned()),
-            auth_id: None,
-        }
-    }
-
-    fn create_auth_config(auth_id: &str) -> Self {
-        Self {
-            version: RECOVERY_VERSION,
-            kind: TX_CREATE_AUTH_CONFIG.to_owned(),
-            request_id: None,
-            collection_id: None,
-            workspace_id: None,
-            environment_id: None,
-            auth_id: Some(auth_id.to_owned()),
-        }
-    }
-
-    fn delete_auth_config(auth_id: &str) -> Self {
-        Self {
-            version: RECOVERY_VERSION,
-            kind: TX_DELETE_AUTH_CONFIG.to_owned(),
-            request_id: None,
-            collection_id: None,
-            workspace_id: None,
-            environment_id: None,
-            auth_id: Some(auth_id.to_owned()),
-        }
-    }
-
-    fn create_collection(collection_id: &str) -> Self {
-        Self {
-            version: RECOVERY_VERSION,
-            kind: TX_CREATE_COLLECTION.to_owned(),
-            request_id: None,
-            collection_id: Some(collection_id.to_owned()),
-            workspace_id: None,
-            environment_id: None,
-            auth_id: None,
-        }
-    }
-
-    fn delete_collection(collection_id: &str) -> Self {
-        Self {
-            version: RECOVERY_VERSION,
-            kind: TX_DELETE_COLLECTION.to_owned(),
-            request_id: None,
-            collection_id: Some(collection_id.to_owned()),
-            workspace_id: None,
-            environment_id: None,
-            auth_id: None,
-        }
-    }
-
-    fn delete_request(collection_id: &str, request_id: &str) -> Self {
-        Self {
-            version: RECOVERY_VERSION,
-            kind: TX_DELETE_REQUEST.to_owned(),
-            request_id: Some(request_id.to_owned()),
-            collection_id: Some(collection_id.to_owned()),
-            workspace_id: None,
-            environment_id: None,
-            auth_id: None,
-        }
-    }
-
-    fn validate(self) -> Result<PendingTx, AppError> {
-        if self.version != RECOVERY_VERSION {
-            return Err(invalid_recovery_record());
-        }
-        match self.kind.as_str() {
-            TX_CREATE_REQUEST => {
-                let request_id = self.request_id.ok_or_else(invalid_recovery_record)?;
-                let collection_id = self.collection_id.ok_or_else(invalid_recovery_record)?;
-                if self.workspace_id.is_some()
-                    || self.environment_id.is_some()
-                    || self.auth_id.is_some()
-                    || !is_safe_local_id(&collection_id)
-                    || !is_safe_local_id(&request_id)
-                    || !request_id.starts_with("req-")
-                {
-                    return Err(invalid_recovery_record());
-                }
-                Ok(PendingTx::CreateRequest {
-                    collection_id,
-                    request_id,
-                })
-            }
-            TX_INIT_WORKSPACE => {
-                let request_id = self.request_id.ok_or_else(invalid_recovery_record)?;
-                let workspace_id = self.workspace_id.ok_or_else(invalid_recovery_record)?;
-                if self.collection_id.is_some()
-                    || self.environment_id.is_some()
-                    || self.auth_id.is_some()
-                    || !is_safe_local_id(&request_id)
-                    || !request_id.starts_with("req-")
-                    || !is_safe_local_id(&workspace_id)
-                    || !workspace_id.starts_with("ws-")
-                {
-                    return Err(invalid_recovery_record());
-                }
-                Ok(PendingTx::InitWorkspace {
-                    request_id,
-                    workspace_id,
-                })
-            }
-            TX_CREATE_ENVIRONMENT | TX_DELETE_ENVIRONMENT => {
-                let environment_id = self.environment_id.ok_or_else(invalid_recovery_record)?;
-                if self.request_id.is_some()
-                    || self.collection_id.is_some()
-                    || self.workspace_id.is_some()
-                    || self.auth_id.is_some()
-                    || !is_safe_environment_id(&environment_id)
-                {
-                    return Err(invalid_recovery_record());
-                }
-                if self.kind == TX_CREATE_ENVIRONMENT {
-                    Ok(PendingTx::CreateEnvironment { environment_id })
-                } else {
-                    Ok(PendingTx::DeleteEnvironment { environment_id })
-                }
-            }
-            TX_CREATE_AUTH_CONFIG | TX_DELETE_AUTH_CONFIG => {
-                let auth_id = self.auth_id.ok_or_else(invalid_recovery_record)?;
-                if self.request_id.is_some()
-                    || self.collection_id.is_some()
-                    || self.workspace_id.is_some()
-                    || self.environment_id.is_some()
-                    || !is_safe_auth_id(&auth_id)
-                {
-                    return Err(invalid_recovery_record());
-                }
-                if self.kind == TX_CREATE_AUTH_CONFIG {
-                    Ok(PendingTx::CreateAuthConfig { auth_id })
-                } else {
-                    Ok(PendingTx::DeleteAuthConfig { auth_id })
-                }
-            }
-            TX_CREATE_COLLECTION | TX_DELETE_COLLECTION => {
-                let collection_id = self.collection_id.ok_or_else(invalid_recovery_record)?;
-                if self.request_id.is_some()
-                    || self.workspace_id.is_some()
-                    || self.environment_id.is_some()
-                    || self.auth_id.is_some()
-                    || !is_safe_collection_id(&collection_id)
-                {
-                    return Err(invalid_recovery_record());
-                }
-                if self.kind == TX_CREATE_COLLECTION {
-                    Ok(PendingTx::CreateCollection { collection_id })
-                } else {
-                    Ok(PendingTx::DeleteCollection { collection_id })
-                }
-            }
-            TX_DELETE_REQUEST => {
-                let request_id = self.request_id.ok_or_else(invalid_recovery_record)?;
-                let collection_id = self.collection_id.ok_or_else(invalid_recovery_record)?;
-                if self.workspace_id.is_some()
-                    || self.environment_id.is_some()
-                    || self.auth_id.is_some()
-                    || !is_safe_collection_id(&collection_id)
-                    || !is_safe_local_id(&request_id)
-                    || !request_id.starts_with("req-")
-                {
-                    return Err(invalid_recovery_record());
-                }
-                Ok(PendingTx::DeleteRequest {
-                    collection_id,
-                    request_id,
-                })
-            }
-            _ => Err(invalid_recovery_record()),
-        }
-    }
-}
+#[path = "workspace/auth_config.rs"]
+mod auth_config;
+#[path = "workspace/auth_tree.rs"]
+mod auth_tree;
+use auth_config::AuthConfigFile;
+use auth_tree::validate_collection_node_auth;
+#[path = "workspace/network.rs"]
+mod network;
+#[path = "workspace/request_definition.rs"]
+mod request_definition;
+use request_definition::definition_from_file;
+#[path = "workspace/recovery.rs"]
+mod recovery;
+#[path = "workspace/variable_scopes.rs"]
+mod variable_scopes;
+pub use recovery::RECOVERY_RECORD_FILE;
+use recovery::{invalid_recovery_record, PendingTransaction, PendingTx, CLEANUP_RECORD_VERSION};
 
 /// True only for this application's atomic-write temporary file names:
 /// `.<base>.<32 lowercase hex uuid>.tmp`, where `<base>` is a single plain file name.
@@ -572,208 +299,6 @@ impl EnvironmentFile {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-enum AuthTypeFile {
-    Bearer,
-    Basic,
-    ApiKey,
-}
-
-impl From<AuthType> for AuthTypeFile {
-    fn from(value: AuthType) -> Self {
-        match value {
-            AuthType::Bearer => Self::Bearer,
-            AuthType::Basic => Self::Basic,
-            AuthType::ApiKey => Self::ApiKey,
-        }
-    }
-}
-
-impl From<AuthTypeFile> for AuthType {
-    fn from(value: AuthTypeFile) -> Self {
-        match value {
-            AuthTypeFile::Bearer => Self::Bearer,
-            AuthTypeFile::Basic => Self::Basic,
-            AuthTypeFile::ApiKey => Self::ApiKey,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-enum ApiKeyLocationFile {
-    Header,
-    Query,
-}
-
-impl From<ApiKeyLocation> for ApiKeyLocationFile {
-    fn from(value: ApiKeyLocation) -> Self {
-        match value {
-            ApiKeyLocation::Header => Self::Header,
-            ApiKeyLocation::Query => Self::Query,
-        }
-    }
-}
-
-impl From<ApiKeyLocationFile> for ApiKeyLocation {
-    fn from(value: ApiKeyLocationFile) -> Self {
-        match value {
-            ApiKeyLocationFile::Header => Self::Header,
-            ApiKeyLocationFile::Query => Self::Query,
-        }
-    }
-}
-
-/// Persisted authentication configuration. Only SecretRef URIs appear here; plaintext secret
-/// values are never written to YAML (unknown fields such as `token`/`password` are rejected).
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct AuthConfigFile {
-    format_version: u32,
-    id: String,
-    revision: String,
-    name: String,
-    #[serde(rename = "type")]
-    auth_type: AuthTypeFile,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    token_secret_ref: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    username: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    password_secret_ref: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    api_key_name: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    api_key_location: Option<ApiKeyLocationFile>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    api_key_value_secret_ref: Option<String>,
-}
-
-fn invalid_stored_auth() -> AppError {
-    AppError::storage("Stored authentication configuration is invalid")
-}
-
-impl AuthConfigFile {
-    fn into_config(self) -> Result<AuthConfig, AppError> {
-        if self.format_version != WORKSPACE_FORMAT_VERSION {
-            return Err(AppError::new(
-                error_codes::UNSUPPORTED_FORMAT,
-                "Authentication file formatVersion is not supported",
-                false,
-            ));
-        }
-        if !is_safe_auth_id(&self.id) {
-            return Err(AppError::storage(
-                "Stored authentication configuration has an invalid id",
-            ));
-        }
-        if self.revision.is_empty() {
-            return Err(AppError::storage(
-                "Stored authentication configuration has an empty revision",
-            ));
-        }
-        let AuthConfigFile {
-            format_version: _,
-            id,
-            revision,
-            name,
-            auth_type,
-            token_secret_ref,
-            username,
-            password_secret_ref,
-            api_key_name,
-            api_key_location,
-            api_key_value_secret_ref,
-        } = self;
-        let parse_ref = |raw: Option<String>| -> Result<SecretRef, AppError> {
-            let raw = raw.ok_or_else(invalid_stored_auth)?;
-            SecretRef::parse(&raw).map_err(|_| invalid_stored_auth())
-        };
-        let has_api_extras = api_key_name.is_some()
-            || api_key_location.is_some()
-            || api_key_value_secret_ref.is_some();
-        let params = match auth_type {
-            AuthTypeFile::Bearer => {
-                if username.is_some() || password_secret_ref.is_some() || has_api_extras {
-                    return Err(invalid_stored_auth());
-                }
-                AuthParams::Bearer {
-                    token_secret_ref: parse_ref(token_secret_ref)?,
-                }
-            }
-            AuthTypeFile::Basic => {
-                if token_secret_ref.is_some() || has_api_extras {
-                    return Err(invalid_stored_auth());
-                }
-                AuthParams::Basic {
-                    username: username.ok_or_else(invalid_stored_auth)?,
-                    password_secret_ref: parse_ref(password_secret_ref)?,
-                }
-            }
-            AuthTypeFile::ApiKey => {
-                if token_secret_ref.is_some() || username.is_some() || password_secret_ref.is_some()
-                {
-                    return Err(invalid_stored_auth());
-                }
-                AuthParams::ApiKey {
-                    api_key_name: api_key_name.ok_or_else(invalid_stored_auth)?,
-                    api_key_location: api_key_location.ok_or_else(invalid_stored_auth)?.into(),
-                    api_key_value_secret_ref: parse_ref(api_key_value_secret_ref)?,
-                }
-            }
-        };
-        let config = AuthConfig {
-            id: AuthId(id),
-            name,
-            revision,
-            params,
-        };
-        if !validate_auth_config(&config).is_empty() {
-            return Err(invalid_stored_auth());
-        }
-        Ok(config)
-    }
-
-    fn from_config(config: &AuthConfig) -> Self {
-        let mut file = Self {
-            format_version: WORKSPACE_FORMAT_VERSION,
-            id: config.id.0.clone(),
-            revision: config.revision.clone(),
-            name: config.name.clone(),
-            auth_type: config.auth_type().into(),
-            token_secret_ref: None,
-            username: None,
-            password_secret_ref: None,
-            api_key_name: None,
-            api_key_location: None,
-            api_key_value_secret_ref: None,
-        };
-        match &config.params {
-            AuthParams::Bearer { token_secret_ref } => {
-                file.token_secret_ref = Some(token_secret_ref.to_uri());
-            }
-            AuthParams::Basic {
-                username,
-                password_secret_ref,
-            } => {
-                file.username = Some(username.clone());
-                file.password_secret_ref = Some(password_secret_ref.to_uri());
-            }
-            AuthParams::ApiKey {
-                api_key_name,
-                api_key_location,
-                api_key_value_secret_ref,
-            } => {
-                file.api_key_name = Some(api_key_name.clone());
-                file.api_key_location = Some((*api_key_location).into());
-                file.api_key_value_secret_ref = Some(api_key_value_secret_ref.to_uri());
-            }
-        }
-        file
-    }
-}
-
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct SecretCleanupFile {
@@ -795,6 +320,34 @@ struct CollectionFile {
     request_ids: Vec<String>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum AuthModeFile {
+    Inherit,
+    None,
+    Config,
+}
+
+impl From<AuthMode> for AuthModeFile {
+    fn from(value: AuthMode) -> Self {
+        match value {
+            AuthMode::Inherit => Self::Inherit,
+            AuthMode::None => Self::None,
+            AuthMode::Config => Self::Config,
+        }
+    }
+}
+
+impl From<AuthModeFile> for AuthMode {
+    fn from(value: AuthModeFile) -> Self {
+        match value {
+            AuthModeFile::Inherit => Self::Inherit,
+            AuthModeFile::None => Self::None,
+            AuthModeFile::Config => Self::Config,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(
     tag = "kind",
@@ -806,6 +359,10 @@ enum CollectionNodeFile {
     Folder {
         id: String,
         name: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        auth_mode: Option<AuthModeFile>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        auth_ref: Option<String>,
         children: Vec<CollectionNodeFile>,
     },
     Request {
@@ -816,9 +373,17 @@ enum CollectionNodeFile {
 impl From<CollectionNode> for CollectionNodeFile {
     fn from(value: CollectionNode) -> Self {
         match value {
-            CollectionNode::Folder { id, name, children } => Self::Folder {
+            CollectionNode::Folder {
                 id,
                 name,
+                auth_mode,
+                auth_ref,
+                children,
+            } => Self::Folder {
+                id,
+                name,
+                auth_mode: (auth_mode != AuthMode::Inherit).then(|| auth_mode.into()),
+                auth_ref,
                 children: children.into_iter().map(Into::into).collect(),
             },
             CollectionNode::Request { request_id } => Self::Request { request_id },
@@ -829,9 +394,17 @@ impl From<CollectionNode> for CollectionNodeFile {
 impl From<CollectionNodeFile> for CollectionNode {
     fn from(value: CollectionNodeFile) -> Self {
         match value {
-            CollectionNodeFile::Folder { id, name, children } => Self::Folder {
+            CollectionNodeFile::Folder {
                 id,
                 name,
+                auth_mode,
+                auth_ref,
+                children,
+            } => CollectionNode::Folder {
+                id,
+                name,
+                auth_mode: auth_mode.map(Into::into).unwrap_or(AuthMode::Inherit),
+                auth_ref,
                 children: children.into_iter().map(Into::into).collect(),
             },
             CollectionNodeFile::Request { request_id } => Self::Request { request_id },
@@ -851,6 +424,10 @@ struct CollectionFileRead {
     nodes: Option<Vec<CollectionNodeFile>>,
     #[serde(default)]
     request_ids: Option<Vec<String>>,
+    #[serde(default)]
+    auth_mode: Option<AuthModeFile>,
+    #[serde(default)]
+    auth_ref: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -860,6 +437,10 @@ struct CollectionFileWrite<'a> {
     id: &'a str,
     name: &'a str,
     revision: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    auth_mode: Option<AuthModeFile>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    auth_ref: Option<&'a str>,
     nodes: &'a [CollectionNodeFile],
 }
 
@@ -869,6 +450,8 @@ struct ParsedCollection {
     name: String,
     /// `None` only for legacy `requestIds` files that were never rewritten.
     revision: Option<String>,
+    auth_mode: AuthMode,
+    auth_ref: Option<String>,
     nodes: Vec<CollectionNode>,
 }
 
@@ -1041,11 +624,17 @@ struct RequestFile {
     graphql_variables: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     graphql_operation_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    variables: Vec<KeyValueFile>,
     pre_request_script: Option<String>,
     post_response_script: Option<String>,
     timeout_ms: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    auth_mode: Option<AuthModeFile>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     auth_ref: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    network: Option<network::RequestNetworkFile>,
 }
 
 impl RequestFile {
@@ -1074,6 +663,10 @@ impl RequestFile {
         let path_params: Vec<KeyValue> = self.path_params.into_iter().map(Into::into).collect();
         let multipart_fields: Vec<MultipartField> =
             self.multipart_fields.into_iter().map(Into::into).collect();
+        let variables: Vec<KeyValue> = self.variables.into_iter().map(Into::into).collect();
+        if !validate_plain_variable_rows(&variables, "variables").is_empty() {
+            return Err(AppError::storage("Stored request has invalid variables"));
+        }
         if !validate_request_extension_fields(
             &path_params,
             &multipart_fields,
@@ -1087,6 +680,12 @@ impl RequestFile {
         {
             return Err(AppError::storage(
                 "Stored request has invalid body or parameter fields",
+            ));
+        }
+        let auth_mode = self.auth_mode.map(Into::into);
+        if apix_core::domain::validate_request_auth_fields(auth_mode, &self.auth_ref, "").is_err() {
+            return Err(AppError::storage(
+                "Stored request has invalid authentication fields",
             ));
         }
         Ok(RequestDefinition {
@@ -1105,12 +704,15 @@ impl RequestFile {
             body_file_name: self.body_file_name,
             graphql_variables: self.graphql_variables,
             graphql_operation_name: self.graphql_operation_name,
+            variables,
             hooks: RequestHooks {
                 pre_request: self.pre_request_script,
                 post_response: self.post_response_script,
             },
             timeout_ms: self.timeout_ms,
+            auth_mode: self.auth_mode.map(Into::into),
             auth_ref: self.auth_ref,
+            network: network::request_network_from_file(self.network)?,
         })
     }
 
@@ -1132,10 +734,13 @@ impl RequestFile {
             body_file_name: draft.body_file_name.clone(),
             graphql_variables: draft.graphql_variables.clone(),
             graphql_operation_name: draft.graphql_operation_name.clone(),
+            variables: draft.variables.iter().map(Into::into).collect(),
             pre_request_script: draft.hooks.pre_request.clone(),
             post_response_script: draft.hooks.post_response.clone(),
             timeout_ms: draft.timeout_ms,
+            auth_mode: draft.auth_mode.map(Into::into),
             auth_ref: draft.auth_ref.clone(),
+            network: network::request_network_file_from_domain(draft.network.as_ref()),
         }
     }
 }
@@ -1160,10 +765,16 @@ struct SavedExampleRequestFile {
     graphql_variables: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     graphql_operation_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    variables: Vec<KeyValueFile>,
     pre_request_script: Option<String>,
     post_response_script: Option<String>,
     timeout_ms: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    auth_mode: Option<AuthModeFile>,
     auth_ref: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    network: Option<network::RequestNetworkFile>,
 }
 
 impl SavedExampleRequestFile {
@@ -1181,15 +792,19 @@ impl SavedExampleRequestFile {
             body_file_name: request.body_file_name.clone(),
             graphql_variables: request.graphql_variables.clone(),
             graphql_operation_name: request.graphql_operation_name.clone(),
+            variables: request.variables.iter().map(Into::into).collect(),
             pre_request_script: request.pre_request_script.clone(),
             post_response_script: request.post_response_script.clone(),
             timeout_ms: request.timeout_ms,
+            auth_mode: request.auth_mode.map(Into::into),
             auth_ref: request.auth_ref.clone(),
+            network: network::request_network_file_from_domain(request.network.as_ref()),
         }
     }
 
-    fn into_domain(self) -> SavedExampleRequest {
-        SavedExampleRequest {
+    fn into_domain(self) -> Result<SavedExampleRequest, AppError> {
+        let network = network::request_network_from_file(self.network)?;
+        Ok(SavedExampleRequest {
             method: normalize_method(&self.method),
             url: self.url,
             query: self.query.into_iter().map(Into::into).collect(),
@@ -1202,11 +817,14 @@ impl SavedExampleRequestFile {
             body_file_name: self.body_file_name,
             graphql_variables: self.graphql_variables,
             graphql_operation_name: self.graphql_operation_name,
+            variables: self.variables.into_iter().map(Into::into).collect(),
             pre_request_script: self.pre_request_script,
             post_response_script: self.post_response_script,
             timeout_ms: self.timeout_ms,
+            auth_mode: self.auth_mode.map(Into::into),
             auth_ref: self.auth_ref,
-        }
+            network,
+        })
     }
 }
 
@@ -1358,7 +976,7 @@ impl SavedExampleFile {
         if name != self.name {
             return Err(AppError::storage("Saved example has an invalid name"));
         }
-        let request = self.request.into_domain();
+        let request = self.request.into_domain()?;
         if !validate_saved_example_request_storage(&request).is_empty() {
             return Err(AppError::storage(
                 "Saved example request snapshot is invalid",
@@ -1553,6 +1171,14 @@ impl FileWorkspaceRepository {
         self.collection_dir(collection_id).join("collection.yaml")
     }
 
+    fn globals_path(&self) -> PathBuf {
+        self.root.join("globals.yaml")
+    }
+
+    fn collection_variables_path(&self, collection_id: &str) -> PathBuf {
+        self.collection_dir(collection_id).join("variables.yaml")
+    }
+
     fn request_path(&self, collection_id: &str, request_id: &str) -> PathBuf {
         self.collection_dir(collection_id)
             .join("requests")
@@ -1617,10 +1243,13 @@ impl FileWorkspaceRepository {
             body_file_name: None,
             graphql_variables: String::new(),
             graphql_operation_name: None,
+            variables: Vec::new(),
             hooks: RequestHooks::default(),
             timeout_ms: 30_000,
             base_revision: None,
+            auth_mode: None,
             auth_ref: None,
+            network: None,
         };
         RequestFile::from_draft(request_id.to_owned(), self.ids.next_id("rev"), &draft)
     }
@@ -1891,6 +1520,8 @@ impl FileWorkspaceRepository {
                         collection_id,
                         &collection.name,
                         &collection.nodes,
+                        collection.auth_mode,
+                        collection.auth_ref.as_deref(),
                     )?;
                     let _ = fs::remove_file(self.request_path(collection_id, request_id));
                     self.remove_journal_if_exists()
@@ -2332,11 +1963,17 @@ impl FileWorkspaceRepository {
                 return Err(AppError::storage("Collection tree is invalid"));
             }
             validate_collection_node_names(&nodes)?;
+            validate_collection_node_auth(&nodes)?;
             (Some(revision), nodes)
         } else {
             if has_revision {
                 return Err(AppError::storage(
                     "Legacy collection file must not contain a revision",
+                ));
+            }
+            if read.auth_mode.is_some() || read.auth_ref.is_some() {
+                return Err(AppError::storage(
+                    "Legacy collection file must not contain authentication settings",
                 ));
             }
             let request_ids = read
@@ -2366,10 +2003,17 @@ impl FileWorkspaceRepository {
         if count_collection_nodes(&nodes) > apix_core::domain::limits::MAX_COLLECTION_NODES {
             return Err(AppError::storage("Collection contains too many nodes"));
         }
+        let auth_mode = read.auth_mode.map(Into::into).unwrap_or(AuthMode::None);
+        let auth_ref =
+            validate_collection_auth_fields(auth_mode, &read.auth_ref).map_err(|_| {
+                AppError::storage("Collection file has invalid authentication settings")
+            })?;
         Ok(ParsedCollection {
             id: read.id,
             name,
             revision,
+            auth_mode,
+            auth_ref,
             nodes,
         })
     }
@@ -2411,7 +2055,10 @@ impl FileWorkspaceRepository {
         collection_id: &str,
         name: &str,
         nodes: &[CollectionNode],
+        auth_mode: AuthMode,
+        auth_ref: Option<&str>,
     ) -> Result<String, AppError> {
+        validate_collection_node_auth(nodes)?;
         let revision = self.ids.next_id("rev");
         let file_nodes: Vec<CollectionNodeFile> = nodes.iter().cloned().map(Into::into).collect();
         let file = CollectionFileWrite {
@@ -2419,6 +2066,8 @@ impl FileWorkspaceRepository {
             id: collection_id,
             name,
             revision: &revision,
+            auth_mode: (auth_mode != AuthMode::None).then(|| auth_mode.into()),
+            auth_ref,
             nodes: &file_nodes,
         };
         self.write_yaml_checked(&self.collection_path(collection_id), &file)?;
@@ -2454,12 +2103,15 @@ impl FileWorkspaceRepository {
                 let definition = self.read_request_file(collection_id, request_id)?;
                 requests.push(definition.summary());
             }
-            collections.push(Collection::new(
+            let mut built = Collection::new(
                 collection.id,
                 collection.name,
                 collection.revision,
                 collection.nodes,
-            ));
+            );
+            built.auth_mode = collection.auth_mode;
+            built.auth_ref = collection.auth_ref;
+            collections.push(built);
         }
         Ok(WorkspaceView {
             workspace_id: workspace.id,
@@ -2468,6 +2120,41 @@ impl FileWorkspaceRepository {
             collections,
             requests,
         })
+    }
+
+    fn ensure_collection_exists(&self, collection_id: &str) -> Result<(), AppError> {
+        if !is_safe_collection_id(collection_id) {
+            return Err(AppError::collection_not_found());
+        }
+        if !self.workspace_path().exists() {
+            return Err(AppError::collection_not_found());
+        }
+        let workspace = self.read_workspace_file()?;
+        if !workspace.collections.iter().any(|id| id == collection_id) {
+            return Err(AppError::collection_not_found());
+        }
+        self.read_collection_structure(collection_id)?;
+        Ok(())
+    }
+
+    fn request_collection_id_value(&self, request_id: &str) -> Result<String, AppError> {
+        if !is_safe_local_id(request_id) || !request_id.starts_with("req-") {
+            return Err(AppError::validation(
+                "Invalid request id",
+                vec![FieldIssue::new("requestId", "Invalid request identifier")],
+            ));
+        }
+        if !self.workspace_path().exists() {
+            return Err(AppError::request_not_found());
+        }
+        let workspace = self.read_workspace_file()?;
+        for collection_id in workspace.collections {
+            let collection = self.read_collection_structure(&collection_id)?;
+            if tree_contains_request(&collection.nodes, request_id) {
+                return Ok(collection_id);
+            }
+        }
+        Err(AppError::request_not_found())
     }
 
     fn read_request_file(
@@ -2708,7 +2395,7 @@ impl WorkspaceRepository for FileWorkspaceRepository {
                 let revision = self.ids.next_id("rev");
                 let file = RequestFile::from_draft(request_id.clone(), revision.clone(), &draft);
                 self.write_yaml_checked(&self.request_path(&collection_id, &request_id), &file)?;
-                Ok(definition_from_file(request_id, revision, file))
+                definition_from_file(request_id, revision, file)
             }
             None => {
                 let workspace = self.read_workspace_file()?;
@@ -2816,6 +2503,8 @@ impl WorkspaceRepository for FileWorkspaceRepository {
                         &collection_id,
                         &collection_name,
                         &collection.nodes,
+                        collection.auth_mode,
+                        collection.auth_ref.as_deref(),
                     )?;
                     Ok(())
                 })();
@@ -2823,7 +2512,7 @@ impl WorkspaceRepository for FileWorkspaceRepository {
                     Ok(()) => {
                         // Collection now references the request: the create committed.
                         let _ = self.remove_journal_if_exists();
-                        Ok(definition_from_file(request_id, revision, file))
+                        definition_from_file(request_id, revision, file)
                     }
                     Err(error) => {
                         // Roll back the uncommitted request file synchronously; if that fails,
@@ -2849,9 +2538,13 @@ impl WorkspaceRepository for FileWorkspaceRepository {
         remove_node_from_tree(&mut collection.nodes, "request", &request_id)
             .ok_or_else(AppError::request_not_found)?;
         let collection_name = collection.name.clone();
-        if let Err(error) =
-            self.write_collection_nodes(&collection_id, &collection_name, &collection.nodes)
-        {
+        if let Err(error) = self.write_collection_nodes(
+            &collection_id,
+            &collection_name,
+            &collection.nodes,
+            collection.auth_mode,
+            collection.auth_ref.as_deref(),
+        ) {
             // Commit point (collection removal) failed: the request file must stay untouched.
             let _ = self.remove_journal_if_exists();
             return Err(error);
@@ -2883,7 +2576,7 @@ impl WorkspaceRepository for FileWorkspaceRepository {
         let write_result = (|| -> Result<(), AppError> {
             fs::create_dir_all(self.collection_dir(&collection_id).join("requests"))
                 .map_err(|_| AppError::storage("Failed to create collection directory"))?;
-            self.write_collection_nodes(&collection_id, &name, &[])?;
+            self.write_collection_nodes(&collection_id, &name, &[], AuthMode::None, None)?;
             workspace.collections.push(collection_id.clone());
             self.write_workspace_file_checked(&workspace)
         })();
@@ -2915,7 +2608,13 @@ impl WorkspaceRepository for FileWorkspaceRepository {
         }
         let collection = self.read_collection(collection_id)?;
         Self::check_collection_revision(&collection, &base_revision)?;
-        self.write_collection_nodes(collection_id, &name, &collection.nodes)?;
+        self.write_collection_nodes(
+            collection_id,
+            &name,
+            &collection.nodes,
+            collection.auth_mode,
+            collection.auth_ref.as_deref(),
+        )?;
         self.build_workspace_view()
     }
 
@@ -2957,6 +2656,14 @@ impl WorkspaceRepository for FileWorkspaceRepository {
         }
         self.remove_journal_if_exists()?;
         self.build_workspace_view()
+    }
+
+    async fn load_collection(&self, collection_id: &str) -> Result<Collection, AppError> {
+        self.load_collection_impl(collection_id).await
+    }
+
+    async fn update_tree_auth(&self, update: TreeAuthUpdate) -> Result<WorkspaceView, AppError> {
+        self.update_tree_auth_impl(update).await
     }
 
     async fn create_folder(
@@ -3009,6 +2716,8 @@ impl WorkspaceRepository for FileWorkspaceRepository {
         let folder = CollectionNode::Folder {
             id: folder_id,
             name,
+            auth_mode: AuthMode::Inherit,
+            auth_ref: None,
             children: Vec::new(),
         };
         match parent_folder_id.as_deref() {
@@ -3021,7 +2730,13 @@ impl WorkspaceRepository for FileWorkspaceRepository {
         if !issues.is_empty() {
             return Err(AppError::validation("Folder validation failed", issues));
         }
-        self.write_collection_nodes(collection_id, &collection.name, &collection.nodes)?;
+        self.write_collection_nodes(
+            collection_id,
+            &collection.name,
+            &collection.nodes,
+            collection.auth_mode,
+            collection.auth_ref.as_deref(),
+        )?;
         self.build_workspace_view()
     }
 
@@ -3042,7 +2757,13 @@ impl WorkspaceRepository for FileWorkspaceRepository {
         Self::check_collection_revision(&collection, &base_revision)?;
         rename_folder_in_tree(&mut collection.nodes, folder_id, &name)
             .ok_or_else(AppError::folder_not_found)?;
-        self.write_collection_nodes(collection_id, &collection.name, &collection.nodes)?;
+        self.write_collection_nodes(
+            collection_id,
+            &collection.name,
+            &collection.nodes,
+            collection.auth_mode,
+            collection.auth_ref.as_deref(),
+        )?;
         self.build_workspace_view()
     }
 
@@ -3075,7 +2796,13 @@ impl WorkspaceRepository for FileWorkspaceRepository {
         }
         remove_node_from_tree(&mut collection.nodes, "folder", folder_id)
             .ok_or_else(AppError::folder_not_found)?;
-        self.write_collection_nodes(collection_id, &collection.name, &collection.nodes)?;
+        self.write_collection_nodes(
+            collection_id,
+            &collection.name,
+            &collection.nodes,
+            collection.auth_mode,
+            collection.auth_ref.as_deref(),
+        )?;
         self.build_workspace_view()
     }
 
@@ -3173,7 +2900,13 @@ impl WorkspaceRepository for FileWorkspaceRepository {
         if !issues.is_empty() {
             return Err(AppError::validation("Tree move validation failed", issues));
         }
-        self.write_collection_nodes(collection_id, &collection.name, &collection.nodes)?;
+        self.write_collection_nodes(
+            collection_id,
+            &collection.name,
+            &collection.nodes,
+            collection.auth_mode,
+            collection.auth_ref.as_deref(),
+        )?;
         self.build_workspace_view()
     }
 
@@ -3830,6 +3563,59 @@ impl WorkspaceRepository for FileWorkspaceRepository {
             examples,
         })
     }
+
+    async fn load_globals(&self) -> Result<PlainVariableScope, AppError> {
+        self.load_globals_impl().await
+    }
+
+    async fn update_globals(
+        &self,
+        variables: Vec<KeyValue>,
+        base_revision: Option<String>,
+    ) -> Result<PlainVariableScope, AppError> {
+        self.update_globals_impl(variables, base_revision).await
+    }
+
+    async fn load_collection_variables(
+        &self,
+        collection_id: &str,
+    ) -> Result<PlainVariableScope, AppError> {
+        self.load_collection_variables_impl(collection_id).await
+    }
+
+    async fn update_collection_variables(
+        &self,
+        collection_id: &str,
+        variables: Vec<KeyValue>,
+        base_revision: Option<String>,
+    ) -> Result<PlainVariableScope, AppError> {
+        self.update_collection_variables_impl(collection_id, variables, base_revision)
+            .await
+    }
+
+    async fn request_collection_id(&self, request_id: &RequestId) -> Result<String, AppError> {
+        self.request_collection_id_value(request_id.as_str())
+    }
+
+    async fn default_collection_id(&self) -> Result<Option<String>, AppError> {
+        if !self.workspace_path().exists() {
+            return Ok(None);
+        }
+        let workspace = self.read_workspace_file()?;
+        Ok(workspace.collections.first().cloned())
+    }
+
+    async fn load_network(&self) -> Result<NetworkScope, AppError> {
+        self.load_network_impl().await
+    }
+
+    async fn update_network(
+        &self,
+        settings: NetworkSettings,
+        base_revision: Option<String>,
+    ) -> Result<NetworkScope, AppError> {
+        self.update_network_impl(settings, base_revision).await
+    }
 }
 
 fn rename_folder_in_tree(nodes: &mut [CollectionNode], folder_id: &str, name: &str) -> Option<()> {
@@ -3838,6 +3624,7 @@ fn rename_folder_in_tree(nodes: &mut [CollectionNode], folder_id: &str, name: &s
             id,
             name: current,
             children,
+            ..
         } = node
         {
             if id == folder_id {
@@ -3869,36 +3656,6 @@ fn validate_collection_node_names(nodes: &[CollectionNode]) -> Result<(), AppErr
         }
     }
     Ok(())
-}
-
-fn definition_from_file(
-    request_id: String,
-    revision: String,
-    file: RequestFile,
-) -> RequestDefinition {
-    RequestDefinition {
-        id: RequestId(request_id),
-        revision,
-        name: file.name,
-        method: normalize_method(&file.method),
-        url: file.url,
-        query: file.query.into_iter().map(Into::into).collect(),
-        headers: file.headers.into_iter().map(Into::into).collect(),
-        body_kind: file.body_kind.into(),
-        body: file.body,
-        form_fields: file.form_fields.into_iter().map(Into::into).collect(),
-        path_params: file.path_params.into_iter().map(Into::into).collect(),
-        multipart_fields: file.multipart_fields.into_iter().map(Into::into).collect(),
-        body_file_name: file.body_file_name,
-        graphql_variables: file.graphql_variables,
-        graphql_operation_name: file.graphql_operation_name,
-        hooks: RequestHooks {
-            pre_request: file.pre_request_script,
-            post_response: file.post_response_script,
-        },
-        timeout_ms: file.timeout_ms,
-        auth_ref: file.auth_ref,
-    }
 }
 
 fn remove_file_if_exists(path: &Path) -> std::io::Result<()> {
@@ -4019,7 +3776,7 @@ mod tests {
     use std::sync::Arc;
     use tempfile::TempDir;
 
-    use apix_core::domain::build_secret_ref;
+    use apix_core::domain::{build_secret_ref, ApiKeyLocation, AuthType};
 
     use crate::ids::UuidGenerator;
 
@@ -4059,12 +3816,16 @@ mod tests {
             },
             timeout_ms: 12_345,
             base_revision: None,
+            auth_mode: None,
+
             auth_ref: None,
             path_params: vec![],
             multipart_fields: vec![],
             body_file_name: None,
             graphql_variables: String::new(),
             graphql_operation_name: None,
+            variables: vec![],
+            network: None,
         }
     }
 
@@ -5370,6 +5131,8 @@ mod tests {
             name: name.into(),
             spec: apix_core::domain::AuthConfigSpec {
                 auth_type: AuthType::Basic,
+                oauth2: None,
+                jwt_bearer: None,
                 username: Some(username.into()),
                 api_key_name: None,
                 api_key_location: None,
@@ -5382,6 +5145,8 @@ mod tests {
             name: name.into(),
             spec: apix_core::domain::AuthConfigSpec {
                 auth_type: AuthType::ApiKey,
+                oauth2: None,
+                jwt_bearer: None,
                 username: None,
                 api_key_name: Some(key_name.into()),
                 api_key_location: Some(location),
@@ -5404,7 +5169,7 @@ mod tests {
         assert!(is_safe_auth_id(bearer.id.as_str()));
         assert_eq!(bearer.auth_type(), AuthType::Bearer);
         assert_eq!(
-            bearer.secret_ref().to_uri(),
+            bearer.secret_ref().unwrap().to_uri(),
             format!("keychain://apix-rust/auth/{}/token", bearer.id.as_str())
         );
         let basic = repo
@@ -5533,6 +5298,8 @@ mod tests {
                 name: "Changed".into(),
                 spec: apix_core::domain::AuthConfigSpec {
                     auth_type: AuthType::Basic,
+                    oauth2: None,
+                    jwt_bearer: None,
                     username: Some("alice".into()),
                     api_key_name: None,
                     api_key_location: None,
@@ -6281,7 +6048,7 @@ mod tests {
         // Committed create: apix.yaml references a valid collection -> kept, journal cleared.
         let committed_id = "col-00000000000000000000000000000003";
         fs::create_dir_all(repo.collection_dir(committed_id).join("requests")).unwrap();
-        repo.write_collection_nodes(committed_id, "Committed", &[])
+        repo.write_collection_nodes(committed_id, "Committed", &[], AuthMode::None, None)
             .unwrap();
         let mut workspace = repo.read_workspace_file().unwrap();
         workspace.collections.push(committed_id.to_owned());
@@ -6341,8 +6108,14 @@ mod tests {
             .read_collection_structure(DEFAULT_COLLECTION_ID)
             .unwrap();
         remove_node_from_tree(&mut collection.nodes, "request", created.id.as_str());
-        repo.write_collection_nodes(DEFAULT_COLLECTION_ID, &collection.name, &collection.nodes)
-            .unwrap();
+        repo.write_collection_nodes(
+            DEFAULT_COLLECTION_ID,
+            &collection.name,
+            &collection.nodes,
+            AuthMode::None,
+            None,
+        )
+        .unwrap();
         repo.write_journal(&PendingTransaction::delete_request(
             DEFAULT_COLLECTION_ID,
             created.id.as_str(),
@@ -6414,7 +6187,7 @@ mod tests {
         let mut nodes = vec![CollectionNode::Request {
             request_id: request_id.to_owned(),
         }];
-        repo.write_collection_nodes(&collection_id, "Second", &nodes)
+        repo.write_collection_nodes(&collection_id, "Second", &nodes, AuthMode::None, None)
             .unwrap();
         repo.write_journal(&PendingTransaction::create_request(
             &collection_id,
@@ -6433,7 +6206,7 @@ mod tests {
         nodes.push(CollectionNode::Request {
             request_id: dangling_id.to_owned(),
         });
-        repo.write_collection_nodes(&collection_id, "Second", &nodes)
+        repo.write_collection_nodes(&collection_id, "Second", &nodes, AuthMode::None, None)
             .unwrap();
         repo.write_journal(&PendingTransaction::create_request(
             &collection_id,

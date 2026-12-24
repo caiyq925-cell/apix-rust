@@ -1,0 +1,210 @@
+=== V0.1-008 R2 final source desktop smoke ===
+PASS phase1 (105 checks, 16 screenshots)
+PASS r1 (16 checks, 2 screenshots)
+PASS restart1 phase2 (25 checks, 1 screenshot)
+PASS restart2 phase3 (25 checks, 0 screenshots)
+PASS r2 (19 checks, 6 screenshots)
+TOTAL 190/190 PASS, consoleErrors=[], exceptions=[]
+PASS legacy byte unchanged apix.yaml
+PASS legacy byte unchanged collections/col-default/collection.yaml
+PASS legacy byte unchanged collections/col-default/requests/req-0123456789abcdef0123456789abcdef.yaml
+PASS legacy byte unchanged collections/col-22222222222222222222222222222222/collection.yaml
+PASS legacy byte unchanged collections/col-22222222222222222222222222222222/requests/req-22222222222222222222222222222222.yaml
+PASS legacy byte unchanged environments/env-default.yaml
+PASS no globals/variables created on open
+PASS globals v1 created with five rows
+PASS globals save isolated
+PASS collection vars v1 created
+PASS collection save isolated
+PASS request variables dirty
+PASS request scope no second save
+PASS request variables saved v1
+PASS env secret not DOM and file secretRef only
+PASS temporary keeps request clean
+PASS precedence temp wins
+PASS falls back to environment
+PASS falls back to request
+PASS falls back to collection
+PASS falls back to global
+PASS unresolved toast localized
+PASS unresolved zero network/history
+PASS secret execution ok and absent DOM
+PASS history secret redacted
+PASS temp shadows env secret
+PASS history temp redacted
+PASS dynamic guid format
+PASS dynamic same token consistent
+PASS dynamic regenerated
+PASS dynamic formats
+PASS unknown dynamic blocked
+PASS url toast
+PASS url focus highlight
+PASS url zero network
+PASS query toast
+PASS query tab
+PASS query focus highlight
+PASS query zero network
+PASS header toast
+PASS header tab
+PASS header focus highlight
+PASS header zero network
+PASS body toast
+PASS body tab
+PASS body focus highlight
+PASS body zero network
+PASS multipart toast
+PASS multipart tab
+PASS multipart focus highlight
+PASS multipart zero network
+PASS graphql toast
+PASS graphql tab
+PASS graphql focus highlight
+PASS graphql zero network
+PASS unresolved never creates history
+PASS globals conflict keeps draft
+PASS globals reload external
+PASS collection conflict keeps draft
+PASS collection reload external
+PASS native viewport 1280x800
+PASS layout 1280x800-dark-zh
+PASS BUG-001 outer 1280x800-dark-zh
+PASS BUG-001 inner 1280x800-dark-zh
+PASS layout 1280x800-dark-en
+PASS BUG-001 outer 1280x800-dark-en
+PASS BUG-001 inner 1280x800-dark-en
+PASS layout 1280x800-light-zh
+PASS BUG-001 outer 1280x800-light-zh
+PASS BUG-001 inner 1280x800-light-zh
+PASS layout 1280x800-light-en
+PASS BUG-001 outer 1280x800-light-en
+PASS BUG-001 inner 1280x800-light-en
+PASS size retained 1280x800
+PASS native viewport 960x600
+PASS layout 960x600-dark-zh
+PASS BUG-001 outer 960x600-dark-zh
+PASS BUG-001 inner 960x600-dark-zh
+PASS layout 960x600-dark-en
+PASS BUG-001 outer 960x600-dark-en
+PASS BUG-001 inner 960x600-dark-en
+PASS layout 960x600-light-zh
+PASS BUG-001 outer 960x600-light-zh
+PASS BUG-001 inner 960x600-light-zh
+PASS layout 960x600-light-en
+PASS BUG-001 outer 960x600-light-en
+PASS BUG-001 inner 960x600-light-en
+PASS size retained 960x600
+PASS native viewport 800x600
+PASS layout 800x600-dark-zh
+PASS BUG-001 outer 800x600-dark-zh
+PASS BUG-001 inner 800x600-dark-zh
+PASS layout 800x600-dark-en
+PASS BUG-001 outer 800x600-dark-en
+PASS BUG-001 inner 800x600-dark-en
+PASS layout 800x600-light-zh
+PASS BUG-001 outer 800x600-light-zh
+PASS BUG-001 inner 800x600-light-zh
+PASS layout 800x600-light-en
+PASS BUG-001 outer 800x600-light-en
+PASS BUG-001 inner 800x600-light-en
+PASS size retained 800x600
+PASS native viewport 1280x800
+PASS consoleErrors empty
+PASS exceptions empty
+{"status":"PASS","checks":105,"screenshots":16}
+
+=== R1 cross-collection ===
+PASS r1 invoke hook available
+PASS r1 initial legacy request active
+PASS r1 A draft dirty
+PASS r1 confirm shown before cross-collection navigation
+PASS r1 cancel keeps A draft and active request
+PASS r1 confirm loads B with empty rows and B title
+PASS r1 OS workspace lock held for in-flight save
+PASS r1 B save in flight waiting on workspace lock
+PASS r1 A rows restored while B save still in flight
+PASS r1 OS lock released cleanly
+PASS r1 B save completes after lock release
+PASS r1 stale B save response ignored on A view
+PASS r1 B save persisted to B file only
+PASS r1 A save after stale response succeeds with A revision
+PASS r1 consoleErrors empty
+PASS r1 exceptions empty
+{"status":"PASS","checks":16,"screenshots":2}
+
+=== restart1 phase2 ===
+PASS restart2 exists apix.yaml
+PASS restart2 exists globals.yaml
+PASS restart2 exists collections/col-default/collection.yaml
+PASS restart2 exists collections/col-default/variables.yaml
+PASS restart2 exists collections/col-default/requests/req-0123456789abcdef0123456789abcdef.yaml
+PASS restart2 exists environments/env-default.yaml
+PASS restart2 no temporary persisted
+PASS restart2 v1 files
+PASS restart2 globals rows
+PASS restart2 collection rows
+PASS restart2 request rows
+PASS restart2 temporary cleared
+PASS restart2 secret not DOM
+PASS restart2 secret status only
+PASS restart2 disabled layer excluded
+PASS restart2 dynamic names visible
+PASS restart2 dynamic persisted executes
+PASS restart2 read-only apix.yaml
+PASS restart2 read-only globals.yaml
+PASS restart2 read-only collections/col-default/collection.yaml
+PASS restart2 read-only collections/col-default/variables.yaml
+PASS restart2 read-only collections/col-default/requests/req-0123456789abcdef0123456789abcdef.yaml
+PASS restart2 read-only environments/env-default.yaml
+PASS restart2 consoleErrors empty
+PASS restart2 exceptions empty
+{"status":"PASS","phase":2,"checks":25}
+
+=== restart2 phase3 ===
+PASS restart3 exists apix.yaml
+PASS restart3 exists globals.yaml
+PASS restart3 exists collections/col-default/collection.yaml
+PASS restart3 exists collections/col-default/variables.yaml
+PASS restart3 exists collections/col-default/requests/req-0123456789abcdef0123456789abcdef.yaml
+PASS restart3 exists environments/env-default.yaml
+PASS restart3 no temporary persisted
+PASS restart3 v1 files
+PASS restart3 globals rows
+PASS restart3 collection rows
+PASS restart3 request rows
+PASS restart3 temporary cleared
+PASS restart3 secret not DOM
+PASS restart3 secret status only
+PASS restart3 disabled layer excluded
+PASS restart3 dynamic names visible
+PASS restart3 dynamic persisted executes
+PASS restart3 read-only apix.yaml
+PASS restart3 read-only globals.yaml
+PASS restart3 read-only collections/col-default/collection.yaml
+PASS restart3 read-only collections/col-default/variables.yaml
+PASS restart3 read-only collections/col-default/requests/req-0123456789abcdef0123456789abcdef.yaml
+PASS restart3 read-only environments/env-default.yaml
+PASS restart3 consoleErrors empty
+PASS restart3 exceptions empty
+{"status":"PASS","phase":3,"checks":25}
+
+=== R2 tree/delete guards ===
+PASS r2 initial Legacy Echo request active in default collection
+PASS r2 collection A draft dirty
+PASS r2 variables confirm appears before cross-collection requestDelete
+PASS r2 cancel keeps req-a file, editor and A draft
+PASS r2 second delete still waits on variables confirm
+PASS r2 confirm deletes req-a and loads req-b in Second collection
+PASS r2 discarded A draft not persisted and B file intact
+PASS r2 deleting last request with no fallback adds no variables confirm
+PASS r2 A dirty with no active request keeps no false confirm on clean switch
+PASS r2 collection label click confirms before switching to Second
+PASS r2 cancel on collection click keeps Default and draft
+PASS r2 collection Enter confirms before switching to Second
+PASS r2 confirm discards Default draft and loads Second rows
+PASS r2 delete empty active collection confirms before collectionDelete
+PASS r2 cancel keeps empty Default collection and draft
+PASS r2 confirm deletes Default collection and falls back to Second
+PASS r2 workspace formatVersion 1 retained
+PASS r2 consoleErrors empty
+PASS r2 exceptions empty
+{"status":"PASS","checks":19,"screenshots":6}

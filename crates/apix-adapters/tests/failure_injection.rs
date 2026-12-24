@@ -49,12 +49,16 @@ fn draft(method: &str, url: &str) -> RequestDraft {
         hooks: RequestHooks::default(),
         timeout_ms: 5_000,
         base_revision: None,
+        auth_mode: None,
+
         auth_ref: None,
         path_params: vec![],
         multipart_fields: vec![],
         body_file_name: None,
         graphql_variables: String::new(),
         graphql_operation_name: None,
+        variables: vec![],
+        network: None,
     }
 }
 
@@ -249,6 +253,7 @@ fn build_app(
         blobs,
         transport: Arc::new(ReqwestTransport::new().unwrap()),
         keychain: Arc::new(apix_adapters::keychain::MemoryKeychain::new()),
+        dynamic: std::sync::Arc::new(apix_adapters::dynamic::SystemDynamicValues),
         lifecycle_guard: None,
     })
 }
@@ -457,6 +462,7 @@ async fn real_file_blob_store_create_failure_when_target_path_is_a_directory() {
         blobs,
         transport: Arc::new(ReqwestTransport::new().unwrap()),
         keychain: Arc::new(apix_adapters::keychain::MemoryKeychain::new()),
+        dynamic: std::sync::Arc::new(apix_adapters::dynamic::SystemDynamicValues),
         lifecycle_guard: None,
     });
     app.workspace_open().await.unwrap();

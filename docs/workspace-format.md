@@ -1,4 +1,4 @@
-# APIX 工作区文件格式（M0-002 / M0-003 / V0.1-002 / V0.1-003 / V0.1-005 / V0.1-006 / V0.1-007）
+# APIX 工作区文件格式（M0-002 / M0-003 / V0.1-002 / V0.1-003 / V0.1-005 / V0.1-006 / V0.1-007 / V0.1-008 / V0.1-009 / V0.1-010）
 
 - 格式版本：`formatVersion: 1`（与 IPC 契约版本独立）
 - 真相源：工作区内的 YAML 文件。SQLite 与 Blob 只保存运行数据；删除 SQLite 不影响集合与请求主数据。
@@ -509,3 +509,141 @@ response:                # 可省略或为 null（仅请求用例）
   - 错误、日志、历史摘要与 `ExecutionSnapshot` 的 `Debug` 不输出原始 multipart/binary 请求正文；`ExecutionEvent` 不新增字段/事件类型，新增请求正文只进入执行快照的 HTTP body 与必要的 Content-Type 头。
 - **与 Example 的关系**：Example 的 `request` 快照同步包含上述新字段（`SavedExampleRequest` / YAML 默认与省略规则一致），旧 Example 仍可读取；不改变 Example 布局、ID、revision、order、200 上限、脱敏字段集合与确认语义。
 - **测试**：`domain.rs::path_placeholders_scan_replace_encode_and_validate`、`body_kind_extensions_validate_binary_graphql_and_multipart`；`contract.rs::request_builder_contract_roundtrips_new_fields_body_kinds_and_legacy_defaults`；`crates/apix-adapters/tests/request_builder.rs`（旧文件不改写、首次保存新字段 formatVersion 1、非法存储/API 校验、真实回环发送 path/headers/Text/XML/Binary/GraphQL/multipart 字节与 Content-Type）。`IPC_CONTRACT_VERSION` 仍为 `"2"`，`WORKSPACE_FORMAT_VERSION` 仍为 `1`。
+
+## 15. V0.1-008 变量作用域与动态变量（formatVersion 1 向后兼容扩展）
+
+- **冻结边界**：工作区仍为 `formatVersion: 1`，IPC 仍为 `"2"`；不引入 v2 信封、不新增 Cargo/npm 依赖、不写 SQLite/Blob/历史变量副本。除 §10.1 既有 Environment plain/secret（Keychain/脱敏语义不变）外，本轮新增作用域只支持 plain 行 `KeyValue { key, value, enabled }`：启用行 `key` 必须匹配 `[A-Za-z_][A-Za-z0-9_]*` 且 ≤64 字节，`value` 为任意 UTF-8 文本（含空串）；禁用行原样保留、不校验、不参与解析；允许重复 key。不得在 plain 行上增加 `valueKind/secretRef/secretConfigured`。
+- **Globals：`globals.yaml`（可选，工作区根）**：
+  ```yaml
+  formatVersion: 1
+  revision: rev-0123456789abcdef0123456789abcdef
+  variables:
+    - key: base
+      value: https://api.example.test
+      enabled: true
+  ```
+  缺失时读取为空 `variables: []`、`revision: null`，不创建文件、不改写旧字节；首次 `globals_update` 且 `baseRevision: null` 时原子创建并生成 `rev-<32 hex>`；之后必须匹配当前 revision，否则 `SAVE_CONFLICT` 且 `details.currentRevision` 为当前 revision（不存在时为 `"null"`），失败不写任何字节。文件存在时严格校验 `formatVersion: 1`、规范 revision、variables 行及未知字段，损坏/非法返回脱敏 `STORAGE_ERROR`，不静默修复。`globals.yaml` 不加入 `apix.yaml` 索引；保存 globals 不改写 `apix.yaml`/`collection.yaml`/请求文件。写入复用 `.apix/workspace.lock`、进程内互斥、原子临时文件替换；持锁后统一先执行 `prepare_workspace()`（陈旧 `.tmp` 清理 → `pending-tx.json` 恢复 → 未初始化根目录初始化 → 旧工作区默认环境迁移），再校验/读取/写入，避免绕过恢复流程或留下半提交状态。
+- **Collection：`collections/<collectionId>/variables.yaml`（可选）**：
+  ```yaml
+  formatVersion: 1
+  collectionId: col-0123456789abcdef0123456789abcdef
+  revision: rev-0123456789abcdef0123456789abcdef
+  variables: []
+  ```
+  缺失时读取为空、`revision: null`，不创建；首次保存原子创建。文件名/`collectionId` 必须匹配存在集合，否则 `COLLECTION_NOT_FOUND`/`STORAGE_ERROR`（应用层非法 id 为 `INVALID_INPUT`）。集合变量 revision 独立于 `collection.yaml` 树 revision：保存集合变量不改写 `collection.yaml`，树操作也不改写 `variables.yaml`。删除集合沿用目录删除/恢复路径一并清理 `variables.yaml`，不新增单独清理命令；文件严格校验与 Globals 相同，不进入 SQLite。`collection_variables_update` 与 `globals_update` 一样持锁后先执行完整 `prepare_workspace()` 流程。
+- **Request：请求 YAML 可选 `variables` 字段**：`RequestDraft`、`RequestDefinition`、`SavedExampleRequest`、请求 YAML/Example 请求快照新增 `variables: KeyValue[]`（缺省默认 `[]`，空数组合并省略；旧请求/旧 Example 读取不改字节，首次保存仍为 `formatVersion: 1`）。Request 变量随 `request_save` 一起乐观并发保存并推进请求 revision；`example_save` 写入请求变量快照，加载 Example 恢复快照中的 Request 变量；不另建请求变量文件。仅当前激活请求或新请求草稿的 `variables` 属于 Request 作用域，切换请求不串用。
+- **Temporary（仅会话内存）**：`KeyValue[]` 由前端会话持有，可增删/启停，不写 YAML/SQLite/Blob/历史/Example/日志；同一工作区会话跨请求保留，应用重启/工作区重新加载/显式清空后清空，切换工作区不带走。通过 `RequestSaveParams.temporaryVariables`、`RequestExecuteParams.temporaryVariables`、`ExampleSaveParams.temporaryVariables`（均可选，默认 `[]`）传入，仅参与本次保存校验/执行解析；不写回工作区，错误与历史不泄露临时变量值（解析时其值等效敏感值进入脱敏集合）。
+- **五层优先级与遮蔽**：固定 `Temporary > 当前 Environment > Request > Collection > Global`。同一作用域按数组顺序第一个 `enabled` 且同名行生效，重复 key/disabled 行保留但不参与解析；高作用域同名完整遮蔽低作用域，不合并。Environment 现有 plain/secret 与 Keychain 读取保持：仅当 secret 真正被引用且赢得优先级时读取 Keychain，被更高作用域遮蔽的 secret 不读取；读出的 secret 值进入 `sensitive_values`，错误/历史/日志不回显。
+- **统一装配语义**：`request_save`/`example_save` 与 `request_execute` 共用同一作用域装配与解析实现；已有请求按 requestId 定位所属集合，新请求保存按 `placement.collectionId`（无 placement 用默认第一集合），新请求执行按 `RequestExecuteParams.collectionId`（缺省第一集合）。保存/Example 校验使用确定性动态值；执行使用真实动态值。
+- **单次非递归插值与扫描位置**：单次从左到右替换，值不再递归扫描；`\{{`/`\}}` 转义、未闭合/空名/非法名规则沿用。扫描覆盖 V0.1-007 全部可插值位置：`url`、`query` key/value、`headers` key/value、`pathParams` key/value、JSON/Text/XML/GraphQL body、`formFields`、启用 multipart 文本行 `value`、`graphqlVariables`、`graphqlOperationName`；Binary/multipart 文件 Base64 不扫描。
+- **动态变量**：保留名仅 `{{$guid}}`（小写 UUID v4）、`{{$timestamp}}`（Unix 秒十进制字符串）、`{{$isoTimestamp}}`（UTC RFC 3339 秒级 `...Z`）、`{{$randomInt}}`（`0..=1000` 十进制）、`{{$randomAlphaNumeric}}`（单个 ASCII `[A-Za-z0-9]`）。同一解析调用内同一动态 token 多处出现得到同一个值；不同执行重新生成。保存/Example 校验使用确定性验证值：固定 UUID `00000000-0000-4000-8000-000000000000`、`0`、`1970-01-01T00:00:00Z`、`0`、`A`，不消耗真实随机；执行快照使用真实动态值。未知 `{{$foo}}` 返回 `VARIABLE_UNRESOLVED`（只含变量名），不回退为普通变量或原样发送；用户启用变量 key 不得以 `$` 开头。
+- **未解析定位与错误**：缺失变量/未知动态/未闭合/空名/非法名返回 `VARIABLE_UNRESOLVED`，`fieldErrors` 逐项指向字段路径（如 `url`、`query[0].value`、`pathParams[0].value`、`headers[1].key`、`body`、`formFields[0].value`、`multipartFields[1].value`、`graphqlVariables`），仅含变量名/固定语法描述与字段路径，不含值、URL、query/header 明文或 secret；被拦截的执行不发请求、不产生历史。前端收到后定位第一项并切到对应参数/Headers/Body 页签、聚焦并临时高亮，Toast 列出变量名与本地化字段描述。
+- **兼容与清理**：旧工作区缺新文件/请求 `variables` 时打开不改字节；首次保存才创建对应 v1 文件；临时文件清理匹配 `.globals.yaml.<uuid>.tmp`、`.variables.yaml.<uuid>.tmp` 等既有原子写命名且不删除用户文件（如 `notes.tmp`、`.hidden.tmp`、大写后缀）。测试：`crates/apix-core/src/domain/tests/variable_scope_tests.rs`（五层优先级/遮蔽/首 enabled/disabled/动态/字段定位）、`crates/apix-core/src/contract/tests/scope_contract_tests.rs`（4 个新 Command/DTO/旧缺省）、`crates/apix-adapters/tests/variable_scopes.rs`（旧文件兼容、首次创建/修订/严格校验/并发冲突/隔离/删除清理/临时清理、回环优先级/secret 遮蔽与历史脱敏/动态格式/保存与执行一致）、`crates/apix-adapters/tests/variable_workspace_prepare.rs`（C2：未初始化根目录、pending transaction 恢复、陈旧 `.tmp` 清理与旧环境迁移）、`src-tauri/src/tests/variable_command_tests.rs`、`src/variables.test.tsx` 与 `src/variablesCollection.test.tsx`（C1 跨集合安全确认/在途保存/加载失败/工作区刷新/关闭重开）。
+
+## 16. V0.1-009 网络设置与 Cookie Jar（formatVersion 1 向后兼容扩展）
+
+- **冻结边界**：工作区仍为 `formatVersion: 1`，IPC 仍为 `"2"`；不新增 Cargo/npm 依赖、不新增 `ExecutionEvent` 类型、不改写既有请求/响应/Example/变量/历史语义；不实现系统代理/PAC/代理认证、SOCKS、HTTP/2、TLS 协议版本/密码套件排序、Cookie 导入导出/持久化、证书库持久化。
+- **工作区网络默认值：`network.yaml`（可选，工作区根）**：
+  ```yaml
+  formatVersion: 1
+  revision: rev-0123456789abcdef0123456789abcdef
+  settings:
+    followRedirects: true
+    maxRedirects: 5
+    preserveMethodOnRedirect: false
+    preserveAuthorizationOnCrossHost: false
+    removeRefererOnRedirect: true
+    retry:
+      maxAttempts: 1
+      backoffMs: 500
+      maxBackoffMs: 30000
+      jitter: true
+      totalDeadlineMs: null
+      allowNonIdempotent: false
+    tls:
+      insecureSkipVerify: false
+    proxy:
+      mode: none
+      url: null
+      noProxy: []
+    cookieJar:
+      enabled: true
+      domainsAllowlist: []
+  ```
+  缺失时只读返回默认值 + `revision: null`，不创建文件、不改写旧字节；首次 `network_update` 且 `baseRevision: null` 原子创建并生成 `rev-<32hex>`，之后必须匹配当前 revision，否则 `SAVE_CONFLICT`（`details.currentRevision` 为当前 revision 或 `"null"`）。文件存在时严格校验 `formatVersion: 1`、规范 revision、未知字段与字段边界（`maxRedirects 0..=20`、`maxAttempts 1..=10`、`backoffMs 0..=60000`、`maxBackoffMs 0..=300000`、`totalDeadlineMs null 或 1..=300000`；代理 URL 仅 `http/https`、禁止 userinfo、≤2048 字节；`noProxy`/`domainsAllowlist` ≤100 项且为 host 或 `*.suffix`），损坏/非法返回脱敏 `STORAGE_ERROR`，不静默修复。`network.yaml` 不加入 `apix.yaml` 索引、不改写其他文件；写入复用 `.apix/workspace.lock`、进程内互斥、`prepare_workspace()`、原子写与乐观并发；`network_load` 为只读路径，不取写锁。
+- **请求级网络覆盖**：`RequestDraft`、`RequestDefinition`、`SavedExampleRequest` 增加可选 `network`（空对象/全部继承时省略，旧请求/旧 Example 缺省为空且不改字节）：
+  ```yaml
+  network:
+    followRedirects: false
+    maxRedirects: 3
+    preserveMethodOnRedirect: true
+    preserveAuthorizationOnCrossHost: true
+    removeRefererOnRedirect: false
+    retryMaxAttempts: 2
+    retryAllowNonIdempotent: true
+    tlsInsecureSkipVerify: false
+    cookieJarDisabled: true
+    proxyMode: inherit
+  ```
+  所有字段可选；未设置继承工作区默认值，显式 `false`/`0` 是有效覆盖；`maxRedirects 0..=20`、`retryMaxAttempts 1..=10`。请求覆盖随 `request_save` 乐观并发保存并推进请求 revision；Example 保存/加载原样往返；不另建请求网络文件。`timeoutMs` 仍为单次尝试/下载超时；`retry.totalDeadlineMs=null` 时取有效 `timeoutMs`，非 null 时为跨重试总截止时间。
+- **证书与私钥（仅会话内存）**：`network.yaml` 只保存布尔/非敏感设置，不保存 PEM、私钥或密码。CA PEM 与客户端证书+私钥组合 PEM 由前端读取文本后传入 `network_certificate_set`，仅保存在后端当前工作区会话内存（进程内、按工作区隔离）；应用重启、切换工作区或显式清除后清空。设置校验非空、UTF-8、≤64 KiB、PEM 标记完整（CA 至少 CERTIFICATE；客户端身份同时含 CERTIFICATE 与 PRIVATE KEY）；失败 `INVALID_INPUT` 且不回显 PEM；执行时 PEM 解析/identity 构建失败映射脱敏 `TLS_ERROR`。不写磁盘/Keychain/SQLite/Blob/日志/历史/证据。
+- **Cookie Jar（仅进程内会话内存）**：按工作区隔离，不写 `network.yaml`/请求 YAML/SQLite/Blob/历史/日志/证据；应用重启、切换工作区、手动清除后清空。上限 300 条、单条 ≤4096 字节、总计 ≤64 KiB，过期清理，超限淘汰最旧条目。解析 `Set-Cookie` 的 `name=value`、`Domain`、`Path`、`Max-Age`、`Expires`、`Secure`、`HttpOnly`、`SameSite`；默认 host-only；无 Path 时按请求 URL 目录推导；`Max-Age<=0` 或已过期删除匹配 Cookie；Domain 必须 domain-match 请求 host（IP 仅精确匹配），拒绝明显不合法/TLD-only 的 Domain；域名白名单为空不限制，非空仅允许精确 host 或 `*.suffix`。仅 http/https 发送、`Secure` 仅 https、按 path 长度降序拼接；请求已有启用手动 `Cookie` 头时手动头优先且不自动追加，但仍捕获 `Set-Cookie`；跨 host 重定向丢弃手动 Cookie，Jar Cookie 按目标 host 重算。`cookie_jar_list` 只返回脱敏视图（`valueMasked` 固定 `••••`），不返回原始 value；`Cookie`/`Set-Cookie` 在 debug/历史/Tauri 响应头保留既有脱敏语义，live 响应 Cookies 页签不持久化到历史。
+- **执行语义**：HTTP 适配器内手动重定向循环（相对 Location、仅 http/https、`maxRedirects` 限制，0/关闭/超限返回最后 3xx；301/302/303 默认改 GET 丢弃正文、HEAD 保持、`preserveMethodOnRedirect` 可保留；307/308 保持；跨 host 默认移除 Authorization、始终移除 Proxy-Authorization、按配置移除 Referer；每跳重算 Host 与 Jar Cookie）。重试仅幂等 `GET/HEAD/OPTIONS/PUT/DELETE` 默认启用，`POST/PATCH` 需 `allowNonIdempotent=true`；可重试 `CONNECT_FAILED`/`TIMEOUT`/`TRANSPORT_ERROR` 与 HTTP `429/502/503/504`，不重试 `TLS_ERROR`/`INVALID_INPUT`/`VARIABLE_UNRESOLVED`/其他 4xx；退避 `min(maxBackoffMs, backoffMs * 2^(attempt-1))` ±20% 抖动并尊重 `Retry-After`（秒/HTTP-date，上限 `maxBackoffMs`）；取消在重定向/退避/尝试/流式阶段立即生效；流式正文开始后不重试。TLS 默认系统/webpki 信任；会话 CA 通过 `add_root_certificate` 加载；会话客户端身份用于 mTLS；`insecureSkipVerify` 只能显式开启。代理 `mode=custom` 使用 reqwest HTTP(S) 代理，`noProxy` 按精确 host/`*.suffix` 绕过，请求 `proxyMode=direct` 绕过全局代理；`none`/direct 保持 `.no_proxy()`。
+- **测试**：`crates/apix-core/tests/network_domain.rs`（默认值/边界/覆盖合并/退避与 Retry-After/PEM/Cookie Jar 解析/域名/白名单/容量/脱敏）；`crates/apix-adapters/tests/network_config.rs`（network.yaml 延迟创建/严格 YAML/冲突/prepare_workspace、请求覆盖与 Example 往返）；`crates/apix-adapters/tests/network_runtime.rs`（重定向矩阵/重试计数与取消/TLS CA+insecure+mTLS+损坏 PEM/代理与 noProxy/direct/Cookie Jar 捕获发送手动优先白名单清除与重启隔离）；`src-tauri/src/tests/network_command_tests.rs`；`src/network.test.tsx`（面板加载保存冲突重载/证书/Cookie/请求覆盖/示例/守卫/中英文/执行后刷新）。
+
+## 17. V0.1-010 Auth 扩展与继承（formatVersion 1 向后兼容扩展）
+
+- **冻结边界**：工作区仍为 `formatVersion: 1`，IPC 仍为 `"2"`；不引入 v2 信封/多协议；不实现 OAuth1/Digest/Hawk/AWS Signature/NTLM/ASAP/Akamai EdgeGrid、JWT RS256/ES256、OAuth2 自动内嵌浏览器/本地回环回调服务器、OAuth2 401 自动重放、脚本/断言/Runner/Mock。新增直接依赖仅 `ring = 0.17.14`（`Cargo.lock` 既有）与 `ts-rs` 的 `serde-json-impl` feature；不新增外部包或 npm 依赖。
+- **OAuth2 认证文件**（`authConfigs/<authId>.yaml`，`AuthConfigFile` 仍 `deny_unknown_fields`；未知字段/类型与字段混用返回脱敏 `STORAGE_ERROR`）：
+  ```yaml
+  formatVersion: 1
+  id: auth-0123456789abcdef0123456789abcdef
+  revision: rev-...
+  name: OAuth2 API
+  type: oauth2
+  oauth2:
+    grantType: authorizationCode      # authorizationCode | clientCredentials
+    authorizationUrl: https://idp.example.test/authorize
+    tokenUrl: https://idp.example.test/oauth/token
+    clientId: apix-client
+    scopes: [read, write]
+    redirectUri: http://127.0.0.1:53682/callback
+    tokenEndpointAuthMethod: clientSecretBasic   # none | clientSecretBasic | clientSecretPost
+    pkce: true
+    audience: null
+    extraParams: {}
+  ```
+  - 校验：`authorizationCode` 必须有 `authorizationUrl`、`tokenUrl`、`clientId`、`redirectUri`（绝对 http/https URL，禁止 userinfo/fragment，≤2048 字节）且 `pkce=true`（S256）；`clientCredentials` 不要求 `authorizationUrl/redirectUri`。`tokenEndpointAuthMethod=none` 为 public client（无 client secret）；`clientSecretBasic/Post` 要求 Keychain 存在 client secret。`extraParams` ≤20 项、键 ≤64 可打印 ASCII、值 ≤1024 字节且无 NUL/CR/LF，禁止保留键 `grant_type/client_id/client_secret/code/redirect_uri/code_verifier/refresh_token/scope/state`。
+- **JWT Bearer 认证文件**：
+  ```yaml
+  formatVersion: 1
+  id: auth-11111111111111111111111111111111
+  revision: rev-...
+  name: JWT API
+  type: jwtBearer
+  jwtBearer:
+    algorithm: HS256
+    keyId: null
+    issuer: null
+    subject: null
+    audience: null
+    ttlSeconds: 300
+    claims: {}
+  ```
+  - `algorithm` 固定 `HS256`（其他值 `INVALID_INPUT`）；`ttlSeconds 1..=86400`；`claims` 必须为 JSON 对象、序列化后 ≤4096 字节且不含保留键 `iat/exp/nbf/iss/sub/aud`；`keyId ≤128`、`issuer/subject/audience ≤256`。签名密钥由 `auth_set_secret` 写入 Keychain；JWT 签名密钥长度 32..=4096 字节且不含 NUL/CR/LF。
+- **确定性 Keychain 账户**（均以 `auth/<authId>/` 开头，`auth_delete` 前缀清理覆盖；文件/日志/历史/错误/事件/导出/证据均不含明文）：
+  - 既有 legacy：`token`（bearer）、`password`（basic）、`apiKey`（apiKey）；
+  - `auth/<authId>/client-secret`：OAuth2 client secret（仅 confidential client）；
+  - `auth/<authId>/access-token`：JSON `{ accessToken, tokenType, expiresAt, scope }`（`tokenType` 仅接受 `Bearer`）；
+  - `auth/<authId>/refresh-token`：refresh token 原文；
+  - `auth/<authId>/signing-key`：JWT HS256 签名密钥。
+- **`secretConfigured` 语义**：bearer/basic/apiKey 为原密钥状态；oauth2 为 client secret 状态（`none` public client 恒 `false`，`auth_set_secret` 返回 `INVALID_INPUT`）；jwtBearer 为签名密钥状态。`AuthConfigView`/`auth_list` 只读探测 Keychain，oauth2 额外返回非敏感 `oauth2Status { accessTokenConfigured, refreshTokenConfigured, expiresAt }`，不回显密钥/Token 明文。
+- **OAuth2 会话流程**：Token endpoint 使用 `application/x-www-form-urlencoded` 并复用工作区网络设置（TLS/CA/insecureSkipVerify/proxy/noProxy；不写 Cookie Jar/历史；超时 ≤30s；响应 ≤64 KiB）。`auth_oauth2_begin` 生成随机 `state` 与 43..=128 字符高熵 `code_verifier`、`code_challenge=base64url(SHA256(verifier))`，授权 URL 携带 `response_type=code/client_id/redirect_uri/scope/state/code_challenge/code_challenge_method=S256/audience/extraParams`；待完成会话仅进程内存保存、TTL 10 分钟、单次使用并绑定 `authId`。`auth_oauth2_complete` 解析粘贴回调 URL 的 `code/state/error`，校验 state/TTL/单次使用后以 `authorization_code` + `code_verifier` 交换；拒绝授权/Token endpoint 失败返回固定脱敏 `AUTH_REFRESH_FAILED`（`retryable=false`，消息 `OAuth2 token refresh failed`）；回调格式/state 无效返回 `INVALID_INPUT`（字段 `callbackUrl`）。`auth_oauth2_acquire` 仅 clientCredentials；`auth_oauth2_refresh` 使用 refresh token 刷新（不回显）；`auth_oauth2_clear` 清除 access/refresh token 并保留配置与 client secret。
+- **执行期行为**：读取 OAuth2 access token；缺失/已过期（30s skew）且有 refresh token 时刷新一次并更新 Keychain，无 refresh token 返回固定 `SECRET_NOT_FOUND`；刷新失败返回 `AUTH_REFRESH_FAILED` 且不发送请求、不写历史；401 不自动重放。JWT Bearer 在快照准备时用 Keychain 签名密钥生成 `header { alg: "HS256", typ: "JWT", kid? }` + `payload { iat, exp=iat+ttlSeconds, iss?/sub?/aud?, claims }`（Base64URL 无 padding，HMAC-SHA256），注入 `Authorization: Bearer <jwt>`；签名密钥与生成 JWT 进入敏感值集合，历史/日志/错误/证据不回显。缺少密钥/密钥链不可用返回固定 `SECRET_NOT_FOUND`/`KEYCHAIN_UNAVAILABLE`；保存请求/Example 只校验配置/引用/Header 冲突，不要求密钥已写入。
+- **认证继承**：
+  - `collection.yaml` 根可选 `authMode: none | config` 与 `authRef`（缺省且无 `authRef` = `none`；`inherit` 非法）；文件夹节点可选 `authMode: inherit | none | config`（缺省 `inherit`）与 `authRef`（配置写入、默认继承时省略）。
+  - 请求 YAML 与 Example 请求快照可选 `authMode: inherit | none | config`，既有 `authRef` 语义保持（旧文件缺省不改字节）；缺失 `authMode` 时：非空 `authRef` 按旧语义 `config`，否则 `none`（旧请求/旧 Example 绝不自动继承）。
+  - 有效认证解析顺序：请求 `config` → 请求 `none` → 请求 `inherit` 沿父文件夹向上找最近 `none`/`config` → 集合根 `config`/`none` → 无认证。`authMode=config` 要求合法且存在的 `authRef`（否则 `AUTH_NOT_FOUND`）；`inherit/none` 要求 `authRef` 为空。Example 保存原始 `authMode`/`authRef`，加载/执行按当前树解析。
+  - 保存请求/保存 Example/执行均按**有效认证**做 Header 冲突检查：若有效认证注入 `Authorization`（或 API Key Header）而请求存在同名启用 Header（忽略大小写）返回 `INVALID_INPUT` 字段 `headers[i].value` 消息 `Header conflicts with authentication`。删除配置不自动改写引用，引用缺失配置的保存/执行返回 `AUTH_NOT_FOUND`。
+  - 未保存新请求（`draft.id = null`）执行时，执行请求以可选 `RequestExecuteParams.parentFolderId` 携带目标文件夹：后端在目标集合内校验为真实文件夹（格式非法、集合不存在/不匹配、文件夹不存在或把请求 ID 当文件夹均返回脱敏 `INVALID_INPUT`，字段 `parentFolderId`，零网络发送），再按“请求 → 父文件夹最近优先 → 集合根”解析有效认证；`parentFolderId = null` 或缺省表示集合根，旧调用保持兼容。文件夹 `none` 阻断集合根认证继续注入。已保存请求（`draft.id ≠ null`）始终按工作区持久化位置解析，外部 `parentFolderId` 不覆盖真实位置。前端新草稿发送同时携带 `pendingPlacement.collectionId` 与 `parentFolderId`（集合根传 `null`），有效来源摘要、缺失配置与 Header 冲突提示复用同一条文件夹链。
+- **测试**：`crates/apix-core/src/domain/tests/auth_ext_tests.rs`（类型/互斥/配置边界/继承矩阵/PKCE/授权 URL/回调/Token 响应/JWT 已知向量）；`crates/apix-adapters/tests/auth_ext_storage.rs`（旧文件字节/新 YAML 严格校验/乐观并发/清理账本/集合与文件夹认证/树移动保留）；`crates/apix-adapters/tests/auth_oauth2_flow.rs`（本地回环 client credentials/授权码+PKCE/refresh/clear/脱敏错误/执行期过期刷新一次/401 不重放）；`crates/apix-adapters/tests/auth_inheritance_execution.rs`（继承矩阵真实回环/未保存新草稿文件夹上下文与非法 placement 零网络/Header 冲突/Example 往返/缺失配置/JWT HS256 与脱敏）；`crates/apix-core/src/contract/tests/scope_contract_tests.rs`（`parentFolderId` 缺省/null/值线形状）；`src-tauri/src/tests/auth_ext_command_tests.rs`；`src/auth.test.tsx`、`src/authPendingFolder.test.tsx` 与 `src/contract/client.test.ts`。

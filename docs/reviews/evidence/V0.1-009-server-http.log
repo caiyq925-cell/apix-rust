@@ -1,0 +1,16 @@
+APIX test server listening on http://127.0.0.1:18798
+[apix-test-server] POST /redirect
+[apix-test-server] GET /echo
+[apix-test-server] GET /retry
+[apix-test-server] GET /retry
+[apix-test-server] GET /slow
+[apix-test-server] GET /slow
+[apix-test-server] GET /slow
+[apix-test-server] GET /set-cookie
+[apix-test-server] GET /cookie-names
+[apix-test-server] GET /cookie-names
+[apix-test-server] GET /set-cookie
+[apix-test-server] GET /cookie-names
+[apix-test-server] GET /cookie-names
+[apix-test-server] GET /set-cookie
+[apix-test-server] GET /ok

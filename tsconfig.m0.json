@@ -5,6 +5,8 @@
     "src/App.tsx",
     "src/App.test.tsx",
     "src/Toasts.tsx",
+    "src/VariablesPanel.tsx",
+    "src/variables.ts",
     "src/icons.tsx",
     "src/i18n.ts",
     "src/presentation.ts",

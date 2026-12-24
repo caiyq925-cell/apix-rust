@@ -1,0 +1,51 @@
+{
+  "status": "PASS",
+  "phase": 2,
+  "checks": [
+    {
+      "name": "network settings persisted after restart",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "cookie allowlist persisted after restart",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "session certificates cleared on restart",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "cookie jar cleared on restart",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "request network defaults inherit after restart",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "example network override persists across restart",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "phase2 consoleErrors empty",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "phase2 exceptions empty",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "screenshots": [
+    "V0.1-009-postrestart-network-1280x800-dark-zh.png"
+  ],
+  "consoleErrors": [],
+  "exceptions": []
+}

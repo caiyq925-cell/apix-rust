@@ -43,12 +43,16 @@ fn draft(method: &str, url: &str) -> RequestDraft {
         hooks: RequestHooks::default(),
         timeout_ms: 5_000,
         base_revision: None,
+        auth_mode: None,
+
         auth_ref: None,
         path_params: vec![],
         multipart_fields: vec![],
         body_file_name: None,
         graphql_variables: String::new(),
         graphql_operation_name: None,
+        variables: vec![],
+        network: None,
     }
 }
 
@@ -98,6 +102,7 @@ fn app_with_transport(
         blobs,
         transport,
         keychain: Arc::new(apix_adapters::keychain::MemoryKeychain::new()),
+        dynamic: std::sync::Arc::new(apix_adapters::dynamic::SystemDynamicValues),
         lifecycle_guard: None,
     })
 }

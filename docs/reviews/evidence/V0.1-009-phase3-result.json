@@ -1,0 +1,44 @@
+{
+  "status": "PASS",
+  "phase": 3,
+  "checks": [
+    {
+      "name": "network settings persisted after second restart",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "certificates remain cleared after second restart",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "cookie jar still empty after second restart",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "network.yaml v1 intact after restarts",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "no PEM or cookie values in workspace files",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "phase3 consoleErrors empty",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "phase3 exceptions empty",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "screenshots": [],
+  "consoleErrors": [],
+  "exceptions": []
+}

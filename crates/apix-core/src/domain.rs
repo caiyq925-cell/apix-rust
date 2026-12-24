@@ -8,6 +8,27 @@ use time::format_description::well_known::Rfc3339;
 use time::{OffsetDateTime, UtcOffset};
 use url::Url;
 
+mod auth;
+mod auth_crypto;
+mod auth_inheritance;
+mod auth_validation;
+mod cookie_jar;
+mod dynamic_values;
+mod example_validation;
+mod network;
+mod network_rules;
+mod variables;
+pub use auth::*;
+pub use auth_crypto::*;
+pub use auth_inheritance::*;
+pub use auth_validation::*;
+pub use cookie_jar::*;
+pub use dynamic_values::*;
+pub use example_validation::*;
+pub use network::*;
+pub use network_rules::*;
+pub use variables::*;
+
 /// Bounded, explicit limits shared by application, adapters, UI and tests.
 pub mod limits {
     pub const WORKSPACE_FORMAT_VERSION: u32 = 1;
@@ -76,6 +97,7 @@ pub mod error_codes {
     pub const COLLECTION_NOT_FOUND: &str = "COLLECTION_NOT_FOUND";
     pub const FOLDER_NOT_FOUND: &str = "FOLDER_NOT_FOUND";
     pub const EXAMPLE_NOT_FOUND: &str = "EXAMPLE_NOT_FOUND";
+    pub const AUTH_REFRESH_FAILED: &str = "AUTH_REFRESH_FAILED";
 }
 
 /// Fixed OS keychain coordinates. SecretRef is the only persisted representation.
@@ -199,150 +221,12 @@ pub struct EnvironmentListView {
     pub active_environment_id: Option<EnvironmentId>,
 }
 
-/// Stable authentication configuration identity (`auth-<32 lowercase hex>`).
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct AuthId(pub String);
-
-impl AuthId {
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
-/// Authentication configuration identifiers are exactly `auth-` plus 32 lowercase hex digits.
-pub fn is_safe_auth_id(value: &str) -> bool {
-    let Some(hex) = value.strip_prefix("auth-") else {
-        return false;
-    };
-    hex.len() == 32
-        && hex
-            .bytes()
-            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SecretRefError {
-    InvalidFormat,
-    InvalidAccount,
-}
-
-impl fmt::Display for SecretRefError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::InvalidFormat => {
-                formatter.write_str("secret reference must use keychain://apix-rust/<account>")
-            }
-            Self::InvalidAccount => {
-                formatter.write_str("secret account is empty or contains unsafe characters")
-            }
-        }
-    }
-}
-
-impl std::error::Error for SecretRefError {}
-
-/// True for a single safe account path segment: ASCII letters, digits, '-' or '_', 1..=64 bytes.
-pub fn is_safe_secret_account_segment(segment: &str) -> bool {
-    !segment.is_empty()
-        && segment.len() <= 64
-        && segment
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
-}
-
-/// True for path-like account identifiers such as `auth/<authId>/token`.
-/// Slashes separate non-empty safe segments; empty segments, dot segments, backslashes,
-/// percent-encoding, query/fragment characters, whitespace and control characters are rejected.
-pub fn is_safe_secret_account(account: &str) -> bool {
-    if account.is_empty() || account.len() > limits::MAX_SECRET_ACCOUNT_BYTES {
-        return false;
-    }
-    let segments: Vec<&str> = account.split('/').collect();
-    !segments.is_empty()
-        && segments.len() <= DEFAULT_MAX_SECRET_ACCOUNT_SEGMENTS
-        && segments
-            .iter()
-            .all(|segment| is_safe_secret_account_segment(segment))
-}
-
-/// Unique persisted secret reference: `keychain://apix-rust/<account>`.
-/// The service is fixed to `apix-rust`; only the validated account is stored internally.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct SecretRef {
-    account: String,
-}
-
-impl SecretRef {
-    pub fn from_account(account: &str) -> Result<Self, SecretRefError> {
-        if !is_safe_secret_account(account) {
-            return Err(SecretRefError::InvalidAccount);
-        }
-        Ok(Self {
-            account: account.to_owned(),
-        })
-    }
-
-    pub fn parse(raw: &str) -> Result<Self, SecretRefError> {
-        let Some(account) = raw.strip_prefix(SECRET_REF_PREFIX) else {
-            return Err(SecretRefError::InvalidFormat);
-        };
-        if raw.len() != SECRET_REF_PREFIX.len() + account.len() {
-            return Err(SecretRefError::InvalidFormat);
-        }
-        Self::from_account(account)
-    }
-
-    pub fn account(&self) -> &str {
-        &self.account
-    }
-
-    pub fn to_uri(&self) -> String {
-        format!("{SECRET_REF_PREFIX}{}", self.account)
-    }
-}
-
-impl fmt::Display for SecretRef {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str(&self.to_uri())
-    }
-}
-
-impl std::str::FromStr for SecretRef {
-    type Err = SecretRefError;
-
-    fn from_str(raw: &str) -> Result<Self, Self::Err> {
-        Self::parse(raw)
-    }
-}
-
-/// Deterministic account for one authentication configuration secret.
-pub fn auth_secret_account(auth_id: &AuthId, auth_type: AuthType) -> String {
-    let slot = match auth_type {
-        AuthType::Bearer => "token",
-        AuthType::Basic => "password",
-        AuthType::ApiKey => "apiKey",
-    };
-    format!("auth/{}/{slot}", auth_id.as_str())
-}
-
-/// Prefix used for prefix-matched keychain cleanup when an auth configuration is deleted.
-pub fn auth_account_prefix(auth_id: &AuthId) -> String {
-    format!("auth/{}/", auth_id.as_str())
-}
-
-pub fn auth_account_prefix_is_valid(prefix: &str) -> bool {
-    let Some(rest) = prefix.strip_prefix("auth/") else {
-        return false;
-    };
-    let Some(id) = rest.strip_suffix('/') else {
-        return false;
-    };
-    is_safe_auth_id(id)
-}
-
-pub fn auth_secret_ref(auth_id: &AuthId, auth_type: AuthType) -> SecretRef {
-    SecretRef::from_account(&auth_secret_account(auth_id, auth_type))
-        .expect("validated auth ids always yield a safe account")
+/// Persisted plain-variable scope for Globals and Collection scopes. `revision` is `None` only
+/// when the backing file does not exist yet; reads never create it.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct PlainVariableScope {
+    pub variables: Vec<KeyValue>,
+    pub revision: Option<String>,
 }
 
 /// Prefix used for prefix-matched keychain cleanup when an environment is deleted.
@@ -492,203 +376,6 @@ pub fn build_secret_ref(env_id: &EnvironmentId, key: &str) -> Result<SecretRef, 
     SecretRef::from_account(&account)
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AuthType {
-    Bearer,
-    Basic,
-    ApiKey,
-}
-
-impl AuthType {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Bearer => "bearer",
-            Self::Basic => "basic",
-            Self::ApiKey => "apiKey",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ApiKeyLocation {
-    Header,
-    Query,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum AuthParams {
-    Bearer {
-        token_secret_ref: SecretRef,
-    },
-    Basic {
-        username: String,
-        password_secret_ref: SecretRef,
-    },
-    ApiKey {
-        api_key_name: String,
-        api_key_location: ApiKeyLocation,
-        api_key_value_secret_ref: SecretRef,
-    },
-}
-
-impl AuthParams {
-    pub fn auth_type(&self) -> AuthType {
-        match self {
-            Self::Bearer { .. } => AuthType::Bearer,
-            Self::Basic { .. } => AuthType::Basic,
-            Self::ApiKey { .. } => AuthType::ApiKey,
-        }
-    }
-
-    pub fn secret_ref(&self) -> &SecretRef {
-        match self {
-            Self::Bearer { token_secret_ref } => token_secret_ref,
-            Self::Basic {
-                password_secret_ref,
-                ..
-            } => password_secret_ref,
-            Self::ApiKey {
-                api_key_value_secret_ref,
-                ..
-            } => api_key_value_secret_ref,
-        }
-    }
-
-    /// Header name injected into the request, if this auth type uses a header.
-    pub fn injected_header_name(&self) -> Option<&str> {
-        match self {
-            Self::Bearer { .. } | Self::Basic { .. } => Some("Authorization"),
-            Self::ApiKey {
-                api_key_name,
-                api_key_location: ApiKeyLocation::Header,
-                ..
-            } => Some(api_key_name.as_str()),
-            Self::ApiKey {
-                api_key_location: ApiKeyLocation::Query,
-                ..
-            } => None,
-        }
-    }
-
-    pub fn api_key_query_name(&self) -> Option<&str> {
-        match self {
-            Self::ApiKey {
-                api_key_name,
-                api_key_location: ApiKeyLocation::Query,
-                ..
-            } => Some(api_key_name.as_str()),
-            _ => None,
-        }
-    }
-
-    pub fn api_key_header_name(&self) -> Option<&str> {
-        match self {
-            Self::ApiKey {
-                api_key_name,
-                api_key_location: ApiKeyLocation::Header,
-                ..
-            } => Some(api_key_name.as_str()),
-            _ => None,
-        }
-    }
-}
-
-/// Persisted authentication configuration. Sensitive values never live here: only SecretRefs.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AuthConfig {
-    pub id: AuthId,
-    pub name: String,
-    pub revision: String,
-    pub params: AuthParams,
-}
-
-impl AuthConfig {
-    pub fn auth_type(&self) -> AuthType {
-        self.params.auth_type()
-    }
-
-    pub fn secret_ref(&self) -> &SecretRef {
-        self.params.secret_ref()
-    }
-}
-
-/// Non-sensitive auth parameters supplied by the API/UI. SecretRefs are always derived from
-/// the configuration id and type, never accepted from callers.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AuthConfigSpec {
-    pub auth_type: AuthType,
-    pub username: Option<String>,
-    pub api_key_name: Option<String>,
-    pub api_key_location: Option<ApiKeyLocation>,
-}
-
-impl AuthConfigSpec {
-    pub fn bearer() -> Self {
-        Self {
-            auth_type: AuthType::Bearer,
-            username: None,
-            api_key_name: None,
-            api_key_location: None,
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AuthConfigCreate {
-    pub name: String,
-    pub spec: AuthConfigSpec,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AuthConfigDraft {
-    pub id: AuthId,
-    pub name: String,
-    pub spec: AuthConfigSpec,
-    pub base_revision: Option<String>,
-}
-
-/// Result of combining a stored auth configuration with its keychain presence status.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AuthConfigView {
-    pub config: AuthConfig,
-    pub secret_configured: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AuthConfigList {
-    pub auth_configs: Vec<AuthConfigView>,
-}
-
-/// Non-secret cleanup ledger recorded when keychain deletions fail during auth deletion.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct SecretCleanupRecord {
-    pub prefixes: Vec<String>,
-    pub accounts: Vec<String>,
-}
-
-impl SecretCleanupRecord {
-    pub fn is_empty(&self) -> bool {
-        self.prefixes.is_empty() && self.accounts.is_empty()
-    }
-}
-
-/// Keychain error categories; messages never carry secret values or platform details.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum KeychainError {
-    NotFound,
-    Unavailable,
-    Io,
-}
-
-/// Port abstraction for secret storage. Execution and application code depend only on this trait;
-/// persistence/OS integration lives in adapters (Windows Credential Manager / macOS Keychain).
-pub trait KeychainPort: Send + Sync {
-    fn set_secret(&self, account: &str, value: &str) -> Result<(), KeychainError>;
-    fn get_secret(&self, account: &str) -> Result<String, KeychainError>;
-    fn delete_secret(&self, account: &str) -> Result<(), KeychainError>;
-    fn list_accounts(&self) -> Result<Vec<String>, KeychainError>;
-}
-
 /// Pipeline stages in their agreed order; no stage executes user scripts in M0.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ExecutionStage {
@@ -739,6 +426,21 @@ pub fn is_valid_variable_name(name: &str) -> bool {
         && chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
 }
 
+/// Validates enabled plain variable rows for Globals/Collection/Request/Temporary scopes.
+/// Disabled rows are preserved verbatim and never validated. Duplicate keys are allowed.
+pub fn validate_plain_variable_rows(rows: &[KeyValue], field_prefix: &str) -> Vec<FieldIssue> {
+    let mut issues = Vec::new();
+    for (index, row) in rows.iter().enumerate() {
+        if row.enabled && !is_valid_variable_name(&row.key) {
+            issues.push(FieldIssue::new(
+                format!("{field_prefix}[{index}].key"),
+                "Variable names must start with an ASCII letter or '_' and contain only ASCII letters, digits and '_'",
+            ));
+        }
+    }
+    issues
+}
+
 /// Unified domain time: always normalized to UTC and formatted as RFC 3339.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Timestamp(OffsetDateTime);
@@ -757,6 +459,24 @@ impl Timestamp {
         self.0
             .format(&Rfc3339)
             .expect("a UTC offset datetime always formats as RFC 3339")
+    }
+
+    /// Unix epoch seconds as a decimal string (dynamic `{{$timestamp}}`).
+    pub fn unix_timestamp_seconds(&self) -> String {
+        self.0.unix_timestamp().to_string()
+    }
+
+    /// UTC RFC 3339 timestamp truncated to whole seconds (`...Z`) for `{{$isoTimestamp}}`.
+    pub fn to_rfc3339_seconds(&self) -> String {
+        format!(
+            "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}Z",
+            self.0.year(),
+            u8::from(self.0.month()),
+            self.0.day(),
+            self.0.hour(),
+            self.0.minute(),
+            self.0.second()
+        )
     }
 }
 
@@ -1492,6 +1212,7 @@ pub fn encode_multipart_body(
 pub fn normalize_request_extension_fields(draft: &mut RequestDraft) {
     draft.body_file_name = trim_optional(draft.body_file_name.take());
     draft.graphql_operation_name = trim_optional(draft.graphql_operation_name.take());
+    draft.network = draft.network.take().and_then(RequestNetwork::normalized);
     for field in &mut draft.multipart_fields {
         field.file_name = trim_optional(field.file_name.take());
         field.content_type = trim_optional(field.content_type.take());
@@ -1501,6 +1222,7 @@ pub fn normalize_request_extension_fields(draft: &mut RequestDraft) {
 pub fn normalize_saved_example_request_extensions(request: &mut SavedExampleRequest) {
     request.body_file_name = trim_optional(request.body_file_name.take());
     request.graphql_operation_name = trim_optional(request.graphql_operation_name.take());
+    request.network = request.network.take().and_then(RequestNetwork::normalized);
     for field in &mut request.multipart_fields {
         field.file_name = trim_optional(field.file_name.take());
         field.content_type = trim_optional(field.content_type.take());
@@ -1610,11 +1332,17 @@ pub struct RequestDraft {
     pub body_file_name: Option<String>,
     pub graphql_variables: String,
     pub graphql_operation_name: Option<String>,
+    /// Request-scope plain variables (not interpolated into each other; single pass).
+    pub variables: Vec<KeyValue>,
     pub hooks: RequestHooks,
     pub timeout_ms: u64,
     pub base_revision: Option<String>,
+    /// Explicit auth mode; `None` keeps legacy semantics (authRef present = config).
+    pub auth_mode: Option<AuthMode>,
     /// Optional authentication configuration id; `None` means no authentication.
     pub auth_ref: Option<String>,
+    /// Sparse request-level network overrides; `None` or empty inherits workspace defaults.
+    pub network: Option<RequestNetwork>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1634,10 +1362,14 @@ pub struct RequestDefinition {
     pub body_file_name: Option<String>,
     pub graphql_variables: String,
     pub graphql_operation_name: Option<String>,
+    pub variables: Vec<KeyValue>,
     pub hooks: RequestHooks,
     pub timeout_ms: u64,
+    /// Explicit auth mode; `None` keeps legacy semantics (authRef present = config).
+    pub auth_mode: Option<AuthMode>,
     /// Optional authentication configuration id; `None` means no authentication.
     pub auth_ref: Option<String>,
+    pub network: Option<RequestNetwork>,
 }
 
 impl RequestDefinition {
@@ -1669,6 +1401,8 @@ pub enum CollectionNode {
     Folder {
         id: String,
         name: String,
+        auth_mode: AuthMode,
+        auth_ref: Option<String>,
         children: Vec<CollectionNode>,
     },
     Request {
@@ -1851,6 +1585,8 @@ pub struct Collection {
     pub name: String,
     /// `None` only for legacy `requestIds` files that have not been upgraded yet.
     pub revision: Option<String>,
+    pub auth_mode: AuthMode,
+    pub auth_ref: Option<String>,
     pub nodes: Vec<CollectionNode>,
     /// Compatibility projection derived as DFS preorder of `nodes`.
     pub request_ids: Vec<String>,
@@ -1868,6 +1604,8 @@ impl Collection {
             id,
             name,
             revision,
+            auth_mode: AuthMode::None,
+            auth_ref: None,
             nodes,
             request_ids,
         }
@@ -1908,10 +1646,13 @@ pub struct SavedExampleRequest {
     pub body_file_name: Option<String>,
     pub graphql_variables: String,
     pub graphql_operation_name: Option<String>,
+    pub variables: Vec<KeyValue>,
     pub pre_request_script: Option<String>,
     pub post_response_script: Option<String>,
     pub timeout_ms: u64,
+    pub auth_mode: Option<AuthMode>,
     pub auth_ref: Option<String>,
+    pub network: Option<RequestNetwork>,
 }
 
 impl SavedExampleRequest {
@@ -1931,13 +1672,16 @@ impl SavedExampleRequest {
             body_file_name: self.body_file_name.clone(),
             graphql_variables: self.graphql_variables.clone(),
             graphql_operation_name: self.graphql_operation_name.clone(),
+            variables: self.variables.clone(),
             hooks: RequestHooks {
                 pre_request: self.pre_request_script.clone(),
                 post_response: self.post_response_script.clone(),
             },
             timeout_ms: self.timeout_ms,
             base_revision: None,
+            auth_mode: self.auth_mode,
             auth_ref: self.auth_ref.clone(),
+            network: self.network.clone(),
         }
     }
 
@@ -1955,10 +1699,13 @@ impl SavedExampleRequest {
             body_file_name: draft.body_file_name.clone(),
             graphql_variables: draft.graphql_variables.clone(),
             graphql_operation_name: draft.graphql_operation_name.clone(),
+            variables: draft.variables.clone(),
             pre_request_script: draft.hooks.pre_request.clone(),
             post_response_script: draft.hooks.post_response.clone(),
             timeout_ms: draft.timeout_ms,
+            auth_mode: draft.auth_mode,
             auth_ref: draft.auth_ref.clone(),
+            network: draft.network.clone(),
         }
     }
 }
@@ -2106,70 +1853,6 @@ pub fn validate_saved_example_response(response: &SavedExampleResponse) -> Vec<F
 /// token checks after substitution, authentication existence, etc.): unresolved templates such
 /// as `{{payload}}` in the body, dynamic header names or templated URLs are valid on disk. The
 /// resolved-content validation lives in the Application `example_save` use case.
-pub fn validate_saved_example_request_storage(request: &SavedExampleRequest) -> Vec<FieldIssue> {
-    let mut issues = Vec::new();
-    if !is_supported_method(&request.method) {
-        issues.push(FieldIssue::new(
-            "method",
-            "Method must be one of GET, POST, PUT, DELETE, PATCH, HEAD or OPTIONS",
-        ));
-    }
-    if request.url.is_empty() {
-        issues.push(FieldIssue::new("url", "URL is required"));
-    } else if request.url.len() > limits::MAX_URL_BYTES {
-        issues.push(FieldIssue::new(
-            "url",
-            format!("URL must be at most {} bytes", limits::MAX_URL_BYTES),
-        ));
-    }
-    if request.headers.len() > limits::MAX_HEADERS {
-        issues.push(FieldIssue::new(
-            "headers",
-            format!("At most {} header rows are allowed", limits::MAX_HEADERS),
-        ));
-    }
-    for (index, header) in request.headers.iter().enumerate() {
-        if !header.enabled {
-            continue;
-        }
-        if header.key.is_empty() || header.key.chars().any(char::is_control) {
-            issues.push(FieldIssue::new(
-                format!("headers[{index}].key"),
-                "Header names must not be empty or contain control characters",
-            ));
-        }
-        if !is_valid_header_value(&header.value) {
-            issues.push(FieldIssue::new(
-                format!("headers[{index}].value"),
-                "Header values must not contain CR, LF or NUL",
-            ));
-        }
-    }
-    if request.timeout_ms < limits::MIN_TIMEOUT_MS || request.timeout_ms > limits::MAX_TIMEOUT_MS {
-        issues.push(FieldIssue::new(
-            "timeoutMs",
-            format!(
-                "Timeout must be between {} and {} ms",
-                limits::MIN_TIMEOUT_MS,
-                limits::MAX_TIMEOUT_MS
-            ),
-        ));
-    }
-    if let Err(issue) = normalize_auth_ref(request.auth_ref.clone()) {
-        issues.push(issue);
-    }
-    issues.extend(validate_request_extension_fields(
-        &request.path_params,
-        &request.multipart_fields,
-        request.body_kind,
-        &request.body,
-        request.body_file_name.as_deref(),
-        &request.graphql_variables,
-        request.graphql_operation_name.as_deref(),
-    ));
-    issues
-}
-
 const SENSITIVE_RESPONSE_HEADER_NAMES: &[&str] = &[
     "set-cookie",
     "cookie",
@@ -2345,6 +2028,51 @@ impl AppError {
         )
     }
 
+    pub fn global_variables_conflict(current_revision: Option<&str>) -> Self {
+        let mut details = BTreeMap::new();
+        details.insert(
+            "currentRevision".to_owned(),
+            current_revision.unwrap_or("null").to_owned(),
+        );
+        Self {
+            code: error_codes::SAVE_CONFLICT.to_owned(),
+            message: "Global variables were changed after this draft was loaded".to_owned(),
+            retryable: false,
+            field_errors: Vec::new(),
+            details,
+        }
+    }
+
+    pub fn collection_variables_conflict(current_revision: Option<&str>) -> Self {
+        let mut details = BTreeMap::new();
+        details.insert(
+            "currentRevision".to_owned(),
+            current_revision.unwrap_or("null").to_owned(),
+        );
+        Self {
+            code: error_codes::SAVE_CONFLICT.to_owned(),
+            message: "Collection variables were changed after this draft was loaded".to_owned(),
+            retryable: false,
+            field_errors: Vec::new(),
+            details,
+        }
+    }
+
+    pub fn network_conflict(current_revision: Option<&str>) -> Self {
+        let mut details = BTreeMap::new();
+        details.insert(
+            "currentRevision".to_owned(),
+            current_revision.unwrap_or("null").to_owned(),
+        );
+        Self {
+            code: error_codes::SAVE_CONFLICT.to_owned(),
+            message: "Network settings were changed after this draft was loaded".to_owned(),
+            retryable: false,
+            field_errors: Vec::new(),
+            details,
+        }
+    }
+
     pub fn folder_not_found() -> Self {
         Self::new(error_codes::FOLDER_NOT_FOUND, "Folder was not found", false)
     }
@@ -2419,6 +2147,14 @@ impl AppError {
 
     pub fn secret_not_found() -> Self {
         Self::new(error_codes::SECRET_NOT_FOUND, "Secret was not found", false)
+    }
+
+    pub fn auth_refresh_failed() -> Self {
+        Self::new(
+            error_codes::AUTH_REFRESH_FAILED,
+            "OAuth2 token refresh failed",
+            false,
+        )
     }
 
     pub fn keychain_io() -> Self {
@@ -2672,7 +2408,11 @@ pub fn validate_request_content(draft: &RequestDraft) -> Vec<FieldIssue> {
         &draft.graphql_variables,
         draft.graphql_operation_name.as_deref(),
     ));
+    issues.extend(validate_plain_variable_rows(&draft.variables, "variables"));
     issues.extend(validate_path_placeholders(&draft.url, &draft.path_params));
+    if let Some(network) = &draft.network {
+        issues.extend(validate_request_network(network));
+    }
 
     if draft.body_kind == BodyKind::Graphql && !draft.graphql_variables.trim().is_empty() {
         match serde_json::from_str::<serde_json::Value>(&draft.graphql_variables) {
@@ -2919,313 +2659,6 @@ pub fn validate_environment_draft(draft: &EnvironmentDraft) -> Vec<FieldIssue> {
     issues
 }
 
-pub fn is_valid_auth_name(name: &str) -> bool {
-    !name.is_empty()
-        && name.len() <= limits::MAX_AUTH_NAME_BYTES
-        && name.trim() == name
-        && !name.chars().any(char::is_control)
-}
-
-pub fn is_valid_auth_username(username: &str) -> bool {
-    !username.is_empty()
-        && username.len() <= limits::MAX_AUTH_USERNAME_BYTES
-        && !username.chars().any(char::is_control)
-        && !username.contains(':')
-}
-
-pub fn is_valid_api_key_name(name: &str, location: ApiKeyLocation) -> bool {
-    if name.is_empty() || name.len() > limits::MAX_API_KEY_NAME_BYTES || name.trim() != name {
-        return false;
-    }
-    match location {
-        ApiKeyLocation::Header => is_valid_header_name(name),
-        ApiKeyLocation::Query => !name.chars().any(|ch| ch.is_control() || ch.is_whitespace()),
-    }
-}
-
-/// Secret values are non-empty, bounded, and cannot inject header line breaks/NUL.
-pub fn is_valid_secret_value(value: &str) -> bool {
-    !value.is_empty()
-        && value.len() <= limits::MAX_SECRET_VALUE_BYTES
-        && !value
-            .bytes()
-            .any(|byte| byte == 0 || byte == b'\r' || byte == b'\n')
-}
-
-pub fn validate_auth_config_spec(spec: &AuthConfigSpec) -> Vec<FieldIssue> {
-    let mut issues = Vec::new();
-    match spec.auth_type {
-        AuthType::Bearer => {
-            if spec.username.is_some() {
-                issues.push(FieldIssue::new(
-                    "username",
-                    "Field is not allowed for bearer authentication",
-                ));
-            }
-            if spec.api_key_name.is_some() {
-                issues.push(FieldIssue::new(
-                    "apiKeyName",
-                    "Field is not allowed for bearer authentication",
-                ));
-            }
-            if spec.api_key_location.is_some() {
-                issues.push(FieldIssue::new(
-                    "apiKeyLocation",
-                    "Field is not allowed for bearer authentication",
-                ));
-            }
-        }
-        AuthType::Basic => {
-            match spec.username.as_deref() {
-                None => issues.push(FieldIssue::new(
-                    "username",
-                    "username is required for basic authentication",
-                )),
-                Some(username) if !is_valid_auth_username(username) => {
-                    issues.push(FieldIssue::new(
-                        "username",
-                        "username must be 1-256 bytes without ':' or control characters",
-                    ))
-                }
-                Some(_) => {}
-            }
-            if spec.api_key_name.is_some() {
-                issues.push(FieldIssue::new(
-                    "apiKeyName",
-                    "Field is not allowed for basic authentication",
-                ));
-            }
-            if spec.api_key_location.is_some() {
-                issues.push(FieldIssue::new(
-                    "apiKeyLocation",
-                    "Field is not allowed for basic authentication",
-                ));
-            }
-        }
-        AuthType::ApiKey => {
-            if spec.username.is_some() {
-                issues.push(FieldIssue::new(
-                    "username",
-                    "Field is not allowed for apiKey authentication",
-                ));
-            }
-            if spec.api_key_location.is_none() {
-                issues.push(FieldIssue::new(
-                    "apiKeyLocation",
-                    "apiKeyLocation is required for apiKey authentication",
-                ));
-            }
-            match (&spec.api_key_name, spec.api_key_location) {
-                (None, _) => issues.push(FieldIssue::new(
-                    "apiKeyName",
-                    "apiKeyName is required for apiKey authentication",
-                )),
-                (Some(name), Some(location)) if !is_valid_api_key_name(name, location) => {
-                    let message = match location {
-                        ApiKeyLocation::Header => {
-                            "apiKeyName must be 1-128 bytes using valid HTTP header token characters"
-                        }
-                        ApiKeyLocation::Query => {
-                            "apiKeyName must be 1-128 bytes without whitespace or control characters"
-                        }
-                    };
-                    issues.push(FieldIssue::new("apiKeyName", message));
-                }
-                _ => {}
-            }
-        }
-    }
-    issues
-}
-
-pub fn validate_auth_config_create(create: &AuthConfigCreate) -> Vec<FieldIssue> {
-    let mut issues = Vec::new();
-    if !is_valid_auth_name(&create.name) {
-        issues.push(FieldIssue::new(
-            "name",
-            "Authentication name must be 1-128 bytes without leading/trailing whitespace or control characters",
-        ));
-    }
-    issues.extend(validate_auth_config_spec(&create.spec));
-    issues
-}
-
-pub fn validate_auth_config_draft(draft: &AuthConfigDraft) -> Vec<FieldIssue> {
-    let mut issues = Vec::new();
-    if !is_safe_auth_id(draft.id.as_str()) {
-        issues.push(FieldIssue::new(
-            "authId",
-            "Authentication id must be auth- followed by 32 lowercase hex characters",
-        ));
-    }
-    if draft.base_revision.as_deref().is_none_or(str::is_empty) {
-        issues.push(FieldIssue::new(
-            "baseRevision",
-            "baseRevision is required when updating an authentication configuration",
-        ));
-    }
-    issues.extend(validate_auth_config_create(&AuthConfigCreate {
-        name: draft.name.clone(),
-        spec: draft.spec.clone(),
-    }));
-    issues
-}
-
-/// Builds a normalized domain configuration and derives its canonical SecretRef from the id/type.
-pub fn build_auth_config(
-    id: AuthId,
-    name: String,
-    revision: String,
-    spec: &AuthConfigSpec,
-) -> Result<AuthConfig, Vec<FieldIssue>> {
-    let mut issues = Vec::new();
-    if !is_safe_auth_id(id.as_str()) {
-        issues.push(FieldIssue::new(
-            "authId",
-            "Authentication id must be auth- followed by 32 lowercase hex characters",
-        ));
-    }
-    issues.extend(validate_auth_config_create(&AuthConfigCreate {
-        name: name.clone(),
-        spec: spec.clone(),
-    }));
-    if revision.is_empty() {
-        issues.push(FieldIssue::new("revision", "Revision must not be empty"));
-    }
-    if !issues.is_empty() {
-        return Err(issues);
-    }
-    let params = match spec.auth_type {
-        AuthType::Bearer => AuthParams::Bearer {
-            token_secret_ref: auth_secret_ref(&id, AuthType::Bearer),
-        },
-        AuthType::Basic => AuthParams::Basic {
-            username: spec.username.clone().unwrap_or_default(),
-            password_secret_ref: auth_secret_ref(&id, AuthType::Basic),
-        },
-        AuthType::ApiKey => AuthParams::ApiKey {
-            api_key_name: spec.api_key_name.clone().unwrap_or_default(),
-            api_key_location: spec
-                .api_key_location
-                .expect("validated apiKey spec always carries a location"),
-            api_key_value_secret_ref: auth_secret_ref(&id, AuthType::ApiKey),
-        },
-    };
-    Ok(AuthConfig {
-        id,
-        name,
-        revision,
-        params,
-    })
-}
-
-/// Validates stored/constructed auth configuration invariants, including SecretRef ownership.
-pub fn validate_auth_config(config: &AuthConfig) -> Vec<FieldIssue> {
-    let mut issues = Vec::new();
-    if !is_safe_auth_id(config.id.as_str()) {
-        issues.push(FieldIssue::new(
-            "authId",
-            "Authentication id must be auth- followed by 32 lowercase hex characters",
-        ));
-    }
-    if !is_valid_auth_name(&config.name) {
-        issues.push(FieldIssue::new(
-            "name",
-            "Authentication name must be 1-128 bytes without leading/trailing whitespace or control characters",
-        ));
-    }
-    if config.revision.is_empty() {
-        issues.push(FieldIssue::new("revision", "Revision must not be empty"));
-    }
-    match &config.params {
-        AuthParams::Bearer { token_secret_ref } => {
-            if *token_secret_ref != auth_secret_ref(&config.id, AuthType::Bearer) {
-                issues.push(FieldIssue::new(
-                    "tokenSecretRef",
-                    "tokenSecretRef does not match this authentication configuration",
-                ));
-            }
-        }
-        AuthParams::Basic {
-            username,
-            password_secret_ref,
-        } => {
-            if !is_valid_auth_username(username) {
-                issues.push(FieldIssue::new(
-                    "username",
-                    "username must be 1-256 bytes without ':' or control characters",
-                ));
-            }
-            if *password_secret_ref != auth_secret_ref(&config.id, AuthType::Basic) {
-                issues.push(FieldIssue::new(
-                    "passwordSecretRef",
-                    "passwordSecretRef does not match this authentication configuration",
-                ));
-            }
-        }
-        AuthParams::ApiKey {
-            api_key_name,
-            api_key_location,
-            api_key_value_secret_ref,
-        } => {
-            if !is_valid_api_key_name(api_key_name, *api_key_location) {
-                issues.push(FieldIssue::new(
-                    "apiKeyName",
-                    "apiKeyName is invalid for the selected location",
-                ));
-            }
-            if *api_key_value_secret_ref != auth_secret_ref(&config.id, AuthType::ApiKey) {
-                issues.push(FieldIssue::new(
-                    "apiKeyValueSecretRef",
-                    "apiKeyValueSecretRef does not match this authentication configuration",
-                ));
-            }
-        }
-    }
-    issues
-}
-
-/// Normalizes an optional `authRef`: absent or empty means "no authentication"; any other value
-/// must be a valid `auth-<32hex>` identifier.
-pub fn normalize_auth_ref(raw: Option<String>) -> Result<Option<AuthId>, FieldIssue> {
-    match raw {
-        None => Ok(None),
-        Some(value) if value.is_empty() => Ok(None),
-        Some(value) if is_safe_auth_id(&value) => Ok(Some(AuthId(value))),
-        Some(_) => Err(FieldIssue::new(
-            "authRef",
-            "authRef must be a valid auth- identifier or empty",
-        )),
-    }
-}
-
-/// Returns one issue per enabled user header that collides (case-insensitively) with the header
-/// the authentication configuration would inject. Disabled rows never conflict.
-pub fn validate_auth_header_conflict(headers: &[KeyValue], config: &AuthConfig) -> Vec<FieldIssue> {
-    let Some(injected) = config.params.injected_header_name() else {
-        return Vec::new();
-    };
-    headers
-        .iter()
-        .enumerate()
-        .filter(|(_, header)| header.enabled && header.key.eq_ignore_ascii_case(injected))
-        .map(|(index, _)| {
-            FieldIssue::new(
-                format!("headers[{index}].value"),
-                AUTH_HEADER_CONFLICT_MESSAGE,
-            )
-        })
-        .collect()
-}
-
-pub fn keychain_error_to_app(error: KeychainError) -> AppError {
-    match error {
-        KeychainError::NotFound => AppError::secret_not_found(),
-        KeychainError::Unavailable => AppError::keychain_unavailable(),
-        KeychainError::Io => AppError::keychain_io(),
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum VariableTextError {
     Undefined(String),
@@ -3245,277 +2678,6 @@ impl VariableTextError {
             Self::Unclosed => "Unclosed variable reference".to_owned(),
         }
     }
-}
-
-/// First enabled row with the matching key wins; disabled rows are ignored. Duplicate keys are
-/// preserved in storage but resolution is deterministic.
-pub fn lookup_variable<'a>(variables: &'a [KeyValue], name: &str) -> Option<&'a str> {
-    variables
-        .iter()
-        .find(|row| row.enabled && row.key == name)
-        .map(|row| row.value.as_str())
-}
-
-enum LookupFailure {
-    Text(VariableTextError),
-    Keychain(AppError),
-}
-
-/// Single-pass variable interpolation shared by plain and secret resolution:
-/// - `{{name}}` is replaced once (values are never re-scanned);
-/// - `\{{` and `\}}` emit literal `{{` and `}}`; an unclosed `{{` is an error;
-/// - empty or invalid names are errors; unmatched `}}` stays literal text.
-fn interpolate_with<F>(text: &str, mut lookup: F) -> Result<String, LookupFailure>
-where
-    F: FnMut(&str) -> Result<String, LookupFailure>,
-{
-    let bytes = text.as_bytes();
-    let mut output = String::with_capacity(text.len());
-    let mut index = 0;
-    while index < bytes.len() {
-        if bytes[index] == b'\\' && bytes[index + 1..].starts_with(b"{{") {
-            output.push_str("{{");
-            index += 3;
-        } else if bytes[index] == b'\\' && bytes[index + 1..].starts_with(b"}}") {
-            output.push_str("}}");
-            index += 3;
-        } else if bytes[index..].starts_with(b"{{") {
-            let name_start = index + 2;
-            let Some(relative_end) = text[name_start..].find("}}") else {
-                return Err(LookupFailure::Text(VariableTextError::Unclosed));
-            };
-            let name_end = name_start + relative_end;
-            let name = &text[name_start..name_end];
-            if name.is_empty() {
-                return Err(LookupFailure::Text(VariableTextError::EmptyName));
-            }
-            if !is_valid_variable_name(name) {
-                return Err(LookupFailure::Text(VariableTextError::InvalidName));
-            }
-            match lookup(name) {
-                Ok(value) => output.push_str(&value),
-                Err(error) => return Err(error),
-            }
-            index = name_end + 2;
-        } else {
-            let ch = text[index..]
-                .chars()
-                .next()
-                .expect("index is always on a UTF-8 boundary");
-            output.push(ch);
-            index += ch.len_utf8();
-        }
-    }
-    Ok(output)
-}
-
-/// Single-pass plaintext variable interpolation (V0.1-002 behavior, unchanged).
-pub fn interpolate_variables(
-    text: &str,
-    variables: &[KeyValue],
-) -> Result<String, VariableTextError> {
-    interpolate_with(text, |name| match lookup_variable(variables, name) {
-        Some(value) => Ok(value.to_owned()),
-        None => Err(LookupFailure::Text(VariableTextError::Undefined(
-            name.to_owned(),
-        ))),
-    })
-    .map_err(|failure| match failure {
-        LookupFailure::Text(error) => error,
-        LookupFailure::Keychain(_) => {
-            unreachable!("plain variable lookup never touches the keychain")
-        }
-    })
-}
-
-struct EnvironmentVariableLookup<'a> {
-    variables: &'a [EnvironmentVariable],
-    keychain: &'a dyn KeychainPort,
-    cache: BTreeMap<String, String>,
-    secret_values: Vec<String>,
-}
-
-impl EnvironmentVariableLookup<'_> {
-    fn lookup(&mut self, name: &str) -> Result<String, LookupFailure> {
-        let Some(variable) = self
-            .variables
-            .iter()
-            .find(|row| row.enabled && row.key == name)
-        else {
-            return Err(LookupFailure::Text(VariableTextError::Undefined(
-                name.to_owned(),
-            )));
-        };
-        match variable.value_kind {
-            EnvironmentVariableKind::Plain => Ok(variable.value.clone().unwrap_or_default()),
-            EnvironmentVariableKind::Secret => {
-                if let Some(value) = self.cache.get(name) {
-                    return Ok(value.clone());
-                }
-                let Some(secret_ref) = variable.secret_ref.as_ref() else {
-                    return Err(LookupFailure::Keychain(AppError::secret_not_found()));
-                };
-                let value = self
-                    .keychain
-                    .get_secret(secret_ref.account())
-                    .map_err(|error| LookupFailure::Keychain(keychain_error_to_app(error)))?;
-                self.cache.insert(name.to_owned(), value.clone());
-                if !value.is_empty() && !self.secret_values.contains(&value) {
-                    self.secret_values.push(value.clone());
-                }
-                Ok(value)
-            }
-        }
-    }
-}
-
-fn resolve_field_text_lookup(
-    field: &str,
-    text: &str,
-    lookup: &mut EnvironmentVariableLookup<'_>,
-    issues: &mut Vec<FieldIssue>,
-) -> Result<String, AppError> {
-    match interpolate_with(text, |name| lookup.lookup(name)) {
-        Ok(resolved) => Ok(resolved),
-        Err(LookupFailure::Text(error)) => {
-            issues.push(FieldIssue::new(field, error.field_message()));
-            Ok(String::new())
-        }
-        Err(LookupFailure::Keychain(error)) => Err(error),
-    }
-}
-
-fn resolve_key_values_lookup(
-    prefix: &str,
-    rows: &[KeyValue],
-    lookup: &mut EnvironmentVariableLookup<'_>,
-    issues: &mut Vec<FieldIssue>,
-) -> Result<Vec<KeyValue>, AppError> {
-    let mut resolved = Vec::with_capacity(rows.len());
-    for (index, row) in rows.iter().enumerate() {
-        let key =
-            resolve_field_text_lookup(&format!("{prefix}[{index}].key"), &row.key, lookup, issues)?;
-        let value = resolve_field_text_lookup(
-            &format!("{prefix}[{index}].value"),
-            &row.value,
-            lookup,
-            issues,
-        )?;
-        resolved.push(KeyValue {
-            key,
-            value,
-            enabled: row.enabled,
-        });
-    }
-    Ok(resolved)
-}
-
-/// Result of resolving a request draft: the interpolated draft plus every distinct plaintext
-/// secret value read from the keychain during this resolution (in memory only, for redaction).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ResolvedRequestDraft {
-    pub draft: RequestDraft,
-    pub secret_values: Vec<String>,
-}
-
-/// Resolves all request fields that participate in execution, in one non-recursive pass.
-/// Plain variables keep V0.1-002 behavior; secret variables are read from the keychain only when
-/// actually referenced (unreferenced secret rows never fail a request). Any unresolved reference
-/// returns `VARIABLE_UNRESOLVED` with field paths and variable names only; keychain failures
-/// return `SECRET_NOT_FOUND`/`KEYCHAIN_UNAVAILABLE`/`STORAGE_ERROR` without values or URLs.
-pub fn resolve_request_draft_variables(
-    draft: &RequestDraft,
-    variables: &[EnvironmentVariable],
-    keychain: &dyn KeychainPort,
-) -> Result<ResolvedRequestDraft, AppError> {
-    let mut issues = Vec::new();
-    let mut lookup = EnvironmentVariableLookup {
-        variables,
-        keychain,
-        cache: BTreeMap::new(),
-        secret_values: Vec::new(),
-    };
-    let url = resolve_field_text_lookup("url", &draft.url, &mut lookup, &mut issues)?;
-    let query = resolve_key_values_lookup("query", &draft.query, &mut lookup, &mut issues)?;
-    let headers = resolve_key_values_lookup("headers", &draft.headers, &mut lookup, &mut issues)?;
-    let path_params =
-        resolve_key_values_lookup("pathParams", &draft.path_params, &mut lookup, &mut issues)?;
-    let body = match draft.body_kind {
-        BodyKind::Json | BodyKind::Raw | BodyKind::Xml | BodyKind::Graphql => {
-            resolve_field_text_lookup("body", &draft.body, &mut lookup, &mut issues)?
-        }
-        BodyKind::None | BodyKind::FormUrlEncoded | BodyKind::Binary | BodyKind::FormData => {
-            draft.body.clone()
-        }
-    };
-    let form_fields = match draft.body_kind {
-        BodyKind::FormUrlEncoded => {
-            resolve_key_values_lookup("formFields", &draft.form_fields, &mut lookup, &mut issues)?
-        }
-        _ => draft.form_fields.clone(),
-    };
-    let mut multipart_fields = draft.multipart_fields.clone();
-    if draft.body_kind == BodyKind::FormData {
-        for (index, field) in multipart_fields.iter_mut().enumerate() {
-            if field.enabled && field.kind == MultipartFieldKind::Text {
-                field.value = resolve_field_text_lookup(
-                    &format!("multipartFields[{index}].value"),
-                    &field.value,
-                    &mut lookup,
-                    &mut issues,
-                )?;
-            }
-        }
-    }
-    let graphql_variables = if draft.body_kind == BodyKind::Graphql {
-        resolve_field_text_lookup(
-            "graphqlVariables",
-            &draft.graphql_variables,
-            &mut lookup,
-            &mut issues,
-        )?
-    } else {
-        draft.graphql_variables.clone()
-    };
-    let graphql_operation_name = if draft.body_kind == BodyKind::Graphql {
-        match draft.graphql_operation_name.as_deref() {
-            Some(value) => Some(resolve_field_text_lookup(
-                "graphqlOperationName",
-                value,
-                &mut lookup,
-                &mut issues,
-            )?),
-            None => None,
-        }
-    } else {
-        draft.graphql_operation_name.clone()
-    };
-    if !issues.is_empty() {
-        return Err(AppError::variable_unresolved(issues));
-    }
-    Ok(ResolvedRequestDraft {
-        draft: RequestDraft {
-            id: draft.id.clone(),
-            name: draft.name.clone(),
-            method: draft.method.clone(),
-            url,
-            query,
-            headers,
-            body_kind: draft.body_kind,
-            body,
-            form_fields,
-            path_params,
-            multipart_fields,
-            body_file_name: draft.body_file_name.clone(),
-            graphql_variables,
-            graphql_operation_name,
-            hooks: draft.hooks.clone(),
-            timeout_ms: draft.timeout_ms,
-            base_revision: draft.base_revision.clone(),
-            auth_ref: draft.auth_ref.clone(),
-        },
-        secret_values: lookup.secret_values,
-    })
 }
 
 fn validate_url(raw: &str, issues: &mut Vec<FieldIssue>) {
@@ -3848,12 +3010,16 @@ mod tests {
             hooks: RequestHooks::default(),
             timeout_ms: 30_000,
             base_revision: None,
+            auth_mode: None,
+
             auth_ref: None,
             path_params: vec![],
             multipart_fields: vec![],
             body_file_name: None,
             graphql_variables: String::new(),
             graphql_operation_name: None,
+            variables: vec![],
+            network: None,
         }
     }
 
@@ -4340,6 +3506,8 @@ mod tests {
 
         let bearer_with_extras = AuthConfigSpec {
             auth_type: AuthType::Bearer,
+            oauth2: None,
+            jwt_bearer: None,
             username: Some("user".into()),
             api_key_name: Some("X-Key".into()),
             api_key_location: Some(ApiKeyLocation::Header),
@@ -4352,6 +3520,8 @@ mod tests {
 
         let basic = AuthConfigSpec {
             auth_type: AuthType::Basic,
+            oauth2: None,
+            jwt_bearer: None,
             username: Some("alice".into()),
             api_key_name: None,
             api_key_location: None,
@@ -4369,6 +3539,8 @@ mod tests {
 
         let api_key_header = AuthConfigSpec {
             auth_type: AuthType::ApiKey,
+            oauth2: None,
+            jwt_bearer: None,
             username: None,
             api_key_name: Some("X-Api-Key".into()),
             api_key_location: Some(ApiKeyLocation::Header),
@@ -4392,6 +3564,8 @@ mod tests {
 
         let api_key_query = AuthConfigSpec {
             auth_type: AuthType::ApiKey,
+            oauth2: None,
+            jwt_bearer: None,
             username: None,
             api_key_name: Some("api_key".into()),
             api_key_location: Some(ApiKeyLocation::Query),
@@ -4420,6 +3594,8 @@ mod tests {
             (
                 AuthConfigSpec {
                     auth_type: AuthType::Basic,
+                    oauth2: None,
+                    jwt_bearer: None,
                     username: Some("alice".into()),
                     api_key_name: None,
                     api_key_location: None,
@@ -4429,6 +3605,8 @@ mod tests {
             (
                 AuthConfigSpec {
                     auth_type: AuthType::ApiKey,
+                    oauth2: None,
+                    jwt_bearer: None,
                     username: None,
                     api_key_name: Some("X-Key".into()),
                     api_key_location: Some(ApiKeyLocation::Header),
@@ -4439,7 +3617,7 @@ mod tests {
         for (spec, expected_ref) in specs {
             let config =
                 build_auth_config(id.clone(), "Name".into(), "rev-1".into(), &spec).unwrap();
-            assert_eq!(config.secret_ref(), &expected_ref);
+            assert_eq!(config.secret_ref(), Some(&expected_ref));
             assert!(validate_auth_config(&config).is_empty());
         }
         assert!(build_auth_config(
@@ -4479,6 +3657,8 @@ mod tests {
             name: " ".into(),
             spec: AuthConfigSpec {
                 auth_type: AuthType::Basic,
+                oauth2: None,
+                jwt_bearer: None,
                 username: None,
                 api_key_name: None,
                 api_key_location: None,
@@ -4528,6 +3708,8 @@ mod tests {
             "rev-1".into(),
             &AuthConfigSpec {
                 auth_type: AuthType::ApiKey,
+                oauth2: None,
+                jwt_bearer: None,
                 username: None,
                 api_key_name: Some("X-Api-Key".into()),
                 api_key_location: Some(ApiKeyLocation::Header),
@@ -4546,6 +3728,8 @@ mod tests {
             "rev-1".into(),
             &AuthConfigSpec {
                 auth_type: AuthType::ApiKey,
+                oauth2: None,
+                jwt_bearer: None,
                 username: None,
                 api_key_name: Some("api_key".into()),
                 api_key_location: Some(ApiKeyLocation::Query),
@@ -5015,6 +4199,10 @@ mod tests {
         CollectionNode::Folder {
             id: id.to_owned(),
             name: name.to_owned(),
+
+            auth_mode: AuthMode::Inherit,
+
+            auth_ref: None,
             children,
         }
     }
@@ -5159,12 +4347,16 @@ mod tests {
             },
             timeout_ms: 5000,
             base_revision: Some("rev-1".into()),
+            auth_mode: None,
+
             auth_ref: Some("auth-0123456789abcdef0123456789abcdef".into()),
             path_params: vec![],
             multipart_fields: vec![],
             body_file_name: None,
             graphql_variables: String::new(),
             graphql_operation_name: None,
+            variables: vec![],
+            network: None,
         };
         let snapshot = SavedExampleRequest::from_request_draft(&source);
         assert_eq!(snapshot.method, "POST");
@@ -5493,7 +4685,11 @@ mod tests {
             hooks: RequestHooks::default(),
             timeout_ms: 5_000,
             base_revision: None,
+            auth_mode: None,
+
             auth_ref: None,
+            variables: vec![],
+            network: None,
         };
         assert!(validate_request_content(&draft).is_empty());
         draft.body = "not-base64!!".into();
@@ -5936,4 +5132,7 @@ mod tests {
         }];
         assert!(encode_multipart_body(&file_meta_conflict, "BOUND").is_err());
     }
+
+    mod auth_ext_tests;
+    mod variable_scope_tests;
 }

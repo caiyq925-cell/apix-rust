@@ -11,21 +11,44 @@ import {
   useRef,
   useState,
 } from 'react';
+import {
+  type ActiveModule,
+  type CachedBodyDraft,
+  clampSplitRatio,
+  type EditorTab,
+  type EnvironmentDraftState,
+  EXAMPLE_DETAIL_FALLBACK_BATCH,
+  type ExampleConfirmState,
+  type ExampleDetail,
+  type ExampleDialogState,
+  type ExampleResponseView,
+  type HealthState,
+  type HistoryDetail,
+  type IndependentBodyKind,
+  isIndependentBodyKind,
+  loadSplitRatio,
+  MAX_SPLIT_RATIO,
+  MIN_SPLIT_RATIO,
+  persistSplitRatio,
+  type RenameTarget,
+  type RequestLoadSource,
+  type ResponseTab,
+  type Theme,
+  type TreeConfirmTarget,
+  type TreeDialogState,
+  type TreeMenuState,
+  type TreeSelection,
+} from './appModel';
+import { KeyValueEditor } from './components/KeyValueEditor';
 import { desktopClient } from './contract/client';
 import {
   type ApiError,
-  type ApiKeyLocation,
-  type AuthConfig,
-  type AuthListResponse,
-  type AuthType,
   BODY_PAGE_MAX_BYTES,
   type BodySlice,
   type CollectionNode,
   type CollectionSummary,
   type EnvironmentListResponse,
-  type EnvironmentVariable,
   type ExecutionEvent,
-  type HealthResponse,
   type HistoryItem,
   IPC_CONTRACT_VERSION,
   type KeyValue,
@@ -42,22 +65,55 @@ import {
   type MultipartField,
   type MultipartFieldKind,
   type RequestDraft,
+  type RequestNetwork,
   type RequestPlacement,
-  type RequestSummary,
   type SavedExampleListResponse,
-  type SavedExampleRequest,
   type SavedExampleResponse,
   type SavedExampleSummary,
   WORKSPACE_FORMAT_VERSION,
   type WorkspaceOpenResponse,
 } from './contract/generated';
+import { formatByteSize, httpReason } from './displayFormat';
+import {
+  collectDescendantFolderIds,
+  collectFolderPaths,
+  collectRequestIdsFromTree,
+  type FolderNode,
+  findFolderAncestorIds,
+  findFolderInNodes,
+  flattenVisibleTree,
+  loadCollapsedTree,
+  locateNode,
+  requestFullTitle,
+  requestRowText,
+  TREE_COLLAPSED_STORAGE_KEY,
+  treeCollectionKey,
+  treeFolderKey,
+  treeRequestKey,
+  type VisibleTreeItem,
+} from './features/collections/treeModel';
+import { AuthPanel } from './features/auth/AuthPanel';
+import { NodeAuthDialog } from './features/auth/NodeAuthDialog';
+import { RequestAuthControl } from './features/auth/RequestAuthControl';
+import { RequestAuthStatus } from './features/auth/RequestAuthStatus';
+import { type AuthController, useAuthController } from './features/auth/useAuthController';
+import { EnvironmentVariableEditor } from './features/environment/EnvironmentVariableEditor';
+import { NetworkArea } from './features/network/NetworkArea';
+import { NetworkRequestTab } from './features/network/NetworkRequestTab';
+import { applyRequestNetworkOverride } from './features/network/networkModel';
+import {
+  type NetworkController,
+  useNetworkController,
+} from './features/network/useNetworkController';
+import { useUnresolvedFocus } from './features/variables/useUnresolvedFocus';
+import { useVariablesController } from './features/variables/useVariablesController';
+import { VariablesArea } from './features/variables/VariablesArea';
 import { type Language, type MessageKey, translate } from './i18n';
 import {
   ChevronIcon,
   CloseIcon,
   FolderIcon,
   HistoryIcon,
-  LockIcon,
   MoreIcon,
   PlusIcon,
   RefreshIcon,
@@ -99,10 +155,10 @@ import {
   base64DecodedByteLength,
   beginCancelRequest,
   blankDraft,
+  buildRequestExecuteParams,
   canAcceptNewExecution,
   decodeBase64Text,
   defaultResponseExampleName,
-  detectPathPlaceholders,
   draftFromDefinition,
   draftFromExample,
   type ExecutionState,
@@ -115,707 +171,13 @@ import {
   normalizeTimeoutInput,
   parseBulkHeaders,
   readFileAsBase64,
+  resolvePathPlaceholders,
   savedExampleRequestFromDraft,
   serializeBulkHeaders,
   toApiError,
+  withTemporaryVariables,
 } from './workbench';
 import './styles.css';
-
-type HealthState =
-  | { state: 'checking' }
-  | { state: 'ready'; value: HealthResponse }
-  | { state: 'unavailable' }
-  | { state: 'failed' };
-
-type Theme = 'dark' | 'light' | 'system';
-type EditorTab = 'params' | 'headers' | 'body';
-type ResponseTab = 'body' | 'headers' | 'tps' | 'cookies';
-type IndependentBodyKind = 'json' | 'raw' | 'xml' | 'graphql' | 'binary';
-interface CachedBodyDraft {
-  body: string;
-  fileName: string | null;
-}
-
-function isIndependentBodyKind(kind: RequestDraft['bodyKind']): kind is IndependentBodyKind {
-  return (
-    kind === 'json' || kind === 'raw' || kind === 'xml' || kind === 'graphql' || kind === 'binary'
-  );
-}
-type ActiveModule = 'request' | 'history';
-type RequestLoadSource = 'selection' | 'initial' | 'reload';
-
-interface HistoryDetail {
-  item: HistoryItem;
-  loading: boolean;
-  bodyText: string;
-  slice: BodySlice | null;
-  error: ApiError | null;
-}
-
-interface EnvironmentDraftState {
-  environmentId: string;
-  name: string;
-  variables: EnvironmentVariable[];
-  baseRevision: string;
-}
-
-const SPLIT_RATIO_STORAGE_KEY = 'apix.workbench.splitRatio';
-const EXAMPLE_DETAIL_FALLBACK_BATCH = 8;
-const DEFAULT_SPLIT_RATIO = 0.48;
-const MIN_SPLIT_RATIO = 0.22;
-const MAX_SPLIT_RATIO = 0.68;
-
-function clampSplitRatio(value: number): number {
-  return Math.min(MAX_SPLIT_RATIO, Math.max(MIN_SPLIT_RATIO, value));
-}
-
-function loadSplitRatio(): number {
-  try {
-    if (typeof window === 'undefined') return DEFAULT_SPLIT_RATIO;
-    const raw = window.localStorage.getItem(SPLIT_RATIO_STORAGE_KEY);
-    if (raw === null) return DEFAULT_SPLIT_RATIO;
-    const parsed = Number(raw);
-    return Number.isFinite(parsed) && parsed >= MIN_SPLIT_RATIO && parsed <= MAX_SPLIT_RATIO
-      ? parsed
-      : DEFAULT_SPLIT_RATIO;
-  } catch {
-    return DEFAULT_SPLIT_RATIO;
-  }
-}
-
-function persistSplitRatio(value: number): void {
-  try {
-    if (typeof window === 'undefined') return;
-    window.localStorage.setItem(SPLIT_RATIO_STORAGE_KEY, value.toFixed(4));
-  } catch {
-    // Storage may be unavailable in restricted WebView contexts; dragging still works.
-  }
-}
-
-type TreeSelection = { collectionId: string; folderId: string | null };
-type TreeMenuState = {
-  kind: 'collection' | 'folder' | 'request';
-  id: string;
-  collectionId: string;
-  parentFolderId: string | null;
-  name: string;
-};
-type RenameTarget = {
-  kind: 'collection' | 'folder' | 'request';
-  id: string;
-  collectionId: string;
-  parentFolderId: string | null;
-  name: string;
-};
-type TreeDialogState =
-  | { kind: 'new-collection' }
-  | { kind: 'new-folder'; collectionId: string; parentFolderId: string | null }
-  | {
-      kind: 'move';
-      collectionId: string;
-      nodeKind: 'folder' | 'request';
-      nodeId: string;
-      label: string;
-    };
-interface TreeConfirmTarget {
-  collectionId: string;
-  requestId: string;
-  name: string;
-  unsaved: boolean;
-}
-
-type ExampleDialogState =
-  | { kind: 'create' }
-  | { kind: 'createWithResponse' }
-  | { kind: 'rename'; example: SavedExampleSummary };
-
-interface ExampleConfirmState {
-  kind: 'delete' | 'load' | 'overwriteResponse';
-  example: SavedExampleSummary;
-  requestId: string;
-}
-
-interface ExampleResponseView {
-  requestId: string;
-  exampleId: string;
-  name: string;
-  response: SavedExampleResponse;
-}
-
-interface ExampleDetail {
-  revision: string;
-  request: SavedExampleRequest;
-}
-interface VisibleTreeItem {
-  key: string;
-  kind: 'collection' | 'folder' | 'request';
-  id: string;
-  collectionId: string;
-  parentKey: string | null;
-  parentFolderId: string | null;
-  level: number;
-  name: string;
-  request?: RequestSummary;
-}
-type FolderNode = Extract<CollectionNode, { kind: 'folder' }>;
-
-const TREE_COLLAPSED_STORAGE_KEY = 'apix.tree.collapsed';
-
-function treeCollectionKey(collectionId: string): string {
-  return `collection:${collectionId}`;
-}
-
-function treeFolderKey(folderId: string): string {
-  return `folder:${folderId}`;
-}
-
-function treeRequestKey(requestId: string): string {
-  return `request:${requestId}`;
-}
-
-function loadCollapsedTree(): Set<string> {
-  try {
-    if (typeof window === 'undefined') return new Set();
-    const raw = window.localStorage.getItem(TREE_COLLAPSED_STORAGE_KEY);
-    if (raw === null) return new Set();
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return new Set();
-    return new Set(parsed.filter((item): item is string => typeof item === 'string'));
-  } catch {
-    return new Set();
-  }
-}
-
-function requestNameOf(request: RequestSummary): string | null {
-  const name = request.name?.trim();
-  return name && name.length > 0 ? name : null;
-}
-
-function requestRowText(request: RequestSummary): string {
-  return requestNameOf(request) ?? request.url;
-}
-
-function requestFullTitle(request: RequestSummary): string {
-  return requestNameOf(request) ?? `${request.method} ${request.url}`;
-}
-
-function findFolderInNodes(nodes: CollectionNode[], folderId: string): FolderNode | null {
-  for (const node of nodes) {
-    if (node.kind === 'folder') {
-      if (node.id === folderId) return node;
-      const nested = findFolderInNodes(node.children, folderId);
-      if (nested !== null) return nested;
-    }
-  }
-  return null;
-}
-
-function findFolderAncestorIds(
-  nodes: CollectionNode[],
-  folderId: string,
-  trail: string[] = [],
-): string[] | null {
-  for (const node of nodes) {
-    if (node.kind !== 'folder') continue;
-    const nextTrail = [...trail, node.id];
-    if (node.id === folderId) return nextTrail;
-    const nested = findFolderAncestorIds(node.children, folderId, nextTrail);
-    if (nested !== null) return nested;
-  }
-  return null;
-}
-
-function collectDescendantFolderIds(folder: FolderNode, output: Set<string>): void {
-  for (const child of folder.children) {
-    if (child.kind === 'folder') {
-      output.add(child.id);
-      collectDescendantFolderIds(child, output);
-    }
-  }
-}
-
-function collectFolderPaths(
-  nodes: CollectionNode[],
-  prefix: string,
-  output: { id: string; label: string }[],
-): void {
-  for (const node of nodes) {
-    if (node.kind === 'folder') {
-      const label = prefix === '' ? node.name : `${prefix} / ${node.name}`;
-      output.push({ id: node.id, label });
-      collectFolderPaths(node.children, label, output);
-    }
-  }
-}
-
-interface NodeLocation {
-  parentFolderId: string | null;
-  index: number;
-  siblingCount: number;
-}
-
-function locateNode(
-  collection: CollectionSummary,
-  nodeKind: 'folder' | 'request',
-  nodeId: string,
-): NodeLocation | null {
-  const search = (nodes: CollectionNode[], parentFolderId: string | null): NodeLocation | null => {
-    for (let index = 0; index < nodes.length; index += 1) {
-      const node = nodes[index];
-      if (node.kind === nodeKind) {
-        const matches = node.kind === 'folder' ? node.id === nodeId : node.requestId === nodeId;
-        if (matches) {
-          return { parentFolderId, index, siblingCount: nodes.length };
-        }
-      }
-      if (node.kind === 'folder') {
-        const nested = search(node.children, node.id);
-        if (nested !== null) return nested;
-      }
-    }
-    return null;
-  };
-  return search(collection.nodes, null);
-}
-
-function flattenVisibleTree(
-  collections: CollectionSummary[],
-  requests: RequestSummary[],
-  collapsed: Set<string>,
-): VisibleTreeItem[] {
-  const output: VisibleTreeItem[] = [];
-  const requestMap = new Map<string, RequestSummary>();
-  for (const request of requests) requestMap.set(request.id, request);
-  const walk = (
-    nodes: CollectionNode[],
-    collectionId: string,
-    parentKey: string,
-    parentFolderId: string | null,
-    level: number,
-    requests: Map<string, RequestSummary>,
-  ) => {
-    for (const node of nodes) {
-      if (node.kind === 'folder') {
-        const key = treeFolderKey(node.id);
-        output.push({
-          key,
-          kind: 'folder',
-          id: node.id,
-          collectionId,
-          parentKey,
-          parentFolderId,
-          level,
-          name: node.name,
-        });
-        if (!collapsed.has(key)) {
-          walk(node.children, collectionId, key, node.id, level + 1, requests);
-        }
-      } else {
-        const request = requests.get(node.requestId);
-        output.push({
-          key: treeRequestKey(node.requestId),
-          kind: 'request',
-          id: node.requestId,
-          collectionId,
-          parentKey,
-          parentFolderId,
-          level,
-          name: request !== undefined ? requestRowText(request) : node.requestId,
-          request,
-        });
-      }
-    }
-  };
-  for (const collection of collections) {
-    const key = treeCollectionKey(collection.id);
-    output.push({
-      key,
-      kind: 'collection',
-      id: collection.id,
-      collectionId: collection.id,
-      parentKey: null,
-      parentFolderId: null,
-      level: 1,
-      name: collection.name,
-    });
-    if (!collapsed.has(key)) {
-      walk(collection.nodes, collection.id, key, null, 2, requestMap);
-    }
-  }
-  return output;
-}
-
-function collectRequestIdsFromTree(nodes: CollectionNode[]): string[] {
-  const output: string[] = [];
-  const walk = (items: CollectionNode[]) => {
-    for (const node of items) {
-      if (node.kind === 'request') output.push(node.requestId);
-      else walk(node.children);
-    }
-  };
-  walk(nodes);
-  return output;
-}
-
-function httpReason(status: number): string {
-  switch (status) {
-    case 200:
-      return 'OK';
-    case 201:
-      return 'Created';
-    case 202:
-      return 'Accepted';
-    case 204:
-      return 'No Content';
-    case 301:
-      return 'Moved Permanently';
-    case 302:
-      return 'Found';
-    case 304:
-      return 'Not Modified';
-    case 400:
-      return 'Bad Request';
-    case 401:
-      return 'Unauthorized';
-    case 403:
-      return 'Forbidden';
-    case 404:
-      return 'Not Found';
-    case 405:
-      return 'Method Not Allowed';
-    case 409:
-      return 'Conflict';
-    case 422:
-      return 'Unprocessable Entity';
-    case 429:
-      return 'Too Many Requests';
-    case 500:
-      return 'Internal Server Error';
-    case 502:
-      return 'Bad Gateway';
-    case 503:
-      return 'Service Unavailable';
-    case 504:
-      return 'Gateway Timeout';
-    default:
-      return '';
-  }
-}
-
-function formatByteSize(raw: string): string {
-  const bytes = Number(raw);
-  if (!Number.isFinite(bytes) || bytes < 0) return `${raw} B`;
-  if (bytes < 1024) return `${Math.round(bytes)} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-interface KeyValueEditorProps {
-  rows: KeyValue[];
-  onChange: (rows: KeyValue[]) => void;
-  nameLabel: string;
-  valueLabel: string;
-  addLabel: string;
-  removeLabel: string;
-  enabledLabel: string;
-}
-
-function KeyValueEditor({
-  rows,
-  onChange,
-  nameLabel,
-  valueLabel,
-  addLabel,
-  removeLabel,
-  enabledLabel,
-}: KeyValueEditorProps) {
-  const editorRef = useRef<HTMLDivElement | null>(null);
-  const [focusRowIndex, setFocusRowIndex] = useState<number | null>(null);
-  const update = (index: number, patch: Partial<KeyValue>) => {
-    onChange(rows.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)));
-  };
-  const appendRow = () => {
-    setFocusRowIndex(rows.length);
-    onChange([...rows, { key: '', value: '', enabled: true }]);
-  };
-  const handleCellKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      appendRow();
-    }
-  };
-  useEffect(() => {
-    if (focusRowIndex === null) return;
-    const inputs = editorRef.current?.querySelectorAll<HTMLInputElement>('.kv-key');
-    if (inputs && focusRowIndex < inputs.length) {
-      inputs[focusRowIndex].focus();
-      setFocusRowIndex(null);
-    }
-  }, [focusRowIndex]);
-  return (
-    <div className="kv-editor" ref={editorRef}>
-      <div className="kv-header" aria-hidden="true">
-        <span className="kv-header-check" />
-        <span className="kv-header-cell">{nameLabel}</span>
-        <span className="kv-header-cell">{valueLabel}</span>
-        <span className="kv-header-remove" />
-      </div>
-      <div className="kv-rows">
-        {rows.map((row, index) => (
-          <div className="kv-row" key={`${index}-${row.key}`} data-kv-row={index}>
-            <input
-              type="checkbox"
-              checked={row.enabled}
-              aria-label={`${enabledLabel} ${index + 1}`}
-              onChange={(event) => update(index, { enabled: event.target.checked })}
-            />
-            <input
-              type="text"
-              className="kv-key"
-              value={row.key}
-              placeholder={nameLabel}
-              aria-label={`${nameLabel} ${index + 1}`}
-              onChange={(event) => update(index, { key: event.target.value })}
-              onKeyDown={handleCellKeyDown}
-            />
-            <input
-              type="text"
-              className="kv-value"
-              value={row.value}
-              placeholder={valueLabel}
-              aria-label={`${valueLabel} ${index + 1}`}
-              onChange={(event) => update(index, { value: event.target.value })}
-              onKeyDown={handleCellKeyDown}
-            />
-            <button
-              type="button"
-              className="icon-button kv-remove"
-              aria-label={`${removeLabel} ${index + 1}`}
-              onClick={() => onChange(rows.filter((_, rowIndex) => rowIndex !== index))}
-            >
-              <CloseIcon className="icon-sm" />
-            </button>
-          </div>
-        ))}
-        <button type="button" className="kv-add-row" onClick={appendRow}>
-          <span className="kv-add-plus" aria-hidden="true">
-            +
-          </span>
-          <span>{addLabel}</span>
-        </button>
-      </div>
-    </div>
-  );
-}
-
-interface EnvironmentVariableEditorProps {
-  rows: EnvironmentVariable[];
-  onChange: (rows: EnvironmentVariable[]) => void;
-  secretConfigured: Record<string, boolean>;
-  secretInputs: Record<string, string>;
-  onSecretInputChange: (key: string, value: string) => void;
-  onSecretSave: (key: string) => void;
-  onSecretClear: (key: string) => void;
-  disabled: boolean;
-  secretActionsDisabled: boolean;
-  nameLabel: string;
-  valueLabel: string;
-  addLabel: string;
-  removeLabel: string;
-  enabledLabel: string;
-  typeLabel: string;
-  kindPlainLabel: string;
-  kindSecretLabel: string;
-  secretInputLabel: string;
-  secretPlaceholder: string;
-  secretSaveLabel: string;
-  secretClearLabel: string;
-  secretConfiguredLabel: string;
-  secretNotConfiguredLabel: string;
-}
-
-function EnvironmentVariableEditor({
-  rows,
-  onChange,
-  secretConfigured,
-  secretInputs,
-  onSecretInputChange,
-  onSecretSave,
-  onSecretClear,
-  disabled,
-  secretActionsDisabled,
-  nameLabel,
-  valueLabel,
-  addLabel,
-  removeLabel,
-  enabledLabel,
-  typeLabel,
-  kindPlainLabel,
-  kindSecretLabel,
-  secretInputLabel,
-  secretPlaceholder,
-  secretSaveLabel,
-  secretClearLabel,
-  secretConfiguredLabel,
-  secretNotConfiguredLabel,
-}: EnvironmentVariableEditorProps) {
-  const update = (index: number, patch: Partial<EnvironmentVariable>) => {
-    onChange(rows.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)));
-  };
-  return (
-    <div className="env-var-editor">
-      <div className="env-var-header" aria-hidden="true">
-        <span />
-        <span>{nameLabel}</span>
-        <span>{typeLabel}</span>
-        <span />
-      </div>
-      <div className="env-var-rows">
-        {rows.map((row, index) => {
-          const isSecret = row.valueKind === 'secret';
-          const configured = secretConfigured[row.key] === true;
-          const secretValue = secretInputs[row.key] ?? '';
-          return (
-            <div
-              className={isSecret ? 'env-var-row env-var-row-secret' : 'env-var-row'}
-              key={`${index}-${row.key}`}
-              data-env-var-index={index}
-              data-env-var-kind={row.valueKind}
-            >
-              <div className="env-var-row-main">
-                <input
-                  type="checkbox"
-                  checked={row.enabled}
-                  aria-label={`${enabledLabel} ${index + 1}`}
-                  onChange={(event) => update(index, { enabled: event.target.checked })}
-                />
-                <input
-                  type="text"
-                  className="kv-key"
-                  value={row.key}
-                  placeholder={nameLabel}
-                  aria-label={`${nameLabel} ${index + 1}`}
-                  disabled={disabled}
-                  onChange={(event) => {
-                    const nextKey = event.target.value;
-                    if (isSecret && nextKey !== row.key) {
-                      onSecretInputChange(row.key, '');
-                    }
-                    update(index, { key: nextKey });
-                  }}
-                />
-                <select
-                  className="env-var-kind"
-                  aria-label={`${typeLabel} ${index + 1}`}
-                  value={row.valueKind}
-                  disabled={disabled}
-                  onChange={(event) => {
-                    const valueKind = event.target.value === 'secret' ? 'secret' : 'plain';
-                    if (valueKind === 'secret') {
-                      update(index, { valueKind, value: null, secretRef: null });
-                    } else {
-                      if (row.key !== '') onSecretInputChange(row.key, '');
-                      update(index, { valueKind, value: '', secretRef: null });
-                    }
-                  }}
-                >
-                  <option value="plain">{kindPlainLabel}</option>
-                  <option value="secret">{kindSecretLabel}</option>
-                </select>
-                <button
-                  type="button"
-                  className="icon-button kv-remove"
-                  aria-label={`${removeLabel} ${index + 1}`}
-                  disabled={disabled}
-                  onClick={() => {
-                    if (isSecret && row.key !== '') onSecretInputChange(row.key, '');
-                    onChange(rows.filter((_, rowIndex) => rowIndex !== index));
-                  }}
-                >
-                  <CloseIcon className="icon-sm" />
-                </button>
-              </div>
-              {isSecret ? (
-                <div className="env-var-secret-row">
-                  <span className="env-var-lock" aria-hidden="true">
-                    <LockIcon className="icon-sm" />
-                  </span>
-                  <input
-                    type="password"
-                    className="env-var-secret-input"
-                    aria-label={`${secretInputLabel} ${row.key || index + 1}`}
-                    placeholder={secretPlaceholder}
-                    autoComplete="off"
-                    value={secretValue}
-                    disabled={disabled}
-                    onChange={(event) => onSecretInputChange(row.key, event.target.value)}
-                  />
-                  <button
-                    type="button"
-                    className="outline-button small-button env-var-secret-save"
-                    disabled={secretActionsDisabled || secretValue === ''}
-                    onClick={() => onSecretSave(row.key)}
-                  >
-                    {secretSaveLabel}
-                  </button>
-                  <button
-                    type="button"
-                    className="outline-button small-button env-var-secret-clear"
-                    disabled={secretActionsDisabled || !configured}
-                    onClick={() => onSecretClear(row.key)}
-                  >
-                    {secretClearLabel}
-                  </button>
-                  <span
-                    className={
-                      configured ? 'env-var-secret-status is-configured' : 'env-var-secret-status'
-                    }
-                  >
-                    {configured ? secretConfiguredLabel : secretNotConfiguredLabel}
-                  </span>
-                </div>
-              ) : (
-                <div className="env-var-plain-row">
-                  <input
-                    type="text"
-                    className="kv-value"
-                    value={row.value ?? ''}
-                    placeholder={valueLabel}
-                    aria-label={`${valueLabel} ${index + 1}`}
-                    disabled={disabled}
-                    onChange={(event) => update(index, { value: event.target.value })}
-                  />
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      <div className="env-var-actions">
-        <button
-          type="button"
-          className="outline-button"
-          disabled={disabled}
-          onClick={() =>
-            onChange([
-              ...rows,
-              {
-                key: '',
-                enabled: true,
-                valueKind: 'plain',
-                value: '',
-                secretRef: null,
-                secretConfigured: false,
-              },
-            ])
-          }
-        >
-          {addLabel}
-        </button>
-      </div>
-    </div>
-  );
-}
 
 export function App() {
   const [language, setLanguage] = useState<Language>('zh');
@@ -838,21 +200,6 @@ export function App() {
   );
   const [environmentSecretBusy, setEnvironmentSecretBusy] = useState(false);
   const environmentSecretBusyRef = useRef(false);
-  const [authConfigs, setAuthConfigs] = useState<AuthConfig[]>([]);
-  const [authPanelOpen, setAuthPanelOpen] = useState(false);
-  const [authBusy, setAuthBusy] = useState(false);
-  const [newAuthName, setNewAuthName] = useState('');
-  const [newAuthType, setNewAuthType] = useState<AuthType>('bearer');
-  const [newAuthUsername, setNewAuthUsername] = useState('');
-  const [newAuthApiKeyName, setNewAuthApiKeyName] = useState('');
-  const [newAuthApiKeyLocation, setNewAuthApiKeyLocation] = useState<ApiKeyLocation>('header');
-  const [editingAuthId, setEditingAuthId] = useState<string | null>(null);
-  const [editAuthName, setEditAuthName] = useState('');
-  const [editAuthUsername, setEditAuthUsername] = useState('');
-  const [editAuthApiKeyName, setEditAuthApiKeyName] = useState('');
-  const [editAuthApiKeyLocation, setEditAuthApiKeyLocation] = useState<ApiKeyLocation>('header');
-  const [secretInputs, setSecretInputs] = useState<Record<string, string>>({});
-  const [pendingAuthDeleteId, setPendingAuthDeleteId] = useState<string | null>(null);
   const [collapsedTree, setCollapsedTree] = useState<Set<string>>(loadCollapsedTree);
   const [selectedContext, setSelectedContext] = useState<TreeSelection | null>(null);
   const [treeMenu, setTreeMenu] = useState<TreeMenuState | null>(null);
@@ -904,14 +251,10 @@ export function App() {
   const envConfirmCancelButtonRef = useRef<HTMLButtonElement | null>(null);
   const envConfirmAcceptButtonRef = useRef<HTMLButtonElement | null>(null);
   const envCreateInputRef = useRef<HTMLInputElement | null>(null);
-  const authSeqRef = useRef(0);
-  const authBusyRef = useRef(false);
-  const authConfirmWasOpenRef = useRef(false);
-  const authManageButtonRef = useRef<HTMLButtonElement | null>(null);
-  const authDeleteTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const authConfirmCancelButtonRef = useRef<HTMLButtonElement | null>(null);
-  const authConfirmAcceptButtonRef = useRef<HTMLButtonElement | null>(null);
-  const authCreateInputRef = useRef<HTMLInputElement | null>(null);
+  const authRef = useRef<AuthController | null>(null);
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+  const variablesRef = useRef<ReturnType<typeof useVariablesController> | null>(null);
   const historyAnnouncementsRef = useRef<Set<string>>(new Set());
   const treeItemRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const renameInputRef = useRef<HTMLInputElement | null>(null);
@@ -975,15 +318,11 @@ export function App() {
   const executionRunning = execution !== null && !isTerminalPhase(execution.phase);
   const confirming = toasts.some((toast) => toast.key === 'confirm');
   const envConfirming = toasts.some((toast) => toast.key === 'env-confirm');
-  const authConfirming = toasts.some((toast) => toast.key === 'auth-confirm');
   const treeConfirming = toasts.some((toast) => toast.key === 'tree-confirm');
   const exampleConfirming = toasts.some((toast) => toast.key === 'example-confirm');
   const hasReloadAction = toasts.some((toast) => toast.key === 'save' && toast.action === 'reload');
   const reloadActionVisible = hasReloadAction && draft.id !== null && !confirming;
-  const detectedPathPlaceholders = detectPathPlaceholders(draft.url);
-  const missingPathPlaceholders = detectedPathPlaceholders.filter(
-    (name) => !draft.pathParams.some((row) => row.key === name && row.enabled),
-  );
+  const { detected, missing } = resolvePathPlaceholders(draft.url, draft.pathParams);
   const responseIdentityKey =
     exampleResponseView !== null
       ? `example:${exampleResponseView.exampleId}:${exampleResponseView.response.body}`
@@ -1011,11 +350,134 @@ export function App() {
     setToasts((previous) => dismissToasts(previous, keys));
   }, []);
 
+  const focusUnresolvedVariableField = useUnresolvedFocus({
+    editorTab,
+    setEditorTab,
+  });
+  const networkRef = useRef<NetworkController | null>(null);
+  const variables = useVariablesController({
+    desktopReady,
+    workspace,
+    workspaceId: workspace?.workspaceId ?? null,
+    activeRequestId,
+    pendingPlacement,
+    selectedContext,
+    pushToast,
+    dismissToastKey,
+    onOpenEnvironmentPanel: () => {
+      const open = () => {
+        authRef.current?.closePanel();
+        setExamplePanelOpen(false);
+        setEnvironmentPanelOpen(true);
+      };
+      const network = networkRef.current;
+      if (network?.panelOpen) network.leaveForPanel(null, open);
+      else open();
+    },
+    onOpenAuthPanel: () => {
+      const open = () => {
+        authRef.current?.openExternal();
+      };
+      const network = networkRef.current;
+      if (network?.panelOpen) network.leaveForPanel(null, open);
+      else open();
+    },
+    onOpenExamplePanel: () => {
+      const open = () => {
+        setEnvironmentPanelOpen(false);
+        authRef.current?.closePanel();
+        exampleShouldRestoreFocusRef.current = false;
+        setExamplePanelOpen(true);
+        if (activeRequestId !== null) void loadExamplesForRequest(activeRequestId);
+      };
+      const network = networkRef.current;
+      if (network?.panelOpen) network.leaveForPanel(null, open);
+      else open();
+    },
+    onOpenNetworkPanel: () => {
+      setEnvironmentPanelOpen(false);
+      authRef.current?.closePanel();
+      setExamplePanelOpen(false);
+      networkRef.current?.openPanelDirect();
+    },
+    onBeforeOpenPanel: (trigger, proceed) => {
+      const network = networkRef.current;
+      if (network?.panelOpen) network.leaveForPanel(trigger, proceed);
+      else proceed();
+    },
+    onCloseOtherPanels: () => {
+      setEnvironmentPanelOpen(false);
+      authRef.current?.closePanel();
+      setExamplePanelOpen(false);
+    },
+  });
+  variablesRef.current = variables;
+  const network = useNetworkController({
+    desktopReady,
+    workspaceId: workspace?.workspaceId ?? null,
+    pushToast,
+    dismissToastKey,
+    onBeforeOpen: (trigger, proceed) => {
+      variables.leaveForPanel('network', trigger, () => {
+        setEnvironmentPanelOpen(false);
+        authRef.current?.closePanel();
+        setExamplePanelOpen(false);
+        proceed();
+      });
+    },
+  });
+  networkRef.current = network;
+  const networkRefreshCookies = network.refreshCookies;
+  const networkEnsureLoaded = network.ensureLoaded;
+  const executionPhase = execution?.phase ?? null;
+  useEffect(() => {
+    if (!desktopReady || executionPhase === null) return;
+    if (!isTerminalPhase(executionPhase)) return;
+    void networkRefreshCookies(false);
+  }, [desktopReady, executionPhase, networkRefreshCookies]);
+  useEffect(() => {
+    if (editorTab === 'network' && desktopReady) networkEnsureLoaded();
+  }, [desktopReady, editorTab, networkEnsureLoaded]);
+  const { clearTemporaryVariables, guardRequestById } = variables;
+  const { activeCollectionId, temporaryVariables } = variables;
+
   const applyWorkspaceView = useCallback((view: WorkspaceOpenResponse) => {
     // Direct mutation responses are newer than any in-flight read-only refresh.
     workspaceSeqRef.current += 1;
     setWorkspace(view);
   }, []);
+
+  const auth = useAuthController({
+    desktopReady,
+    workspace,
+    pushToast,
+    dismissToastKey,
+    onBeforeOpenPanel: (trigger, proceed) => {
+      const network = networkRef.current;
+      const leaveVariables = () => {
+        const currentVariables = variablesRef.current;
+        if (currentVariables) currentVariables.leaveForPanel('auth', trigger, proceed);
+        else proceed();
+      };
+      if (network?.panelOpen) network.leaveForPanel(trigger, leaveVariables);
+      else leaveVariables();
+    },
+    onPanelOpening: () => {
+      setEnvironmentPanelOpen(false);
+      setExamplePanelOpen(false);
+    },
+    onWorkspaceUpdated: applyWorkspaceView,
+    onDraftAuthRefCleared: (authId) => {
+      if (draftRef.current.authRef !== authId) return;
+      draftContentVersionRef.current += 1;
+      setDraft((current) => ({ ...current, authRef: null, authMode: 'none' }));
+      setDirty(true);
+      dismissToastKey('confirm');
+      dismissToastKeys(['field', 'request']);
+    },
+  });
+  authRef.current = auth;
+  const authLoadList = auth.loadAuthList;
 
   const showTreeError = useCallback(
     (error: unknown, fallbackKey: MessageKey) => {
@@ -1078,6 +540,7 @@ export function App() {
           tone: 'error',
           message: { kind: 'fields', error: apiError },
         });
+        focusUnresolvedVariableField(apiError);
         return;
       }
       pushToast({
@@ -1086,7 +549,7 @@ export function App() {
         message: { kind: 'api', key: fallbackKey, error: apiError },
       });
     },
-    [pushToast],
+    [focusUnresolvedVariableField, pushToast],
   );
 
   const ensureExampleDetail = useCallback(
@@ -1155,6 +618,7 @@ export function App() {
         const view = await desktopClient.workspaceOpen();
         if (seq !== workspaceSeqRef.current) return null;
         setWorkspace(view);
+        clearTemporaryVariables();
         dismissToastKey('workspace');
         if (announce) {
           pushToast({
@@ -1171,7 +635,7 @@ export function App() {
         return null;
       }
     },
-    [dismissToastKey, pushToast, showTreeError],
+    [clearTemporaryVariables, dismissToastKey, pushToast, showTreeError],
   );
 
   const setExecutionState = (next: ExecutionState | null) => {
@@ -1250,6 +714,8 @@ export function App() {
         return t('keychainUnavailable');
       case 'SECRET_NOT_FOUND':
         return t('secretNotFound');
+      case 'AUTH_REFRESH_FAILED':
+        return t('authRefreshFailed');
       case 'COLLECTION_NOT_FOUND':
         return t('collectionNotFound');
       case 'FOLDER_NOT_FOUND':
@@ -1321,7 +787,7 @@ export function App() {
     [dismissToastKey, pushToast],
   );
 
-  const loadRequestById = useCallback(
+  const loadRequestByIdNow = useCallback(
     async (id: string, source: RequestLoadSource = 'selection') => {
       const seq = ++loadSeqRef.current;
       dismissToastKey('confirm');
@@ -1405,6 +871,24 @@ export function App() {
     [dismissToastKey, dismissToastKeys, pushToast],
   );
 
+  const loadRequestById = useCallback(
+    (id: string, source: RequestLoadSource = 'selection', trigger: HTMLElement | null = null) =>
+      guardRequestById(id, trigger, () => loadRequestByIdNow(id, source)),
+    [guardRequestById, loadRequestByIdNow],
+  );
+
+  const navigateRequest = (
+    requestId: string,
+    context: TreeSelection,
+    trigger: HTMLElement | null,
+  ) => {
+    void guardRequestById(requestId, trigger, () => {
+      setTreeMenu(null);
+      setSelectedContext(context);
+      return loadRequestByIdNow(requestId);
+    });
+  };
+
   const applyEnvironmentList = useCallback((list: EnvironmentListResponse) => {
     environmentContentVersionRef.current += 1;
     setEnvironmentSecretInputs({});
@@ -1455,28 +939,6 @@ export function App() {
     }
   }, [applyEnvironmentList, dismissToastKey, pushToast]);
 
-  const applyAuthList = useCallback((list: AuthListResponse) => {
-    authSeqRef.current += 1;
-    setAuthConfigs(list.authConfigs);
-  }, []);
-
-  const loadAuthList = useCallback(async (): Promise<void> => {
-    const seq = ++authSeqRef.current;
-    try {
-      const list = await desktopClient.authList();
-      if (seq !== authSeqRef.current) return;
-      setAuthConfigs(list.authConfigs);
-      dismissToastKey('auth');
-    } catch (error) {
-      if (seq !== authSeqRef.current) return;
-      pushToast({
-        key: 'auth',
-        tone: 'error',
-        message: { kind: 'api', key: 'authLoadError', error: toApiError(error) },
-      });
-    }
-  }, [dismissToastKey, pushToast]);
-
   const loadInitialWorkspace = useCallback(async () => {
     setWorkspaceLoading(true);
     const seq = ++workspaceSeqRef.current;
@@ -1484,10 +946,11 @@ export function App() {
       const view = await desktopClient.workspaceOpen();
       if (seq !== workspaceSeqRef.current) return;
       setWorkspace(view);
+      clearTemporaryVariables();
       dismissToastKey('workspace');
       await loadEnvironments();
       if (seq !== workspaceSeqRef.current) return;
-      await loadAuthList();
+      await authLoadList();
       if (seq !== workspaceSeqRef.current) return;
       await loadHistory(null, false);
       if (seq !== workspaceSeqRef.current) return;
@@ -1516,7 +979,15 @@ export function App() {
         setWorkspaceLoading(false);
       }
     }
-  }, [dismissToastKey, loadAuthList, loadEnvironments, loadHistory, loadRequestById, pushToast]);
+  }, [
+    clearTemporaryVariables,
+    dismissToastKey,
+    authLoadList,
+    loadEnvironments,
+    loadHistory,
+    loadRequestById,
+    pushToast,
+  ]);
 
   const checkHealth = useCallback(async () => {
     if (!('__TAURI_INTERNALS__' in window)) {
@@ -1666,58 +1137,6 @@ export function App() {
   const handleEnvironmentPanelKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Escape' && !envConfirming) {
       setEnvironmentPanelOpen(false);
-    }
-  };
-
-  useEffect(() => {
-    if (authPanelOpen && authConfigs.length === 0) {
-      authCreateInputRef.current?.focus();
-    }
-  }, [authConfigs.length, authPanelOpen]);
-
-  // Delete-auth confirmation follows the same safe-default focus contract as the environment
-  // and conflict confirms: focus "cancel" on open, restore focus to the delete trigger on close.
-  useEffect(() => {
-    if (authConfirming) {
-      authConfirmWasOpenRef.current = true;
-      authConfirmCancelButtonRef.current?.focus();
-      return;
-    }
-    if (authConfirmWasOpenRef.current) {
-      authConfirmWasOpenRef.current = false;
-      authDeleteTriggerRef.current?.focus();
-    }
-  }, [authConfirming]);
-
-  useEffect(() => {
-    if (!authConfirming) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        setPendingAuthDeleteId(null);
-        dismissToastKey('auth-confirm');
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [authConfirming, dismissToastKey]);
-
-  const handleAuthConfirmDialogKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'Tab') return;
-    const cancel = authConfirmCancelButtonRef.current;
-    const accept = authConfirmAcceptButtonRef.current;
-    if (cancel === null || accept === null) return;
-    event.preventDefault();
-    if (document.activeElement === cancel) {
-      accept.focus();
-    } else {
-      cancel.focus();
-    }
-  };
-
-  const handleAuthPanelKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape' && !authConfirming) {
-      setAuthPanelOpen(false);
     }
   };
 
@@ -1961,6 +1380,31 @@ export function App() {
     }));
   };
 
+  const handleRequestVariablesChange = (rows: KeyValue[]) => {
+    updateDraft((current) => ({ ...current, variables: rows.map((row) => ({ ...row })) }));
+  };
+
+  const handleRequestNetworkChange = (next: RequestNetwork | undefined) => {
+    updateDraft((current) => applyRequestNetworkOverride(current, next));
+  };
+
+  const handleEnvironmentToggle = (openOnly: boolean, trigger: HTMLElement) => {
+    const nextOpen = openOnly ? true : !environmentPanelOpen;
+    if (nextOpen) {
+      network.leaveForPanel(trigger, () => {
+        variables.leaveForPanel('environment', trigger, () => {
+          authRef.current?.closePanel();
+          setExamplePanelOpen(false);
+          setEnvironmentPanelOpen(true);
+        });
+      });
+      return;
+    }
+    authRef.current?.closePanel();
+    setExamplePanelOpen(false);
+    setEnvironmentPanelOpen(false);
+  };
+
   const handleRetryHealth = async () => {
     const wasReady = health.state === 'ready';
     const ok = await checkHealth();
@@ -2056,6 +1500,18 @@ export function App() {
     });
   };
 
+  const selectTreeContext = (
+    context: TreeSelection,
+    trigger: HTMLElement | null,
+    toggleKey: string,
+  ) => {
+    void variables.guardSelectedCollectionChange(context.collectionId, trigger, () => {
+      setTreeMenu(null);
+      setSelectedContext(context);
+      toggleTreeKey(toggleKey);
+    });
+  };
+
   const runTreeAction = async (action: () => Promise<void>, fallbackKey: MessageKey) => {
     if (treeBusyRef.current) return;
     treeBusyRef.current = true;
@@ -2070,36 +1526,50 @@ export function App() {
     }
   };
 
-  const handleTreeRefresh = async () => {
+  const handleTreeRefresh = async (trigger: HTMLElement | null = null) => {
     if (treeBusyRef.current) return;
-    treeBusyRef.current = true;
-    setTreeBusy(true);
-    try {
-      await refreshWorkspaceView(true);
-    } finally {
-      treeBusyRef.current = false;
-      setTreeBusy(false);
-    }
+    await variables.guardWorkspaceRefresh(trigger, () =>
+      network.guardWorkspaceRefresh(trigger, async () => {
+        if (treeBusyRef.current) return;
+        treeBusyRef.current = true;
+        setTreeBusy(true);
+        try {
+          await refreshWorkspaceView(true);
+        } finally {
+          treeBusyRef.current = false;
+          setTreeBusy(false);
+        }
+      }),
+    );
   };
 
-  const handleNewRequest = (contextOverride?: TreeSelection) => {
+  const handleNewRequest = (
+    contextOverride?: TreeSelection,
+    trigger: HTMLElement | null = null,
+  ) => {
     const context = contextOverride ?? selectedContext;
-    let placement: RequestPlacement | null = null;
-    if (context !== null && workspace !== null) {
-      const collection = workspace.collections.find((item) => item.id === context.collectionId);
-      if (collection !== undefined) {
-        placement = {
-          collectionId: collection.id,
-          parentFolderId: context.folderId,
-          index: null,
-          baseRevision: collection.revision,
-        };
+    const collection =
+      context !== null && workspace !== null
+        ? workspace.collections.find((item) => item.id === context.collectionId)
+        : undefined;
+    const placement: RequestPlacement | null =
+      collection !== undefined && context !== null
+        ? {
+            collectionId: collection.id,
+            parentFolderId: context.folderId,
+            index: null,
+            baseRevision: collection.revision,
+          }
+        : null;
+    const targetCollectionId = placement?.collectionId ?? workspace?.collections[0]?.id ?? null;
+    void variables.guardCollectionChange(targetCollectionId, trigger, () => {
+      if (placement !== null && context !== null) {
         setSelectedContext(context);
         expandContext(context.collectionId, context.folderId);
       }
-    }
-    setTreeMenu(null);
-    resetBlankDraft(placement);
+      setTreeMenu(null);
+      resetBlankDraft(placement);
+    });
   };
 
   const beginNewCollection = () => {
@@ -2205,9 +1675,11 @@ export function App() {
     await runTreeAction(async () => {
       const loaded = await desktopClient.requestLoad({ requestId: target.id });
       const nextName = trimmed === '' ? undefined : trimmed;
-      const saved = await desktopClient.requestSave({
-        draft: { ...draftFromDefinition(loaded), name: nextName },
-      });
+      const saved = await desktopClient.requestSave(
+        withTemporaryVariables(temporaryVariables, {
+          draft: { ...draftFromDefinition(loaded), name: nextName },
+        }),
+      );
       if (wasActive && draftContextRef.current === contextAtStart) {
         if (!dirtyAtStart && draftContentVersionRef.current === contentVersionAtStart) {
           draftContentVersionRef.current += 1;
@@ -2264,23 +1736,26 @@ export function App() {
     if (dialog.kind === 'new-collection') {
       const name = treeDialogName.trim();
       if (name === '') return;
-      await runTreeAction(async () => {
-        const view = await desktopClient.collectionCreate({ name });
-        applyWorkspaceView(view);
-        const created =
-          [...view.collections].reverse().find((collection) => collection.name === name) ??
-          view.collections[view.collections.length - 1];
-        setTreeDialog(null);
-        if (created !== undefined) {
-          expandTreeKeys([treeCollectionKey(created.id)]);
-          setSelectedContext({ collectionId: created.id, folderId: null });
-        }
-        pushToast({
-          key: 'tree',
-          tone: 'success',
-          message: { kind: 'plain', key: 'collectionCreated' },
-        });
-      }, 'collectionCreateFailed');
+      const trigger = treeDialogInputRef.current;
+      await variables.guardNewCollectionChange(trigger, () =>
+        runTreeAction(async () => {
+          const view = await desktopClient.collectionCreate({ name });
+          applyWorkspaceView(view);
+          const created =
+            [...view.collections].reverse().find((collection) => collection.name === name) ??
+            view.collections[view.collections.length - 1];
+          setTreeDialog(null);
+          if (created !== undefined) {
+            expandTreeKeys([treeCollectionKey(created.id)]);
+            setSelectedContext({ collectionId: created.id, folderId: null });
+          }
+          pushToast({
+            key: 'tree',
+            tone: 'success',
+            message: { kind: 'plain', key: 'collectionCreated' },
+          });
+        }, 'collectionCreateFailed'),
+      );
       return;
     }
     if (dialog.kind === 'new-folder') {
@@ -2288,26 +1763,29 @@ export function App() {
       if (name === '') return;
       const collection = workspace.collections.find((item) => item.id === dialog.collectionId);
       if (collection === undefined) return;
-      await runTreeAction(async () => {
-        const view = await desktopClient.folderCreate({
-          collectionId: dialog.collectionId,
-          parentFolderId: dialog.parentFolderId,
-          name,
-          baseRevision: collection.revision,
-        });
-        applyWorkspaceView(view);
-        setTreeDialog(null);
-        expandContext(dialog.collectionId, dialog.parentFolderId);
-        setSelectedContext({
-          collectionId: dialog.collectionId,
-          folderId: dialog.parentFolderId,
-        });
-        pushToast({
-          key: 'tree',
-          tone: 'success',
-          message: { kind: 'plain', key: 'folderCreated' },
-        });
-      }, 'folderCreateFailed');
+      const trigger = treeDialogInputRef.current;
+      await variables.guardSelectedCollectionChange(dialog.collectionId, trigger, () =>
+        runTreeAction(async () => {
+          const view = await desktopClient.folderCreate({
+            collectionId: dialog.collectionId,
+            parentFolderId: dialog.parentFolderId,
+            name,
+            baseRevision: collection.revision,
+          });
+          applyWorkspaceView(view);
+          setTreeDialog(null);
+          expandContext(dialog.collectionId, dialog.parentFolderId);
+          setSelectedContext({
+            collectionId: dialog.collectionId,
+            folderId: dialog.parentFolderId,
+          });
+          pushToast({
+            key: 'tree',
+            tone: 'success',
+            message: { kind: 'plain', key: 'folderCreated' },
+          });
+        }, 'folderCreateFailed'),
+      );
       return;
     }
     const collection = workspace.collections.find((item) => item.id === dialog.collectionId);
@@ -2325,25 +1803,28 @@ export function App() {
         : targetFolderId === null
           ? collection.nodes.length
           : (targetFolder?.children.length ?? 0);
-    await runTreeAction(async () => {
-      const view = await desktopClient.treeMove({
-        collectionId: dialog.collectionId,
-        nodeKind: dialog.nodeKind,
-        nodeId: dialog.nodeId,
-        targetParentFolderId: targetFolderId,
-        targetIndex,
-        baseRevision: collection.revision,
-      });
-      applyWorkspaceView(view);
-      setTreeDialog(null);
-      expandContext(dialog.collectionId, targetFolderId);
-      setSelectedContext({ collectionId: dialog.collectionId, folderId: targetFolderId });
-      pushToast({
-        key: 'tree',
-        tone: 'success',
-        message: { kind: 'plain', key: 'treeMoved' },
-      });
-    }, 'treeMoveFailed');
+    const moveTrigger = treeDialogSelectRef.current;
+    await variables.guardSelectedCollectionChange(dialog.collectionId, moveTrigger, () =>
+      runTreeAction(async () => {
+        const view = await desktopClient.treeMove({
+          collectionId: dialog.collectionId,
+          nodeKind: dialog.nodeKind,
+          nodeId: dialog.nodeId,
+          targetParentFolderId: targetFolderId,
+          targetIndex,
+          baseRevision: collection.revision,
+        });
+        applyWorkspaceView(view);
+        setTreeDialog(null);
+        expandContext(dialog.collectionId, targetFolderId);
+        setSelectedContext({ collectionId: dialog.collectionId, folderId: targetFolderId });
+        pushToast({
+          key: 'tree',
+          tone: 'success',
+          message: { kind: 'plain', key: 'treeMoved' },
+        });
+      }, 'treeMoveFailed'),
+    );
   };
 
   const handleTreeMoveStep = async (menu: TreeMenuState, direction: 'up' | 'down') => {
@@ -2401,18 +1882,24 @@ export function App() {
         });
         return;
       }
-      await runTreeAction(async () => {
-        const view = await desktopClient.collectionDelete({ collectionId: collection.id });
-        applyWorkspaceView(view);
-        setSelectedContext((current) =>
-          current !== null && current.collectionId === collection.id ? null : current,
-        );
-        pushToast({
-          key: 'tree',
-          tone: 'success',
-          message: { kind: 'plain', key: 'collectionDeleted' },
-        });
-      }, 'collectionDeleteFailed');
+      const deleteTrigger = treeItemRefs.current.get(treeCollectionKey(collection.id)) ?? null;
+      await variables.guardCollectionDelete(collection.id, deleteTrigger, () =>
+        runTreeAction(async () => {
+          const view = await desktopClient.collectionDelete({ collectionId: collection.id });
+          applyWorkspaceView(view);
+          setPendingPlacement((current) =>
+            current !== null && current.collectionId === collection.id ? null : current,
+          );
+          setSelectedContext((current) =>
+            current !== null && current.collectionId === collection.id ? null : current,
+          );
+          pushToast({
+            key: 'tree',
+            tone: 'success',
+            message: { kind: 'plain', key: 'collectionDeleted' },
+          });
+        }, 'collectionDeleteFailed'),
+      );
       return;
     }
     if (menu.kind === 'folder') {
@@ -2483,22 +1970,29 @@ export function App() {
         ? (order.slice(deletedIndex + 1).find((id) => id !== target.requestId) ?? null)
         : null;
     const wasActive = activeRequestId === target.requestId;
-    void runTreeAction(async () => {
-      const view = await desktopClient.requestDelete({ requestId: target.requestId });
-      applyWorkspaceView(view);
-      if (wasActive) {
-        if (candidate !== null && view.requests.some((request) => request.id === candidate)) {
-          await loadRequestById(candidate);
-        } else {
-          resetBlankDraft(null);
-        }
-      }
-      pushToast({
-        key: 'tree',
-        tone: 'success',
-        message: { kind: 'plain', key: 'requestDeleted' },
-      });
-    }, 'requestDeleteFailed');
+    void variables.guardActiveRequestDelete(
+      target.requestId,
+      candidate,
+      treeDeleteTriggerRef.current,
+      () =>
+        runTreeAction(async () => {
+          const view = await desktopClient.requestDelete({ requestId: target.requestId });
+          applyWorkspaceView(view);
+          if (wasActive) {
+            if (candidate !== null && view.requests.some((request) => request.id === candidate)) {
+              await loadRequestByIdNow(candidate);
+            } else {
+              setSelectedContext({ collectionId: target.collectionId, folderId: null });
+              resetBlankDraft(null);
+            }
+          }
+          pushToast({
+            key: 'tree',
+            tone: 'success',
+            message: { kind: 'plain', key: 'requestDeleted' },
+          });
+        }, 'requestDeleteFailed'),
+    );
   };
 
   const closeExamplePanel = () => {
@@ -2510,18 +2004,23 @@ export function App() {
     dismissToastKey('example-confirm');
   };
 
-  const toggleExamplePanel = () => {
+  const toggleExamplePanel = (trigger?: HTMLElement) => {
     if (examplePanelOpen) {
       closeExamplePanel();
       return;
     }
-    setEnvironmentPanelOpen(false);
-    setAuthPanelOpen(false);
-    exampleShouldRestoreFocusRef.current = false;
-    setExamplePanelOpen(true);
-    if (activeRequestId !== null) {
-      void loadExamplesForRequest(activeRequestId);
-    }
+    const exampleTrigger = trigger ?? examplePanelButtonRef.current;
+    network.leaveForPanel(exampleTrigger, () => {
+      variables.leaveForPanel('example', exampleTrigger, () => {
+        setEnvironmentPanelOpen(false);
+        authRef.current?.closePanel();
+        exampleShouldRestoreFocusRef.current = false;
+        setExamplePanelOpen(true);
+        if (activeRequestId !== null) {
+          void loadExamplesForRequest(activeRequestId);
+        }
+      });
+    });
   };
 
   const handleExamplePanelKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -2611,16 +2110,18 @@ export function App() {
             details: null,
           };
         }
-        const saved = await desktopClient.exampleSave({
-          draft: {
-            id: null,
-            requestId,
-            name,
-            request: savedExampleRequestFromDraft(draft),
-            response: responseSnapshot,
-            baseRevision: null,
-          },
-        });
+        const saved = await desktopClient.exampleSave(
+          withTemporaryVariables(temporaryVariables, {
+            draft: {
+              id: null,
+              requestId,
+              name,
+              request: savedExampleRequestFromDraft(draft),
+              response: responseSnapshot,
+              baseRevision: null,
+            },
+          }),
+        );
         if (activeRequestIdRef.current !== requestId) return;
         setExampleDialog(null);
         await loadExamplesForRequest(requestId);
@@ -2642,16 +2143,18 @@ export function App() {
           requestId,
           exampleId: dialog.example.id,
         });
-        const saved = await desktopClient.exampleSave({
-          draft: {
-            id: loaded.id,
-            requestId,
-            name,
-            request: loaded.request,
-            response: loaded.response,
-            baseRevision: loaded.revision,
-          },
-        });
+        const saved = await desktopClient.exampleSave(
+          withTemporaryVariables(temporaryVariables, {
+            draft: {
+              id: loaded.id,
+              requestId,
+              name,
+              request: loaded.request,
+              response: loaded.response,
+              baseRevision: loaded.revision,
+            },
+          }),
+        );
         if (activeRequestIdRef.current !== requestId) return;
         setExampleDialog(null);
         setExampleResponseView((current) =>
@@ -2789,16 +2292,18 @@ export function App() {
     try {
       const loaded = await desktopClient.exampleLoad({ requestId, exampleId: summary.id });
       if (activeRequestIdRef.current !== requestId) return;
-      const saved = await desktopClient.exampleSave({
-        draft: {
-          id: loaded.id,
-          requestId,
-          name: loaded.name,
-          request: loaded.request,
-          response: snapshot,
-          baseRevision: loaded.revision,
-        },
-      });
+      const saved = await desktopClient.exampleSave(
+        withTemporaryVariables(temporaryVariables, {
+          draft: {
+            id: loaded.id,
+            requestId,
+            name: loaded.name,
+            request: loaded.request,
+            response: snapshot,
+            baseRevision: loaded.revision,
+          },
+        }),
+      );
       if (activeRequestIdRef.current !== requestId) return;
       setExampleResponseView((view) =>
         view !== null && view.exampleId === saved.id && saved.response !== null
@@ -2837,16 +2342,18 @@ export function App() {
     try {
       const loaded = await desktopClient.exampleLoad({ requestId, exampleId: summary.id });
       if (activeRequestIdRef.current !== requestId) return;
-      await desktopClient.exampleSave({
-        draft: {
-          id: null,
-          requestId,
-          name: exampleCopyName(loaded.name, t('exampleCopySuffix')),
-          request: loaded.request,
-          response: loaded.response,
-          baseRevision: null,
-        },
-      });
+      await desktopClient.exampleSave(
+        withTemporaryVariables(temporaryVariables, {
+          draft: {
+            id: null,
+            requestId,
+            name: exampleCopyName(loaded.name, t('exampleCopySuffix')),
+            request: loaded.request,
+            response: loaded.response,
+            baseRevision: null,
+          },
+        }),
+      );
       if (activeRequestIdRef.current !== requestId) return;
       await loadExamplesForRequest(requestId);
       pushToast({
@@ -3010,15 +2517,11 @@ export function App() {
   };
 
   const addMissingPathParams = () => {
-    if (
-      detectedPathPlaceholders.every((name) =>
-        draft.pathParams.some((row) => row.key === name && row.enabled),
-      )
-    ) {
+    if (detected.every((name) => draft.pathParams.some((row) => row.key === name && row.enabled))) {
       return;
     }
     const nextRows = draft.pathParams.map((row) => ({ ...row }));
-    for (const name of detectedPathPlaceholders) {
+    for (const name of detected) {
       const existing = nextRows.find((row) => row.key === name);
       if (existing !== undefined) {
         existing.enabled = true;
@@ -3386,9 +2889,12 @@ export function App() {
     dismissToastKeys(['save', 'field', 'confirm', 'reload']);
     try {
       const saved = await desktopClient.requestSave(
-        placementAtStart === null
-          ? { draft: draftToSave }
-          : { draft: draftToSave, placement: placementAtStart },
+        withTemporaryVariables(
+          temporaryVariables,
+          placementAtStart === null
+            ? { draft: draftToSave }
+            : { draft: draftToSave, placement: placementAtStart },
+        ),
       );
       if (draftContextRef.current === contextAtStart) {
         let newerEditsRemain = false;
@@ -3441,6 +2947,7 @@ export function App() {
       const apiError = toApiError(error);
       if (apiError.fieldErrors.length > 0) {
         pushToast({ key: 'field', tone: 'error', message: { kind: 'fields', error: apiError } });
+        focusUnresolvedVariableField(apiError);
       } else if (
         apiError.code === 'SAVE_CONFLICT' &&
         draftToSave.id === null &&
@@ -3798,256 +3305,6 @@ export function App() {
     })();
   };
 
-  const authTypeLabel = (authType: AuthType): string => {
-    switch (authType) {
-      case 'bearer':
-        return t('authTypeBearer');
-      case 'basic':
-        return t('authTypeBasic');
-      case 'apiKey':
-        return t('authTypeApiKey');
-    }
-  };
-
-  const toggleAuthPanel = () => {
-    if (!authPanelOpen) {
-      setEnvironmentPanelOpen(false);
-      setExamplePanelOpen(false);
-    }
-    setAuthPanelOpen(!authPanelOpen);
-  };
-
-  const resetNewAuthForm = () => {
-    setNewAuthName('');
-    setNewAuthType('bearer');
-    setNewAuthUsername('');
-    setNewAuthApiKeyName('');
-    setNewAuthApiKeyLocation('header');
-  };
-
-  const handleCreateAuth = async () => {
-    if (!desktopReady || authBusyRef.current) return;
-    const name = newAuthName.trim();
-    if (name === '') return;
-    authBusyRef.current = true;
-    setAuthBusy(true);
-    dismissToastKey('auth');
-    try {
-      const list = await desktopClient.authCreate({
-        name,
-        type: newAuthType,
-        username: newAuthType === 'basic' ? newAuthUsername : null,
-        apiKeyName: newAuthType === 'apiKey' ? newAuthApiKeyName : null,
-        apiKeyLocation: newAuthType === 'apiKey' ? newAuthApiKeyLocation : null,
-      });
-      applyAuthList(list);
-      resetNewAuthForm();
-      pushToast({
-        key: 'auth',
-        tone: 'success',
-        message: { kind: 'plain', key: 'authCreated' },
-      });
-    } catch (error) {
-      const apiError = toApiError(error);
-      if (apiError.fieldErrors.length > 0) {
-        pushToast({ key: 'auth', tone: 'error', message: { kind: 'fields', error: apiError } });
-      } else {
-        pushToast({
-          key: 'auth',
-          tone: 'error',
-          message: { kind: 'api', key: 'authCreateFailed', error: apiError },
-        });
-      }
-    } finally {
-      authBusyRef.current = false;
-      setAuthBusy(false);
-    }
-  };
-
-  const beginEditAuth = (auth: AuthConfig) => {
-    setEditingAuthId(auth.id);
-    setEditAuthName(auth.name);
-    setEditAuthUsername(auth.username ?? '');
-    setEditAuthApiKeyName(auth.apiKeyName ?? '');
-    setEditAuthApiKeyLocation(auth.apiKeyLocation ?? 'header');
-    dismissToastKey('auth');
-  };
-
-  const handleAuthUpdate = async (auth: AuthConfig) => {
-    if (!desktopReady || authBusyRef.current) return;
-    const name = editAuthName.trim();
-    if (name === '') return;
-    authBusyRef.current = true;
-    setAuthBusy(true);
-    dismissToastKey('auth');
-    try {
-      const list = await desktopClient.authUpdate({
-        authId: auth.id,
-        name,
-        type: auth.type,
-        username: auth.type === 'basic' ? editAuthUsername : null,
-        apiKeyName: auth.type === 'apiKey' ? editAuthApiKeyName : null,
-        apiKeyLocation: auth.type === 'apiKey' ? editAuthApiKeyLocation : null,
-        baseRevision: auth.revision,
-      });
-      applyAuthList(list);
-      setEditingAuthId(null);
-      pushToast({
-        key: 'auth',
-        tone: 'success',
-        message: { kind: 'plain', key: 'authSaved' },
-      });
-    } catch (error) {
-      const apiError = toApiError(error);
-      if (apiError.code === 'SAVE_CONFLICT') {
-        pushToast({
-          key: 'auth',
-          tone: 'error',
-          message: { kind: 'plain', key: 'authSaveConflict' },
-        });
-        void desktopClient
-          .authList()
-          .then((fresh) => applyAuthList(fresh))
-          .catch(() => undefined);
-      } else if (apiError.fieldErrors.length > 0) {
-        pushToast({ key: 'auth', tone: 'error', message: { kind: 'fields', error: apiError } });
-      } else {
-        pushToast({
-          key: 'auth',
-          tone: 'error',
-          message: { kind: 'api', key: 'authSaveFailed', error: apiError },
-        });
-      }
-    } finally {
-      authBusyRef.current = false;
-      setAuthBusy(false);
-    }
-  };
-
-  const updateSecretInput = (authId: string, value: string) => {
-    setSecretInputs((current) => ({ ...current, [authId]: value }));
-  };
-
-  const clearSecretInput = (authId: string) => {
-    setSecretInputs((current) => {
-      const next = { ...current };
-      delete next[authId];
-      return next;
-    });
-  };
-
-  const handleAuthSecretSave = async (auth: AuthConfig) => {
-    if (!desktopReady || authBusyRef.current) return;
-    const value = secretInputs[auth.id] ?? '';
-    if (value === '') return;
-    authBusyRef.current = true;
-    setAuthBusy(true);
-    dismissToastKey('auth');
-    try {
-      const list = await desktopClient.authSetSecret({ authId: auth.id, value });
-      applyAuthList(list);
-      clearSecretInput(auth.id);
-      pushToast({
-        key: 'auth',
-        tone: 'success',
-        message: { kind: 'plain', key: 'authSecretSaved' },
-      });
-    } catch (error) {
-      const apiError = toApiError(error);
-      if (apiError.fieldErrors.length > 0) {
-        pushToast({ key: 'auth', tone: 'error', message: { kind: 'fields', error: apiError } });
-      } else {
-        pushToast({
-          key: 'auth',
-          tone: 'error',
-          message: { kind: 'api', key: 'authSecretSaveFailed', error: apiError },
-        });
-      }
-    } finally {
-      authBusyRef.current = false;
-      setAuthBusy(false);
-    }
-  };
-
-  const handleAuthSecretClear = async (auth: AuthConfig) => {
-    if (!desktopReady || authBusyRef.current || !auth.secretConfigured) return;
-    authBusyRef.current = true;
-    setAuthBusy(true);
-    dismissToastKey('auth');
-    try {
-      const list = await desktopClient.authClearSecret({ authId: auth.id });
-      applyAuthList(list);
-      clearSecretInput(auth.id);
-      pushToast({
-        key: 'auth',
-        tone: 'success',
-        message: { kind: 'plain', key: 'authSecretCleared' },
-      });
-    } catch (error) {
-      pushToast({
-        key: 'auth',
-        tone: 'error',
-        message: { kind: 'api', key: 'authSecretClearFailed', error: toApiError(error) },
-      });
-    } finally {
-      authBusyRef.current = false;
-      setAuthBusy(false);
-    }
-  };
-
-  const handleAuthDeleteRequest = (auth: AuthConfig) => {
-    if (!desktopReady || authBusyRef.current) return;
-    setPendingAuthDeleteId(auth.id);
-    pushToast({
-      key: 'auth-confirm',
-      tone: 'warning',
-      message: { kind: 'authDeleteConfirm', name: auth.name },
-      interactive: true,
-    });
-  };
-
-  const handleAuthConfirmCancel = () => {
-    setPendingAuthDeleteId(null);
-    dismissToastKey('auth-confirm');
-  };
-
-  const handleAuthConfirmAccept = () => {
-    const authId = pendingAuthDeleteId;
-    setPendingAuthDeleteId(null);
-    dismissToastKey('auth-confirm');
-    if (authId === null || !desktopReady || authBusyRef.current) return;
-    authBusyRef.current = true;
-    setAuthBusy(true);
-    void (async () => {
-      try {
-        const list = await desktopClient.authDelete({ authId });
-        applyAuthList(list);
-        clearSecretInput(authId);
-        if (editingAuthId === authId) {
-          setEditingAuthId(null);
-        }
-        if (draft.authRef === authId) {
-          updateDraft((current) => ({ ...current, authRef: null }));
-        }
-        pushToast({
-          key: 'auth',
-          tone: 'success',
-          message: { kind: 'plain', key: 'authDeleted' },
-        });
-      } catch (error) {
-        pushToast({
-          key: 'auth',
-          tone: 'error',
-          message: { kind: 'api', key: 'authDeleteFailed', error: toApiError(error) },
-        });
-      } finally {
-        authBusyRef.current = false;
-        setAuthBusy(false);
-        authManageButtonRef.current?.focus();
-      }
-    })();
-  };
-
   const announceExecutionTerminal = (state: ExecutionState) => {
     if (state.phase === 'failed' && state.error !== null) {
       pushToast({
@@ -4082,6 +3339,13 @@ export function App() {
     if (!desktopReady || !canAcceptNewExecution(executionRef.current)) return;
     setExampleResponseView(null);
     const contextAtStart = draftContextRef.current;
+    // Snapshot the placement context before awaiting so later selection changes cannot swap it.
+    const executeParams = buildRequestExecuteParams(
+      draft,
+      draft.id === null ? pendingPlacement : null,
+      activeCollectionId,
+      temporaryVariables,
+    );
     dismissToastKeys([
       'field',
       'request',
@@ -4121,7 +3385,7 @@ export function App() {
       }
     };
     try {
-      const response = await desktopClient.requestExecute({ draft }, handleEvent);
+      const response = await desktopClient.requestExecute(executeParams, handleEvent);
       const next = updateExecution((previous) =>
         previous !== null && previous.runId === runId
           ? applyExecuteResponse(previous, response.executionId)
@@ -4160,6 +3424,7 @@ export function App() {
       if (draftContextRef.current !== contextAtStart) return;
       if (apiError.fieldErrors.length > 0) {
         pushToast({ key: 'field', tone: 'error', message: { kind: 'fields', error: apiError } });
+        focusUnresolvedVariableField(apiError);
       } else if (failedInPlace) {
         pushToast({
           key: 'execute',
@@ -5192,19 +4457,20 @@ export function App() {
       case 'Enter': {
         event.preventDefault();
         if (current.kind === 'request') {
-          setTreeMenu(null);
-          setSelectedContext({
-            collectionId: current.collectionId,
-            folderId: current.parentFolderId,
-          });
-          void loadRequestById(current.id);
+          navigateRequest(
+            current.id,
+            { collectionId: current.collectionId, folderId: current.parentFolderId },
+            itemElement,
+          );
         } else {
-          setTreeMenu(null);
-          setSelectedContext({
-            collectionId: current.collectionId,
-            folderId: current.kind === 'folder' ? current.id : null,
-          });
-          toggleTreeKey(current.key);
+          selectTreeContext(
+            {
+              collectionId: current.collectionId,
+              folderId: current.kind === 'folder' ? current.id : null,
+            },
+            itemElement,
+            current.key,
+          );
         }
         break;
       }
@@ -5307,6 +4573,15 @@ export function App() {
               setTreeMenu(null);
               handleNewRequest({ collectionId: menu.collectionId, folderId: null });
             })}
+            {actionItem('treeAuthMenu', () => {
+              setTreeMenu(null);
+              auth.openNodeAuth({
+                kind: 'collection',
+                id: menu.collectionId,
+                collectionId: menu.collectionId,
+                name: collection?.name ?? menu.name,
+              });
+            })}
             {actionItem('treeDelete', () => void handleTreeDelete(menu), false, true)}
           </>
         ) : (
@@ -5315,6 +4590,17 @@ export function App() {
             {actionItem('treeMoveUp', () => void handleTreeMoveStep(menu, 'up'), !canMoveUp)}
             {actionItem('treeMoveDown', () => void handleTreeMoveStep(menu, 'down'), !canMoveDown)}
             {actionItem('treeMoveInto', () => beginMoveDialog(menu))}
+            {menu.kind === 'folder'
+              ? actionItem('treeAuthMenu', () => {
+                  setTreeMenu(null);
+                  auth.openNodeAuth({
+                    kind: 'folder',
+                    id: menu.id,
+                    collectionId: menu.collectionId,
+                    name: menu.name,
+                  });
+                })
+              : null}
             {menu.kind === 'folder'
               ? actionItem('treeNewSubfolder', () => beginNewFolder(menu.collectionId, menu.id))
               : null}
@@ -5408,11 +4694,13 @@ export function App() {
               type="button"
               className={isActive ? 'request-item selected tree-label' : 'request-item tree-label'}
               title={title}
-              onClick={() => {
-                setTreeMenu(null);
-                setSelectedContext({ collectionId: collection.id, folderId: parentFolderId });
-                void loadRequestById(requestId);
-              }}
+              onClick={(event) =>
+                navigateRequest(
+                  requestId,
+                  { collectionId: collection.id, folderId: parentFolderId },
+                  event.currentTarget,
+                )
+              }
             >
               <span className={`method-tag method-${(summary?.method ?? 'GET').toLowerCase()}`}>
                 {summary?.method ?? 'GET'}
@@ -5511,10 +4799,12 @@ export function App() {
               type="button"
               className="tree-label folder-label"
               title={folder.name}
-              onClick={() => {
-                setTreeMenu(null);
-                setSelectedContext({ collectionId: collection.id, folderId: folder.id });
-                toggleTreeKey(key);
+              onClick={(event) => {
+                selectTreeContext(
+                  { collectionId: collection.id, folderId: folder.id },
+                  event.currentTarget,
+                  key,
+                );
               }}
             >
               <FolderIcon className="tree-folder-icon" />
@@ -5616,10 +4906,12 @@ export function App() {
               type="button"
               className="tree-label tree-collection-label"
               title={collection.name}
-              onClick={() => {
-                setTreeMenu(null);
-                setSelectedContext({ collectionId: collection.id, folderId: null });
-                toggleTreeKey(key);
+              onClick={(event) => {
+                selectTreeContext(
+                  { collectionId: collection.id, folderId: null },
+                  event.currentTarget,
+                  key,
+                );
               }}
             >
               <span className="tree-name">{collection.name}</span>
@@ -5801,11 +5093,7 @@ export function App() {
                 disabled={!desktopReady}
                 aria-expanded={environmentPanelOpen}
                 aria-controls="environment-panel"
-                onClick={() => {
-                  setAuthPanelOpen(false);
-                  setExamplePanelOpen(false);
-                  setEnvironmentPanelOpen(true);
-                }}
+                onClick={(event) => handleEnvironmentToggle(true, event.currentTarget)}
               >
                 {t('environmentNew')}
               </button>
@@ -5820,11 +5108,7 @@ export function App() {
                 disabled={!desktopReady}
                 aria-expanded={environmentPanelOpen}
                 aria-controls="environment-panel"
-                onClick={() => {
-                  setAuthPanelOpen(false);
-                  setExamplePanelOpen(false);
-                  setEnvironmentPanelOpen((open) => !open);
-                }}
+                onClick={(event) => handleEnvironmentToggle(false, event.currentTarget)}
               >
                 {t('environmentManage')}
               </button>
@@ -5994,6 +5278,15 @@ export function App() {
             </div>
           ) : null}
         </div>
+        <VariablesArea
+          t={t}
+          desktopReady={desktopReady}
+          controller={variables}
+          environment={activeSavedEnvironment}
+          requestVariables={draft.variables}
+          onRequestVariablesChange={handleRequestVariablesChange}
+        />
+        <NetworkArea t={t} desktopReady={desktopReady} controller={network} />
         <div className="preferences">
           <label className="select-control">
             <span>{t('theme')}</span>
@@ -6103,7 +5396,7 @@ export function App() {
                     aria-label={t('treeRefresh')}
                     title={t('treeRefresh')}
                     disabled={!desktopReady || treeBusy}
-                    onClick={() => void handleTreeRefresh()}
+                    onClick={(event) => void handleTreeRefresh(event.currentTarget)}
                   >
                     <RefreshIcon className="icon-sm" />
                   </button>
@@ -6243,318 +5536,19 @@ export function App() {
             >
               +
             </button>
-            <div className="request-auth-controls">
-              <label className="select-control request-auth-control">
-                <span>{t('auth')}</span>
-                <select
-                  aria-label={t('requestAuth')}
-                  value={draft.authRef ?? ''}
-                  disabled={!desktopReady}
-                  onChange={(event) =>
-                    updateDraft((current) => ({
-                      ...current,
-                      authRef: event.target.value === '' ? null : event.target.value,
-                    }))
-                  }
-                >
-                  <option value="">{t('authNone')}</option>
-                  {authConfigs.map((auth) => (
-                    <option key={auth.id} value={auth.id}>
-                      {auth.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                type="button"
-                ref={authManageButtonRef}
-                className="outline-button small-button auth-manage-button"
-                disabled={!desktopReady}
-                aria-expanded={authPanelOpen}
-                aria-controls="auth-panel"
-                onClick={toggleAuthPanel}
-              >
-                {t('authManage')}
-              </button>
-            </div>
+            <RequestAuthControl
+              t={t}
+              desktopReady={desktopReady}
+              draft={draft}
+              configs={auth.configs}
+              panelOpen={auth.panelOpen}
+              manageButtonRef={auth.manageButtonRef}
+              onTogglePanel={(trigger) => authRef.current?.togglePanel(trigger)}
+              onChange={(patch) => updateDraft((current) => ({ ...current, ...patch }))}
+            />
           </div>
-          {authPanelOpen ? (
-            <div
-              id="auth-panel"
-              className="auth-panel"
-              role="dialog"
-              aria-label={t('authPanelTitle')}
-              onKeyDown={handleAuthPanelKeyDown}
-            >
-              <div className="auth-panel-header">
-                <strong>{t('authPanelTitle')}</strong>
-                <button
-                  type="button"
-                  className="icon-button auth-panel-close"
-                  aria-label={t('authPanelClose')}
-                  title={t('authPanelClose')}
-                  onClick={() => setAuthPanelOpen(false)}
-                >
-                  <CloseIcon className="icon-md" />
-                </button>
-              </div>
-              <form
-                className="auth-create"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void handleCreateAuth();
-                }}
-              >
-                <div className="auth-create-row">
-                  <label className="environment-field auth-name-field">
-                    <span>{t('authCreateName')}</span>
-                    <input
-                      ref={authCreateInputRef}
-                      type="text"
-                      aria-label={t('authCreateName')}
-                      placeholder={t('authCreatePlaceholder')}
-                      value={newAuthName}
-                      disabled={!desktopReady || authBusy}
-                      onChange={(event) => setNewAuthName(event.target.value)}
-                    />
-                  </label>
-                  <label className="environment-field auth-type-field">
-                    <span>{t('authType')}</span>
-                    <select
-                      aria-label={t('authType')}
-                      value={newAuthType}
-                      disabled={!desktopReady || authBusy}
-                      onChange={(event) => setNewAuthType(event.target.value as AuthType)}
-                    >
-                      <option value="bearer">{t('authTypeBearer')}</option>
-                      <option value="basic">{t('authTypeBasic')}</option>
-                      <option value="apiKey">{t('authTypeApiKey')}</option>
-                    </select>
-                  </label>
-                </div>
-                {newAuthType === 'basic' ? (
-                  <label className="environment-field">
-                    <span>{t('authUsername')}</span>
-                    <input
-                      type="text"
-                      aria-label={t('authUsername')}
-                      value={newAuthUsername}
-                      disabled={!desktopReady || authBusy}
-                      onChange={(event) => setNewAuthUsername(event.target.value)}
-                    />
-                  </label>
-                ) : null}
-                {newAuthType === 'apiKey' ? (
-                  <div className="auth-create-row">
-                    <label className="environment-field">
-                      <span>{t('authApiKeyName')}</span>
-                      <input
-                        type="text"
-                        aria-label={t('authApiKeyName')}
-                        placeholder={newAuthApiKeyLocation === 'header' ? 'X-Api-Key' : 'api_key'}
-                        value={newAuthApiKeyName}
-                        disabled={!desktopReady || authBusy}
-                        onChange={(event) => setNewAuthApiKeyName(event.target.value)}
-                      />
-                    </label>
-                    <label className="environment-field">
-                      <span>{t('authApiKeyLocation')}</span>
-                      <select
-                        aria-label={t('authApiKeyLocation')}
-                        value={newAuthApiKeyLocation}
-                        disabled={!desktopReady || authBusy}
-                        onChange={(event) =>
-                          setNewAuthApiKeyLocation(event.target.value as ApiKeyLocation)
-                        }
-                      >
-                        <option value="header">{t('authApiKeyHeader')}</option>
-                        <option value="query">{t('authApiKeyQuery')}</option>
-                      </select>
-                    </label>
-                  </div>
-                ) : null}
-                <div className="auth-create-actions">
-                  <button
-                    type="submit"
-                    className="outline-button small-button auth-create-button"
-                    disabled={!desktopReady || authBusy || newAuthName.trim() === ''}
-                  >
-                    {t('authCreateAction')}
-                  </button>
-                </div>
-              </form>
-              {authConfigs.length === 0 ? (
-                <div className="environment-empty">
-                  <strong>{t('authEmptyTitle')}</strong>
-                  <p>{t('authEmptyHint')}</p>
-                </div>
-              ) : (
-                <div className="auth-list">
-                  {authConfigs.map((auth) => (
-                    <div className="auth-item" key={auth.id} data-auth-id={auth.id}>
-                      {editingAuthId === auth.id ? (
-                        <form
-                          className="auth-edit-form"
-                          onSubmit={(event) => {
-                            event.preventDefault();
-                            void handleAuthUpdate(auth);
-                          }}
-                        >
-                          <div className="auth-edit-row">
-                            <label className="environment-field">
-                              <span>{t('authName')}</span>
-                              <input
-                                type="text"
-                                aria-label={t('authName')}
-                                value={editAuthName}
-                                disabled={authBusy}
-                                onChange={(event) => setEditAuthName(event.target.value)}
-                              />
-                            </label>
-                            {auth.type === 'basic' ? (
-                              <label className="environment-field">
-                                <span>{t('authUsername')}</span>
-                                <input
-                                  type="text"
-                                  aria-label={t('authUsername')}
-                                  value={editAuthUsername}
-                                  disabled={authBusy}
-                                  onChange={(event) => setEditAuthUsername(event.target.value)}
-                                />
-                              </label>
-                            ) : null}
-                            {auth.type === 'apiKey' ? (
-                              <>
-                                <label className="environment-field">
-                                  <span>{t('authApiKeyName')}</span>
-                                  <input
-                                    type="text"
-                                    aria-label={t('authApiKeyName')}
-                                    value={editAuthApiKeyName}
-                                    disabled={authBusy}
-                                    onChange={(event) => setEditAuthApiKeyName(event.target.value)}
-                                  />
-                                </label>
-                                <label className="environment-field">
-                                  <span>{t('authApiKeyLocation')}</span>
-                                  <select
-                                    aria-label={t('authApiKeyLocation')}
-                                    value={editAuthApiKeyLocation}
-                                    disabled={authBusy}
-                                    onChange={(event) =>
-                                      setEditAuthApiKeyLocation(
-                                        event.target.value as ApiKeyLocation,
-                                      )
-                                    }
-                                  >
-                                    <option value="header">{t('authApiKeyHeader')}</option>
-                                    <option value="query">{t('authApiKeyQuery')}</option>
-                                  </select>
-                                </label>
-                              </>
-                            ) : null}
-                          </div>
-                          <div className="auth-item-actions">
-                            <span className="auth-type-badge">{authTypeLabel(auth.type)}</span>
-                            <button
-                              type="submit"
-                              className="outline-button small-button auth-edit-save-button"
-                              disabled={authBusy || editAuthName.trim() === ''}
-                            >
-                              {t('authSave')}
-                            </button>
-                            <button
-                              type="button"
-                              className="outline-button small-button auth-edit-cancel-button"
-                              disabled={authBusy}
-                              onClick={() => setEditingAuthId(null)}
-                            >
-                              {t('authCancel')}
-                            </button>
-                          </div>
-                        </form>
-                      ) : (
-                        <div className="auth-item-header">
-                          <span className="auth-item-name" title={auth.name}>
-                            {auth.name}
-                          </span>
-                          <span className="auth-type-badge">{authTypeLabel(auth.type)}</span>
-                          <span
-                            className={
-                              auth.secretConfigured
-                                ? 'auth-secret-status is-configured'
-                                : 'auth-secret-status'
-                            }
-                          >
-                            {t(
-                              auth.secretConfigured
-                                ? 'authSecretConfigured'
-                                : 'authSecretNotConfigured',
-                            )}
-                          </span>
-                          <div className="auth-item-actions">
-                            <button
-                              type="button"
-                              className="outline-button small-button auth-edit-button"
-                              disabled={!desktopReady || authBusy}
-                              onClick={() => beginEditAuth(auth)}
-                            >
-                              {t('authEdit')}
-                            </button>
-                            <button
-                              type="button"
-                              className="outline-button small-button toast-danger-action auth-delete-button"
-                              disabled={!desktopReady || authBusy}
-                              onClick={(event) => {
-                                authDeleteTriggerRef.current = event.currentTarget;
-                                handleAuthDeleteRequest(auth);
-                              }}
-                            >
-                              {t('authDelete')}
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                      <form
-                        className="auth-secret-form"
-                        onSubmit={(event) => {
-                          event.preventDefault();
-                          void handleAuthSecretSave(auth);
-                        }}
-                      >
-                        <input
-                          type="password"
-                          aria-label={`${t('authSecretInput')} ${auth.name}`}
-                          placeholder={t('authSecretPlaceholder')}
-                          autoComplete="off"
-                          value={secretInputs[auth.id] ?? ''}
-                          disabled={!desktopReady || authBusy}
-                          onChange={(event) => updateSecretInput(auth.id, event.target.value)}
-                        />
-                        <button
-                          type="submit"
-                          className="outline-button small-button auth-secret-save-button"
-                          disabled={
-                            !desktopReady || authBusy || (secretInputs[auth.id] ?? '') === ''
-                          }
-                        >
-                          {t('authSecretSave')}
-                        </button>
-                        <button
-                          type="button"
-                          className="outline-button small-button auth-secret-clear-button"
-                          disabled={!desktopReady || authBusy || !auth.secretConfigured}
-                          onClick={() => void handleAuthSecretClear(auth)}
-                        >
-                          {t('authSecretClear')}
-                        </button>
-                      </form>
-                    </div>
-                  ))}
-                </div>
-              )}
-              <p className="auth-hint">{t('authSecretHint')}</p>
-            </div>
+          {auth.panelOpen ? (
+            <AuthPanel t={t} desktopReady={desktopReady} controller={auth} />
           ) : null}
           {examplePanelOpen ? (
             <div
@@ -6739,6 +5733,14 @@ export function App() {
                 : 'request-pane'
             }
           >
+            <RequestAuthStatus
+              t={t}
+              draft={draft}
+              configs={auth.configs}
+              workspace={workspace}
+              activeCollectionId={activeCollectionId}
+              pendingPlacement={pendingPlacement}
+            />
             <div className="request-bar">
               <div className="omnibar">
                 <label className="field-method">
@@ -6766,6 +5768,7 @@ export function App() {
                   <span className="sr-only">{t('url')}</span>
                   <input
                     type="text"
+                    data-field="url"
                     aria-label={t('url')}
                     value={draft.url}
                     disabled={!desktopReady}
@@ -6799,7 +5802,7 @@ export function App() {
                 aria-controls="example-panel"
                 aria-label={t('examples')}
                 title={activeRequestId === null ? t('examplesNeedSave') : t('examples')}
-                onClick={toggleExamplePanel}
+                onClick={(event) => toggleExamplePanel(event.currentTarget)}
               >
                 {t('examples')}
                 {exampleCount !== null ? ` (${exampleCount})` : ''}
@@ -6830,7 +5833,7 @@ export function App() {
             </div>
             <div className="subtabs-row">
               <div className="subtabs" role="tablist" aria-label={t('requestTitle')}>
-                {(['params', 'headers', 'body'] as const).map((tab) => (
+                {(['params', 'headers', 'body', 'network'] as const).map((tab) => (
                   <button
                     type="button"
                     key={tab}
@@ -6839,7 +5842,13 @@ export function App() {
                     className={editorTab === tab ? 'subtab subtab-active' : 'subtab'}
                     onClick={() => setEditorTab(tab)}
                   >
-                    {tab === 'params' ? t('params') : tab === 'headers' ? t('headers') : t('body')}
+                    {tab === 'params'
+                      ? t('params')
+                      : tab === 'headers'
+                        ? t('headers')
+                        : tab === 'body'
+                          ? t('body')
+                          : t('networkTab')}
                   </button>
                 ))}
               </div>
@@ -6862,6 +5871,15 @@ export function App() {
               </label>
             </div>
             <div className="editor-area">
+              {editorTab === 'network' ? (
+                <NetworkRequestTab
+                  t={t}
+                  network={draft.network}
+                  globalSettings={network.loaded ? network.savedSettings : null}
+                  disabled={!desktopReady}
+                  onChange={handleRequestNetworkChange}
+                />
+              ) : null}
               {editorTab === 'params' ? (
                 <div className="params-editor">
                   <div className="editor-section">
@@ -6869,6 +5887,7 @@ export function App() {
                     <KeyValueEditor
                       rows={draft.query}
                       onChange={(rows) => updateDraft((current) => ({ ...current, query: rows }))}
+                      kind="query"
                       nameLabel={t('paramName')}
                       valueLabel={t('paramValue')}
                       addLabel={t('addParam')}
@@ -6879,18 +5898,15 @@ export function App() {
                   <div className="editor-section">
                     <div className="editor-section-heading path-params-heading">
                       <span>{t('pathParamsSection')}</span>
-                      {detectedPathPlaceholders.length > 0 ? (
-                        <span
-                          className="detected-path-params"
-                          title={detectedPathPlaceholders.join(', ')}
-                        >
-                          {t('detectedPathParams')}: {detectedPathPlaceholders.join(', ')}
+                      {detected.length > 0 ? (
+                        <span className="detected-path-params" title={detected.join(', ')}>
+                          {t('detectedPathParams')}: {detected.join(', ')}
                         </span>
                       ) : null}
-                      {missingPathPlaceholders.length > 0 ? (
+                      {missing.length > 0 ? (
                         <>
                           <span className="path-param-missing-hint">
-                            {t('pathParamMissingHint')}: {missingPathPlaceholders.join(', ')}
+                            {t('pathParamMissingHint')}: {missing.join(', ')}
                           </span>
                           <button
                             type="button"
@@ -6905,6 +5921,7 @@ export function App() {
                     <KeyValueEditor
                       rows={draft.pathParams}
                       onChange={handlePathParamRowsChange}
+                      kind="pathParams"
                       nameLabel={t('pathParamName')}
                       valueLabel={t('pathParamValue')}
                       addLabel={t('addPathParam')}
@@ -6933,6 +5950,7 @@ export function App() {
                   <KeyValueEditor
                     rows={draft.headers}
                     onChange={(rows) => updateDraft((current) => ({ ...current, headers: rows }))}
+                    kind="headers"
                     nameLabel={t('headerName')}
                     valueLabel={t('headerValue')}
                     addLabel={t('addHeader')}
@@ -6970,6 +5988,7 @@ export function App() {
                         onChange={(rows) =>
                           updateDraft((current) => ({ ...current, formFields: rows }))
                         }
+                        kind="formFields"
                         nameLabel={t('formFieldName')}
                         valueLabel={t('formFieldValue')}
                         addLabel={t('addFormField')}
@@ -7008,6 +6027,7 @@ export function App() {
                       <label className="body-graphql-field">
                         <span>{t('bodyGraphqlQuery')}</span>
                         <textarea
+                          data-field="body"
                           aria-label={t('bodyGraphqlQuery')}
                           className="body-textarea graphql-query"
                           value={draft.body}
@@ -7021,6 +6041,7 @@ export function App() {
                       <label className="body-graphql-field">
                         <span>{t('bodyGraphqlVariables')}</span>
                         <textarea
+                          data-field="graphqlVariables"
                           aria-label={t('bodyGraphqlVariables')}
                           className="body-textarea graphql-variables"
                           value={draft.graphqlVariables}
@@ -7033,6 +6054,7 @@ export function App() {
                         <span>{t('bodyGraphqlOperationName')}</span>
                         <input
                           type="text"
+                          data-field="graphqlOperationName"
                           aria-label={t('bodyGraphqlOperationName')}
                           value={draft.graphqlOperationName ?? ''}
                           maxLength={MAX_GRAPHQL_OPERATION_NAME_BYTES}
@@ -7151,6 +6173,7 @@ export function App() {
                     </div>
                   ) : (
                     <textarea
+                      data-field="body"
                       aria-label={t('bodyContent')}
                       className="body-textarea"
                       value={draft.body}
@@ -7411,6 +6434,13 @@ export function App() {
           </div>
         </div>
       ) : null}
+      <NodeAuthDialog
+        t={t}
+        desktopReady={desktopReady}
+        workspace={workspace}
+        configs={auth.configs}
+        controller={auth}
+      />
       {bulkHeadersOpen ? (
         <div className="tree-dialog-backdrop bulk-headers-backdrop">
           <div
@@ -7559,26 +6589,36 @@ export function App() {
         onEnvConfirmCancel={handleEnvConfirmCancel}
         onEnvConfirmAccept={handleEnvConfirmAccept}
         onEnvConfirmKeyDown={handleEnvConfirmDialogKeyDown}
-        onAuthConfirmCancel={handleAuthConfirmCancel}
-        onAuthConfirmAccept={handleAuthConfirmAccept}
-        onAuthConfirmKeyDown={handleAuthConfirmDialogKeyDown}
+        onAuthConfirmCancel={auth.cancelDelete}
+        onAuthConfirmAccept={auth.acceptDelete}
+        onAuthConfirmKeyDown={auth.handleConfirmDialogKeyDown}
         onTreeConfirmCancel={handleTreeConfirmCancel}
         onTreeConfirmAccept={handleTreeConfirmAccept}
         onTreeConfirmKeyDown={handleTreeConfirmDialogKeyDown}
         onExampleConfirmCancel={handleExampleConfirmCancel}
         onExampleConfirmAccept={handleExampleConfirmAccept}
         onExampleConfirmKeyDown={handleExampleConfirmDialogKeyDown}
+        onVariablesConfirmCancel={variables.handleConfirmCancel}
+        onVariablesConfirmAccept={variables.handleConfirmAccept}
+        onVariablesConfirmKeyDown={variables.handleConfirmDialogKeyDown}
+        onNetworkConfirmCancel={network.handleConfirmCancel}
+        onNetworkConfirmAccept={network.handleConfirmAccept}
+        onNetworkConfirmKeyDown={network.handleConfirmDialogKeyDown}
         reloadButtonRef={conflictReloadButtonRef}
         keepButtonRef={conflictKeepButtonRef}
         acceptButtonRef={conflictConfirmButtonRef}
         envCancelButtonRef={envConfirmCancelButtonRef}
         envAcceptButtonRef={envConfirmAcceptButtonRef}
-        authCancelButtonRef={authConfirmCancelButtonRef}
-        authAcceptButtonRef={authConfirmAcceptButtonRef}
+        authCancelButtonRef={auth.confirmCancelRef}
+        authAcceptButtonRef={auth.confirmAcceptRef}
         treeCancelButtonRef={treeConfirmCancelButtonRef}
         treeAcceptButtonRef={treeConfirmAcceptButtonRef}
         exampleCancelButtonRef={exampleConfirmCancelButtonRef}
         exampleAcceptButtonRef={exampleConfirmAcceptButtonRef}
+        variablesCancelButtonRef={variables.confirmCancelButtonRef}
+        variablesAcceptButtonRef={variables.confirmAcceptButtonRef}
+        networkCancelButtonRef={network.confirmCancelButtonRef}
+        networkAcceptButtonRef={network.confirmAcceptButtonRef}
         reloadActionVisible={reloadActionVisible}
       />
     </div>

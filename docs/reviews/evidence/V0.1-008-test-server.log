@@ -1,0 +1,22 @@
+APIX test server listening on http://127.0.0.1:18798
+[apix-test-server] POST /variables-echo
+[apix-test-server] variables-echo query=layer=temporary&only_req=from-request&only_col=from-collection&only_global=from-global xEnvHeader= body=layer=temporary
+[apix-test-server] POST /variables-echo
+[apix-test-server] variables-echo query=layer=environment&only_req=from-request&only_col=from-collection&only_global=from-global xEnvHeader= body=layer=environment
+[apix-test-server] POST /variables-echo
+[apix-test-server] variables-echo query=layer=request&only_req=from-request&only_col=from-collection&only_global=from-global xEnvHeader= body=layer=request
+[apix-test-server] POST /variables-echo
+[apix-test-server] variables-echo query=layer=collection&only_req=from-request&only_col=from-collection&only_global=from-global xEnvHeader= body=layer=collection
+[apix-test-server] POST /variables-echo
+[apix-test-server] variables-echo query=layer=global&only_req=from-request&only_col=from-collection&only_global=from-global xEnvHeader= body=layer=global
+[apix-test-server] POST /ok
+[apix-test-server] POST /variables-echo
+[apix-test-server] variables-echo query=token=[REDACTED] xEnvHeader= body=
+[apix-test-server] POST /variables-echo
+[apix-test-server] variables-echo query=guid=d0d8f989-7867-4e41-b479-574e5c3f18e4&ts=1798027248&iso=2026-12-23T12:00:48Z&int=677&alpha=3 xEnvHeader= body=guid=d0d8f989-7867-4e41-b479-574e5c3f18e4
+[apix-test-server] POST /variables-echo
+[apix-test-server] variables-echo query=guid=d509faa0-6ceb-427a-a108-f331c5402e5a&ts=1798027249&iso=2026-12-23T12:00:49Z&int=870&alpha=M xEnvHeader= body=guid=d509faa0-6ceb-427a-a108-f331c5402e5a
+[apix-test-server] POST /variables-echo
+[apix-test-server] variables-echo query=guid=dd7a69af-4525-4b4a-b1e4-5f325f4eb9a5&ts=1798027384&iso=2026-12-23T12:03:04Z&int=196&alpha=G xEnvHeader= body=guid=dd7a69af-4525-4b4a-b1e4-5f325f4eb9a5
+[apix-test-server] POST /variables-echo
+[apix-test-server] variables-echo query=guid=ece69979-ce6e-4a7c-aad0-1ac6c22c25e2&ts=1798027397&iso=2026-12-23T12:03:17Z&int=471&alpha=W xEnvHeader= body=guid=ece69979-ce6e-4a7c-aad0-1ac6c22c25e2

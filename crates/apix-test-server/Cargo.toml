@@ -6,6 +6,8 @@ license.workspace = true
 
 [dependencies]
 serde_json.workspace = true
+base64.workspace = true
+ring.workspace = true
 tokio = { workspace = true, features = ["net", "io-util", "time"] }
 rustls.workspace = true
 tokio-rustls.workspace = true

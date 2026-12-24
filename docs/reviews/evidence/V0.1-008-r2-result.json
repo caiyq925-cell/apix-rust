@@ -1,0 +1,119 @@
+{
+  "status": "PASS",
+  "phase": "r2",
+  "checks": [
+    {
+      "name": "r2 initial Legacy Echo request active in default collection",
+      "pass": true,
+      "detail": "http://127.0.0.1:18798/variables-echo?guid={{$guid}}&ts={{$timestamp}}&iso={{$isoTimestamp}}&int={{$randomInt}}&alpha={{$randomAlphaNumeric}}"
+    },
+    {
+      "name": "r2 collection A draft dirty",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 variables confirm appears before cross-collection requestDelete",
+      "pass": true,
+      "detail": {
+        "reqAExists": true,
+        "url": "http://127.0.0.1:18798/variables-echo?guid={{$guid}}&ts={{$timestamp}}&iso={{$isoTimestamp}}&int={{$randomInt}}&alpha={{$randomAlphaNumeric}}"
+      }
+    },
+    {
+      "name": "r2 cancel keeps req-a file, editor and A draft",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 second delete still waits on variables confirm",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 confirm deletes req-a and loads req-b in Second collection",
+      "pass": true,
+      "detail": {
+        "panel": "变量作用域\n当前环境\nDefault\n2 变量\n管理环境\n全局\n集合\n请求\n临时\n集合 · Second\n当前集合 variables.yaml；与 collection.yaml 独立保存。\n变量已保存\n保存变量\n还原\n变量名\n变量值\n+\n添加变量\n生效顺序\n临时 > 环境 > 请求 > 集合 > 全局\napi_to"
+      }
+    },
+    {
+      "name": "r2 discarded A draft not persisted and B file intact",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 deleting last request with no fallback adds no variables confirm",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 A dirty with no active request keeps no false confirm on clean switch",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 collection label click confirms before switching to Second",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 cancel on collection click keeps Default and draft",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 collection Enter confirms before switching to Second",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 confirm discards Default draft and loads Second rows",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 delete empty active collection confirms before collectionDelete",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 cancel keeps empty Default collection and draft",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 confirm deletes Default collection and falls back to Second",
+      "pass": true,
+      "detail": {
+        "colAExists": false
+      }
+    },
+    {
+      "name": "r2 workspace formatVersion 1 retained",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "r2 consoleErrors empty",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "r2 exceptions empty",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "screenshots": [
+    "V0.1-008-r2-request-delete-confirm-1280x800-dark-zh.png",
+    "V0.1-008-r2-request-delete-fallback-1280x800-dark-zh.png",
+    "V0.1-008-r2-cross-collection-confirm-1280x800-dark-zh.png",
+    "V0.1-008-r2-cross-collection-switched-1280x800-dark-zh.png",
+    "V0.1-008-r2-delete-collection-confirm-1280x800-dark-zh.png",
+    "V0.1-008-r2-final-1280x800-dark-zh.png"
+  ],
+  "consoleErrors": [],
+  "exceptions": [],
+  "logErrors": []
+}

@@ -1,0 +1,53 @@
+.variables-dynamic {
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-200);
+  min-width: 0;
+}
+.variables-dynamic-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--apix-space-200);
+  min-width: 0;
+}
+.variables-dynamic-token {
+  height: var(--apix-size-control-xs);
+  max-width: 100%;
+  padding: 0 var(--apix-space-200);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: var(--apix-color-bg-control);
+  border: var(--apix-border-width-default) solid var(--apix-color-border-default);
+  border-radius: var(--apix-radius-xs);
+  color: var(--apix-color-text-accent);
+  font-family: var(--apix-font-family-mono);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+  cursor: pointer;
+}
+.variables-dynamic-token:hover {
+  border-color: var(--apix-color-border-focus);
+  background: var(--apix-color-bg-hover);
+}
+.variables-reference-hint {
+  margin: 0;
+  color: var(--apix-color-text-secondary);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+  overflow-wrap: anywhere;
+}
+.apix-app .variable-unresolved-target {
+  outline: var(--apix-border-width-focus) solid var(--apix-color-status-danger);
+  outline-offset: 1px;
+  background-color: var(--apix-color-status-danger-subtle);
+}
+@media (max-width: 900px) {
+  .variables-toggle-button {
+    padding: 0 var(--apix-space-100);
+  }
+  .variables-panel {
+    right: var(--apix-space-200);
+    width: min(608px, calc(100vw - var(--apix-space-400)));
+  }
+}

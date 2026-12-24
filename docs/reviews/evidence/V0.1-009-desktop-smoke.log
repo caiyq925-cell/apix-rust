@@ -1,0 +1,86 @@
+=== V0.1-009 final source desktop smoke ===
+PASS phase1 (57 checks, 17 screenshots)
+PASS restart1 phase2 (8 checks, 1 screenshot)
+PASS restart2 phase3 (7 checks, 0 screenshots)
+TOTAL 72/72 PASS, consoleErrors=[], exceptions=[]
+
+=== phase1 ===
+PASS initial seeded workspace request
+PASS network.yaml absent before first save
+PASS network panel defaults loaded
+PASS global insecure risk warning visible
+PASS network.yaml lazy created v1 with settings
+PASS network save did not alter apix.yaml or request file
+PASS network.yaml stores no certificates
+PASS network conflict keeps draft and shows reload
+PASS network conflict reload restores disk settings
+PASS network clean close returns focus
+PASS desktop redirect 302 rewrites POST to GET
+PASS desktop retry 503 succeeds on attempt 2
+PASS desktop timeout retries twice before failing
+PASS desktop cancel path reaches cancelled
+PASS desktop cookie jar captures and sends cookie
+PASS desktop manual Cookie header wins over jar
+PASS cookie table masks values
+PASS desktop allowlist blocks sending and storing
+PASS desktop allowlist restore keeps only original jar cookie
+PASS desktop clear cookie domain empties jar
+PASS cookie secret absent from workspace and DOM
+PASS desktop custom proxy receives absolute URL
+PASS desktop direct override bypasses proxy
+PASS proxy log unchanged on direct bypass
+PASS request network override risk warning visible
+PASS request YAML stores explicit network overrides
+PASS empty request network overrides omitted from YAML
+PASS example load restores request network overrides
+PASS old request defaults to inherit on reload
+PASS CA certificate status configured without PEM in DOM
+PASS desktop HTTPS succeeds with session CA
+PASS session CA never written to network.yaml
+PASS cleared CA rejects untrusted TLS with sanitized error
+PASS TLS failure DOM has no cert content
+PASS request insecure warning visible
+PASS desktop explicit insecureSkipVerify succeeds
+PASS mTLS without client identity fails TLS
+PASS desktop mTLS succeeds with session client identity
+PASS client identity never in DOM or network.yaml
+PASS native viewport 1280x800
+PASS layout 1280x800-dark-zh
+PASS layout 1280x800-dark-en
+PASS layout 1280x800-light-zh
+PASS layout 1280x800-light-en
+PASS native viewport 960x600
+PASS layout 960x600-dark-zh
+PASS layout 960x600-dark-en
+PASS layout 960x600-light-zh
+PASS layout 960x600-light-en
+PASS native viewport 800x600
+PASS layout 800x600-dark-zh
+PASS layout 800x600-dark-en
+PASS layout 800x600-light-zh
+PASS layout 800x600-light-en
+PASS native viewport 1280x800
+PASS phase1 consoleErrors empty
+PASS phase1 exceptions empty
+{"status": "PASS", "phase": 1, "checks": 57, "screenshots": 17}
+
+=== restart1 phase2 ===
+PASS network settings persisted after restart
+PASS cookie allowlist persisted after restart
+PASS session certificates cleared on restart
+PASS cookie jar cleared on restart
+PASS request network defaults inherit after restart
+PASS example network override persists across restart
+PASS phase2 consoleErrors empty
+PASS phase2 exceptions empty
+{"status": "PASS", "phase": 2, "checks": 8, "screenshots": 1}
+
+=== restart2 phase3 ===
+PASS network settings persisted after second restart
+PASS certificates remain cleared after second restart
+PASS cookie jar still empty after second restart
+PASS network.yaml v1 intact after restarts
+PASS no PEM or cookie values in workspace files
+PASS phase3 consoleErrors empty
+PASS phase3 exceptions empty
+{"status": "PASS", "phase": 3, "checks": 7, "screenshots": 0}

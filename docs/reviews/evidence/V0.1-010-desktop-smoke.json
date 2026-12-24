@@ -1,0 +1,1727 @@
+{
+ "task": "V0.1-010 R2 auth visibility fixes (B05)",
+ "date": "2026-12-24",
+ "status": "PASS",
+ "environment": {
+  "os": "Windows 11 Home China 10.0.26300",
+  "host": "Windows Tauri v2 + WebView2",
+  "appIdentifier": "dev.apix.desktop.v01010smoke",
+  "isolatedAppData": "Roaming/Local dev.apix.desktop.v01010smoke (deleted after test; dev.apix.desktop untouched)",
+  "loopbackServers": "apix-test-server 18798 (OAuth2 token/resource + JWT verify + echo) + zero-connection listener 18799",
+  "cdpPort": 9348,
+  "evidenceSource": "final V0.1-010 R2 source debug build embedded dist-m0"
+ },
+ "totals": {
+  "checks": 66,
+  "passed": 66,
+  "failed": 0,
+  "screenshots": 24
+ },
+ "consoleErrors": [],
+ "exceptions": [],
+ "nativeMetrics": [
+  {
+   "inner": {
+    "w": 1280,
+    "h": 800
+   },
+   "scroll": {
+    "sw": 1280,
+    "sh": 800,
+    "cw": 1280,
+    "ch": 800
+   },
+   "panel": {
+    "left": 832,
+    "top": 88,
+    "right": 1272,
+    "bottom": 737.2000122070312,
+    "w": 440,
+    "h": 649.2000122070312
+   },
+   "status": {
+    "left": 280,
+    "top": 84,
+    "right": 1280,
+    "bottom": 110.80000114440918
+   },
+   "pane": {
+    "left": 280,
+    "top": 84,
+    "right": 1280,
+    "bottom": 429.4750061035156
+   },
+   "overflowX": false,
+   "panelOut": false,
+   "statusOut": false,
+   "target": {
+    "w": 1280,
+    "h": 800
+   },
+   "outer": {
+    "h": 837,
+    "left": 0,
+    "bottom": 837,
+    "top": 0,
+    "right": 1294,
+    "w": 1294
+   },
+   "innerNative": {
+    "h": 799,
+    "w": 1280
+   },
+   "theme": "dark",
+   "lang": "zh"
+  },
+  {
+   "inner": {
+    "w": 1280,
+    "h": 800
+   },
+   "scroll": {
+    "sw": 1280,
+    "sh": 800,
+    "cw": 1280,
+    "ch": 800
+   },
+   "panel": {
+    "left": 832,
+    "top": 88,
+    "right": 1272,
+    "bottom": 737.2000122070312,
+    "w": 440,
+    "h": 649.2000122070312
+   },
+   "status": {
+    "left": 280,
+    "top": 84,
+    "right": 1280,
+    "bottom": 110.80000114440918
+   },
+   "pane": {
+    "left": 280,
+    "top": 84,
+    "right": 1280,
+    "bottom": 429.4750061035156
+   },
+   "overflowX": false,
+   "panelOut": false,
+   "statusOut": false,
+   "target": {
+    "w": 1280,
+    "h": 800
+   },
+   "outer": {
+    "h": 837,
+    "left": 0,
+    "bottom": 837,
+    "top": 0,
+    "right": 1294,
+    "w": 1294
+   },
+   "innerNative": {
+    "h": 799,
+    "w": 1280
+   },
+   "theme": "dark",
+   "lang": "en"
+  },
+  {
+   "inner": {
+    "w": 1280,
+    "h": 800
+   },
+   "scroll": {
+    "sw": 1280,
+    "sh": 800,
+    "cw": 1280,
+    "ch": 800
+   },
+   "panel": {
+    "left": 832,
+    "top": 88,
+    "right": 1272,
+    "bottom": 737.2000122070312,
+    "w": 440,
+    "h": 649.2000122070312
+   },
+   "status": {
+    "left": 280,
+    "top": 84,
+    "right": 1280,
+    "bottom": 110.80000114440918
+   },
+   "pane": {
+    "left": 280,
+    "top": 84,
+    "right": 1280,
+    "bottom": 429.4750061035156
+   },
+   "overflowX": false,
+   "panelOut": false,
+   "statusOut": false,
+   "target": {
+    "w": 1280,
+    "h": 800
+   },
+   "outer": {
+    "h": 837,
+    "left": 0,
+    "bottom": 837,
+    "top": 0,
+    "right": 1294,
+    "w": 1294
+   },
+   "innerNative": {
+    "h": 799,
+    "w": 1280
+   },
+   "theme": "light",
+   "lang": "zh"
+  },
+  {
+   "inner": {
+    "w": 1280,
+    "h": 800
+   },
+   "scroll": {
+    "sw": 1280,
+    "sh": 800,
+    "cw": 1280,
+    "ch": 800
+   },
+   "panel": {
+    "left": 832,
+    "top": 88,
+    "right": 1272,
+    "bottom": 737.2000122070312,
+    "w": 440,
+    "h": 649.2000122070312
+   },
+   "status": {
+    "left": 280,
+    "top": 84,
+    "right": 1280,
+    "bottom": 110.80000114440918
+   },
+   "pane": {
+    "left": 280,
+    "top": 84,
+    "right": 1280,
+    "bottom": 429.4750061035156
+   },
+   "overflowX": false,
+   "panelOut": false,
+   "statusOut": false,
+   "target": {
+    "w": 1280,
+    "h": 800
+   },
+   "outer": {
+    "h": 837,
+    "left": 0,
+    "bottom": 837,
+    "top": 0,
+    "right": 1294,
+    "w": 1294
+   },
+   "innerNative": {
+    "h": 799,
+    "w": 1280
+   },
+   "theme": "light",
+   "lang": "en"
+  },
+  {
+   "inner": {
+    "w": 960,
+    "h": 600
+   },
+   "scroll": {
+    "sw": 960,
+    "sh": 600,
+    "cw": 960,
+    "ch": 600
+   },
+   "panel": {
+    "left": 512,
+    "top": 88,
+    "right": 952,
+    "bottom": 570,
+    "w": 440,
+    "h": 482
+   },
+   "status": {
+    "left": 280,
+    "top": 84,
+    "right": 960,
+    "bottom": 110.80000114440918
+   },
+   "pane": {
+    "left": 280,
+    "top": 84,
+    "right": 960,
+    "bottom": 333.4750061035156
+   },
+   "overflowX": false,
+   "panelOut": false,
+   "statusOut": false,
+   "target": {
+    "w": 960,
+    "h": 600
+   },
+   "outer": {
+    "h": 637,
+    "left": 0,
+    "bottom": 637,
+    "top": 0,
+    "right": 974,
+    "w": 974
+   },
+   "innerNative": {
+    "h": 599,
+    "w": 960
+   },
+   "theme": "dark",
+   "lang": "zh"
+  },
+  {
+   "inner": {
+    "w": 960,
+    "h": 600
+   },
+   "scroll": {
+    "sw": 960,
+    "sh": 600,
+    "cw": 960,
+    "ch": 600
+   },
+   "panel": {
+    "left": 512,
+    "top": 88,
+    "right": 952,
+    "bottom": 570,
+    "w": 440,
+    "h": 482
+   },
+   "status": {
+    "left": 280,
+    "top": 84,
+    "right": 960,
+    "bottom": 110.80000114440918
+   },
+   "pane": {
+    "left": 280,
+    "top": 84,
+    "right": 960,
+    "bottom": 333.4750061035156
+   },
+   "overflowX": false,
+   "panelOut": false,
+   "statusOut": false,
+   "target": {
+    "w": 960,
+    "h": 600
+   },
+   "outer": {
+    "h": 637,
+    "left": 0,
+    "bottom": 637,
+    "top": 0,
+    "right": 974,
+    "w": 974
+   },
+   "innerNative": {
+    "h": 599,
+    "w": 960
+   },
+   "theme": "dark",
+   "lang": "en"
+  },
+  {
+   "inner": {
+    "w": 960,
+    "h": 600
+   },
+   "scroll": {
+    "sw": 960,
+    "sh": 600,
+    "cw": 960,
+    "ch": 600
+   },
+   "panel": {
+    "left": 512,
+    "top": 88,
+    "right": 952,
+    "bottom": 570,
+    "w": 440,
+    "h": 482
+   },
+   "status": {
+    "left": 280,
+    "top": 84,
+    "right": 960,
+    "bottom": 110.80000114440918
+   },
+   "pane": {
+    "left": 280,
+    "top": 84,
+    "right": 960,
+    "bottom": 333.4750061035156
+   },
+   "overflowX": false,
+   "panelOut": false,
+   "statusOut": false,
+   "target": {
+    "w": 960,
+    "h": 600
+   },
+   "outer": {
+    "h": 637,
+    "left": 0,
+    "bottom": 637,
+    "top": 0,
+    "right": 974,
+    "w": 974
+   },
+   "innerNative": {
+    "h": 599,
+    "w": 960
+   },
+   "theme": "light",
+   "lang": "zh"
+  },
+  {
+   "inner": {
+    "w": 960,
+    "h": 600
+   },
+   "scroll": {
+    "sw": 960,
+    "sh": 600,
+    "cw": 960,
+    "ch": 600
+   },
+   "panel": {
+    "left": 512,
+    "top": 88,
+    "right": 952,
+    "bottom": 570,
+    "w": 440,
+    "h": 482
+   },
+   "status": {
+    "left": 280,
+    "top": 84,
+    "right": 960,
+    "bottom": 110.80000114440918
+   },
+   "pane": {
+    "left": 280,
+    "top": 84,
+    "right": 960,
+    "bottom": 333.4750061035156
+   },
+   "overflowX": false,
+   "panelOut": false,
+   "statusOut": false,
+   "target": {
+    "w": 960,
+    "h": 600
+   },
+   "outer": {
+    "h": 637,
+    "left": 0,
+    "bottom": 637,
+    "top": 0,
+    "right": 974,
+    "w": 974
+   },
+   "innerNative": {
+    "h": 599,
+    "w": 960
+   },
+   "theme": "light",
+   "lang": "en"
+  },
+  {
+   "inner": {
+    "w": 800,
+    "h": 600
+   },
+   "scroll": {
+    "sw": 800,
+    "sh": 600,
+    "cw": 800,
+    "ch": 600
+   },
+   "panel": {
+    "left": 372,
+    "top": 88,
+    "right": 792,
+    "bottom": 570,
+    "w": 420,
+    "h": 482
+   },
+   "status": {
+    "left": 280,
+    "top": 84,
+    "right": 800,
+    "bottom": 110.80000114440918
+   },
+   "pane": {
+    "left": 280,
+    "top": 84,
+    "right": 800,
+    "bottom": 333.4750061035156
+   },
+   "overflowX": false,
+   "panelOut": false,
+   "statusOut": false,
+   "target": {
+    "w": 800,
+    "h": 600
+   },
+   "outer": {
+    "h": 637,
+    "left": 0,
+    "bottom": 637,
+    "top": 0,
+    "right": 814,
+    "w": 814
+   },
+   "innerNative": {
+    "h": 599,
+    "w": 800
+   },
+   "theme": "dark",
+   "lang": "zh"
+  },
+  {
+   "inner": {
+    "w": 800,
+    "h": 600
+   },
+   "scroll": {
+    "sw": 800,
+    "sh": 600,
+    "cw": 800,
+    "ch": 600
+   },
+   "panel": {
+    "left": 372,
+    "top": 88,
+    "right": 792,
+    "bottom": 570,
+    "w": 420,
+    "h": 482
+   },
+   "status": {
+    "left": 280,
+    "top": 84,
+    "right": 800,
+    "bottom": 110.80000114440918
+   },
+   "pane": {
+    "left": 280,
+    "top": 84,
+    "right": 800,
+    "bottom": 333.4750061035156
+   },
+   "overflowX": false,
+   "panelOut": false,
+   "statusOut": false,
+   "target": {
+    "w": 800,
+    "h": 600
+   },
+   "outer": {
+    "h": 637,
+    "left": 0,
+    "bottom": 637,
+    "top": 0,
+    "right": 814,
+    "w": 814
+   },
+   "innerNative": {
+    "h": 599,
+    "w": 800
+   },
+   "theme": "dark",
+   "lang": "en"
+  },
+  {
+   "inner": {
+    "w": 800,
+    "h": 600
+   },
+   "scroll": {
+    "sw": 800,
+    "sh": 600,
+    "cw": 800,
+    "ch": 600
+   },
+   "panel": {
+    "left": 372,
+    "top": 88,
+    "right": 792,
+    "bottom": 570,
+    "w": 420,
+    "h": 482
+   },
+   "status": {
+    "left": 280,
+    "top": 84,
+    "right": 800,
+    "bottom": 110.80000114440918
+   },
+   "pane": {
+    "left": 280,
+    "top": 84,
+    "right": 800,
+    "bottom": 333.4750061035156
+   },
+   "overflowX": false,
+   "panelOut": false,
+   "statusOut": false,
+   "target": {
+    "w": 800,
+    "h": 600
+   },
+   "outer": {
+    "h": 637,
+    "left": 0,
+    "bottom": 637,
+    "top": 0,
+    "right": 814,
+    "w": 814
+   },
+   "innerNative": {
+    "h": 599,
+    "w": 800
+   },
+   "theme": "light",
+   "lang": "zh"
+  },
+  {
+   "inner": {
+    "w": 800,
+    "h": 600
+   },
+   "scroll": {
+    "sw": 800,
+    "sh": 600,
+    "cw": 800,
+    "ch": 600
+   },
+   "panel": {
+    "left": 372,
+    "top": 88,
+    "right": 792,
+    "bottom": 570,
+    "w": 420,
+    "h": 482
+   },
+   "status": {
+    "left": 280,
+    "top": 84,
+    "right": 800,
+    "bottom": 110.80000114440918
+   },
+   "pane": {
+    "left": 280,
+    "top": 84,
+    "right": 800,
+    "bottom": 333.4750061035156
+   },
+   "overflowX": false,
+   "panelOut": false,
+   "statusOut": false,
+   "target": {
+    "w": 800,
+    "h": 600
+   },
+   "outer": {
+    "h": 637,
+    "left": 0,
+    "bottom": 637,
+    "top": 0,
+    "right": 814,
+    "w": 814
+   },
+   "innerNative": {
+    "h": 599,
+    "w": 800
+   },
+   "theme": "light",
+   "lang": "en"
+  }
+ ],
+ "geometry": [
+  {
+   "state": "folder",
+   "size": "1280x800",
+   "expectedText": "文件夹 · Folder Auth",
+   "targetSelector": ".request-auth-effective-value",
+   "screenshot": "V0.1-010-folder-draft-source-1280x800-dark-zh.png",
+   "geometry": {
+    "status": {
+     "rect": {
+      "left": 280,
+      "top": 84,
+      "right": 1280,
+      "bottom": 110.80000114440918,
+      "width": 1000,
+      "height": 26.80000114440918
+     },
+     "text": "有效认证文件夹 · Folder Auth",
+     "hit": {
+      "tag": "SECTION",
+      "className": "request-auth-status",
+      "selfOrDescendant": true
+     }
+    },
+    "target": {
+     "rect": {
+      "left": 348,
+      "top": 88,
+      "right": 455.1624984741211,
+      "bottom": 106,
+      "width": 107.1624984741211,
+      "height": 18
+     },
+     "text": "文件夹 · Folder Auth",
+     "hit": {
+      "tag": "SPAN",
+      "className": "request-auth-effective-value",
+      "selfOrDescendant": true
+     }
+    },
+    "pane": {
+     "left": 280,
+     "top": 84,
+     "right": 1280,
+     "bottom": 429.4750061035156
+    },
+    "viewport": {
+     "left": 0,
+     "top": 0,
+     "right": 1280,
+     "bottom": 800,
+     "width": 1280,
+     "height": 800
+    },
+    "statusInsidePane": true,
+    "targetInsidePane": true,
+    "statusInsideViewport": true,
+    "targetInsideViewport": true,
+    "inTabStrip": false,
+    "role": "region",
+    "ariaLabel": "有效认证",
+    "targetFound": true,
+    "statusFound": true
+   },
+   "native": {
+    "inner": {
+     "h": 799,
+     "w": 1280
+    },
+    "outer": {
+     "h": 837,
+     "left": 0,
+     "bottom": 837,
+     "top": 0,
+     "right": 1294,
+     "w": 1294
+    }
+   }
+  },
+  {
+   "state": "folder",
+   "size": "800x600",
+   "expectedText": "文件夹 · Folder Auth",
+   "targetSelector": ".request-auth-effective-value",
+   "screenshot": "V0.1-010-folder-draft-source-800x600-dark-zh.png",
+   "geometry": {
+    "status": {
+     "rect": {
+      "left": 280,
+      "top": 84,
+      "right": 800,
+      "bottom": 110.80000114440918,
+      "width": 520,
+      "height": 26.80000114440918
+     },
+     "text": "有效认证文件夹 · Folder Auth",
+     "hit": {
+      "tag": "SECTION",
+      "className": "request-auth-status",
+      "selfOrDescendant": true
+     }
+    },
+    "target": {
+     "rect": {
+      "left": 348,
+      "top": 88,
+      "right": 455.1624984741211,
+      "bottom": 106,
+      "width": 107.1624984741211,
+      "height": 18
+     },
+     "text": "文件夹 · Folder Auth",
+     "hit": {
+      "tag": "SPAN",
+      "className": "request-auth-effective-value",
+      "selfOrDescendant": true
+     }
+    },
+    "pane": {
+     "left": 280,
+     "top": 84,
+     "right": 800,
+     "bottom": 333.4750061035156
+    },
+    "viewport": {
+     "left": 0,
+     "top": 0,
+     "right": 800,
+     "bottom": 600,
+     "width": 800,
+     "height": 600
+    },
+    "statusInsidePane": true,
+    "targetInsidePane": true,
+    "statusInsideViewport": true,
+    "targetInsideViewport": true,
+    "inTabStrip": false,
+    "role": "region",
+    "ariaLabel": "有效认证",
+    "targetFound": true,
+    "statusFound": true
+   },
+   "native": {
+    "inner": {
+     "h": 599,
+     "w": 800
+    },
+    "outer": {
+     "h": 637,
+     "left": 0,
+     "bottom": 637,
+     "top": 0,
+     "right": 814,
+     "w": 814
+    }
+   }
+  },
+  {
+   "state": "none",
+   "size": "1280x800",
+   "expectedText": "无认证",
+   "targetSelector": ".request-auth-effective-value",
+   "screenshot": "V0.1-010-folder-none-source-1280x800-dark-zh.png",
+   "geometry": {
+    "status": {
+     "rect": {
+      "left": 280,
+      "top": 84,
+      "right": 1280,
+      "bottom": 110.80000114440918,
+      "width": 1000,
+      "height": 26.80000114440918
+     },
+     "text": "有效认证无认证",
+     "hit": {
+      "tag": "SECTION",
+      "className": "request-auth-status",
+      "selfOrDescendant": true
+     }
+    },
+    "target": {
+     "rect": {
+      "left": 348,
+      "top": 88,
+      "right": 384,
+      "bottom": 106,
+      "width": 36,
+      "height": 18
+     },
+     "text": "无认证",
+     "hit": {
+      "tag": "SPAN",
+      "className": "request-auth-effective-value",
+      "selfOrDescendant": true
+     }
+    },
+    "pane": {
+     "left": 280,
+     "top": 84,
+     "right": 1280,
+     "bottom": 429.4750061035156
+    },
+    "viewport": {
+     "left": 0,
+     "top": 0,
+     "right": 1280,
+     "bottom": 800,
+     "width": 1280,
+     "height": 800
+    },
+    "statusInsidePane": true,
+    "targetInsidePane": true,
+    "statusInsideViewport": true,
+    "targetInsideViewport": true,
+    "inTabStrip": false,
+    "role": "region",
+    "ariaLabel": "有效认证",
+    "targetFound": true,
+    "statusFound": true
+   },
+   "native": {
+    "inner": {
+     "h": 799,
+     "w": 1280
+    },
+    "outer": {
+     "h": 837,
+     "left": 0,
+     "bottom": 837,
+     "top": 0,
+     "right": 1294,
+     "w": 1294
+    }
+   }
+  },
+  {
+   "state": "none",
+   "size": "800x600",
+   "expectedText": "无认证",
+   "targetSelector": ".request-auth-effective-value",
+   "screenshot": "V0.1-010-folder-none-source-800x600-dark-zh.png",
+   "geometry": {
+    "status": {
+     "rect": {
+      "left": 280,
+      "top": 84,
+      "right": 800,
+      "bottom": 110.80000114440918,
+      "width": 520,
+      "height": 26.80000114440918
+     },
+     "text": "有效认证无认证",
+     "hit": {
+      "tag": "SECTION",
+      "className": "request-auth-status",
+      "selfOrDescendant": true
+     }
+    },
+    "target": {
+     "rect": {
+      "left": 348,
+      "top": 88,
+      "right": 384,
+      "bottom": 106,
+      "width": 36,
+      "height": 18
+     },
+     "text": "无认证",
+     "hit": {
+      "tag": "SPAN",
+      "className": "request-auth-effective-value",
+      "selfOrDescendant": true
+     }
+    },
+    "pane": {
+     "left": 280,
+     "top": 84,
+     "right": 800,
+     "bottom": 333.4750061035156
+    },
+    "viewport": {
+     "left": 0,
+     "top": 0,
+     "right": 800,
+     "bottom": 600,
+     "width": 800,
+     "height": 600
+    },
+    "statusInsidePane": true,
+    "targetInsidePane": true,
+    "statusInsideViewport": true,
+    "targetInsideViewport": true,
+    "inTabStrip": false,
+    "role": "region",
+    "ariaLabel": "有效认证",
+    "targetFound": true,
+    "statusFound": true
+   },
+   "native": {
+    "inner": {
+     "h": 599,
+     "w": 800
+    },
+    "outer": {
+     "h": 637,
+     "left": 0,
+     "bottom": 637,
+     "top": 0,
+     "right": 814,
+     "w": 814
+    }
+   }
+  },
+  {
+   "state": "missing",
+   "size": "1280x800",
+   "expectedText": "引用的认证配置已缺失",
+   "targetSelector": "[data-auth-warning=\"missing\"]",
+   "screenshot": "V0.1-010-auth-missing-config-1280x800-dark-zh.png",
+   "geometry": {
+    "status": {
+     "rect": {
+      "left": 280,
+      "top": 84,
+      "right": 1280,
+      "bottom": 110.80000114440918,
+      "width": 1000,
+      "height": 26.80000114440918
+     },
+     "text": "有效认证文件夹 · auth-d197f41b2efa435b8b5eed1da5b5a0b1引用的认证配置已缺失",
+     "hit": {
+      "tag": "SECTION",
+      "className": "request-auth-status",
+      "selfOrDescendant": true
+     }
+    },
+    "target": {
+     "rect": {
+      "left": 634.3624877929688,
+      "top": 88,
+      "right": 754.3624877929688,
+      "bottom": 106,
+      "width": 120,
+      "height": 18
+     },
+     "text": "引用的认证配置已缺失",
+     "hit": {
+      "tag": "SPAN",
+      "className": "request-auth-warning",
+      "selfOrDescendant": true
+     }
+    },
+    "pane": {
+     "left": 280,
+     "top": 84,
+     "right": 1280,
+     "bottom": 429.4750061035156
+    },
+    "viewport": {
+     "left": 0,
+     "top": 0,
+     "right": 1280,
+     "bottom": 800,
+     "width": 1280,
+     "height": 800
+    },
+    "statusInsidePane": true,
+    "targetInsidePane": true,
+    "statusInsideViewport": true,
+    "targetInsideViewport": true,
+    "inTabStrip": false,
+    "role": "region",
+    "ariaLabel": "有效认证",
+    "targetFound": true,
+    "statusFound": true
+   },
+   "native": {
+    "inner": {
+     "h": 799,
+     "w": 1280
+    },
+    "outer": {
+     "h": 837,
+     "left": 0,
+     "bottom": 837,
+     "top": 0,
+     "right": 1294,
+     "w": 1294
+    }
+   }
+  },
+  {
+   "state": "missing",
+   "size": "800x600",
+   "expectedText": "引用的认证配置已缺失",
+   "targetSelector": "[data-auth-warning=\"missing\"]",
+   "screenshot": "V0.1-010-auth-missing-config-800x600-dark-zh.png",
+   "geometry": {
+    "status": {
+     "rect": {
+      "left": 280,
+      "top": 84,
+      "right": 800,
+      "bottom": 110.80000114440918,
+      "width": 520,
+      "height": 26.80000114440918
+     },
+     "text": "有效认证文件夹 · auth-d197f41b2efa435b8b5eed1da5b5a0b1引用的认证配置已缺失",
+     "hit": {
+      "tag": "SPAN",
+      "className": "request-auth-effective-value",
+      "selfOrDescendant": true
+     }
+    },
+    "target": {
+     "rect": {
+      "left": 634.3624877929688,
+      "top": 88,
+      "right": 754.3624877929688,
+      "bottom": 106,
+      "width": 120,
+      "height": 18
+     },
+     "text": "引用的认证配置已缺失",
+     "hit": {
+      "tag": "SPAN",
+      "className": "request-auth-warning",
+      "selfOrDescendant": true
+     }
+    },
+    "pane": {
+     "left": 280,
+     "top": 84,
+     "right": 800,
+     "bottom": 333.4750061035156
+    },
+    "viewport": {
+     "left": 0,
+     "top": 0,
+     "right": 800,
+     "bottom": 600,
+     "width": 800,
+     "height": 600
+    },
+    "statusInsidePane": true,
+    "targetInsidePane": true,
+    "statusInsideViewport": true,
+    "targetInsideViewport": true,
+    "inTabStrip": false,
+    "role": "region",
+    "ariaLabel": "有效认证",
+    "targetFound": true,
+    "statusFound": true
+   },
+   "native": {
+    "inner": {
+     "h": 599,
+     "w": 800
+    },
+    "outer": {
+     "h": 637,
+     "left": 0,
+     "bottom": 637,
+     "top": 0,
+     "right": 814,
+     "w": 814
+    }
+   }
+  },
+  {
+   "state": "conflict",
+   "size": "1280x800",
+   "expectedText": "请求头与认证注入冲突",
+   "targetSelector": "[data-auth-warning=\"conflict\"]",
+   "screenshot": "V0.1-010-header-conflict-1280x800-dark-zh.png",
+   "geometry": {
+    "status": {
+     "rect": {
+      "left": 280,
+      "top": 84,
+      "right": 1280,
+      "bottom": 110.80000114440918,
+      "width": 1000,
+      "height": 26.80000114440918
+     },
+     "text": "有效认证文件夹 · Folder Auth请求头与认证注入冲突",
+     "hit": {
+      "tag": "SECTION",
+      "className": "request-auth-status",
+      "selfOrDescendant": true
+     }
+    },
+    "target": {
+     "rect": {
+      "left": 463.1625061035156,
+      "top": 88,
+      "right": 583.1625061035156,
+      "bottom": 106,
+      "width": 120,
+      "height": 18
+     },
+     "text": "请求头与认证注入冲突",
+     "hit": {
+      "tag": "SPAN",
+      "className": "request-auth-warning",
+      "selfOrDescendant": true
+     }
+    },
+    "pane": {
+     "left": 280,
+     "top": 84,
+     "right": 1280,
+     "bottom": 429.4750061035156
+    },
+    "viewport": {
+     "left": 0,
+     "top": 0,
+     "right": 1280,
+     "bottom": 800,
+     "width": 1280,
+     "height": 800
+    },
+    "statusInsidePane": true,
+    "targetInsidePane": true,
+    "statusInsideViewport": true,
+    "targetInsideViewport": true,
+    "inTabStrip": false,
+    "role": "region",
+    "ariaLabel": "有效认证",
+    "targetFound": true,
+    "statusFound": true
+   },
+   "native": {
+    "inner": {
+     "h": 799,
+     "w": 1280
+    },
+    "outer": {
+     "h": 837,
+     "left": 0,
+     "bottom": 837,
+     "top": 0,
+     "right": 1294,
+     "w": 1294
+    }
+   }
+  },
+  {
+   "state": "conflict",
+   "size": "800x600",
+   "expectedText": "请求头与认证注入冲突",
+   "targetSelector": "[data-auth-warning=\"conflict\"]",
+   "screenshot": "V0.1-010-header-conflict-800x600-dark-zh.png",
+   "geometry": {
+    "status": {
+     "rect": {
+      "left": 280,
+      "top": 84,
+      "right": 800,
+      "bottom": 110.80000114440918,
+      "width": 520,
+      "height": 26.80000114440918
+     },
+     "text": "有效认证文件夹 · Folder Auth请求头与认证注入冲突",
+     "hit": {
+      "tag": "SPAN",
+      "className": "request-auth-warning",
+      "selfOrDescendant": true
+     }
+    },
+    "target": {
+     "rect": {
+      "left": 463.1625061035156,
+      "top": 88,
+      "right": 583.1625061035156,
+      "bottom": 106,
+      "width": 120,
+      "height": 18
+     },
+     "text": "请求头与认证注入冲突",
+     "hit": {
+      "tag": "SPAN",
+      "className": "request-auth-warning",
+      "selfOrDescendant": true
+     }
+    },
+    "pane": {
+     "left": 280,
+     "top": 84,
+     "right": 800,
+     "bottom": 333.4750061035156
+    },
+    "viewport": {
+     "left": 0,
+     "top": 0,
+     "right": 800,
+     "bottom": 600,
+     "width": 800,
+     "height": 600
+    },
+    "statusInsidePane": true,
+    "targetInsidePane": true,
+    "statusInsideViewport": true,
+    "targetInsideViewport": true,
+    "inTabStrip": false,
+    "role": "region",
+    "ariaLabel": "有效认证",
+    "targetFound": true,
+    "statusFound": true
+   },
+   "native": {
+    "inner": {
+     "h": 599,
+     "w": 800
+    },
+    "outer": {
+     "h": 637,
+     "left": 0,
+     "bottom": 637,
+     "top": 0,
+     "right": 814,
+     "w": 814
+    }
+   }
+  }
+ ],
+ "screenshots": [
+  "V0.1-010-auth-panel-empty-1280x800-dark-zh.png",
+  "V0.1-010-oauth2-statuses-1280x800-dark-zh.png",
+  "V0.1-010-folder-draft-source-1280x800-dark-zh.png",
+  "V0.1-010-folder-draft-source-800x600-dark-zh.png",
+  "V0.1-010-folder-none-source-1280x800-dark-zh.png",
+  "V0.1-010-folder-none-source-800x600-dark-zh.png",
+  "V0.1-010-auth-missing-config-1280x800-dark-zh.png",
+  "V0.1-010-auth-missing-config-800x600-dark-zh.png",
+  "V0.1-010-header-conflict-1280x800-dark-zh.png",
+  "V0.1-010-header-conflict-800x600-dark-zh.png",
+  "V0.1-010-example-auth-1280x800-dark-zh.png",
+  "V0.1-010-jwt-verified-1280x800-dark-zh.png",
+  "V0.1-010-auth-1280x800-dark-zh.png",
+  "V0.1-010-auth-1280x800-dark-en.png",
+  "V0.1-010-auth-1280x800-light-zh.png",
+  "V0.1-010-auth-1280x800-light-en.png",
+  "V0.1-010-auth-960x600-dark-zh.png",
+  "V0.1-010-auth-960x600-dark-en.png",
+  "V0.1-010-auth-960x600-light-zh.png",
+  "V0.1-010-auth-960x600-light-en.png",
+  "V0.1-010-auth-800x600-dark-zh.png",
+  "V0.1-010-auth-800x600-dark-en.png",
+  "V0.1-010-auth-800x600-light-zh.png",
+  "V0.1-010-auth-800x600-light-en.png"
+ ],
+ "checks": [
+  {
+   "name": "collection tree loaded",
+   "pass": true,
+   "detail": "[\"collection:col-default\",\"request:req-f3f58e6c053343a0899def7527f0ed64\"]",
+   "phase": 1
+  },
+  {
+   "name": "old seeded request has no authMode/authRef",
+   "pass": true,
+   "detail": "",
+   "phase": 1
+  },
+  {
+   "name": "auth panel starts empty",
+   "pass": true,
+   "detail": "",
+   "phase": 1
+  },
+  {
+   "name": "five auth configs listed",
+   "pass": true,
+   "detail": "",
+   "phase": 1
+  },
+  {
+   "name": "auth ids are canonical",
+   "pass": true,
+   "detail": "",
+   "phase": 1
+  },
+  {
+   "name": "legacy bearer YAML has no new auth fields",
+   "pass": true,
+   "detail": "",
+   "phase": 1
+  },
+  {
+   "name": "tokens not shown in DOM after acquire",
+   "pass": true,
+   "detail": "",
+   "phase": 1
+  },
+  {
+   "name": "collection.yaml stores collection auth",
+   "pass": true,
+   "detail": "",
+   "phase": 1
+  },
+  {
+   "name": "seeded legacy request bytes unchanged after collection auth",
+   "pass": true,
+   "detail": "",
+   "phase": 1
+  },
+  {
+   "name": "folders created in tree",
+   "pass": true,
+   "detail": "",
+   "phase": 1
+  },
+  {
+   "name": "collection.yaml stores folder auth",
+   "pass": true,
+   "detail": "",
+   "phase": 1
+  },
+  {
+   "name": "unsaved folder draft sends folder B credential to server",
+   "pass": true,
+   "detail": "{\"auth\":\"Bearer folder-token-B\",\"body\":\"{\\\"bodyHex\\\":\\\"\\\",\\\"bodyLength\\\":0,\\\"headers\\\":[[\\\"authorization\\\",\\\"Bearer folder-token-B\\\"],[\\\"accept\\\",\\\"*/*\\\"],[\\\"host\\\",\\\"127.0.0.1:18798\\\"]],\\\"method\\\":\\\"GET\\\",\\\"path\\\":\\\"/builder-echo\\\",\\\"query\\\":\\\"\\\"}\"}",
+   "phase": 1
+  },
+  {
+   "name": "unsaved folder draft does not send collection A credential",
+   "pass": true,
+   "detail": "",
+   "phase": 1
+  },
+  {
+   "name": "folder status is geometrically visible and unoccluded at 1280x800",
+   "pass": true,
+   "detail": "{\"statusRect\":{\"left\":280,\"top\":84,\"right\":1280,\"bottom\":110.80000114440918,\"width\":1000,\"height\":26.80000114440918},\"targetRect\":{\"left\":348,\"top\":88,\"right\":455.1624984741211,\"bottom\":106,\"width\":107.1624984741211,\"height\":18},\"statusHit\":{\"tag\":\"SECTION\",\"className\":\"request-auth-status\",\"selfOrDescendant\":true},\"targetHit\":{\"tag\":\"SPAN\",\"className\":\"request-auth-effective-value\",\"selfOrDescendant\":true},\"statusInsidePane\":true,\"targetInsidePane\":true,\"inTabStrip\":false,\"role\":\"region\",\"ariaLabel\":\"有效认证\",\"text\":\"有效认证文件夹 · Folder Auth\",\"targetText\":\"文件夹 · Folder Auth\",\"viewport\":{\"left\":0,\"top\":0,\"right\":1280,\"bottom\":800,\"width\":1280,\"height\":800},\"native\":{\"inner\":{\"h\":799,\"w\":1280},\"outer\":{\"h\":837,\"left\":0,\"bottom\":837,\"top\":0,\"right\":1294,\"w\":1294}}}",
+   "phase": 1,
+   "screenshot": "V0.1-010-folder-draft-source-1280x800-dark-zh.png"
+  },
+  {
+   "name": "folder status is geometrically visible and unoccluded at 800x600",
+   "pass": true,
+   "detail": "{\"statusRect\":{\"left\":280,\"top\":84,\"right\":800,\"bottom\":110.80000114440918,\"width\":520,\"height\":26.80000114440918},\"targetRect\":{\"left\":348,\"top\":88,\"right\":455.1624984741211,\"bottom\":106,\"width\":107.1624984741211,\"height\":18},\"statusHit\":{\"tag\":\"SECTION\",\"className\":\"request-auth-status\",\"selfOrDescendant\":true},\"targetHit\":{\"tag\":\"SPAN\",\"className\":\"request-auth-effective-value\",\"selfOrDescendant\":true},\"statusInsidePane\":true,\"targetInsidePane\":true,\"inTabStrip\":false,\"role\":\"region\",\"ariaLabel\":\"有效认证\",\"text\":\"有效认证文件夹 · Folder Auth\",\"targetText\":\"文件夹 · Folder Auth\",\"viewport\":{\"left\":0,\"top\":0,\"right\":800,\"bottom\":600,\"width\":800,\"height\":600},\"native\":{\"inner\":{\"h\":599,\"w\":800},\"outer\":{\"h\":637,\"left\":0,\"bottom\":637,\"top\":0,\"right\":814,\"w\":814}}}",
+   "phase": 1,
+   "screenshot": "V0.1-010-folder-draft-source-800x600-dark-zh.png"
+  },
+  {
+   "name": "none folder draft sends no Authorization to server",
+   "pass": true,
+   "detail": "{\"bodyHex\":\"\",\"bodyLength\":0,\"headers\":[[\"accept\",\"*/*\"],[\"host\",\"127.0.0.1:18798\"]],\"method\":\"GET\",\"path\":\"/builder-echo\",\"query\":\"\"}",
+   "phase": 1
+  },
+  {
+   "name": "none status is geometrically visible and unoccluded at 1280x800",
+   "pass": true,
+   "detail": "{\"statusRect\":{\"left\":280,\"top\":84,\"right\":1280,\"bottom\":110.80000114440918,\"width\":1000,\"height\":26.80000114440918},\"targetRect\":{\"left\":348,\"top\":88,\"right\":384,\"bottom\":106,\"width\":36,\"height\":18},\"statusHit\":{\"tag\":\"SECTION\",\"className\":\"request-auth-status\",\"selfOrDescendant\":true},\"targetHit\":{\"tag\":\"SPAN\",\"className\":\"request-auth-effective-value\",\"selfOrDescendant\":true},\"statusInsidePane\":true,\"targetInsidePane\":true,\"inTabStrip\":false,\"role\":\"region\",\"ariaLabel\":\"有效认证\",\"text\":\"有效认证无认证\",\"targetText\":\"无认证\",\"viewport\":{\"left\":0,\"top\":0,\"right\":1280,\"bottom\":800,\"width\":1280,\"height\":800},\"native\":{\"inner\":{\"h\":799,\"w\":1280},\"outer\":{\"h\":837,\"left\":0,\"bottom\":837,\"top\":0,\"right\":1294,\"w\":1294}}}",
+   "phase": 1,
+   "screenshot": "V0.1-010-folder-none-source-1280x800-dark-zh.png"
+  },
+  {
+   "name": "none status is geometrically visible and unoccluded at 800x600",
+   "pass": true,
+   "detail": "{\"statusRect\":{\"left\":280,\"top\":84,\"right\":800,\"bottom\":110.80000114440918,\"width\":520,\"height\":26.80000114440918},\"targetRect\":{\"left\":348,\"top\":88,\"right\":384,\"bottom\":106,\"width\":36,\"height\":18},\"statusHit\":{\"tag\":\"SECTION\",\"className\":\"request-auth-status\",\"selfOrDescendant\":true},\"targetHit\":{\"tag\":\"SPAN\",\"className\":\"request-auth-effective-value\",\"selfOrDescendant\":true},\"statusInsidePane\":true,\"targetInsidePane\":true,\"inTabStrip\":false,\"role\":\"region\",\"ariaLabel\":\"有效认证\",\"text\":\"有效认证无认证\",\"targetText\":\"无认证\",\"viewport\":{\"left\":0,\"top\":0,\"right\":800,\"bottom\":600,\"width\":800,\"height\":600},\"native\":{\"inner\":{\"h\":599,\"w\":800},\"outer\":{\"h\":637,\"left\":0,\"bottom\":637,\"top\":0,\"right\":814,\"w\":814}}}",
+   "phase": 1,
+   "screenshot": "V0.1-010-folder-none-source-800x600-dark-zh.png"
+  },
+  {
+   "name": "native window and WebView viewport unchanged across folder/none states at 1280x800",
+   "pass": true,
+   "detail": "{\"folder\":{\"inner\":{\"h\":799,\"w\":1280},\"outer\":{\"h\":837,\"left\":0,\"bottom\":837,\"top\":0,\"right\":1294,\"w\":1294}},\"none\":{\"inner\":{\"h\":799,\"w\":1280},\"outer\":{\"h\":837,\"left\":0,\"bottom\":837,\"top\":0,\"right\":1294,\"w\":1294}}}",
+   "phase": 1
+  },
+  {
+   "name": "native window and WebView viewport unchanged across folder/none states at 800x600",
+   "pass": true,
+   "detail": "{\"folder\":{\"inner\":{\"h\":599,\"w\":800},\"outer\":{\"h\":637,\"left\":0,\"bottom\":637,\"top\":0,\"right\":814,\"w\":814}},\"none\":{\"inner\":{\"h\":599,\"w\":800},\"outer\":{\"h\":637,\"left\":0,\"bottom\":637,\"top\":0,\"right\":814,\"w\":814}}}",
+   "phase": 1
+  },
+  {
+   "name": "missing config status shows folder source and warning",
+   "pass": true,
+   "detail": "有效认证文件夹 · auth-d197f41b2efa435b8b5eed1da5b5a0b1引用的认证配置已缺失",
+   "phase": 1
+  },
+  {
+   "name": "missing config execute blocked with zero network requests",
+   "pass": true,
+   "detail": "connections=0",
+   "phase": 1
+  },
+  {
+   "name": "missing status is geometrically visible and unoccluded at 1280x800",
+   "pass": true,
+   "detail": "{\"statusRect\":{\"left\":280,\"top\":84,\"right\":1280,\"bottom\":110.80000114440918,\"width\":1000,\"height\":26.80000114440918},\"targetRect\":{\"left\":634.3624877929688,\"top\":88,\"right\":754.3624877929688,\"bottom\":106,\"width\":120,\"height\":18},\"statusHit\":{\"tag\":\"SECTION\",\"className\":\"request-auth-status\",\"selfOrDescendant\":true},\"targetHit\":{\"tag\":\"SPAN\",\"className\":\"request-auth-warning\",\"selfOrDescendant\":true},\"statusInsidePane\":true,\"targetInsidePane\":true,\"inTabStrip\":false,\"role\":\"region\",\"ariaLabel\":\"有效认证\",\"text\":\"有效认证文件夹 · auth-d197f41b2efa435b8b5eed1da5b5a0b1引用的认证配置已缺失\",\"targetText\":\"引用的认证配置已缺失\",\"viewport\":{\"left\":0,\"top\":0,\"right\":1280,\"bottom\":800,\"width\":1280,\"height\":800},\"native\":{\"inner\":{\"h\":799,\"w\":1280},\"outer\":{\"h\":837,\"left\":0,\"bottom\":837,\"top\":0,\"right\":1294,\"w\":1294}}}",
+   "phase": 1,
+   "screenshot": "V0.1-010-auth-missing-config-1280x800-dark-zh.png"
+  },
+  {
+   "name": "missing status is geometrically visible and unoccluded at 800x600",
+   "pass": true,
+   "detail": "{\"statusRect\":{\"left\":280,\"top\":84,\"right\":800,\"bottom\":110.80000114440918,\"width\":520,\"height\":26.80000114440918},\"targetRect\":{\"left\":634.3624877929688,\"top\":88,\"right\":754.3624877929688,\"bottom\":106,\"width\":120,\"height\":18},\"statusHit\":{\"tag\":\"SPAN\",\"className\":\"request-auth-effective-value\",\"selfOrDescendant\":true},\"targetHit\":{\"tag\":\"SPAN\",\"className\":\"request-auth-warning\",\"selfOrDescendant\":true},\"statusInsidePane\":true,\"targetInsidePane\":true,\"inTabStrip\":false,\"role\":\"region\",\"ariaLabel\":\"有效认证\",\"text\":\"有效认证文件夹 · auth-d197f41b2efa435b8b5eed1da5b5a0b1引用的认证配置已缺失\",\"targetText\":\"引用的认证配置已缺失\",\"viewport\":{\"left\":0,\"top\":0,\"right\":800,\"bottom\":600,\"width\":800,\"height\":600},\"native\":{\"inner\":{\"h\":599,\"w\":800},\"outer\":{\"h\":637,\"left\":0,\"bottom\":637,\"top\":0,\"right\":814,\"w\":814}}}",
+   "phase": 1,
+   "screenshot": "V0.1-010-auth-missing-config-800x600-dark-zh.png"
+  },
+  {
+   "name": "header conflict execute blocked with zero network requests",
+   "pass": true,
+   "detail": "connections=0",
+   "phase": 1
+  },
+  {
+   "name": "header conflict save remains blocked and draft stays dirty",
+   "pass": true,
+   "detail": "",
+   "phase": 1
+  },
+  {
+   "name": "conflict status is geometrically visible and unoccluded at 1280x800",
+   "pass": true,
+   "detail": "{\"statusRect\":{\"left\":280,\"top\":84,\"right\":1280,\"bottom\":110.80000114440918,\"width\":1000,\"height\":26.80000114440918},\"targetRect\":{\"left\":463.1625061035156,\"top\":88,\"right\":583.1625061035156,\"bottom\":106,\"width\":120,\"height\":18},\"statusHit\":{\"tag\":\"SECTION\",\"className\":\"request-auth-status\",\"selfOrDescendant\":true},\"targetHit\":{\"tag\":\"SPAN\",\"className\":\"request-auth-warning\",\"selfOrDescendant\":true},\"statusInsidePane\":true,\"targetInsidePane\":true,\"inTabStrip\":false,\"role\":\"region\",\"ariaLabel\":\"有效认证\",\"text\":\"有效认证文件夹 · Folder Auth请求头与认证注入冲突\",\"targetText\":\"请求头与认证注入冲突\",\"viewport\":{\"left\":0,\"top\":0,\"right\":1280,\"bottom\":800,\"width\":1280,\"height\":800},\"native\":{\"inner\":{\"h\":799,\"w\":1280},\"outer\":{\"h\":837,\"left\":0,\"bottom\":837,\"top\":0,\"right\":1294,\"w\":1294}}}",
+   "phase": 1,
+   "screenshot": "V0.1-010-header-conflict-1280x800-dark-zh.png"
+  },
+  {
+   "name": "conflict status is geometrically visible and unoccluded at 800x600",
+   "pass": true,
+   "detail": "{\"statusRect\":{\"left\":280,\"top\":84,\"right\":800,\"bottom\":110.80000114440918,\"width\":520,\"height\":26.80000114440918},\"targetRect\":{\"left\":463.1625061035156,\"top\":88,\"right\":583.1625061035156,\"bottom\":106,\"width\":120,\"height\":18},\"statusHit\":{\"tag\":\"SPAN\",\"className\":\"request-auth-warning\",\"selfOrDescendant\":true},\"targetHit\":{\"tag\":\"SPAN\",\"className\":\"request-auth-warning\",\"selfOrDescendant\":true},\"statusInsidePane\":true,\"targetInsidePane\":true,\"inTabStrip\":false,\"role\":\"region\",\"ariaLabel\":\"有效认证\",\"text\":\"有效认证文件夹 · Folder Auth请求头与认证注入冲突\",\"targetText\":\"请求头与认证注入冲突\",\"viewport\":{\"left\":0,\"top\":0,\"right\":800,\"bottom\":600,\"width\":800,\"height\":600},\"native\":{\"inner\":{\"h\":599,\"w\":800},\"outer\":{\"h\":637,\"left\":0,\"bottom\":637,\"top\":0,\"right\":814,\"w\":814}}}",
+   "phase": 1,
+   "screenshot": "V0.1-010-header-conflict-800x600-dark-zh.png"
+  },
+  {
+   "name": "saved request in folder shows folder source",
+   "pass": true,
+   "detail": "",
+   "phase": 1
+  },
+  {
+   "name": "example restores inherit and resolves folder auth",
+   "pass": true,
+   "detail": "",
+   "phase": 1
+  },
+  {
+   "name": "OAuth2 loopback request authorized",
+   "pass": true,
+   "detail": "{\"authorized\":true,\"scheme\":\"Bearer\"}",
+   "phase": 1
+  },
+  {
+   "name": "JWT HS256 request verified with kid/iss/sub/aud",
+   "pass": true,
+   "detail": "{\"alg\":\"HS256\",\"aud\":\"apix-smoke\",\"claims\":{\"aud\":\"apix-smoke\",\"exp\":1798077771,\"iat\":1798077471,\"iss\":\"issuer-a\",\"role\":\"tester\",\"sub\":\"subject-b\"},\"exp\":1798077771,\"iat\":1798077471,\"iss\":\"issuer-a\",\"kid\":\"kid-1\",\"signatureValid\":true,\"sub\":\"subject-b\",\"typ\":\"JWT\",\"valid\":true}",
+   "phase": 1
+  },
+  {
+   "name": "JWT ttl and claims verified",
+   "pass": true,
+   "detail": "{\"alg\":\"HS256\",\"aud\":\"apix-smoke\",\"claims\":{\"aud\":\"apix-smoke\",\"exp\":1798077771,\"iat\":1798077471,\"iss\":\"issuer-a\",\"role\":\"tester\",\"sub\":\"subject-b\"},\"exp\":1798077771,\"iat\":1798077471,\"iss\":\"issuer-a\",\"kid\":\"kid-1\",\"signatureValid\":true,\"sub\":\"subject-b\",\"typ\":\"JWT\",\"valid\":true}",
+   "phase": 1
+  },
+  {
+   "name": "JWT/key never shown in DOM",
+   "pass": true,
+   "detail": "",
+   "phase": 1
+  },
+  {
+   "name": "auth UI layout has no overflow/overlap 1280x800-dark-zh",
+   "pass": true,
+   "detail": "{\"inner\":{\"w\":1280,\"h\":800},\"scroll\":{\"sw\":1280,\"sh\":800,\"cw\":1280,\"ch\":800},\"panel\":{\"left\":832,\"top\":88,\"right\":1272,\"bottom\":737.2000122070312,\"w\":440,\"h\":649.2000122070312},\"status\":{\"left\":280,\"top\":84,\"right\":1280,\"bottom\":110.80000114440918},\"pane\":{\"left\":280,\"top\":84,\"right\":1280,\"bottom\":429.4750061035156},\"overflowX\":false,\"panelOut\":false,\"statusOut\":false,\"target\":{\"w\":1280,\"h\":800},\"outer\":{\"h\":837,\"left\":0,\"bottom\":837,\"top\":0,\"right\":1294,\"w\":1294},\"innerNative\":{\"h\":799,\"w\":1280},\"theme\":\"dark\",\"lang\":\"zh\"}",
+   "phase": 1
+  },
+  {
+   "name": "auth UI layout has no overflow/overlap 1280x800-dark-en",
+   "pass": true,
+   "detail": "{\"inner\":{\"w\":1280,\"h\":800},\"scroll\":{\"sw\":1280,\"sh\":800,\"cw\":1280,\"ch\":800},\"panel\":{\"left\":832,\"top\":88,\"right\":1272,\"bottom\":737.2000122070312,\"w\":440,\"h\":649.2000122070312},\"status\":{\"left\":280,\"top\":84,\"right\":1280,\"bottom\":110.80000114440918},\"pane\":{\"left\":280,\"top\":84,\"right\":1280,\"bottom\":429.4750061035156},\"overflowX\":false,\"panelOut\":false,\"statusOut\":false,\"target\":{\"w\":1280,\"h\":800},\"outer\":{\"h\":837,\"left\":0,\"bottom\":837,\"top\":0,\"right\":1294,\"w\":1294},\"innerNative\":{\"h\":799,\"w\":1280},\"theme\":\"dark\",\"lang\":\"en\"}",
+   "phase": 1
+  },
+  {
+   "name": "auth UI layout has no overflow/overlap 1280x800-light-zh",
+   "pass": true,
+   "detail": "{\"inner\":{\"w\":1280,\"h\":800},\"scroll\":{\"sw\":1280,\"sh\":800,\"cw\":1280,\"ch\":800},\"panel\":{\"left\":832,\"top\":88,\"right\":1272,\"bottom\":737.2000122070312,\"w\":440,\"h\":649.2000122070312},\"status\":{\"left\":280,\"top\":84,\"right\":1280,\"bottom\":110.80000114440918},\"pane\":{\"left\":280,\"top\":84,\"right\":1280,\"bottom\":429.4750061035156},\"overflowX\":false,\"panelOut\":false,\"statusOut\":false,\"target\":{\"w\":1280,\"h\":800},\"outer\":{\"h\":837,\"left\":0,\"bottom\":837,\"top\":0,\"right\":1294,\"w\":1294},\"innerNative\":{\"h\":799,\"w\":1280},\"theme\":\"light\",\"lang\":\"zh\"}",
+   "phase": 1
+  },
+  {
+   "name": "auth UI layout has no overflow/overlap 1280x800-light-en",
+   "pass": true,
+   "detail": "{\"inner\":{\"w\":1280,\"h\":800},\"scroll\":{\"sw\":1280,\"sh\":800,\"cw\":1280,\"ch\":800},\"panel\":{\"left\":832,\"top\":88,\"right\":1272,\"bottom\":737.2000122070312,\"w\":440,\"h\":649.2000122070312},\"status\":{\"left\":280,\"top\":84,\"right\":1280,\"bottom\":110.80000114440918},\"pane\":{\"left\":280,\"top\":84,\"right\":1280,\"bottom\":429.4750061035156},\"overflowX\":false,\"panelOut\":false,\"statusOut\":false,\"target\":{\"w\":1280,\"h\":800},\"outer\":{\"h\":837,\"left\":0,\"bottom\":837,\"top\":0,\"right\":1294,\"w\":1294},\"innerNative\":{\"h\":799,\"w\":1280},\"theme\":\"light\",\"lang\":\"en\"}",
+   "phase": 1
+  },
+  {
+   "name": "auth UI layout has no overflow/overlap 960x600-dark-zh",
+   "pass": true,
+   "detail": "{\"inner\":{\"w\":960,\"h\":600},\"scroll\":{\"sw\":960,\"sh\":600,\"cw\":960,\"ch\":600},\"panel\":{\"left\":512,\"top\":88,\"right\":952,\"bottom\":570,\"w\":440,\"h\":482},\"status\":{\"left\":280,\"top\":84,\"right\":960,\"bottom\":110.80000114440918},\"pane\":{\"left\":280,\"top\":84,\"right\":960,\"bottom\":333.4750061035156},\"overflowX\":false,\"panelOut\":false,\"statusOut\":false,\"target\":{\"w\":960,\"h\":600},\"outer\":{\"h\":637,\"left\":0,\"bottom\":637,\"top\":0,\"right\":974,\"w\":974},\"innerNative\":{\"h\":599,\"w\":960},\"theme\":\"dark\",\"lang\":\"zh\"}",
+   "phase": 1
+  },
+  {
+   "name": "auth UI layout has no overflow/overlap 960x600-dark-en",
+   "pass": true,
+   "detail": "{\"inner\":{\"w\":960,\"h\":600},\"scroll\":{\"sw\":960,\"sh\":600,\"cw\":960,\"ch\":600},\"panel\":{\"left\":512,\"top\":88,\"right\":952,\"bottom\":570,\"w\":440,\"h\":482},\"status\":{\"left\":280,\"top\":84,\"right\":960,\"bottom\":110.80000114440918},\"pane\":{\"left\":280,\"top\":84,\"right\":960,\"bottom\":333.4750061035156},\"overflowX\":false,\"panelOut\":false,\"statusOut\":false,\"target\":{\"w\":960,\"h\":600},\"outer\":{\"h\":637,\"left\":0,\"bottom\":637,\"top\":0,\"right\":974,\"w\":974},\"innerNative\":{\"h\":599,\"w\":960},\"theme\":\"dark\",\"lang\":\"en\"}",
+   "phase": 1
+  },
+  {
+   "name": "auth UI layout has no overflow/overlap 960x600-light-zh",
+   "pass": true,
+   "detail": "{\"inner\":{\"w\":960,\"h\":600},\"scroll\":{\"sw\":960,\"sh\":600,\"cw\":960,\"ch\":600},\"panel\":{\"left\":512,\"top\":88,\"right\":952,\"bottom\":570,\"w\":440,\"h\":482},\"status\":{\"left\":280,\"top\":84,\"right\":960,\"bottom\":110.80000114440918},\"pane\":{\"left\":280,\"top\":84,\"right\":960,\"bottom\":333.4750061035156},\"overflowX\":false,\"panelOut\":false,\"statusOut\":false,\"target\":{\"w\":960,\"h\":600},\"outer\":{\"h\":637,\"left\":0,\"bottom\":637,\"top\":0,\"right\":974,\"w\":974},\"innerNative\":{\"h\":599,\"w\":960},\"theme\":\"light\",\"lang\":\"zh\"}",
+   "phase": 1
+  },
+  {
+   "name": "auth UI layout has no overflow/overlap 960x600-light-en",
+   "pass": true,
+   "detail": "{\"inner\":{\"w\":960,\"h\":600},\"scroll\":{\"sw\":960,\"sh\":600,\"cw\":960,\"ch\":600},\"panel\":{\"left\":512,\"top\":88,\"right\":952,\"bottom\":570,\"w\":440,\"h\":482},\"status\":{\"left\":280,\"top\":84,\"right\":960,\"bottom\":110.80000114440918},\"pane\":{\"left\":280,\"top\":84,\"right\":960,\"bottom\":333.4750061035156},\"overflowX\":false,\"panelOut\":false,\"statusOut\":false,\"target\":{\"w\":960,\"h\":600},\"outer\":{\"h\":637,\"left\":0,\"bottom\":637,\"top\":0,\"right\":974,\"w\":974},\"innerNative\":{\"h\":599,\"w\":960},\"theme\":\"light\",\"lang\":\"en\"}",
+   "phase": 1
+  },
+  {
+   "name": "auth UI layout has no overflow/overlap 800x600-dark-zh",
+   "pass": true,
+   "detail": "{\"inner\":{\"w\":800,\"h\":600},\"scroll\":{\"sw\":800,\"sh\":600,\"cw\":800,\"ch\":600},\"panel\":{\"left\":372,\"top\":88,\"right\":792,\"bottom\":570,\"w\":420,\"h\":482},\"status\":{\"left\":280,\"top\":84,\"right\":800,\"bottom\":110.80000114440918},\"pane\":{\"left\":280,\"top\":84,\"right\":800,\"bottom\":333.4750061035156},\"overflowX\":false,\"panelOut\":false,\"statusOut\":false,\"target\":{\"w\":800,\"h\":600},\"outer\":{\"h\":637,\"left\":0,\"bottom\":637,\"top\":0,\"right\":814,\"w\":814},\"innerNative\":{\"h\":599,\"w\":800},\"theme\":\"dark\",\"lang\":\"zh\"}",
+   "phase": 1
+  },
+  {
+   "name": "auth UI layout has no overflow/overlap 800x600-dark-en",
+   "pass": true,
+   "detail": "{\"inner\":{\"w\":800,\"h\":600},\"scroll\":{\"sw\":800,\"sh\":600,\"cw\":800,\"ch\":600},\"panel\":{\"left\":372,\"top\":88,\"right\":792,\"bottom\":570,\"w\":420,\"h\":482},\"status\":{\"left\":280,\"top\":84,\"right\":800,\"bottom\":110.80000114440918},\"pane\":{\"left\":280,\"top\":84,\"right\":800,\"bottom\":333.4750061035156},\"overflowX\":false,\"panelOut\":false,\"statusOut\":false,\"target\":{\"w\":800,\"h\":600},\"outer\":{\"h\":637,\"left\":0,\"bottom\":637,\"top\":0,\"right\":814,\"w\":814},\"innerNative\":{\"h\":599,\"w\":800},\"theme\":\"dark\",\"lang\":\"en\"}",
+   "phase": 1
+  },
+  {
+   "name": "auth UI layout has no overflow/overlap 800x600-light-zh",
+   "pass": true,
+   "detail": "{\"inner\":{\"w\":800,\"h\":600},\"scroll\":{\"sw\":800,\"sh\":600,\"cw\":800,\"ch\":600},\"panel\":{\"left\":372,\"top\":88,\"right\":792,\"bottom\":570,\"w\":420,\"h\":482},\"status\":{\"left\":280,\"top\":84,\"right\":800,\"bottom\":110.80000114440918},\"pane\":{\"left\":280,\"top\":84,\"right\":800,\"bottom\":333.4750061035156},\"overflowX\":false,\"panelOut\":false,\"statusOut\":false,\"target\":{\"w\":800,\"h\":600},\"outer\":{\"h\":637,\"left\":0,\"bottom\":637,\"top\":0,\"right\":814,\"w\":814},\"innerNative\":{\"h\":599,\"w\":800},\"theme\":\"light\",\"lang\":\"zh\"}",
+   "phase": 1
+  },
+  {
+   "name": "auth UI layout has no overflow/overlap 800x600-light-en",
+   "pass": true,
+   "detail": "{\"inner\":{\"w\":800,\"h\":600},\"scroll\":{\"sw\":800,\"sh\":600,\"cw\":800,\"ch\":600},\"panel\":{\"left\":372,\"top\":88,\"right\":792,\"bottom\":570,\"w\":420,\"h\":482},\"status\":{\"left\":280,\"top\":84,\"right\":800,\"bottom\":110.80000114440918},\"pane\":{\"left\":280,\"top\":84,\"right\":800,\"bottom\":333.4750061035156},\"overflowX\":false,\"panelOut\":false,\"statusOut\":false,\"target\":{\"w\":800,\"h\":600},\"outer\":{\"h\":637,\"left\":0,\"bottom\":637,\"top\":0,\"right\":814,\"w\":814},\"innerNative\":{\"h\":599,\"w\":800},\"theme\":\"light\",\"lang\":\"en\"}",
+   "phase": 1
+  },
+  {
+   "name": "phase1 consoleErrors empty",
+   "pass": true,
+   "detail": "[]",
+   "phase": 1
+  },
+  {
+   "name": "phase1 exceptions empty",
+   "pass": true,
+   "detail": "[]",
+   "phase": 1
+  },
+  {
+   "name": "auth configs persisted after restart",
+   "pass": true,
+   "detail": "",
+   "phase": 2
+  },
+  {
+   "name": "OAuth CC token persisted in Keychain",
+   "pass": true,
+   "detail": "OAuth CCOAuth2编辑删除客户端密钥已设置Access Token已设置Refresh Token未设置过期时间2026-12-24T02:57:15Z保存密钥清除密钥获取 Token刷新 Token清除 Token",
+   "phase": 2
+  },
+  {
+   "name": "JWT signing key persisted",
+   "pass": true,
+   "detail": "",
+   "phase": 2
+  },
+  {
+   "name": "no token plaintext in DOM after restart",
+   "pass": true,
+   "detail": "",
+   "phase": 2
+  },
+  {
+   "name": "saved folder request resolves folder auth after restart",
+   "pass": true,
+   "detail": "",
+   "phase": 2
+  },
+  {
+   "name": "JWT execution works after restart",
+   "pass": true,
+   "detail": "{\"alg\":\"HS256\",\"aud\":\"apix-smoke\",\"claims\":{\"aud\":\"apix-smoke\",\"exp\":1798077788,\"iat\":1798077488,\"iss\":\"issuer-a\",\"role\":\"tester\",\"sub\":\"subject-b\"},\"exp\":1798077788,\"iat\":1798077488,\"iss\":\"issuer-a\",\"kid\":\"kid-1\",\"signatureValid\":true,\"sub\":\"subject-b\",\"typ\":\"JWT\",\"valid\":true}",
+   "phase": 2
+  },
+  {
+   "name": "OAuth2 execution works after restart with persisted token",
+   "pass": true,
+   "detail": "{\"authorized\":true,\"scheme\":\"Bearer\"}",
+   "phase": 2
+  },
+  {
+   "name": "phase2 read-only workspace files unchanged",
+   "pass": true,
+   "detail": "",
+   "phase": 2
+  },
+  {
+   "name": "phase2 consoleErrors empty",
+   "pass": true,
+   "detail": "[]",
+   "phase": 2
+  },
+  {
+   "name": "phase2 exceptions empty",
+   "pass": true,
+   "detail": "[]",
+   "phase": 2
+  },
+  {
+   "name": "tokens persisted after second restart",
+   "pass": true,
+   "detail": "",
+   "phase": 3
+  },
+  {
+   "name": "JWT key persisted after second restart",
+   "pass": true,
+   "detail": "",
+   "phase": 3
+  },
+  {
+   "name": "JWT execution works after second restart",
+   "pass": true,
+   "detail": "{\"alg\":\"HS256\",\"aud\":\"apix-smoke\",\"claims\":{\"aud\":\"apix-smoke\",\"exp\":1798077791,\"iat\":1798077491,\"iss\":\"issuer-a\",\"role\":\"tester\",\"sub\":\"subject-b\"},\"exp\":1798077791,\"iat\":1798077491,\"iss\":\"issuer-a\",\"kid\":\"kid-1\",\"signatureValid\":true,\"sub\":\"subject-b\",\"typ\":\"JWT\",\"valid\":true}",
+   "phase": 3
+  },
+  {
+   "name": "auth configs present before cleanup",
+   "pass": true,
+   "detail": "",
+   "phase": 3
+  },
+  {
+   "name": "auth configs cleaned up",
+   "pass": true,
+   "detail": "",
+   "phase": 3
+  },
+  {
+   "name": "phase3 consoleErrors empty",
+   "pass": true,
+   "detail": "[]",
+   "phase": 3
+  },
+  {
+   "name": "phase3 exceptions empty",
+   "pass": true,
+   "detail": "[]",
+   "phase": 3
+  },
+  {
+   "name": "keychain test accounts removed",
+   "pass": true,
+   "detail": "[]",
+   "phase": 3
+  }
+ ],
+ "cleanup": {
+  "appDataDeleted": [
+   "C:/Users/baozi/AppData/Roaming/dev.apix.desktop.v01010smoke",
+   "C:/Users/baozi/AppData/Local/dev.apix.desktop.v01010smoke"
+  ],
+  "scratch": "D:\\Users\\AI\\apix-rust\\.box-agent-scratch\\v01010r2\\smoke.mjs",
+  "keychainAccountsRemoved": true,
+  "note": "Stopped apix-desktop/WebView2 and test server; deleted isolated appdata and scratch; auth configs deleted through UI to clear Keychain test accounts."
+ }
+}

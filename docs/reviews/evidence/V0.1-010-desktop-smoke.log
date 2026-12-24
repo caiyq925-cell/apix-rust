@@ -1,0 +1,71 @@
+=== V0.1-010 R2 desktop smoke ===
+=== PHASE 1 ===
+PASS collection tree loaded
+PASS old seeded request has no authMode/authRef
+PASS auth panel starts empty
+PASS five auth configs listed
+PASS auth ids are canonical
+PASS legacy bearer YAML has no new auth fields
+PASS tokens not shown in DOM after acquire
+PASS collection.yaml stores collection auth
+PASS seeded legacy request bytes unchanged after collection auth
+PASS folders created in tree
+PASS collection.yaml stores folder auth
+PASS unsaved folder draft sends folder B credential to server
+PASS unsaved folder draft does not send collection A credential
+PASS folder status is geometrically visible and unoccluded at 1280x800 [V0.1-010-folder-draft-source-1280x800-dark-zh.png]
+PASS folder status is geometrically visible and unoccluded at 800x600 [V0.1-010-folder-draft-source-800x600-dark-zh.png]
+PASS none folder draft sends no Authorization to server
+PASS none status is geometrically visible and unoccluded at 1280x800 [V0.1-010-folder-none-source-1280x800-dark-zh.png]
+PASS none status is geometrically visible and unoccluded at 800x600 [V0.1-010-folder-none-source-800x600-dark-zh.png]
+PASS native window and WebView viewport unchanged across folder/none states at 1280x800
+PASS native window and WebView viewport unchanged across folder/none states at 800x600
+PASS missing config status shows folder source and warning
+PASS missing config execute blocked with zero network requests
+PASS missing status is geometrically visible and unoccluded at 1280x800 [V0.1-010-auth-missing-config-1280x800-dark-zh.png]
+PASS missing status is geometrically visible and unoccluded at 800x600 [V0.1-010-auth-missing-config-800x600-dark-zh.png]
+PASS header conflict execute blocked with zero network requests
+PASS header conflict save remains blocked and draft stays dirty
+PASS conflict status is geometrically visible and unoccluded at 1280x800 [V0.1-010-header-conflict-1280x800-dark-zh.png]
+PASS conflict status is geometrically visible and unoccluded at 800x600 [V0.1-010-header-conflict-800x600-dark-zh.png]
+PASS saved request in folder shows folder source
+PASS example restores inherit and resolves folder auth
+PASS OAuth2 loopback request authorized
+PASS JWT HS256 request verified with kid/iss/sub/aud
+PASS JWT ttl and claims verified
+PASS JWT/key never shown in DOM
+PASS auth UI layout has no overflow/overlap 1280x800-dark-zh
+PASS auth UI layout has no overflow/overlap 1280x800-dark-en
+PASS auth UI layout has no overflow/overlap 1280x800-light-zh
+PASS auth UI layout has no overflow/overlap 1280x800-light-en
+PASS auth UI layout has no overflow/overlap 960x600-dark-zh
+PASS auth UI layout has no overflow/overlap 960x600-dark-en
+PASS auth UI layout has no overflow/overlap 960x600-light-zh
+PASS auth UI layout has no overflow/overlap 960x600-light-en
+PASS auth UI layout has no overflow/overlap 800x600-dark-zh
+PASS auth UI layout has no overflow/overlap 800x600-dark-en
+PASS auth UI layout has no overflow/overlap 800x600-light-zh
+PASS auth UI layout has no overflow/overlap 800x600-light-en
+PASS phase1 consoleErrors empty
+PASS phase1 exceptions empty
+=== PHASE 2 (restart 1) ===
+PASS auth configs persisted after restart
+PASS OAuth CC token persisted in Keychain
+PASS JWT signing key persisted
+PASS no token plaintext in DOM after restart
+PASS saved folder request resolves folder auth after restart
+PASS JWT execution works after restart
+PASS OAuth2 execution works after restart with persisted token
+PASS phase2 read-only workspace files unchanged
+PASS phase2 consoleErrors empty
+PASS phase2 exceptions empty
+=== PHASE 3 (restart 2) ===
+PASS tokens persisted after second restart
+PASS JWT key persisted after second restart
+PASS JWT execution works after second restart
+PASS auth configs present before cleanup
+PASS auth configs cleaned up
+PASS phase3 consoleErrors empty
+PASS phase3 exceptions empty
+PASS keychain test accounts removed
+TOTAL 66/66 PASS, consoleErrors=[], exceptions=[]

@@ -57,6 +57,7 @@ const draft: RequestDraft = {
   bodyFileName: null,
   graphqlVariables: '',
   graphqlOperationName: null,
+  variables: [],
 };
 
 const definition: RequestDefinition = {
@@ -79,6 +80,7 @@ const definition: RequestDefinition = {
   bodyFileName: null,
   graphqlVariables: '',
   graphqlOperationName: null,
+  variables: [],
 };
 
 const apiError: ApiError = {
@@ -342,6 +344,25 @@ describe('typed desktop client contract', () => {
     expect(command).toBe('request_execute');
     expect(args.params).toEqual({ draft });
     expect(args.onEvent).toBeInstanceOf(MockChannel);
+
+    // Optional pending-draft placement fields are forwarded to the command unchanged.
+    invokeMock.mockResolvedValueOnce(response);
+    await desktopClient.requestExecute(
+      {
+        draft,
+        collectionId: 'col-default',
+        parentFolderId: 'fld-0123456789abcdef0123456789abcdef',
+      },
+      () => undefined,
+    );
+    expect(invokeMock).toHaveBeenLastCalledWith('request_execute', {
+      params: {
+        draft,
+        collectionId: 'col-default',
+        parentFolderId: 'fld-0123456789abcdef0123456789abcdef',
+      },
+      onEvent: expect.any(MockChannel),
+    });
     const event: ExecutionEvent = {
       type: 'preview',
       executionId: 'exec-1',
@@ -610,6 +631,7 @@ describe('typed desktop client contract', () => {
         bodyFileName: null,
         graphqlVariables: '',
         graphqlOperationName: null,
+        variables: [],
       },
       response: {
         status: 200,
@@ -838,6 +860,118 @@ describe('typed desktop client contract', () => {
       invokeMock.mockRejectedValueOnce(apiError);
       await expect(call()).rejects.toEqual(apiError);
       expect(invokeMock).toHaveBeenLastCalledWith(command, expectedArgs);
+    }
+  });
+
+  it('maps variable scope commands, params and structured errors without rewriting values', async () => {
+    const scope = {
+      variables: [{ key: 'base', value: 'https://example.test', enabled: true }],
+      revision: 'rev-0123456789abcdef0123456789abcdef',
+    };
+    const commands: Array<[() => Promise<unknown>, string, unknown]> = [
+      [() => desktopClient.globalsLoad(), 'globals_load', undefined],
+      [
+        () =>
+          desktopClient.globalsUpdate({
+            variables: scope.variables,
+            baseRevision: scope.revision,
+          }),
+        'globals_update',
+        {
+          params: {
+            variables: scope.variables,
+            baseRevision: scope.revision,
+          },
+        },
+      ],
+      [
+        () => desktopClient.collectionVariablesLoad({ collectionId: 'col-default' }),
+        'collection_variables_load',
+        { params: { collectionId: 'col-default' } },
+      ],
+      [
+        () =>
+          desktopClient.collectionVariablesUpdate({
+            collectionId: 'col-default',
+            variables: scope.variables,
+            baseRevision: null,
+          }),
+        'collection_variables_update',
+        {
+          params: {
+            collectionId: 'col-default',
+            variables: scope.variables,
+            baseRevision: null,
+          },
+        },
+      ],
+    ];
+    for (const [call, command, expectedArgs] of commands) {
+      invokeMock.mockReset();
+      invokeMock.mockResolvedValueOnce(scope);
+      expect(await call()).toEqual(scope);
+      if (expectedArgs === undefined) {
+        expect(invokeMock).toHaveBeenLastCalledWith(command);
+      } else {
+        expect(invokeMock).toHaveBeenLastCalledWith(command, expectedArgs);
+      }
+      invokeMock.mockReset();
+      const conflict: ApiError = {
+        code: 'SAVE_CONFLICT',
+        message: 'conflict',
+        retryable: false,
+        fieldErrors: [],
+        details: { currentRevision: 'rev-next' },
+      };
+      invokeMock.mockRejectedValueOnce(conflict);
+      await expect(call()).rejects.toEqual(conflict);
+    }
+  });
+
+  it('maps V0.1-010 tree auth and OAuth2 commands with exact parameter keys', async () => {
+    const authList: AuthListResponse = { authConfigs: [] };
+    const workspace: WorkspaceOpenResponse = {
+      workspaceId: 'ws-1',
+      workspaceName: 'Local Workspace',
+      formatVersion: 1,
+      collections: [],
+      requests: [],
+    };
+    const treeParams = {
+      collectionId: 'col-0123456789abcdef0123456789abcdef',
+      nodeKind: 'folder' as const,
+      nodeId: 'fld-0123456789abcdef0123456789abcdef',
+      authMode: 'config' as const,
+      authRef: 'auth-0123456789abcdef0123456789abcdef',
+      baseRevision: 'rev-1',
+    };
+    invokeMock.mockResolvedValueOnce(workspace);
+    expect(await desktopClient.treeAuthUpdate(treeParams)).toEqual(workspace);
+    expect(invokeMock).toHaveBeenLastCalledWith('tree_auth_update', { params: treeParams });
+
+    const authId = 'auth-0123456789abcdef0123456789abcdef';
+    const begin = {
+      authUrl: 'https://idp.example.test/authorize?state=s',
+      state: 's',
+      expiresAt: '2026-12-23T00:00:00Z',
+    };
+    invokeMock.mockResolvedValueOnce(begin);
+    expect(await desktopClient.authOAuth2Begin({ authId })).toEqual(begin);
+    expect(invokeMock).toHaveBeenLastCalledWith('auth_oauth2_begin', { params: { authId } });
+
+    const complete = { authId, callbackUrl: 'http://127.0.0.1:53682/callback?code=c&state=s' };
+    invokeMock.mockResolvedValueOnce(authList);
+    expect(await desktopClient.authOAuth2Complete(complete)).toEqual(authList);
+    expect(invokeMock).toHaveBeenLastCalledWith('auth_oauth2_complete', { params: complete });
+
+    for (const [method, command] of [
+      [desktopClient.authOAuth2Acquire, 'auth_oauth2_acquire'],
+      [desktopClient.authOAuth2Refresh, 'auth_oauth2_refresh'],
+      [desktopClient.authOAuth2Clear, 'auth_oauth2_clear'],
+    ] as const) {
+      invokeMock.mockResolvedValueOnce(authList);
+      expect(await method({ authId })).toEqual(authList);
+      expect(invokeMock).toHaveBeenLastCalledWith(command, { params: { authId } });
     }
   });
 });

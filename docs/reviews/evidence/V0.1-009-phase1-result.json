@@ -1,0 +1,666 @@
+{
+  "status": "PASS",
+  "phase": 1,
+  "checks": [
+    {
+      "name": "initial seeded workspace request",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "network.yaml absent before first save",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "network panel defaults loaded",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "global insecure risk warning visible",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "network.yaml lazy created v1 with settings",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "network save did not alter apix.yaml or request file",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "network.yaml stores no certificates",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "network conflict keeps draft and shows reload",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "network conflict reload restores disk settings",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "network clean close returns focus",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "desktop redirect 302 rewrites POST to GET",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "desktop retry 503 succeeds on attempt 2",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "desktop timeout retries twice before failing",
+      "pass": true,
+      "detail": {
+        "before": 0,
+        "after": 2
+      }
+    },
+    {
+      "name": "desktop cancel path reaches cancelled",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "desktop cookie jar captures and sends cookie",
+      "pass": true,
+      "detail": {
+        "count": 1,
+        "names": [
+          "session"
+        ],
+        "present": true
+      }
+    },
+    {
+      "name": "desktop manual Cookie header wins over jar",
+      "pass": true,
+      "detail": {
+        "count": 1,
+        "names": [
+          "manual"
+        ],
+        "present": true
+      }
+    },
+    {
+      "name": "cookie table masks values",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "desktop allowlist blocks sending and storing",
+      "pass": true,
+      "detail": {
+        "count": 0,
+        "names": [],
+        "present": false
+      }
+    },
+    {
+      "name": "desktop allowlist restore keeps only original jar cookie",
+      "pass": true,
+      "detail": {
+        "count": 1,
+        "names": [
+          "session"
+        ],
+        "present": true
+      }
+    },
+    {
+      "name": "desktop clear cookie domain empties jar",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "cookie secret absent from workspace and DOM",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "desktop custom proxy receives absolute URL",
+      "pass": true,
+      "detail": {
+        "proxied": true,
+        "target": "http://example.invalid/proxied-path"
+      }
+    },
+    {
+      "name": "desktop direct override bypasses proxy",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "proxy log unchanged on direct bypass",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "request network override risk warning visible",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "request YAML stores explicit network overrides",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "empty request network overrides omitted from YAML",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "example load restores request network overrides",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "old request defaults to inherit on reload",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "CA certificate status configured without PEM in DOM",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "desktop HTTPS succeeds with session CA",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "session CA never written to network.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "cleared CA rejects untrusted TLS with sanitized error",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "TLS failure DOM has no cert content",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "request insecure warning visible",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "desktop explicit insecureSkipVerify succeeds",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "mTLS without client identity fails TLS",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "desktop mTLS succeeds with session client identity",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "client identity never in DOM or network.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "native viewport 1280x800",
+      "pass": true,
+      "detail": {
+        "inner": {
+          "w": 1280,
+          "h": 800
+        },
+        "outer": {
+          "pid": 64220,
+          "hwnd": 2171034,
+          "left": 217,
+          "top": 185,
+          "right": 1511,
+          "bottom": 1023,
+          "outerWidth": 1294,
+          "outerHeight": 838,
+          "clientWidth": 1280,
+          "clientHeight": 800
+        }
+      }
+    },
+    {
+      "name": "layout 1280x800-dark-zh",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "vw": 1280,
+        "vh": 800,
+        "rect": {
+          "l": 508,
+          "t": 44,
+          "r": 1268,
+          "b": 776
+        },
+        "scrollW": 743,
+        "clientW": 743,
+        "topScroll": 1280,
+        "topClient": 1280
+      }
+    },
+    {
+      "name": "layout 1280x800-dark-en",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "vw": 1280,
+        "vh": 800,
+        "rect": {
+          "l": 508,
+          "t": 44,
+          "r": 1268,
+          "b": 776
+        },
+        "scrollW": 743,
+        "clientW": 743,
+        "topScroll": 1280,
+        "topClient": 1280
+      }
+    },
+    {
+      "name": "layout 1280x800-light-zh",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "vw": 1280,
+        "vh": 800,
+        "rect": {
+          "l": 508,
+          "t": 44,
+          "r": 1268,
+          "b": 776
+        },
+        "scrollW": 743,
+        "clientW": 743,
+        "topScroll": 1280,
+        "topClient": 1280
+      }
+    },
+    {
+      "name": "layout 1280x800-light-en",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "vw": 1280,
+        "vh": 800,
+        "rect": {
+          "l": 508,
+          "t": 44,
+          "r": 1268,
+          "b": 776
+        },
+        "scrollW": 743,
+        "clientW": 743,
+        "topScroll": 1280,
+        "topClient": 1280
+      }
+    },
+    {
+      "name": "native viewport 960x600",
+      "pass": true,
+      "detail": {
+        "inner": {
+          "w": 960,
+          "h": 600
+        },
+        "outer": {
+          "pid": 64220,
+          "hwnd": 2171034,
+          "left": 217,
+          "top": 185,
+          "right": 1191,
+          "bottom": 822,
+          "outerWidth": 974,
+          "outerHeight": 637,
+          "clientWidth": 960,
+          "clientHeight": 599
+        }
+      }
+    },
+    {
+      "name": "layout 960x600-dark-zh",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "vw": 960,
+        "vh": 600,
+        "rect": {
+          "l": 188,
+          "t": 44,
+          "r": 948,
+          "b": 576
+        },
+        "scrollW": 743,
+        "clientW": 743,
+        "topScroll": 960,
+        "topClient": 960
+      }
+    },
+    {
+      "name": "layout 960x600-dark-en",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "vw": 960,
+        "vh": 600,
+        "rect": {
+          "l": 188,
+          "t": 44,
+          "r": 948,
+          "b": 576
+        },
+        "scrollW": 743,
+        "clientW": 743,
+        "topScroll": 960,
+        "topClient": 960
+      }
+    },
+    {
+      "name": "layout 960x600-light-zh",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "vw": 960,
+        "vh": 600,
+        "rect": {
+          "l": 188,
+          "t": 44,
+          "r": 948,
+          "b": 576
+        },
+        "scrollW": 743,
+        "clientW": 743,
+        "topScroll": 960,
+        "topClient": 960
+      }
+    },
+    {
+      "name": "layout 960x600-light-en",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "vw": 960,
+        "vh": 600,
+        "rect": {
+          "l": 188,
+          "t": 44,
+          "r": 948,
+          "b": 576
+        },
+        "scrollW": 743,
+        "clientW": 743,
+        "topScroll": 960,
+        "topClient": 960
+      }
+    },
+    {
+      "name": "native viewport 800x600",
+      "pass": true,
+      "detail": {
+        "inner": {
+          "w": 800,
+          "h": 600
+        },
+        "outer": {
+          "pid": 64220,
+          "hwnd": 2171034,
+          "left": 217,
+          "top": 185,
+          "right": 1031,
+          "bottom": 822,
+          "outerWidth": 814,
+          "outerHeight": 637,
+          "clientWidth": 800,
+          "clientHeight": 599
+        }
+      }
+    },
+    {
+      "name": "layout 800x600-dark-zh",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "vw": 800,
+        "vh": 600,
+        "rect": {
+          "l": 8,
+          "t": 44,
+          "r": 792,
+          "b": 576
+        },
+        "scrollW": 767,
+        "clientW": 767,
+        "topScroll": 800,
+        "topClient": 800
+      }
+    },
+    {
+      "name": "layout 800x600-dark-en",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "vw": 800,
+        "vh": 600,
+        "rect": {
+          "l": 8,
+          "t": 44,
+          "r": 792,
+          "b": 576
+        },
+        "scrollW": 767,
+        "clientW": 767,
+        "topScroll": 800,
+        "topClient": 800
+      }
+    },
+    {
+      "name": "layout 800x600-light-zh",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "vw": 800,
+        "vh": 600,
+        "rect": {
+          "l": 8,
+          "t": 44,
+          "r": 792,
+          "b": 576
+        },
+        "scrollW": 767,
+        "clientW": 767,
+        "topScroll": 800,
+        "topClient": 800
+      }
+    },
+    {
+      "name": "layout 800x600-light-en",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "vw": 800,
+        "vh": 600,
+        "rect": {
+          "l": 8,
+          "t": 44,
+          "r": 792,
+          "b": 576
+        },
+        "scrollW": 767,
+        "clientW": 767,
+        "topScroll": 800,
+        "topClient": 800
+      }
+    },
+    {
+      "name": "native viewport 1280x800",
+      "pass": true,
+      "detail": {
+        "inner": {
+          "w": 1280,
+          "h": 800
+        },
+        "outer": {
+          "pid": 64220,
+          "hwnd": 2171034,
+          "left": 217,
+          "top": 185,
+          "right": 1511,
+          "bottom": 1022,
+          "outerWidth": 1294,
+          "outerHeight": 837,
+          "clientWidth": 1280,
+          "clientHeight": 799
+        }
+      }
+    },
+    {
+      "name": "phase1 consoleErrors empty",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "phase1 exceptions empty",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "screenshots": [
+    "V0.1-009-network-panel-1280x800-dark-zh.png",
+    "V0.1-009-network-conflict-1280x800-dark-zh.png",
+    "V0.1-009-cookie-jar-masked-1280x800-dark-zh.png",
+    "V0.1-009-request-network-warning-1280x800-dark-zh.png",
+    "V0.1-009-tls-certificates-1280x800-dark-zh.png",
+    "V0.1-009-network-1280x800-dark-zh.png",
+    "V0.1-009-network-1280x800-dark-en.png",
+    "V0.1-009-network-1280x800-light-zh.png",
+    "V0.1-009-network-1280x800-light-en.png",
+    "V0.1-009-network-960x600-dark-zh.png",
+    "V0.1-009-network-960x600-dark-en.png",
+    "V0.1-009-network-960x600-light-zh.png",
+    "V0.1-009-network-960x600-light-en.png",
+    "V0.1-009-network-800x600-dark-zh.png",
+    "V0.1-009-network-800x600-dark-en.png",
+    "V0.1-009-network-800x600-light-zh.png",
+    "V0.1-009-network-800x600-light-en.png"
+  ],
+  "consoleErrors": [],
+  "exceptions": [],
+  "metrics": [
+    {
+      "target": {
+        "w": 1280,
+        "h": 800
+      },
+      "outer": {
+        "pid": 64220,
+        "hwnd": 2171034,
+        "left": 217,
+        "top": 185,
+        "right": 1511,
+        "bottom": 1023,
+        "outerWidth": 1294,
+        "outerHeight": 838,
+        "clientWidth": 1280,
+        "clientHeight": 800
+      },
+      "inner": {
+        "w": 1280,
+        "h": 800
+      }
+    },
+    {
+      "target": {
+        "w": 960,
+        "h": 600
+      },
+      "outer": {
+        "pid": 64220,
+        "hwnd": 2171034,
+        "left": 217,
+        "top": 185,
+        "right": 1191,
+        "bottom": 822,
+        "outerWidth": 974,
+        "outerHeight": 637,
+        "clientWidth": 960,
+        "clientHeight": 599
+      },
+      "inner": {
+        "w": 960,
+        "h": 600
+      }
+    },
+    {
+      "target": {
+        "w": 800,
+        "h": 600
+      },
+      "outer": {
+        "pid": 64220,
+        "hwnd": 2171034,
+        "left": 217,
+        "top": 185,
+        "right": 1031,
+        "bottom": 822,
+        "outerWidth": 814,
+        "outerHeight": 637,
+        "clientWidth": 800,
+        "clientHeight": 599
+      },
+      "inner": {
+        "w": 800,
+        "h": 600
+      }
+    },
+    {
+      "target": {
+        "w": 1280,
+        "h": 800
+      },
+      "outer": {
+        "pid": 64220,
+        "hwnd": 2171034,
+        "left": 217,
+        "top": 185,
+        "right": 1511,
+        "bottom": 1022,
+        "outerWidth": 1294,
+        "outerHeight": 837,
+        "clientWidth": 1280,
+        "clientHeight": 799
+      },
+      "inner": {
+        "w": 1280,
+        "h": 800
+      }
+    }
+  ]
+}

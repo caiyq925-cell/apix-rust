@@ -2,6 +2,7 @@
 
 pub mod blob;
 pub mod cleanup;
+pub mod dynamic;
 pub mod http;
 pub mod ids;
 pub mod keychain;
@@ -18,6 +19,7 @@ use apix_core::ports::{ApplicationDeps, LifecycleGuard};
 
 use crate::blob::FileBlobStore;
 use crate::cleanup::{run_startup_cleanup, CleanupReport};
+use crate::dynamic::SystemDynamicValues;
 use crate::http::ReqwestTransport;
 use crate::ids::UuidGenerator;
 use crate::keychain::KeyringKeychain;
@@ -66,6 +68,7 @@ pub fn compose_with_report_and_keychain(
         blobs,
         transport,
         keychain,
+        dynamic: Arc::new(SystemDynamicValues),
         lifecycle_guard,
     });
     Ok(ComposedApplication {

@@ -3,9 +3,10 @@
 //! ephemeral port. TLS mode (`bind_tls` / `--tls`) uses fixed TEST-ONLY certificates from
 //! `testdata/` (SAN `localhost` + `127.0.0.1`) and refuses non-loopback bind addresses.
 
+use std::collections::HashMap;
 use std::io;
 use std::net::SocketAddr;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
@@ -15,15 +16,34 @@ use tokio::net::TcpListener;
 use tokio::task::JoinHandle;
 use tokio_rustls::TlsAcceptor;
 
+#[path = "network_routes.rs"]
+mod network_routes;
+#[path = "oauth_routes.rs"]
+mod oauth_routes;
+pub use oauth_routes::{
+    TEST_JWT_SIGNING_KEY, TEST_OAUTH_CLIENT_ID, TEST_OAUTH_CLIENT_SECRET,
+    TEST_OAUTH_PUBLIC_CLIENT_ID,
+};
+
 const MAX_REQUEST_HEAD: usize = 64 * 1024;
 const MAX_REQUEST_BODY: usize = 16 * 1024 * 1024;
 
 /// TEST-ONLY root CA that signed the loopback server leaf (DER).
 pub const TEST_CA_CERT_DER: &[u8] = include_bytes!("../testdata/test-only-ca.der");
+/// TEST-ONLY root CA PEM for session-memory CA tests.
+pub const TEST_CA_CERT_PEM: &str = include_str!("../testdata/test-only-ca.pem");
 /// TEST-ONLY server leaf certificate (DER, SAN `localhost`, `127.0.0.1`).
 pub const TEST_SERVER_CERT_DER: &[u8] = include_bytes!("../testdata/test-only-server.der");
 /// TEST-ONLY server leaf private key (PKCS#8 DER). Not a real credential.
 pub const TEST_SERVER_KEY_PKCS8_DER: &[u8] = include_bytes!("../testdata/test-only-server-key.pk8");
+/// TEST-ONLY mTLS root CA and client identity fixtures (same synthetic test family).
+pub const TEST_MTLS_CA_DER: &[u8] = include_bytes!("../testdata/test-only-mtls-ca.der");
+pub const TEST_MTLS_SERVER_DER: &[u8] = include_bytes!("../testdata/test-only-mtls-server.der");
+pub const TEST_MTLS_SERVER_KEY_PKCS8_DER: &[u8] =
+    include_bytes!("../testdata/test-only-mtls-server-key.pk8");
+pub const TEST_MTLS_CA_PEM: &str = include_str!("../testdata/test-only-mtls-ca.pem");
+pub const TEST_MTLS_CLIENT_IDENTITY_PEM: &str =
+    include_str!("../testdata/test-only-mtls-client-identity.pem");
 
 #[allow(deprecated)] // ring-only test server; post-quantum algorithms are irrelevant here.
 pub fn test_tls_acceptor() -> io::Result<TlsAcceptor> {
@@ -64,6 +84,48 @@ pub async fn bind_tls(addr: &str) -> io::Result<(SocketAddr, JoinHandle<()>)> {
         ));
     }
     let acceptor = test_tls_acceptor()?;
+    let listener = TcpListener::bind(requested).await?;
+    let local_addr = listener.local_addr()?;
+    let handle = tokio::spawn(async move {
+        let _ = serve_tls(listener, acceptor).await;
+    });
+    Ok((local_addr, handle))
+}
+
+#[allow(deprecated)]
+pub async fn bind_tls_mtls(addr: &str) -> io::Result<(SocketAddr, JoinHandle<()>)> {
+    let requested: SocketAddr = addr.parse().map_err(|_| {
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "TLS test server requires a literal loopback socket address",
+        )
+    })?;
+    if !requested.ip().is_loopback() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "TLS test server only binds loopback addresses",
+        ));
+    }
+    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let mut roots = rustls::RootCertStore::empty();
+    roots
+        .add(CertificateDer::from(TEST_MTLS_CA_DER.to_vec()))
+        .map_err(|_| io::Error::other("failed to load mTLS test root"))?;
+    let verifier =
+        rustls::server::WebPkiClientVerifier::builder_with_provider(roots.into(), provider.clone())
+            .build()
+            .map_err(|_| io::Error::other("failed to configure client verifier"))?;
+    let certs = vec![CertificateDer::from(TEST_MTLS_SERVER_DER.to_vec())];
+    let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(
+        TEST_MTLS_SERVER_KEY_PKCS8_DER.to_vec(),
+    ));
+    let config = rustls::ServerConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .map_err(|_| io::Error::other("failed to configure TLS protocol versions"))?
+        .with_client_cert_verifier(verifier)
+        .with_single_cert(certs, key)
+        .map_err(|_| io::Error::other("failed to configure mTLS server certificate"))?;
+    let acceptor = TlsAcceptor::from(Arc::new(config));
     let listener = TcpListener::bind(requested).await?;
     let local_addr = listener.local_addr()?;
     let handle = tokio::spawn(async move {
@@ -125,6 +187,12 @@ where
         return Ok(());
     };
     println!("[apix-test-server] {} {}", request.method, request.path);
+    if let Some(result) = oauth_routes::handle(&mut stream, &request).await {
+        return result;
+    }
+    if let Some(result) = network_routes::handle(&mut stream, &request).await {
+        return result;
+    }
     let route = request.path.as_str();
     if route == "/form-echo" {
         return write_form_echo(&mut stream, &request).await;
@@ -134,6 +202,80 @@ where
     }
     if route == "/invalid-json" {
         return write_simple(&mut stream, "200 OK", "application/json", br#"{"broken":"#).await;
+    }
+    if route == "/redirect-loop" {
+        return write_redirect(&mut stream, 302, "/redirect-loop").await;
+    }
+    if route == "/redirect" {
+        let status = request.query_u64("status", 302) as u16;
+        let to = request.query_param("to").unwrap_or("/ok");
+        return write_redirect(&mut stream, status, to).await;
+    }
+    if route == "/set-cookie" {
+        let name = request.query_param("name").unwrap_or("session");
+        let value = if request.query_param("hidden") == Some("1") {
+            "cookie-secret-value-42"
+        } else {
+            request.query_param("value").unwrap_or("value")
+        };
+        let mut cookie = format!("{name}={value}");
+        if let Some(path) = request.query_param("path") {
+            cookie.push_str(&format!("; Path={path}"));
+        }
+        if let Some(domain) = request.query_param("domain") {
+            cookie.push_str(&format!("; Domain={domain}"));
+        }
+        if let Some(max_age) = request.query_param("maxAge") {
+            cookie.push_str(&format!("; Max-Age={max_age}"));
+        }
+        if request.query_param("secure") == Some("1") {
+            cookie.push_str("; Secure");
+        }
+        if request.query_param("httpOnly") == Some("1") {
+            cookie.push_str("; HttpOnly");
+        }
+        if let Some(same_site) = request.query_param("sameSite") {
+            cookie.push_str(&format!("; SameSite={same_site}"));
+        }
+        return write_with_headers(
+            &mut stream,
+            "200 OK",
+            "application/json",
+            b"{\"ok\":true}",
+            &[("Set-Cookie", &cookie)],
+        )
+        .await;
+    }
+    if route == "/retry" {
+        let key = request.query_param("key").unwrap_or("default").to_owned();
+        let fails = request.query_u64("fails", 1);
+        let status = request.query_u64("status", 503) as u16;
+        let attempts = {
+            let mut guard = retry_counts()
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let entry = guard.entry(key).or_insert(0);
+            *entry += 1;
+            *entry
+        };
+        if (attempts as u64) <= fails {
+            let body = format!("{{\"attempt\":{attempts},\"failed\":true}}");
+            let retry_after = request
+                .query_param("retryAfter")
+                .map(|value| format!("Retry-After: {value}\r\n"))
+                .unwrap_or_default();
+            let headers = format!(
+                "HTTP/1.1 {status} {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n{retry_after}Connection: close\r\n\r\n",
+                reason_phrase(status),
+                body.len()
+            );
+            stream.write_all(headers.as_bytes()).await?;
+            stream.write_all(body.as_bytes()).await?;
+            stream.flush().await?;
+            return stream.shutdown().await;
+        }
+        let body = format!("{{\"attempt\":{attempts},\"failed\":false}}");
+        return write_simple(&mut stream, "200 OK", "application/json", body.as_bytes()).await;
     }
     if route == "/ok" {
         return write_simple(
@@ -591,6 +733,50 @@ where
     stream.shutdown().await
 }
 
+fn retry_counts() -> &'static Mutex<HashMap<String, u32>> {
+    static COUNTS: OnceLock<Mutex<HashMap<String, u32>>> = OnceLock::new();
+    COUNTS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+async fn write_with_headers<S>(
+    stream: &mut S,
+    status: &str,
+    content_type: &str,
+    body: &[u8],
+    extra_headers: &[(&str, &str)],
+) -> io::Result<()>
+where
+    S: AsyncWrite + Unpin,
+{
+    let mut headers = format!(
+        "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\n",
+        body.len()
+    );
+    for (name, value) in extra_headers {
+        headers.push_str(&format!("{name}: {value}\r\n"));
+    }
+    headers.push_str("\r\n");
+    stream.write_all(headers.as_bytes()).await?;
+    stream.write_all(body).await?;
+    stream.flush().await?;
+    stream.shutdown().await
+}
+
+async fn write_redirect<S>(stream: &mut S, status: u16, location: &str) -> io::Result<()>
+where
+    S: AsyncWrite + Unpin,
+{
+    let status_line = format!("{status} {}", reason_phrase(status));
+    write_with_headers(
+        stream,
+        &status_line,
+        "text/plain",
+        b"redirect",
+        &[("Location", location)],
+    )
+    .await
+}
+
 fn reason_phrase(code: u16) -> &'static str {
     match code {
         200 => "OK",
@@ -598,14 +784,19 @@ fn reason_phrase(code: u16) -> &'static str {
         204 => "No Content",
         301 => "Moved Permanently",
         302 => "Found",
+        303 => "See Other",
+        307 => "Temporary Redirect",
+        308 => "Permanent Redirect",
         400 => "Bad Request",
         401 => "Unauthorized",
         403 => "Forbidden",
         404 => "Not Found",
         418 => "I'm a teapot",
+        429 => "Too Many Requests",
         500 => "Internal Server Error",
         502 => "Bad Gateway",
         503 => "Service Unavailable",
+        504 => "Gateway Timeout",
         _ => "Status",
     }
 }

@@ -1,0 +1,242 @@
+=== V0.1-008 R2 frontend gates (final source) ===
+== pnpm exec biome format . ==
+Checked 68 files in 229ms. No fixes applied.
+EXIT=0
+== pnpm exec biome lint . ==
+Checked 69 files in 496ms. No fixes applied.
+EXIT=0
+== pnpm exec tsc --noEmit ==
+EXIT=0
+== pnpm typecheck:m0 ==
+
+> apix@0.1.0 typecheck:m0 D:\Users\AI\apix-rust
+> cargo run -p apix-core --bin generate-contract -- --check && tsc --noEmit -p tsconfig.m0.json
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.67s
+     Running `target\debug\generate-contract.exe --check`
+Contract current: D:\Users\AI\apix-rust\crates\apix-core\../../src/contract/generated.ts
+EXIT=0
+== pnpm contract:check ==
+
+> apix@0.1.0 contract:check D:\Users\AI\apix-rust
+> cargo run -p apix-core --bin generate-contract -- --check
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.48s
+     Running `target\debug\generate-contract.exe --check`
+Contract current: D:\Users\AI\apix-rust\crates\apix-core\../../src/contract/generated.ts
+EXIT=0
+== pnpm exec vitest run ==
+
+[1m[46m RUN [49m[22m [36mv4.0.18 [39m[90mD:/Users/AI/apix-rust[39m
+
+ [32m✓[39m src/features/variables/collectionScope.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m src/toast.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 45[2mms[22m[39m
+ [32m✓[39m src/responseFormat.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 42[2mms[22m[39m
+ [32m✓[39m src/styles.guard.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 119[2mms[22m[39m
+ [32m✓[39m src/features/toast/toastHelpers.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m src/contract/client.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 108[2mms[22m[39m
+ [32m✓[39m src/features/variables/validation.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/workbench.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m src/presentation.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m src/variablesCollection.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 9837[2mms[22m[39m
+     [33m[2m✓[22m[39m confirms before navigating to another collection and keeps or discards the A draft [33m 2712[2mms[22m[39m
+     [33m[2m✓[22m[39m discards an in-flight A save response after switching to B [33m 1851[2mms[22m[39m
+     [33m[2m✓[22m[39m shows B empty state instead of A rows when loading B fails [33m 1068[2mms[22m[39m
+     [33m[2m✓[22m[39m guards workspace refresh while a collection draft is dirty [33m 2053[2mms[22m[39m
+     [33m[2m✓[22m[39m drops an in-flight save when the panel closes and reopens [33m 2150[2mms[22m[39m
+ [32m✓[39m src/variablesCollectionGuards.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 16355[2mms[22m[39m
+     [33m[2m✓[22m[39m confirms on B collection label click and Enter when no request is active [33m 2855[2mms[22m[39m
+     [33m[2m✓[22m[39m does not confirm when the active collection does not actually change [33m 1771[2mms[22m[39m
+     [33m[2m✓[22m[39m confirms before creating a folder in B and keeps the draft on cancel [33m 2434[2mms[22m[39m
+     [33m[2m✓[22m[39m confirms before tree move into B and keeps the draft on cancel [33m 2491[2mms[22m[39m
+     [33m[2m✓[22m[39m confirms before creating a collection and keeps the draft on cancel [33m 2025[2mms[22m[39m
+     [33m[2m✓[22m[39m confirms before deleting the active empty collection and keeps it on cancel [33m 1382[2mms[22m[39m
+     [33m[2m✓[22m[39m confirms before deleting req-a when fallback req-b is in another collection [33m 1594[2mms[22m[39m
+     [33m[2m✓[22m[39m does not add a variables confirm when request delete falls back within the same collection [33m 1800[2mms[22m[39m
+ [32m✓[39m src/variables.test.tsx [2m([22m[2m13 tests[22m[2m)[22m[33m 18600[2mms[22m[39m
+     [33m[2m✓[22m[39m opens the unified panel, shows environment summary, effective order and dynamic names [33m 2972[2mms[22m[39m
+     [33m[2m✓[22m[39m saves globals and collection variables with optimistic revisions, conflict preservation and revert [33m 3040[2mms[22m[39m
+     [33m[2m✓[22m[39m confirms unsaved globals drafts on scope switch and close with safe default focus [33m 1884[2mms[22m[39m
+     [33m[2m✓[22m[39m ties Request variables to request dirty/save, keeps Temporary across requests and clears on reload [33m 3784[2mms[22m[39m
+     [33m[2m✓[22m[39m validates enabled variable keys locally and exposes unknown dynamic errors [33m 1348[2mms[22m[39m
+     [33m[2m✓[22m[39m focuses and highlights the unresolved url field without sending a request [33m 489[2mms[22m[39m
+     [33m[2m✓[22m[39m focuses and highlights the unresolved query field without sending a request [33m 655[2mms[22m[39m
+     [33m[2m✓[22m[39m focuses and highlights the unresolved pathParams field without sending a request [33m 779[2mms[22m[39m
+     [33m[2m✓[22m[39m focuses and highlights the unresolved headers field without sending a request [33m 1253[2mms[22m[39m
+     [33m[2m✓[22m[39m focuses and highlights the unresolved body field without sending a request [33m 728[2mms[22m[39m
+     [33m[2m✓[22m[39m focuses and highlights the unresolved formFields field without sending a request [33m 564[2mms[22m[39m
+     [33m[2m✓[22m[39m focuses and highlights the unresolved multipartFields field without sending a request [33m 561[2mms[22m[39m
+     [33m[2m✓[22m[39m focuses and highlights the unresolved graphqlVariables field without sending a request [33m 540[2mms[22m[39m
+ [32m✓[39m src/requestBuilder.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 21669[2mms[22m[39m
+     [33m[2m✓[22m[39m edits path params with placeholder detection and applies Bulk Edit headers [33m 3727[2mms[22m[39m
+     [33m[2m✓[22m[39m switches all eight body modes without losing drafts, handles binary/multipart files and GraphQL fields [33m 4574[2mms[22m[39m
+     [33m[2m✓[22m[39m renders sandboxed HTML preview, search, filter and wrap with reset guards [33m 5426[2mms[22m[39m
+     [33m[2m✓[22m[39m downloads live responses via paged blob reads, example previews and sanitizes names [33m 2736[2mms[22m[39m
+     [33m[2m✓[22m[39m saves a completed live response as a new example with disabled reasons and failure retention [33m 2830[2mms[22m[39m
+     [33m[2m✓[22m[39m clears hidden body-mode drafts when starting a new request, switching requests, or loading an example [33m 2373[2mms[22m[39m
+ [32m✓[39m src/examples.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[33m 26116[2mms[22m[39m
+     [33m[2m✓[22m[39m opens and closes the panel with Esc/close, returns focus, shows empty state and disables unsaved drafts [33m 3233[2mms[22m[39m
+     [33m[2m✓[22m[39m ignores stale example list responses after switching requests [33m 1492[2mms[22m[39m
+     [33m[2m✓[22m[39m creates an example from the draft with a focus-managed name dialog and validates names [33m 1920[2mms[22m[39m
+     [33m[2m✓[22m[39m renames via load/save, handles conflict without swallowing input, and copies at the end of the order [33m 1677[2mms[22m[39m
+     [33m[2m✓[22m[39m deletes with a safe-default confirmation toast, keeps drafts, and shows the empty state [33m 1721[2mms[22m[39m
+     [33m[2m✓[22m[39m saves current completed responses with overwrite confirmation and truncated/invalid feedback [33m 1995[2mms[22m[39m
+     [33m[2m✓[22m[39m loads examples cleanly or after dirty confirmation, shows read-only responses and clears on send [33m 2939[2mms[22m[39m
+     [33m[2m✓[22m[39m localizes example and existing error codes in toasts [33m 4775[2mms[22m[39m
+     [33m[2m✓[22m[39m shows long names and URLs with ellipsis classes, titles and aria-labels, and localizes English [33m 776[2mms[22m[39m
+     [33m[2m✓[22m[39m saves a normal completed response snapshot with the plain success toast [33m 818[2mms[22m[39m
+     [33m[2m✓[22m[39m disables save response on cancelled executions and shows localized reason [33m 613[2mms[22m[39m
+     [33m[2m✓[22m[39m loads example details lazily only while the panel is open and bounds 200 items [33m 4153[2mms[22m[39m
+ [32m✓[39m src/App.test.tsx [2m([22m[2m82 tests[22m[2m)[22m[33m 83285[2mms[22m[39m
+     [33m[2m✓[22m[39m loads workspace and saved request, then marks edits dirty and saves with baseRevision [33m 1904[2mms[22m[39m
+     [33m[2m✓[22m[39m creates a new request draft and saves it with null id and baseRevision [33m 1435[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps the draft dirty and shows a conflict, requiring explicit confirmation to reload [33m 2039[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps edits made while a save is pending and advances baseRevision for the next save [33m 1226[2mms[22m[39m
+     [33m[2m✓[22m[39m ignores a slow request load that resolves after a newer selection [33m 1007[2mms[22m[39m
+     [33m[2m✓[22m[39m shows validation field errors returned by the execute command [33m 601[2mms[22m[39m
+     [33m[2m✓[22m[39m streams response events, shows metadata/headers/preview flags and cancel state [33m 1977[2mms[22m[39m
+     [33m[2m✓[22m[39m cancels a running execution and reflects the cancelled terminal state [33m 1325[2mms[22m[39m
+     [33m[2m✓[22m[39m shows transport failure and non-2xx completion states distinctly [33m 945[2mms[22m[39m
+     [33m[2m✓[22m[39m handles Started before execute resolves, keeps terminal before resolve, and gates new Send [33m 1572[2mms[22m[39m
+     [33m[2m✓[22m[39m queues a cancel requested before execute resolves and only transitions on real outcomes [33m 2312[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps running on alreadyFinished cancel and follows the terminal event [33m 1237[2mms[22m[39m
+     [33m[2m✓[22m[39m loads history items and reads a bounded body slice for the selected history entry [33m 738[2mms[22m[39m
+     [33m[2m✓[22m[39m switches language and theme without breaking controls [33m 426[2mms[22m[39m
+     [33m[2m✓[22m[39m rejects incompatible contract versions and recovers on retry [33m 571[2mms[22m[39m
+     [33m[2m✓[22m[39m opens the conflict confirmation on the safe option, traps focus, and restores focus on close [33m 1486[2mms[22m[39m
+     [33m[2m✓[22m[39m does not surface a stale save failure on a request selected while the save was pending [33m 795[2mms[22m[39m
+     [33m[2m✓[22m[39m ignores a stale workspace refresh result and keeps loading until the latest refresh settles [33m 838[2mms[22m[39m
+     [33m[2m✓[22m[39m shows a distinguishable TLS failure message and TLS chips instead of a generic network failure [33m 895[2mms[22m[39m
+     [33m[2m✓[22m[39m shows a localized workspace-locked save failure [33m 467[2mms[22m[39m
+     [33m[2m✓[22m[39m shows a green save success toast that auto-dismisses and keeps the saved badge [33m 566[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps an error toast persistent until closed manually without stealing focus [33m 419[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps the interactive confirm toast persistent and pinned while timers advance [33m 877[2mms[22m[39m
+     [33m[2m✓[22m[39m replaces repeated same-key toasts instead of stacking [33m 716[2mms[22m[39m
+     [33m[2m✓[22m[39m re-translates visible save-failure and field-error toasts when the language changes [33m 921[2mms[22m[39m
+     [33m[2m✓[22m[39m re-translates the open confirm toast when the language changes [33m 760[2mms[22m[39m
+     [33m[2m✓[22m[39m shows a single field-error toast for INVALID_INPUT from send and save [33m 872[2mms[22m[39m
+     [33m[2m✓[22m[39m renders TLS failure as a red code-bearing toast while the response keeps only the TLS chip [33m 551[2mms[22m[39m
+     [33m[2m✓[22m[39m maps completed 3xx/4xx/5xx, cancelled and timeout chips to tones without success toasts [33m 1996[2mms[22m[39m
+     [33m[2m✓[22m[39m switches sidebar modules from the rail by mouse and keyboard while preserving draft and history state [33m 1783[2mms[22m[39m
+     [33m[2m✓[22m[39m updates the sidebar summary after request_load returns a changed URL (R-015) [33m 311[2mms[22m[39m
+     [33m[2m✓[22m[39m updates the sidebar summary after a conflict reload from disk (R-015) [33m 1028[2mms[22m[39m
+     [33m[2m✓[22m[39m binds the unsaved tab dot and dirty badge to the dirty state [33m 556[2mms[22m[39m
+     [33m[2m✓[22m[39m announces history paging, binary, truncation and header notes once per entry and clears them on a new selection [33m 1106[2mms[22m[39m
+     [33m[2m✓[22m[39m reports history detail failures as error toasts and keeps only an empty state in the response [33m 882[2mms[22m[39m
+     [33m[2m✓[22m[39m shows history list failures as an error toast and replaces it with a success toast on explicit refresh [33m 473[2mms[22m[39m
+     [33m[2m✓[22m[39m shows a health recovery toast only for an explicit retry from a non-ready state [33m 707[2mms[22m[39m
+     [33m[2m✓[22m[39m shows workspace load failures as an error toast and clears it after a successful retry [33m 417[2mms[22m[39m
+     [33m[2m✓[22m[39m does not show success toasts for theme/language switches, request selection or a successful HTTP response [33m 742[2mms[22m[39m
+     [33m[2m✓[22m[39m shows a send-rejection toast and clears it when a new execution starts [33m 640[2mms[22m[39m
+     [33m[2m✓[22m[39m shows a localized save-conflict toast with a reload action while keeping the draft unsaved [33m 451[2mms[22m[39m
+     [33m[2m✓[22m[39m offers all seven HTTP methods and sends the selected method with its color class [33m 473[2mms[22m[39m
+     [33m[2m✓[22m[39m edits, disables and deletes form-urlencoded fields and preserves them in save/execute drafts [33m 1913[2mms[22m[39m
+     [33m[2m✓[22m[39m toggles raw/formatted JSON for JSON responses without mutating execution preview data [33m 745[2mms[22m[39m
+     [33m[2m✓[22m[39m hides the format toggle for non-JSON content types even when the body parses as JSON [33m 820[2mms[22m[39m
+     [33m[2m✓[22m[39m falls back to raw text and surfaces the parse error when JSON formatting fails [33m 1303[2mms[22m[39m
+     [33m[2m✓[22m[39m formats a loaded history slice without issuing another body read [33m 838[2mms[22m[39m
+     [33m[2m✓[22m[39m loads environments, switches from the selector, and shows active variables in the panel [33m 408[2mms[22m[39m
+     [33m[2m✓[22m[39m shows empty state, creates, renames, edits variables and saves the active environment [33m 1472[2mms[22m[39m
+     [33m[2m✓[22m[39m blocks switching and creation while dirty and reverts edits [33m 657[2mms[22m[39m
+     [33m[2m✓[22m[39m confirms deletion on the safe option, supports Escape/Tab, deletes and applies fallback [33m 810[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps edits dirty on SAVE_CONFLICT and refreshes the saved baseline list [33m 826[2mms[22m[39m
+     [33m[2m✓[22m[39m shows only unresolved variable names in field toasts for save and execute [33m 618[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps the workspace usable when environments fail and localizes the empty state in English [33m 395[2mms[22m[39m
+     [33m[2m✓[22m[39m localizes the active environment editor and variable editor in English [33m 458[2mms[22m[39m
+     [33m[2m✓[22m[39m lists auth configs in the request dropdown, sends authRef, and localizes in English [33m 603[2mms[22m[39m
+     [33m[2m✓[22m[39m opens the auth panel, creates bearer/basic/apiKey configs, and closes with Escape [33m 1295[2mms[22m[39m
+     [33m[2m✓[22m[39m renames with baseRevision, confirms deletion through a focus-trapped Toast, and clears selection [33m 989[2mms[22m[39m
+     [33m[2m✓[22m[39m saves, updates and clears secrets while showing only configured status and never the plaintext [33m 1069[2mms[22m[39m
+     [33m[2m✓[22m[39m shows localized auth header conflict and secret error mappings [33m 1284[2mms[22m[39m
+     [33m[2m✓[22m[39m localizes the auth panel and delete confirmation in English [33m 551[2mms[22m[39m
+     [33m[2m✓[22m[39m closes the auth panel when the environment panel opens [33m 503[2mms[22m[39m
+     [33m[2m✓[22m[39m toggles plain/secret rows, never echoes secrets and writes/updates/clears through IPC [33m 1846[2mms[22m[39m
+     [33m[2m✓[22m[39m uses a keychain-aware confirm toast when deleting an environment with secrets [33m 708[2mms[22m[39m
+     [33m[2m✓[22m[39m localizes secret variable controls and secret errors in English [33m 954[2mms[22m[39m
+     [33m[2m✓[22m[39m maps secret failures on save and execute to localized warnings [33m 633[2mms[22m[39m
+     [33m[2m✓[22m[39m renders request tab identity, close/new tab controls and response TPS/Cookies tabs [33m 1279[2mms[22m[39m
+     [33m[2m✓[22m[39m renders the collapsible tree, fallback labels, titles and arrow-key/F2 keyboard navigation [33m 1282[2mms[22m[39m
+     [33m[2m✓[22m[39m creates collections/folders and saves a new request with placement context [33m 1454[2mms[22m[39m
+     [33m[2m✓[22m[39m renames collections, folders and requests through menu/F2 and shows success toasts [33m 1391[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps the active unsaved draft when renaming via the actions menu [33m 1284[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps the active unsaved draft when renaming via F2 [33m 1124[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps edits made while a request rename is in flight [33m 1278[2mms[22m[39m
+     [33m[2m✓[22m[39m leaves the active draft untouched when renaming an inactive request and still refreshes clean active renames [33m 1564[2mms[22m[39m
+     [33m[2m✓[22m[39m moves nodes up/down and opens the move dialog with descendants excluded [33m 1673[2mms[22m[39m
+     [33m[2m✓[22m[39m appends same-parent move dialog targets using the post-removal index [33m 2687[2mms[22m[39m
+     [33m[2m✓[22m[39m confirms active dirty request deletion via safe Toast, handles Escape/Tab and falls back to next request [33m 1188[2mms[22m[39m
+     [33m[2m✓[22m[39m blocks non-empty/last deletes locally, handles conflicts, refresh and load failures [33m 3596[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m15 passed[39m[22m[90m (15)[39m
+[2m      Tests [22m [1m[32m184 passed[39m[22m[90m (184)[39m
+[2m   Start at [22m 19:52:50
+[2m   Duration [22m 97.17s[2m (transform 14.38s, setup 24.47s, import 22.05s, tests 176.27s, environment 116.46s)[22m
+
+EXIT=0
+== pnpm build:m0 ==
+
+> apix@0.1.0 build:m0 D:\Users\AI\apix-rust
+> pnpm typecheck:m0 && vite build --config vite.m0.config.ts
+
+
+> apix@0.1.0 typecheck:m0 D:\Users\AI\apix-rust
+> cargo run -p apix-core --bin generate-contract -- --check && tsc --noEmit -p tsconfig.m0.json
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.51s
+     Running `target\debug\generate-contract.exe --check`
+Contract current: D:\Users\AI\apix-rust\crates\apix-core\../../src/contract/generated.ts
+[36mvite v7.3.1 [32mbuilding client environment for production...[36m[39m
+transforming...
+[32m✓[39m 63 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist-m0/[22m[32mindex.html                [39m[1m[2m  0.52 kB[22m[1m[22m[2m │ gzip:   0.33 kB[22m
+[2mdist-m0/[22m[35massets/main-CWPsVsHe.css  [39m[1m[2m 96.67 kB[22m[1m[22m[2m │ gzip:  11.65 kB[22m
+[2mdist-m0/[22m[36massets/main-B4g9y7wp.js   [39m[1m[2m426.20 kB[22m[1m[22m[2m │ gzip: 118.65 kB[22m
+[32m✓ built in 3.67s[39m
+EXIT=0
+== git diff --check ==
+warning: in the working copy of 'crates/apix-adapters/src/lib.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/apix-adapters/src/workspace.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/apix-adapters/tests/collection_tree.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/apix-adapters/tests/examples.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/apix-adapters/tests/failure_injection.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/apix-adapters/tests/integration.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/apix-adapters/tests/request_builder.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/apix-adapters/tests/startup_cleanup.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/apix-adapters/tests/tls_transport.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/apix-adapters/tests/workspace_multiprocess.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/apix-core/src/application.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/apix-core/src/contract.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/apix-core/src/domain.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/apix-core/src/execution.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/apix-core/src/ports.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/HANDOFF.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/governance/04-roadmap-and-status.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/ipc-events.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/product/feature-integration-development-plan.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/reviews/evidence/V0.1-008-desktop-smoke.log', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/reviews/evidence/V0.1-008-frontend-gates.log', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/reviews/evidence/V0.1-008-rust-gates.log', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/reviews/evidence/V0.1-008-test-server.log', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/workspace-format.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src-tauri/build.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src-tauri/permissions/workspace.toml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src-tauri/src/lib.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/App.test.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/App.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/Toasts.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/contract/client.test.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/contract/client.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/contract/generated.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/examples.test.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/i18n.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/requestBuilder.test.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/styles.css', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/styles.guard.test.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/toast.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/workbench.test.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/workbench.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tsconfig.m0.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vite.config.ts', LF will be replaced by CRLF the next time Git touches it
+EXIT=0

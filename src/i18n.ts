@@ -1,5 +1,12 @@
+import { authMessages } from './features/auth/messages';
+import { networkMessages } from './features/network/messages';
+import { variableMessages } from './features/variables/messages';
+
 export const messages = {
   zh: {
+    ...variableMessages.zh,
+    ...networkMessages.zh,
+    ...authMessages.zh,
     appName: 'APIX',
     local: '本地模式',
     workspace: '工作区',
@@ -173,7 +180,6 @@ export const messages = {
     environmentSwitchFailed: '切换环境失败',
     environmentLoadError: '环境加载失败',
     environmentDirtyHint: '请先保存或还原环境编辑再切换',
-    variableUnresolved: '存在未解析的变量',
     environmentNotFound: '环境不存在或已被删除',
     auth: '认证',
     requestAuth: '请求认证',
@@ -460,6 +466,9 @@ export const messages = {
     exampleResponseHeaderValueInvalid: '响应头值包含非法字符',
   },
   en: {
+    ...variableMessages.en,
+    ...networkMessages.en,
+    ...authMessages.en,
     appName: 'APIX',
     local: 'Local mode',
     workspace: 'Workspace',
@@ -639,7 +648,6 @@ export const messages = {
     environmentSwitchFailed: 'Failed to switch environment',
     environmentLoadError: 'Failed to load environments',
     environmentDirtyHint: 'Save or revert environment edits before switching',
-    variableUnresolved: 'Unresolved variables',
     environmentNotFound: 'Environment was not found',
     auth: 'Auth',
     requestAuth: 'Request auth',

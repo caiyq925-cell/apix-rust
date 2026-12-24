@@ -4,22 +4,40 @@ import {
   AUTH_CREATE_COMMAND,
   AUTH_DELETE_COMMAND,
   AUTH_LIST_COMMAND,
+  AUTH_OAUTH2_ACQUIRE_COMMAND,
+  AUTH_OAUTH2_BEGIN_COMMAND,
+  AUTH_OAUTH2_CLEAR_COMMAND,
+  AUTH_OAUTH2_COMPLETE_COMMAND,
+  AUTH_OAUTH2_REFRESH_COMMAND,
   AUTH_SET_SECRET_COMMAND,
   AUTH_UPDATE_COMMAND,
+  TREE_AUTH_UPDATE_COMMAND,
   type AuthClearSecretParams,
   type AuthCreateParams,
   type AuthDeleteParams,
   type AuthListResponse,
+  type AuthOAuth2BeginResponse,
+  type AuthOAuth2CompleteParams,
+  type AuthOAuth2Params,
   type AuthSetSecretParams,
   type AuthUpdateParams,
+  type TreeAuthUpdateParams,
   type BodySlice,
   type CancelResponse,
   COLLECTION_CREATE_COMMAND,
   COLLECTION_DELETE_COMMAND,
   COLLECTION_UPDATE_COMMAND,
+  COLLECTION_VARIABLES_LOAD_COMMAND,
+  COLLECTION_VARIABLES_UPDATE_COMMAND,
   type CollectionCreateParams,
   type CollectionDeleteParams,
   type CollectionUpdateParams,
+  type CollectionVariablesLoadParams,
+  type CollectionVariablesUpdateParams,
+  type CookieJarClearParams,
+  type CookieJarListResponse,
+  COOKIE_JAR_CLEAR_COMMAND,
+  COOKIE_JAR_LIST_COMMAND,
   type EnvironmentClearSecretParams,
   type EnvironmentCreateParams,
   type EnvironmentDeleteParams,
@@ -48,6 +66,9 @@ import {
   FOLDER_CREATE_COMMAND,
   FOLDER_DELETE_COMMAND,
   FOLDER_UPDATE_COMMAND,
+  GLOBALS_LOAD_COMMAND,
+  GLOBALS_UPDATE_COMMAND,
+  type GlobalsUpdateParams,
   type FolderCreateParams,
   type FolderDeleteParams,
   type FolderUpdateParams,
@@ -57,6 +78,16 @@ import {
   type HistoryListParams,
   type HistoryPage,
   IPC_CONTRACT_VERSION,
+  NETWORK_CERTIFICATE_CLEAR_COMMAND,
+  NETWORK_CERTIFICATE_SET_COMMAND,
+  NETWORK_LOAD_COMMAND,
+  NETWORK_UPDATE_COMMAND,
+  type NetworkCertificateKindParams,
+  type NetworkCertificateSetParams,
+  type NetworkCertificateStatus,
+  type NetworkLoadResponse,
+  type NetworkUpdateParams,
+  type PlainVariableScope,
   type ReadBodyParams,
   REQUEST_CANCEL_COMMAND,
   type RequestCancelParams,
@@ -155,6 +186,24 @@ export const desktopClient = {
   authClearSecret(params: AuthClearSecretParams): Promise<AuthListResponse> {
     return invoke<AuthListResponse>(AUTH_CLEAR_SECRET_COMMAND, { params });
   },
+  treeAuthUpdate(params: TreeAuthUpdateParams): Promise<WorkspaceOpenResponse> {
+    return invoke<WorkspaceOpenResponse>(TREE_AUTH_UPDATE_COMMAND, { params });
+  },
+  authOAuth2Begin(params: AuthOAuth2Params): Promise<AuthOAuth2BeginResponse> {
+    return invoke<AuthOAuth2BeginResponse>(AUTH_OAUTH2_BEGIN_COMMAND, { params });
+  },
+  authOAuth2Complete(params: AuthOAuth2CompleteParams): Promise<AuthListResponse> {
+    return invoke<AuthListResponse>(AUTH_OAUTH2_COMPLETE_COMMAND, { params });
+  },
+  authOAuth2Acquire(params: AuthOAuth2Params): Promise<AuthListResponse> {
+    return invoke<AuthListResponse>(AUTH_OAUTH2_ACQUIRE_COMMAND, { params });
+  },
+  authOAuth2Refresh(params: AuthOAuth2Params): Promise<AuthListResponse> {
+    return invoke<AuthListResponse>(AUTH_OAUTH2_REFRESH_COMMAND, { params });
+  },
+  authOAuth2Clear(params: AuthOAuth2Params): Promise<AuthListResponse> {
+    return invoke<AuthListResponse>(AUTH_OAUTH2_CLEAR_COMMAND, { params });
+  },
   collectionCreate(params: CollectionCreateParams): Promise<WorkspaceOpenResponse> {
     return invoke<WorkspaceOpenResponse>(COLLECTION_CREATE_COMMAND, { params });
   },
@@ -190,6 +239,36 @@ export const desktopClient = {
   },
   exampleDelete(params: ExampleDeleteParams): Promise<SavedExampleListResponse> {
     return invoke<SavedExampleListResponse>(EXAMPLE_DELETE_COMMAND, { params });
+  },
+  globalsLoad(): Promise<PlainVariableScope> {
+    return invoke<PlainVariableScope>(GLOBALS_LOAD_COMMAND);
+  },
+  globalsUpdate(params: GlobalsUpdateParams): Promise<PlainVariableScope> {
+    return invoke<PlainVariableScope>(GLOBALS_UPDATE_COMMAND, { params });
+  },
+  collectionVariablesLoad(params: CollectionVariablesLoadParams): Promise<PlainVariableScope> {
+    return invoke<PlainVariableScope>(COLLECTION_VARIABLES_LOAD_COMMAND, { params });
+  },
+  collectionVariablesUpdate(params: CollectionVariablesUpdateParams): Promise<PlainVariableScope> {
+    return invoke<PlainVariableScope>(COLLECTION_VARIABLES_UPDATE_COMMAND, { params });
+  },
+  networkLoad(): Promise<NetworkLoadResponse> {
+    return invoke<NetworkLoadResponse>(NETWORK_LOAD_COMMAND);
+  },
+  networkUpdate(params: NetworkUpdateParams): Promise<NetworkLoadResponse> {
+    return invoke<NetworkLoadResponse>(NETWORK_UPDATE_COMMAND, { params });
+  },
+  networkCertificateSet(params: NetworkCertificateSetParams): Promise<NetworkCertificateStatus> {
+    return invoke<NetworkCertificateStatus>(NETWORK_CERTIFICATE_SET_COMMAND, { params });
+  },
+  networkCertificateClear(params: NetworkCertificateKindParams): Promise<NetworkCertificateStatus> {
+    return invoke<NetworkCertificateStatus>(NETWORK_CERTIFICATE_CLEAR_COMMAND, { params });
+  },
+  cookieJarList(): Promise<CookieJarListResponse> {
+    return invoke<CookieJarListResponse>(COOKIE_JAR_LIST_COMMAND);
+  },
+  cookieJarClear(params: CookieJarClearParams): Promise<CookieJarListResponse> {
+    return invoke<CookieJarListResponse>(COOKIE_JAR_CLEAR_COMMAND, { params });
   },
 };
 

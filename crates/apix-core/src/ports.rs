@@ -4,11 +4,12 @@ use async_trait::async_trait;
 use futures_util::stream::BoxStream;
 
 use crate::domain::{
-    AppError, AuthConfig, AuthConfigCreate, AuthConfigDraft, AuthId, BodySlice, Environment,
-    EnvironmentDraft, EnvironmentId, EnvironmentList, EnvironmentVariable, ExecutionEvent,
-    ExecutionId, ExecutionRecord, HistoryPage, KeychainPort, RequestDefinition, RequestDraft,
-    RequestId, RequestPlacement, SavedExample, SavedExampleDraft, SavedExampleList,
-    SecretCleanupRecord, Timestamp, WorkspaceView,
+    AppError, AuthConfig, AuthConfigCreate, AuthConfigDraft, AuthId, BodySlice, Collection,
+    CookieJar, DynamicValueProvider, Environment, EnvironmentDraft, EnvironmentId, EnvironmentList,
+    EnvironmentVariable, ExecutionEvent, ExecutionId, ExecutionRecord, HistoryPage, KeyValue,
+    KeychainPort, NetworkScope, NetworkSettings, PlainVariableScope, RequestDefinition,
+    RequestDraft, RequestId, RequestPlacement, SavedExample, SavedExampleDraft, SavedExampleList,
+    SecretCleanupRecord, Timestamp, TreeAuthUpdate, WorkspaceView,
 };
 
 pub trait Clock: Send + Sync {
@@ -106,6 +107,37 @@ pub trait WorkspaceRepository: Send + Sync {
         request_id: &RequestId,
         example_id: &str,
     ) -> Result<SavedExampleList, AppError>;
+
+    async fn load_globals(&self) -> Result<PlainVariableScope, AppError>;
+    async fn update_globals(
+        &self,
+        variables: Vec<KeyValue>,
+        base_revision: Option<String>,
+    ) -> Result<PlainVariableScope, AppError>;
+    async fn load_collection_variables(
+        &self,
+        collection_id: &str,
+    ) -> Result<PlainVariableScope, AppError>;
+    async fn update_collection_variables(
+        &self,
+        collection_id: &str,
+        variables: Vec<KeyValue>,
+        base_revision: Option<String>,
+    ) -> Result<PlainVariableScope, AppError>;
+    /// Read-only lookup used by save/execute scope assembly for existing requests.
+    async fn request_collection_id(&self, request_id: &RequestId) -> Result<String, AppError>;
+    /// Read-only collection lookup used by auth inheritance resolution.
+    async fn load_collection(&self, collection_id: &str) -> Result<Collection, AppError>;
+    /// Updates collection/folder authentication settings with optimistic concurrency.
+    async fn update_tree_auth(&self, update: TreeAuthUpdate) -> Result<WorkspaceView, AppError>;
+    /// First collection id for new requests/executions; `None` before workspace initialization.
+    async fn default_collection_id(&self) -> Result<Option<String>, AppError>;
+    async fn load_network(&self) -> Result<NetworkScope, AppError>;
+    async fn update_network(
+        &self,
+        settings: NetworkSettings,
+        base_revision: Option<String>,
+    ) -> Result<NetworkScope, AppError>;
 }
 
 #[async_trait]
@@ -166,12 +198,39 @@ impl TransportError {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Effective transport networking settings, session-bound certificates and shared Cookie Jar.
+#[derive(Clone)]
+pub struct TransportNetwork {
+    pub settings: NetworkSettings,
+    pub ca_pem: Option<String>,
+    pub client_identity_pem: Option<String>,
+    pub cookie_jar: Option<std::sync::Arc<std::sync::Mutex<CookieJar>>>,
+    pub now: Timestamp,
+}
+
+impl std::fmt::Debug for TransportNetwork {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("TransportNetwork")
+            .field("settings", &self.settings)
+            .field("ca_configured", &self.ca_pem.is_some())
+            .field(
+                "client_identity_configured",
+                &self.client_identity_pem.is_some(),
+            )
+            .field("cookie_jar", &self.cookie_jar.is_some())
+            .field("now", &self.now)
+            .finish()
+    }
+}
+
+#[derive(Clone, Debug)]
 pub struct TransportRequest {
     pub method: String,
     pub url: String,
     pub headers: Vec<(String, String)>,
     pub body: Option<Vec<u8>>,
+    pub network: TransportNetwork,
 }
 
 pub struct TransportResponse {
@@ -199,6 +258,7 @@ pub struct ApplicationDeps {
     pub blobs: std::sync::Arc<dyn BlobStore>,
     pub transport: std::sync::Arc<dyn HttpTransport>,
     pub keychain: std::sync::Arc<dyn KeychainPort>,
+    pub dynamic: std::sync::Arc<dyn DynamicValueProvider>,
     pub lifecycle_guard: Option<std::sync::Arc<dyn LifecycleGuard>>,
 }
 

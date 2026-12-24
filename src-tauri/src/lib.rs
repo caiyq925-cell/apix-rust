@@ -3,22 +3,33 @@ use std::sync::Arc;
 use apix_adapters::compose_with_report;
 use apix_core::application::Application;
 use apix_core::contract::{
-    ApiError, AuthClearSecretParams, AuthCreateParams, AuthDeleteParams, AuthListResponse,
-    AuthSetSecretParams, AuthUpdateParams, BodySlice, CancelResponse, CollectionCreateParams,
-    CollectionDeleteParams, CollectionUpdateParams, EnvironmentClearSecretParams,
-    EnvironmentCreateParams, EnvironmentDeleteParams, EnvironmentListResponse,
-    EnvironmentSetActiveParams, EnvironmentSetSecretParams, EnvironmentUpdateParams,
-    ExampleDeleteParams, ExampleListParams, ExampleLoadParams, ExampleSaveParams, ExecuteResponse,
-    ExecutionEvent as ExecutionEventDto, FolderCreateParams, FolderDeleteParams,
-    FolderUpdateParams, HealthResponse, HistoryListParams, HistoryPage, ReadBodyParams,
-    RequestCancelParams, RequestDeleteParams, RequestExecuteParams, RequestLoadParams,
-    RequestSaveParams, SavedExample, SavedExampleListResponse, TreeMoveParams, TreeNodeKind,
-    WorkspaceOpenResponse,
+    ApiError, AuthClearSecretParams, AuthCreateParams, AuthDeleteParams, AuthSetSecretParams,
+    AuthUpdateParams, BodySlice, CancelResponse, CollectionCreateParams, CollectionDeleteParams,
+    CollectionUpdateParams, CollectionVariablesLoadParams, CollectionVariablesUpdateParams,
+    EnvironmentClearSecretParams, EnvironmentCreateParams, EnvironmentDeleteParams,
+    EnvironmentListResponse, EnvironmentSetActiveParams, EnvironmentSetSecretParams,
+    EnvironmentUpdateParams, ExampleDeleteParams, ExampleListParams, ExampleLoadParams,
+    ExampleSaveParams, ExecuteResponse, ExecutionEvent as ExecutionEventDto, FolderCreateParams,
+    FolderDeleteParams, FolderUpdateParams, GlobalsUpdateParams, HealthResponse, HistoryListParams,
+    HistoryPage, PlainVariableScope, ReadBodyParams, RequestCancelParams, RequestDeleteParams,
+    RequestExecuteParams, RequestLoadParams, RequestSaveParams, SavedExample,
+    SavedExampleListResponse, TreeMoveParams, TreeNodeKind, WorkspaceOpenResponse,
 };
 use apix_core::domain::{self, ExecutionId};
 use apix_core::ports::EventSink;
 use tauri::ipc::Channel;
 use tauri::{Manager, State};
+
+mod auth_commands;
+mod core_commands;
+mod example_commands;
+mod network;
+mod variables;
+use auth_commands::*;
+use core_commands::*;
+use example_commands::*;
+use network::*;
+use variables::*;
 
 struct DesktopState {
     app: Arc<Application>,
@@ -34,316 +45,6 @@ impl EventSink for ChannelSink {
         // A disconnected UI must not cancel or fail a background execution.
         let _ = self.channel.send(dto);
     }
-}
-
-#[tauri::command]
-fn health_check() -> HealthResponse {
-    apix_core::application::health(&apix_core::adapters::SystemClock).into()
-}
-
-#[tauri::command]
-async fn workspace_open(state: State<'_, DesktopState>) -> Result<WorkspaceOpenResponse, ApiError> {
-    workspace_open_inner(&state.app).await
-}
-
-#[tauri::command]
-async fn request_load(
-    state: State<'_, DesktopState>,
-    params: RequestLoadParams,
-) -> Result<apix_core::contract::RequestDefinition, ApiError> {
-    request_load_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn request_save(
-    state: State<'_, DesktopState>,
-    params: RequestSaveParams,
-) -> Result<apix_core::contract::RequestDefinition, ApiError> {
-    request_save_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn request_execute(
-    state: State<'_, DesktopState>,
-    params: RequestExecuteParams,
-    on_event: Channel<ExecutionEventDto>,
-) -> Result<ExecuteResponse, ApiError> {
-    let sink: Arc<dyn EventSink> = Arc::new(ChannelSink { channel: on_event });
-    request_execute_inner(&state.app, params, sink).await
-}
-
-#[tauri::command]
-async fn request_cancel(
-    state: State<'_, DesktopState>,
-    params: RequestCancelParams,
-) -> Result<CancelResponse, ApiError> {
-    request_cancel_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn history_list(
-    state: State<'_, DesktopState>,
-    params: HistoryListParams,
-) -> Result<HistoryPage, ApiError> {
-    history_list_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn execution_read_body(
-    state: State<'_, DesktopState>,
-    params: ReadBodyParams,
-) -> Result<BodySlice, ApiError> {
-    execution_read_body_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn environment_list(
-    state: State<'_, DesktopState>,
-) -> Result<EnvironmentListResponse, ApiError> {
-    environment_list_inner(&state.app).await
-}
-
-#[tauri::command]
-async fn environment_create(
-    state: State<'_, DesktopState>,
-    params: EnvironmentCreateParams,
-) -> Result<EnvironmentListResponse, ApiError> {
-    environment_create_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn environment_update(
-    state: State<'_, DesktopState>,
-    params: EnvironmentUpdateParams,
-) -> Result<EnvironmentListResponse, ApiError> {
-    environment_update_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn environment_delete(
-    state: State<'_, DesktopState>,
-    params: EnvironmentDeleteParams,
-) -> Result<EnvironmentListResponse, ApiError> {
-    environment_delete_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn environment_set_active(
-    state: State<'_, DesktopState>,
-    params: EnvironmentSetActiveParams,
-) -> Result<EnvironmentListResponse, ApiError> {
-    environment_set_active_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn environment_set_secret(
-    state: State<'_, DesktopState>,
-    params: EnvironmentSetSecretParams,
-) -> Result<EnvironmentListResponse, ApiError> {
-    environment_set_secret_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn environment_clear_secret(
-    state: State<'_, DesktopState>,
-    params: EnvironmentClearSecretParams,
-) -> Result<EnvironmentListResponse, ApiError> {
-    environment_clear_secret_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn auth_list(state: State<'_, DesktopState>) -> Result<AuthListResponse, ApiError> {
-    auth_list_inner(&state.app).await
-}
-
-#[tauri::command]
-async fn auth_create(
-    state: State<'_, DesktopState>,
-    params: AuthCreateParams,
-) -> Result<AuthListResponse, ApiError> {
-    auth_create_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn auth_update(
-    state: State<'_, DesktopState>,
-    params: AuthUpdateParams,
-) -> Result<AuthListResponse, ApiError> {
-    auth_update_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn auth_delete(
-    state: State<'_, DesktopState>,
-    params: AuthDeleteParams,
-) -> Result<AuthListResponse, ApiError> {
-    auth_delete_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn auth_set_secret(
-    state: State<'_, DesktopState>,
-    params: AuthSetSecretParams,
-) -> Result<AuthListResponse, ApiError> {
-    auth_set_secret_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn auth_clear_secret(
-    state: State<'_, DesktopState>,
-    params: AuthClearSecretParams,
-) -> Result<AuthListResponse, ApiError> {
-    auth_clear_secret_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn collection_create(
-    state: State<'_, DesktopState>,
-    params: CollectionCreateParams,
-) -> Result<WorkspaceOpenResponse, ApiError> {
-    collection_create_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn collection_update(
-    state: State<'_, DesktopState>,
-    params: CollectionUpdateParams,
-) -> Result<WorkspaceOpenResponse, ApiError> {
-    collection_update_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn collection_delete(
-    state: State<'_, DesktopState>,
-    params: CollectionDeleteParams,
-) -> Result<WorkspaceOpenResponse, ApiError> {
-    collection_delete_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn folder_create(
-    state: State<'_, DesktopState>,
-    params: FolderCreateParams,
-) -> Result<WorkspaceOpenResponse, ApiError> {
-    folder_create_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn folder_update(
-    state: State<'_, DesktopState>,
-    params: FolderUpdateParams,
-) -> Result<WorkspaceOpenResponse, ApiError> {
-    folder_update_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn folder_delete(
-    state: State<'_, DesktopState>,
-    params: FolderDeleteParams,
-) -> Result<WorkspaceOpenResponse, ApiError> {
-    folder_delete_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn tree_move(
-    state: State<'_, DesktopState>,
-    params: TreeMoveParams,
-) -> Result<WorkspaceOpenResponse, ApiError> {
-    tree_move_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn request_delete(
-    state: State<'_, DesktopState>,
-    params: RequestDeleteParams,
-) -> Result<WorkspaceOpenResponse, ApiError> {
-    request_delete_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn example_list(
-    state: State<'_, DesktopState>,
-    params: ExampleListParams,
-) -> Result<SavedExampleListResponse, ApiError> {
-    example_list_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn example_load(
-    state: State<'_, DesktopState>,
-    params: ExampleLoadParams,
-) -> Result<SavedExample, ApiError> {
-    example_load_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn example_save(
-    state: State<'_, DesktopState>,
-    params: ExampleSaveParams,
-) -> Result<SavedExample, ApiError> {
-    example_save_inner(&state.app, params).await
-}
-
-#[tauri::command]
-async fn example_delete(
-    state: State<'_, DesktopState>,
-    params: ExampleDeleteParams,
-) -> Result<SavedExampleListResponse, ApiError> {
-    example_delete_inner(&state.app, params).await
-}
-
-async fn workspace_open_inner(app: &Application) -> Result<WorkspaceOpenResponse, ApiError> {
-    app.workspace_open()
-        .await
-        .map(Into::into)
-        .map_err(Into::into)
-}
-
-async fn request_load_inner(
-    app: &Application,
-    params: RequestLoadParams,
-) -> Result<apix_core::contract::RequestDefinition, ApiError> {
-    app.request_load(&params.request_id)
-        .await
-        .map(Into::into)
-        .map_err(Into::into)
-}
-
-async fn request_save_inner(
-    app: &Application,
-    params: RequestSaveParams,
-) -> Result<apix_core::contract::RequestDefinition, ApiError> {
-    let draft: domain::RequestDraft = params.draft.into();
-    let placement = params.placement.map(domain::RequestPlacement::from);
-    app.request_save_with_placement(draft, placement)
-        .await
-        .map(Into::into)
-        .map_err(Into::into)
-}
-
-async fn request_execute_inner(
-    app: &Application,
-    params: RequestExecuteParams,
-    sink: Arc<dyn EventSink>,
-) -> Result<ExecuteResponse, ApiError> {
-    let draft: domain::RequestDraft = params.draft.into();
-    let execution_id = app
-        .request_execute(draft, sink)
-        .await
-        .map_err(ApiError::from)?;
-    Ok(ExecuteResponse {
-        execution_id: apix_core::contract::ExecutionId(execution_id.0),
-    })
-}
-
-async fn request_cancel_inner(
-    app: &Application,
-    params: RequestCancelParams,
-) -> Result<CancelResponse, ApiError> {
-    app.request_cancel(&ExecutionId(params.execution_id.0))
-        .await
-        .map(Into::into)
-        .map_err(Into::into)
 }
 
 async fn history_list_inner(
@@ -441,60 +142,6 @@ async fn environment_clear_secret_inner(
     params: EnvironmentClearSecretParams,
 ) -> Result<EnvironmentListResponse, ApiError> {
     app.environment_clear_secret(&domain::EnvironmentId(params.environment_id), &params.key)
-        .await
-        .map(Into::into)
-        .map_err(Into::into)
-}
-
-async fn auth_list_inner(app: &Application) -> Result<AuthListResponse, ApiError> {
-    app.auth_list().await.map(Into::into).map_err(Into::into)
-}
-
-async fn auth_create_inner(
-    app: &Application,
-    params: AuthCreateParams,
-) -> Result<AuthListResponse, ApiError> {
-    app.auth_create(params.into())
-        .await
-        .map(Into::into)
-        .map_err(Into::into)
-}
-
-async fn auth_update_inner(
-    app: &Application,
-    params: AuthUpdateParams,
-) -> Result<AuthListResponse, ApiError> {
-    app.auth_update(params.into())
-        .await
-        .map(Into::into)
-        .map_err(Into::into)
-}
-
-async fn auth_delete_inner(
-    app: &Application,
-    params: AuthDeleteParams,
-) -> Result<AuthListResponse, ApiError> {
-    app.auth_delete(&domain::AuthId(params.auth_id))
-        .await
-        .map(Into::into)
-        .map_err(Into::into)
-}
-
-async fn auth_set_secret_inner(
-    app: &Application,
-    params: AuthSetSecretParams,
-) -> Result<AuthListResponse, ApiError> {
-    app.auth_set_secret(&domain::AuthId(params.auth_id), &params.value)
-        .await
-        .map(Into::into)
-        .map_err(Into::into)
-}
-
-async fn auth_clear_secret_inner(
-    app: &Application,
-    params: AuthClearSecretParams,
-) -> Result<AuthListResponse, ApiError> {
-    app.auth_clear_secret(&domain::AuthId(params.auth_id))
         .await
         .map(Into::into)
         .map_err(Into::into)
@@ -605,47 +252,6 @@ async fn request_delete_inner(
         .map_err(Into::into)
 }
 
-async fn example_list_inner(
-    app: &Application,
-    params: ExampleListParams,
-) -> Result<SavedExampleListResponse, ApiError> {
-    app.example_list(&params.request_id)
-        .await
-        .map(Into::into)
-        .map_err(Into::into)
-}
-
-async fn example_load_inner(
-    app: &Application,
-    params: ExampleLoadParams,
-) -> Result<SavedExample, ApiError> {
-    app.example_load(&params.request_id, &params.example_id)
-        .await
-        .map(Into::into)
-        .map_err(Into::into)
-}
-
-async fn example_save_inner(
-    app: &Application,
-    params: ExampleSaveParams,
-) -> Result<SavedExample, ApiError> {
-    let draft: domain::SavedExampleDraft = params.draft.into();
-    app.example_save(draft)
-        .await
-        .map(Into::into)
-        .map_err(Into::into)
-}
-
-async fn example_delete_inner(
-    app: &Application,
-    params: ExampleDeleteParams,
-) -> Result<SavedExampleListResponse, ApiError> {
-    app.example_delete(&params.request_id, &params.example_id)
-        .await
-        .map(Into::into)
-        .map_err(Into::into)
-}
-
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
@@ -686,6 +292,12 @@ pub fn run() {
             auth_delete,
             auth_set_secret,
             auth_clear_secret,
+            tree_auth_update,
+            auth_oauth2_begin,
+            auth_oauth2_complete,
+            auth_oauth2_acquire,
+            auth_oauth2_refresh,
+            auth_oauth2_clear,
             collection_create,
             collection_update,
             collection_delete,
@@ -697,7 +309,17 @@ pub fn run() {
             example_list,
             example_load,
             example_save,
-            example_delete
+            example_delete,
+            globals_load,
+            globals_update,
+            collection_variables_load,
+            collection_variables_update,
+            network_load,
+            network_update,
+            network_certificate_set,
+            network_certificate_clear,
+            cookie_jar_list,
+            cookie_jar_clear
         ])
         .run(tauri::generate_context!())
         .expect("APIX desktop failed to start");
@@ -717,7 +339,7 @@ mod tests {
     use apix_core::{contract, domain};
     use tempfile::TempDir;
 
-    const ALL_COMMAND_CONSTANTS: [&str; 33] = [
+    const ALL_COMMAND_CONSTANTS: [&str; 49] = [
         contract::HEALTH_CHECK_COMMAND,
         contract::WORKSPACE_OPEN_COMMAND,
         contract::REQUEST_LOAD_COMMAND,
@@ -739,6 +361,12 @@ mod tests {
         contract::AUTH_DELETE_COMMAND,
         contract::AUTH_SET_SECRET_COMMAND,
         contract::AUTH_CLEAR_SECRET_COMMAND,
+        contract::TREE_AUTH_UPDATE_COMMAND,
+        contract::AUTH_OAUTH2_BEGIN_COMMAND,
+        contract::AUTH_OAUTH2_COMPLETE_COMMAND,
+        contract::AUTH_OAUTH2_ACQUIRE_COMMAND,
+        contract::AUTH_OAUTH2_REFRESH_COMMAND,
+        contract::AUTH_OAUTH2_CLEAR_COMMAND,
         contract::COLLECTION_CREATE_COMMAND,
         contract::COLLECTION_UPDATE_COMMAND,
         contract::COLLECTION_DELETE_COMMAND,
@@ -751,6 +379,16 @@ mod tests {
         contract::EXAMPLE_LOAD_COMMAND,
         contract::EXAMPLE_SAVE_COMMAND,
         contract::EXAMPLE_DELETE_COMMAND,
+        contract::GLOBALS_LOAD_COMMAND,
+        contract::GLOBALS_UPDATE_COMMAND,
+        contract::COLLECTION_VARIABLES_LOAD_COMMAND,
+        contract::COLLECTION_VARIABLES_UPDATE_COMMAND,
+        contract::NETWORK_LOAD_COMMAND,
+        contract::NETWORK_UPDATE_COMMAND,
+        contract::NETWORK_CERTIFICATE_SET_COMMAND,
+        contract::NETWORK_CERTIFICATE_CLEAR_COMMAND,
+        contract::COOKIE_JAR_LIST_COMMAND,
+        contract::COOKIE_JAR_CLEAR_COMMAND,
     ];
 
     struct CollectSink {
@@ -778,12 +416,15 @@ mod tests {
             post_response_script: None,
             timeout_ms: DecimalU64(5_000),
             base_revision: None,
+            auth_mode: None,
             auth_ref: None,
             path_params: vec![],
             multipart_fields: vec![],
             body_file_name: None,
             graphql_variables: String::new(),
             graphql_operation_name: None,
+            variables: vec![],
+            network: None,
         }
     }
 
@@ -880,6 +521,30 @@ mod tests {
             stringify!(auth_clear_secret)
         );
         assert_eq!(
+            apix_core::contract::TREE_AUTH_UPDATE_COMMAND,
+            stringify!(tree_auth_update)
+        );
+        assert_eq!(
+            apix_core::contract::AUTH_OAUTH2_BEGIN_COMMAND,
+            stringify!(auth_oauth2_begin)
+        );
+        assert_eq!(
+            apix_core::contract::AUTH_OAUTH2_COMPLETE_COMMAND,
+            stringify!(auth_oauth2_complete)
+        );
+        assert_eq!(
+            apix_core::contract::AUTH_OAUTH2_ACQUIRE_COMMAND,
+            stringify!(auth_oauth2_acquire)
+        );
+        assert_eq!(
+            apix_core::contract::AUTH_OAUTH2_REFRESH_COMMAND,
+            stringify!(auth_oauth2_refresh)
+        );
+        assert_eq!(
+            apix_core::contract::AUTH_OAUTH2_CLEAR_COMMAND,
+            stringify!(auth_oauth2_clear)
+        );
+        assert_eq!(
             apix_core::contract::COLLECTION_CREATE_COMMAND,
             stringify!(collection_create)
         );
@@ -927,10 +592,50 @@ mod tests {
             apix_core::contract::EXAMPLE_DELETE_COMMAND,
             stringify!(example_delete)
         );
-        assert_eq!(ALL_COMMAND_CONSTANTS.len(), 33);
+        assert_eq!(
+            apix_core::contract::GLOBALS_LOAD_COMMAND,
+            stringify!(globals_load)
+        );
+        assert_eq!(
+            apix_core::contract::GLOBALS_UPDATE_COMMAND,
+            stringify!(globals_update)
+        );
+        assert_eq!(
+            apix_core::contract::COLLECTION_VARIABLES_LOAD_COMMAND,
+            stringify!(collection_variables_load)
+        );
+        assert_eq!(
+            apix_core::contract::COLLECTION_VARIABLES_UPDATE_COMMAND,
+            stringify!(collection_variables_update)
+        );
+        assert_eq!(
+            apix_core::contract::NETWORK_LOAD_COMMAND,
+            stringify!(network_load)
+        );
+        assert_eq!(
+            apix_core::contract::NETWORK_UPDATE_COMMAND,
+            stringify!(network_update)
+        );
+        assert_eq!(
+            apix_core::contract::NETWORK_CERTIFICATE_SET_COMMAND,
+            stringify!(network_certificate_set)
+        );
+        assert_eq!(
+            apix_core::contract::NETWORK_CERTIFICATE_CLEAR_COMMAND,
+            stringify!(network_certificate_clear)
+        );
+        assert_eq!(
+            apix_core::contract::COOKIE_JAR_LIST_COMMAND,
+            stringify!(cookie_jar_list)
+        );
+        assert_eq!(
+            apix_core::contract::COOKIE_JAR_CLEAR_COMMAND,
+            stringify!(cookie_jar_clear)
+        );
+        assert_eq!(ALL_COMMAND_CONSTANTS.len(), 49);
         assert_eq!(
             std::collections::BTreeSet::from(ALL_COMMAND_CONSTANTS).len(),
-            33
+            49
         );
     }
 
@@ -1005,6 +710,7 @@ mod tests {
             RequestSaveParams {
                 draft: invalid_draft,
                 placement: None,
+                temporary_variables: vec![],
             },
         )
         .await
@@ -1032,6 +738,7 @@ mod tests {
             RequestSaveParams {
                 draft: create.clone(),
                 placement: None,
+                temporary_variables: vec![],
             },
         )
         .await
@@ -1048,6 +755,7 @@ mod tests {
             RequestSaveParams {
                 draft: update,
                 placement: None,
+                temporary_variables: vec![],
             },
         )
         .await
@@ -1062,6 +770,7 @@ mod tests {
             RequestSaveParams {
                 draft: stale,
                 placement: None,
+                temporary_variables: vec![],
             },
         )
         .await
@@ -1087,6 +796,9 @@ mod tests {
             &app,
             RequestExecuteParams {
                 draft: draft("GET", &format!("http://{addr}/ok")),
+                collection_id: None,
+                parent_folder_id: None,
+                temporary_variables: vec![],
             },
             Arc::clone(&sink),
         )
@@ -1135,6 +847,9 @@ mod tests {
             &app,
             RequestExecuteParams {
                 draft: draft("GET", "not-a-url"),
+                collection_id: None,
+                parent_folder_id: None,
+                temporary_variables: vec![],
             },
             sink,
         )
@@ -1384,6 +1099,7 @@ mod tests {
             RequestSaveParams {
                 draft: bad.clone(),
                 placement: None,
+                temporary_variables: vec![],
             },
         )
         .await
@@ -1396,10 +1112,18 @@ mod tests {
         let sink: Arc<dyn EventSink> = Arc::new(CollectSink {
             sender: mpsc::unbounded_channel().0,
         });
-        let exec_error =
-            request_execute_inner(&app, RequestExecuteParams { draft: bad.clone() }, sink)
-                .await
-                .unwrap_err();
+        let exec_error = request_execute_inner(
+            &app,
+            RequestExecuteParams {
+                draft: bad.clone(),
+                collection_id: None,
+                parent_folder_id: None,
+                temporary_variables: vec![],
+            },
+            sink,
+        )
+        .await
+        .unwrap_err();
         assert_eq!(exec_error.code, domain::error_codes::VARIABLE_UNRESOLVED);
 
         let list = environment_list_inner(&app).await.unwrap();
@@ -1428,314 +1152,12 @@ mod tests {
             RequestSaveParams {
                 draft: bad,
                 placement: None,
+                temporary_variables: vec![],
             },
         )
         .await
         .unwrap();
         assert_eq!(saved.url, "http://{{missing}}/ok");
-    }
-
-    #[tokio::test]
-    async fn auth_commands_map_params_results_conflicts_and_errors() {
-        use apix_core::domain::KeychainPort as _;
-
-        let temp = TempDir::new().unwrap();
-        let keychain = Arc::new(apix_adapters::keychain::MemoryKeychain::new());
-        let app =
-            apix_adapters::compose_with_keychain(temp.path().join("workspace"), keychain.clone())
-                .unwrap();
-        workspace_open_inner(&app).await.unwrap();
-
-        assert!(auth_list_inner(&app).await.unwrap().auth_configs.is_empty());
-
-        let invalid_create = auth_create_inner(
-            &app,
-            AuthCreateParams {
-                name: " ".into(),
-                auth_type: contract::AuthType::Bearer,
-                username: None,
-                api_key_name: None,
-                api_key_location: None,
-            },
-        )
-        .await
-        .unwrap_err();
-        assert_eq!(invalid_create.code, domain::error_codes::INVALID_INPUT);
-        assert_eq!(invalid_create.field_errors[0].field, "name");
-
-        let created = auth_create_inner(
-            &app,
-            AuthCreateParams {
-                name: "Bearer".into(),
-                auth_type: contract::AuthType::Bearer,
-                username: None,
-                api_key_name: None,
-                api_key_location: None,
-            },
-        )
-        .await
-        .unwrap();
-        let bearer = created.auth_configs[0].clone();
-        assert_eq!(bearer.name, "Bearer");
-        assert_eq!(bearer.auth_type, contract::AuthType::Bearer);
-        assert!(!bearer.secret_configured);
-        let wire = serde_json::to_value(&created).unwrap();
-        assert_eq!(wire["authConfigs"][0]["type"], "bearer");
-        assert_eq!(
-            wire["authConfigs"][0]["tokenSecretRef"],
-            format!("keychain://apix-rust/auth/{}/token", bearer.id)
-        );
-
-        let basic = auth_create_inner(
-            &app,
-            AuthCreateParams {
-                name: "Basic".into(),
-                auth_type: contract::AuthType::Basic,
-                username: Some("alice".into()),
-                api_key_name: None,
-                api_key_location: None,
-            },
-        )
-        .await
-        .unwrap()
-        .auth_configs
-        .into_iter()
-        .find(|config| config.name == "Basic")
-        .unwrap();
-
-        let api_key = auth_create_inner(
-            &app,
-            AuthCreateParams {
-                name: "API Key".into(),
-                auth_type: contract::AuthType::ApiKey,
-                username: None,
-                api_key_name: Some("api_key".into()),
-                api_key_location: Some(contract::ApiKeyLocation::Query),
-            },
-        )
-        .await
-        .unwrap()
-        .auth_configs
-        .into_iter()
-        .find(|config| config.name == "API Key")
-        .unwrap();
-        assert_eq!(api_key.api_key_name.as_deref(), Some("api_key"));
-        assert_eq!(
-            api_key.api_key_location,
-            Some(contract::ApiKeyLocation::Query)
-        );
-
-        let conflict = auth_update_inner(
-            &app,
-            AuthUpdateParams {
-                auth_id: bearer.id.clone(),
-                name: "Stale".into(),
-                auth_type: contract::AuthType::Bearer,
-                username: None,
-                api_key_name: None,
-                api_key_location: None,
-                base_revision: Some("rev-stale".into()),
-            },
-        )
-        .await
-        .unwrap_err();
-        assert_eq!(conflict.code, domain::error_codes::SAVE_CONFLICT);
-        assert_eq!(
-            conflict
-                .details
-                .as_ref()
-                .and_then(|details| details.get("currentRevision")),
-            Some(&bearer.revision)
-        );
-
-        let renamed = auth_update_inner(
-            &app,
-            AuthUpdateParams {
-                auth_id: bearer.id.clone(),
-                name: "Renamed".into(),
-                auth_type: contract::AuthType::Bearer,
-                username: None,
-                api_key_name: None,
-                api_key_location: None,
-                base_revision: Some(bearer.revision.clone()),
-            },
-        )
-        .await
-        .unwrap();
-        let renamed_bearer = renamed
-            .auth_configs
-            .iter()
-            .find(|config| config.id == bearer.id)
-            .unwrap()
-            .clone();
-        assert_eq!(renamed_bearer.name, "Renamed");
-
-        let type_change = auth_update_inner(
-            &app,
-            AuthUpdateParams {
-                auth_id: bearer.id.clone(),
-                name: "Renamed".into(),
-                auth_type: contract::AuthType::Basic,
-                username: Some("alice".into()),
-                api_key_name: None,
-                api_key_location: None,
-                base_revision: Some(renamed_bearer.revision.clone()),
-            },
-        )
-        .await
-        .unwrap_err();
-        assert_eq!(type_change.code, domain::error_codes::INVALID_INPUT);
-        assert_eq!(type_change.field_errors[0].field, "type");
-
-        let bad_secret = auth_set_secret_inner(
-            &app,
-            AuthSetSecretParams {
-                auth_id: bearer.id.clone(),
-                value: "line\nbreak".into(),
-            },
-        )
-        .await
-        .unwrap_err();
-        assert_eq!(bad_secret.code, domain::error_codes::INVALID_INPUT);
-        assert_eq!(bad_secret.field_errors[0].field, "value");
-
-        let synthetic_secret = "synthetic-tauri-secret-value";
-        let after_set = auth_set_secret_inner(
-            &app,
-            AuthSetSecretParams {
-                auth_id: bearer.id.clone(),
-                value: synthetic_secret.into(),
-            },
-        )
-        .await
-        .unwrap();
-        let set_wire = serde_json::to_value(&after_set).unwrap();
-        assert_eq!(set_wire["authConfigs"][0]["secretConfigured"], true);
-        assert!(!set_wire.to_string().contains(synthetic_secret));
-        assert!(!format!("{after_set:?}").contains(synthetic_secret));
-        assert_eq!(
-            keychain
-                .get_secret(&format!("auth/{}/token", bearer.id))
-                .unwrap(),
-            synthetic_secret
-        );
-
-        let after_clear = auth_clear_secret_inner(
-            &app,
-            AuthClearSecretParams {
-                auth_id: bearer.id.clone(),
-            },
-        )
-        .await
-        .unwrap();
-        assert!(after_clear
-            .auth_configs
-            .iter()
-            .all(|config| !config.secret_configured));
-        auth_clear_secret_inner(
-            &app,
-            AuthClearSecretParams {
-                auth_id: bearer.id.clone(),
-            },
-        )
-        .await
-        .unwrap();
-
-        keychain.set_unavailable(true);
-        let unavailable = auth_set_secret_inner(
-            &app,
-            AuthSetSecretParams {
-                auth_id: basic.id.clone(),
-                value: "synthetic-unavailable-value".into(),
-            },
-        )
-        .await
-        .unwrap_err();
-        assert_eq!(unavailable.code, domain::error_codes::KEYCHAIN_UNAVAILABLE);
-        assert!(!unavailable.retryable);
-        keychain.set_unavailable(false);
-
-        // Request DTO authRef maps through save/execute validation and execution errors.
-        let mut conflicting = draft("GET", "http://127.0.0.1:8787/echo");
-        conflicting.auth_ref = Some(bearer.id.clone());
-        conflicting.headers = vec![KeyValueDto {
-            key: "Authorization".into(),
-            value: "Bearer manual".into(),
-            enabled: true,
-        }];
-        let save_conflict = request_save_inner(
-            &app,
-            RequestSaveParams {
-                draft: conflicting,
-                placement: None,
-            },
-        )
-        .await
-        .unwrap_err();
-        assert_eq!(save_conflict.code, domain::error_codes::INVALID_INPUT);
-        assert_eq!(save_conflict.field_errors[0].field, "headers[0].value");
-
-        let mut dangling = draft("GET", "http://127.0.0.1:8787/echo");
-        dangling.auth_ref = Some("auth-ffffffffffffffffffffffffffffffff".into());
-        let dangling_error = request_save_inner(
-            &app,
-            RequestSaveParams {
-                draft: dangling.clone(),
-                placement: None,
-            },
-        )
-        .await
-        .unwrap_err();
-        assert_eq!(dangling_error.code, domain::error_codes::AUTH_NOT_FOUND);
-
-        let sink: Arc<dyn EventSink> = Arc::new(CollectSink {
-            sender: mpsc::unbounded_channel().0,
-        });
-        let execute_error =
-            request_execute_inner(&app, RequestExecuteParams { draft: dangling }, sink)
-                .await
-                .unwrap_err();
-        assert_eq!(execute_error.code, domain::error_codes::AUTH_NOT_FOUND);
-
-        let mut no_secret = draft("GET", "http://127.0.0.1:8787/echo");
-        no_secret.auth_ref = Some(bearer.id.clone());
-        let sink: Arc<dyn EventSink> = Arc::new(CollectSink {
-            sender: mpsc::unbounded_channel().0,
-        });
-        let missing_secret =
-            request_execute_inner(&app, RequestExecuteParams { draft: no_secret }, sink)
-                .await
-                .unwrap_err();
-        assert_eq!(missing_secret.code, domain::error_codes::SECRET_NOT_FOUND);
-
-        let deleted = auth_delete_inner(
-            &app,
-            AuthDeleteParams {
-                auth_id: basic.id.clone(),
-            },
-        )
-        .await
-        .unwrap();
-        assert_eq!(deleted.auth_configs.len(), 2);
-        let missing_delete = auth_delete_inner(
-            &app,
-            AuthDeleteParams {
-                auth_id: basic.id.clone(),
-            },
-        )
-        .await
-        .unwrap_err();
-        assert_eq!(missing_delete.code, domain::error_codes::AUTH_NOT_FOUND);
-        let bad_delete = auth_delete_inner(
-            &app,
-            AuthDeleteParams {
-                auth_id: "../escape".into(),
-            },
-        )
-        .await
-        .unwrap_err();
-        assert_eq!(bad_delete.code, domain::error_codes::INVALID_INPUT);
-        assert_eq!(bad_delete.field_errors[0].field, "authId");
     }
 
     #[tokio::test]
@@ -2116,6 +1538,7 @@ mod tests {
                     index: None,
                     base_revision: work_now.revision.clone(),
                 }),
+                temporary_variables: vec![],
             },
         )
         .await
@@ -2302,12 +1725,16 @@ mod tests {
                 pre_request_script: None,
                 post_response_script: None,
                 timeout_ms: DecimalU64(5_000),
+                auth_mode: None,
+
                 auth_ref: None,
                 path_params: vec![],
                 multipart_fields: vec![],
                 body_file_name: None,
                 graphql_variables: String::new(),
                 graphql_operation_name: None,
+                variables: vec![],
+                network: None,
             },
             response: Some(contract::SavedExampleResponse {
                 status: 200,
@@ -2334,6 +1761,7 @@ mod tests {
             &app,
             contract::ExampleSaveParams {
                 draft: make_draft("Login success"),
+                temporary_variables: vec![],
             },
         )
         .await
@@ -2382,9 +1810,15 @@ mod tests {
         let mut stale = make_draft("Stale");
         stale.id = Some(saved.id.clone());
         stale.request = saved.request.clone();
-        let conflict = example_save_inner(&app, contract::ExampleSaveParams { draft: stale })
-            .await
-            .unwrap_err();
+        let conflict = example_save_inner(
+            &app,
+            contract::ExampleSaveParams {
+                draft: stale,
+                temporary_variables: vec![],
+            },
+        )
+        .await
+        .unwrap_err();
         assert_eq!(conflict.code, domain::error_codes::SAVE_CONFLICT);
         assert_eq!(
             conflict
@@ -2406,6 +1840,7 @@ mod tests {
                     response: None,
                     base_revision: Some(saved.revision.clone()),
                 },
+                temporary_variables: vec![],
             },
         )
         .await
@@ -2479,6 +1914,11 @@ mod tests {
         .unwrap_err();
         assert_eq!(after_delete.code, domain::error_codes::EXAMPLE_NOT_FOUND);
     }
+
+    mod auth_command_tests;
+    mod auth_ext_command_tests;
+    mod network_command_tests;
+    mod variable_command_tests;
 
     #[test]
     fn build_manifest_and_permission_files_list_all_commands() {

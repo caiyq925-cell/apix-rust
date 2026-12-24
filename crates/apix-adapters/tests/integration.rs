@@ -55,12 +55,16 @@ fn draft(method: &str, url: &str) -> RequestDraft {
         hooks: RequestHooks::default(),
         timeout_ms: 5_000,
         base_revision: None,
+        auth_mode: None,
+
         auth_ref: None,
         path_params: vec![],
         multipart_fields: vec![],
         body_file_name: None,
         graphql_variables: String::new(),
         graphql_operation_name: None,
+        variables: vec![],
+        network: None,
     }
 }
 
@@ -121,7 +125,6 @@ fn large_expected(total: usize) -> Vec<u8> {
         .map(|index| b'a' + ((index % 26) as u8))
         .collect()
 }
-
 #[tokio::test]
 async fn workspace_save_reload_and_sqlite_deletion_do_not_lose_primary_data() {
     let temp = TempDir::new().unwrap();
@@ -132,7 +135,6 @@ async fn workspace_save_reload_and_sqlite_deletion_do_not_lose_primary_data() {
         assert_eq!(view.format_version, limits::WORKSPACE_FORMAT_VERSION);
         assert_eq!(view.collections.len(), 1);
         assert_eq!(view.requests.len(), 1);
-
         let mut request = draft("POST", "http://127.0.0.1:8787/echo");
         request.query = vec![KeyValue::enabled("q", "value")];
         request.headers = vec![
@@ -1077,6 +1079,7 @@ async fn cancel_interrupts_in_flight_connection_attempt_and_cleans_up() {
         blobs,
         transport: Arc::new(PendingTransport),
         keychain: Arc::new(apix_adapters::keychain::MemoryKeychain::new()),
+        dynamic: std::sync::Arc::new(apix_adapters::dynamic::SystemDynamicValues),
         lifecycle_guard: None,
     });
     app.workspace_open().await.unwrap();
@@ -1751,6 +1754,8 @@ fn bearer_spec() -> AuthConfigSpec {
 fn basic_spec(username: &str) -> AuthConfigSpec {
     AuthConfigSpec {
         auth_type: AuthType::Basic,
+        oauth2: None,
+        jwt_bearer: None,
         username: Some(username.into()),
         api_key_name: None,
         api_key_location: None,
@@ -1760,6 +1765,8 @@ fn basic_spec(username: &str) -> AuthConfigSpec {
 fn api_key_spec(name: &str, location: ApiKeyLocation) -> AuthConfigSpec {
     AuthConfigSpec {
         auth_type: AuthType::ApiKey,
+        oauth2: None,
+        jwt_bearer: None,
         username: None,
         api_key_name: Some(name.into()),
         api_key_location: Some(location),
@@ -1790,6 +1797,8 @@ async fn auth_crud_secret_lifecycle_cascade_cleanup_and_unavailable_keychain() {
             name: "Mixed".into(),
             spec: AuthConfigSpec {
                 auth_type: AuthType::Bearer,
+                oauth2: None,
+                jwt_bearer: None,
                 username: Some("alice".into()),
                 api_key_name: None,
                 api_key_location: None,
@@ -1863,7 +1872,9 @@ async fn auth_crud_secret_lifecycle_cascade_cleanup_and_unavailable_keychain() {
     assert!(bearer_view.secret_configured);
     assert!(!format!("{after_set:?}").contains(bearer_secret));
     assert_eq!(
-        keychain.get_secret(bearer.secret_ref().account()).unwrap(),
+        keychain
+            .get_secret(bearer.secret_ref().unwrap().account())
+            .unwrap(),
         bearer_secret
     );
 
@@ -1876,7 +1887,7 @@ async fn auth_crud_secret_lifecycle_cascade_cleanup_and_unavailable_keychain() {
             .unwrap()
             .secret_configured
     );
-    assert!(!keychain.contains(bearer.secret_ref().account()));
+    assert!(!keychain.contains(bearer.secret_ref().unwrap().account()));
     // Clearing an already missing secret is idempotent.
     app.auth_clear_secret(&bearer.id).await.unwrap();
 
@@ -1890,7 +1901,7 @@ async fn auth_crud_secret_lifecycle_cascade_cleanup_and_unavailable_keychain() {
     assert_eq!(unavailable.code, error_codes::KEYCHAIN_UNAVAILABLE);
     assert!(!unavailable.retryable);
     assert_eq!(unavailable.message, "OS keychain is unavailable");
-    assert!(!keychain.contains(bearer.secret_ref().account()));
+    assert!(!keychain.contains(bearer.secret_ref().unwrap().account()));
     let listed = app.auth_list().await.unwrap();
     assert!(listed
         .auth_configs
@@ -1967,11 +1978,11 @@ async fn auth_crud_secret_lifecycle_cascade_cleanup_and_unavailable_keychain() {
     assert_eq!(keychain.list_accounts().unwrap().len(), 4);
 
     app.auth_delete(&bearer.id).await.unwrap();
-    assert!(!keychain.contains(bearer.secret_ref().account()));
+    assert!(!keychain.contains(bearer.secret_ref().unwrap().account()));
     app.auth_delete(&basic.id).await.unwrap();
-    assert!(!keychain.contains(basic.secret_ref().account()));
+    assert!(!keychain.contains(basic.secret_ref().unwrap().account()));
     assert!(!keychain.contains(&extra_account));
-    assert!(keychain.contains(api_header.secret_ref().account()));
+    assert!(keychain.contains(api_header.secret_ref().unwrap().account()));
     let delete_missing = app.auth_delete(&basic.id).await.unwrap_err();
     assert_eq!(delete_missing.code, error_codes::AUTH_NOT_FOUND);
     let invalid_delete = app
@@ -1990,12 +2001,12 @@ async fn auth_crud_secret_lifecycle_cascade_cleanup_and_unavailable_keychain() {
     let ledger = std::fs::read_to_string(&cleanup_file).unwrap();
     assert!(ledger.contains(&format!("auth/{}/", api_header.id.as_str())));
     assert!(!ledger.contains(api_header_secret));
-    assert!(keychain.contains(api_header.secret_ref().account()));
+    assert!(keychain.contains(api_header.secret_ref().unwrap().account()));
 
     keychain.set_unavailable(false);
     let retried = app.auth_list().await.unwrap();
     assert_eq!(retried.auth_configs.len(), 1);
-    assert!(!keychain.contains(api_header.secret_ref().account()));
+    assert!(!keychain.contains(api_header.secret_ref().unwrap().account()));
     assert!(!cleanup_file.exists());
 
     // Secret values never reach workspace files.
@@ -2414,7 +2425,7 @@ async fn auth_config_survives_restart_and_deleted_config_requires_secret_rewrite
         app.auth_set_secret(&bearer.id, "synthetic-restart-value")
             .await
             .unwrap();
-        let account = bearer.secret_ref().account().to_owned();
+        let account = bearer.secret_ref().unwrap().account().to_owned();
         app.auth_delete(&bearer.id).await.unwrap();
         (bearer.id, account)
     };

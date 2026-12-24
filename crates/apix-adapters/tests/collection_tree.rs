@@ -25,12 +25,16 @@ fn draft(method: &str, url: &str) -> RequestDraft {
         hooks: RequestHooks::default(),
         timeout_ms: 5_000,
         base_revision: None,
+        auth_mode: None,
+
         auth_ref: None,
         path_params: vec![],
         multipart_fields: vec![],
         body_file_name: None,
         graphql_variables: String::new(),
         graphql_operation_name: None,
+        variables: vec![],
+        network: None,
     }
 }
 
@@ -124,6 +128,8 @@ async fn legacy_collection_bytes_stay_unchanged_until_first_tree_write_upgrades(
                     _ => unreachable!(),
                 },
                 name: "Auth".into(),
+                auth_mode: apix_core::domain::AuthMode::Inherit,
+                auth_ref: None,
                 children: vec![],
             }
         ]
@@ -331,6 +337,7 @@ fn find_folder_by_name(collection: &apix_core::domain::Collection, name: &str) -
                 id,
                 name: current,
                 children,
+                ..
             } = node
             {
                 if current == name {

@@ -5,6 +5,55 @@ import { describe, expect, it } from 'vitest';
 const root = process.cwd();
 const tokensCss = readFileSync(resolve(root, 'src', 'tokens.css'), 'utf8');
 const stylesCss = readFileSync(resolve(root, 'src', 'styles.css'), 'utf8');
+const featureCssPaths = [
+  'src/features/variables/variables.css',
+  'src/features/variables/variables-focus.css',
+  'src/features/examples/examples.css',
+  'src/features/network/network.css',
+  'src/features/auth/auth.css',
+];
+const featureCss = featureCssPaths
+  .map((file) => readFileSync(resolve(root, file), 'utf8'))
+  .join('\n');
+const allStylesCss = `${stylesCss}\n${featureCss}`;
+const featureSources = [
+  'src/features/variables/VariablesArea.tsx',
+  'src/features/variables/VariablesPanel.tsx',
+  'src/features/variables/PlainScopePane.tsx',
+  'src/features/variables/PlainVariableEditor.tsx',
+  'src/features/variables/EffectiveVariablesSummary.tsx',
+  'src/features/variables/useVariablesController.ts',
+  'src/features/variables/useCollectionVariables.ts',
+  'src/features/variables/useGlobalsVariables.ts',
+  'src/features/variables/useUnresolvedFocus.ts',
+  'src/features/variables/collectionScope.ts',
+  'src/features/variables/model.ts',
+  'src/features/toast/confirmation.ts',
+  'src/features/toast/fieldErrors.ts',
+  'src/features/collections/treeModel.ts',
+  'src/features/environment/EnvironmentVariableEditor.tsx',
+  'src/components/KeyValueEditor.tsx',
+  'src/features/network/NetworkArea.tsx',
+  'src/features/network/NetworkPanel.tsx',
+  'src/features/network/NetworkSettingsFields.tsx',
+  'src/features/network/NetworkCertificateControls.tsx',
+  'src/features/network/NetworkCookieList.tsx',
+  'src/features/network/NetworkRequestTab.tsx',
+  'src/features/network/useNetworkController.ts',
+  'src/features/network/useNetworkStore.ts',
+  'src/features/network/NetworkProxyCookieFields.tsx',
+  'src/features/network/networkModel.ts',
+  'src/features/auth/AuthPanel.tsx',
+  'src/features/auth/AuthItem.tsx',
+  'src/features/auth/AuthFields.tsx',
+  'src/features/auth/NodeAuthDialog.tsx',
+  'src/features/auth/RequestAuthControl.tsx',
+  'src/features/auth/RequestAuthStatus.tsx',
+  'src/features/auth/useAuthController.ts',
+  'src/features/auth/authModel.ts',
+]
+  .map((file) => readFileSync(resolve(root, file), 'utf8'))
+  .join('\n');
 const appSource = readFileSync(resolve(root, 'src', 'App.tsx'), 'utf8');
 const workbenchSource = readFileSync(resolve(root, 'src', 'workbench.ts'), 'utf8');
 const toastsSource = readFileSync(resolve(root, 'src', 'Toasts.tsx'), 'utf8');
@@ -156,6 +205,9 @@ describe('Route A visual token guard', () => {
 
   it('imports tokens.css and consumes key shell and status tokens in styles.css', () => {
     expect(stylesCss.trimStart().startsWith('@import "./tokens.css";')).toBe(true);
+    for (const layer of featureCssPaths) {
+      expect(stylesCss).toContain(`@import "./${layer.replace(/^src\//, '')}";`);
+    }
     for (const token of [
       '--apix-size-titlebar',
       '--apix-size-rail',
@@ -192,7 +244,7 @@ describe('Route A visual token guard', () => {
   });
 
   it('has no raw colors, font sizes, radii or literal shadows outside tokens.css', () => {
-    const css = stripComments(stylesCss);
+    const css = stripComments(allStylesCss);
     expect(css).not.toMatch(/#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b/);
     expect(css).not.toMatch(/\brgba?\(/);
 
@@ -231,13 +283,14 @@ describe('Route A visual token guard', () => {
   });
 
   it('removes legacy inline notice classes and mounts the token root class', () => {
-    expect(stylesCss).not.toMatch(
+    expect(allStylesCss).not.toMatch(
       /\.(notice|error-banner|info-banner|warn-banner|field-error-banner|field-errors|conflict-confirm|error-text)\b/,
     );
     const legacyInline =
       /\b(notice|error-banner|info-banner|warn-banner|field-error-banner|field-errors|conflict-confirm)\b/;
     expect(appSource).not.toMatch(legacyInline);
     expect(toastsSource).not.toMatch(legacyInline);
+    expect(featureSources).not.toMatch(legacyInline);
     expect(appSource).toContain('className="app apix-app"');
     expect(appSource).toContain('data-theme={theme}');
   });
@@ -256,8 +309,9 @@ describe('Route A visual token guard', () => {
     ].map((parts) => parts.join(''));
     for (const legacyHex of legacyPurpleHexes) {
       expect(tokensCss.toLowerCase()).not.toContain(legacyHex);
-      expect(stylesCss.toLowerCase()).not.toContain(legacyHex);
+      expect(allStylesCss.toLowerCase()).not.toContain(legacyHex);
       expect(appSource.toLowerCase()).not.toContain(legacyHex);
+      expect(featureSources.toLowerCase()).not.toContain(legacyHex);
     }
     expect(tokensCss).toContain('--apix-font-size-250: 15px;');
     expect(tokensCss).toContain('--apix-font-weight-bold: 700;');
@@ -306,7 +360,7 @@ describe('Route A visual token guard', () => {
 
     const resizeApi =
       /\bresizeTo\s*\(|\bsetSize\s*\(|\bsetMinSize\s*\(|LogicalSize|PhysicalSize|innerSize\s*\(\s*\)\s*\.\s*setSize/;
-    for (const source of [appSource, workbenchSource, toastsSource, tauriSource]) {
+    for (const source of [appSource, workbenchSource, toastsSource, tauriSource, featureSources]) {
       expect(source).not.toMatch(resizeApi);
     }
     const windowConfig = tauriConfig.app.windows[0];

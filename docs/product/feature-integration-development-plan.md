@@ -21,23 +21,23 @@
 
 | 统计范围 | 总数 | 已验收 | 开发中 | 未开始 | 已验收完成率 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 全项目：M0 4 + v0.1 已验收 7 + 后续主计划 29 | **40** | **11** | **0** | **29** | **27.5%** |
-| v0.1 发布范围：V0.1-001..012 | **12** | **7** | **0** | **5** | **58.3%** |
-| 主融合计划：Wave 1–5，B01–B31 | **31** | **2**（V0.1-006/007） | **0** | **29** | **6.5%** |
+| 全项目：M0 4 + v0.1 已验收 10 + 后续主计划 26 | **40** | **14** | **0** | **26** | **35.0%** |
+| v0.1 发布范围：V0.1-001..012 | **12** | **10** | **0** | **2** | **83.3%** |
+| 主融合计划：Wave 1–5，B01–B31 | **31** | **5**（V0.1-006/007/008/009/010） | **0** | **26** | **16.1%** |
 
-- 当前无开发中任务：**V0.1-007 请求编辑器补全 + BUG-001 窗口稳定性** 的 C1–C5 返工已通过 R1 复审（`docs/reviews/V0.1-007-R1-review.md`），状态 **accepted**。
-- 当前已验收能力：M0 基础（存储/HTTP/安全/视觉/Toast）+ V0.1-001 请求编辑器、V0.1-002 环境变量、V0.1-003 Auth/Keychain、V0.1-004 敏感变量、V0.1-005 集合树（含 R1 返工）、V0.1-006 Saved Example / DebugCase（含 R1 返工）、V0.1-007 请求编辑器补全 + BUG-001 窗口稳定性（含 R1 返工）。
+- 当前待转交任务：**V0.1-011 导入导出 MVP 与诊断（B06）**，提示词 `docs/prompts/V0.1-011-import-export-mvp.md` 已生成。V0.1-010 已通过 R2 复核 accepted（`docs/reviews/V0.1-010-R2-review.md`；Rust 268+1、前端 18/211、桌面 66/66）；V0.1-011 尚未转交/开发。
+- 当前已验收能力：M0 基础（存储/HTTP/安全/视觉/Toast）+ V0.1-001 请求编辑器、V0.1-002 环境变量、V0.1-003 Auth/Keychain、V0.1-004 敏感变量、V0.1-005 集合树（含 R1 返工）、V0.1-006 Saved Example / DebugCase（含 R1 返工）、V0.1-007 请求编辑器补全 + BUG-001 窗口稳定性（含 R1 返工）、V0.1-008 变量作用域与动态变量（含 R1/R2 返工）、V0.1-009 网络设置与 Cookie Jar、V0.1-010 Auth 扩展与继承（含 R1/R2 返工）。
 
 ### 0.3 Wave 进度
 
 | 波次 | 版本 | 任务范围 | 任务数 | 已验收 | 开发中 | 未开始 | 状态 |
 | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
-| Wave 1 | v0.1 | B01–B07 / V0.1-006–012 | 7 | 2 | 0 | 5 | B01/B02 accepted；V0.1-008 待转交 |
+| Wave 1 | v0.1 | B01–B07 / V0.1-006–012 | 7 | 5 | 0 | 2 | V0.1-010 accepted；V0.1-011（B06）提示词待转交 |
 | Wave 2 | v0.2 | B08–B13 / V0.2-001–006 | 6 | 0 | 0 | 6 | 未开始，等 Wave 1 |
 | Wave 3 | v0.2 | B14–B21 / V0.2-007–014 | 8 | 0 | 0 | 8 | 未开始，含 JS/性能 PoC 门禁 |
 | Wave 4 | v0.3 | B22–B27 / V0.3-001–006 | 6 | 0 | 0 | 6 | 未开始 |
 | Wave 5 | v0.3 | B28–B31 / V0.3-007–010 | 4 | 0 | 0 | 4 | 未开始，含安全门禁 G2 |
-| **主计划合计** | — | **B01–B31** | **31** | **2** | **0** | **29** | **B01/B02 accepted；V0.1-008 待转交** |
+| **主计划合计** | — | **B01–B31** | **31** | **5** | **0** | **26** | **V0.1-010 accepted；下一批 V0.1-011 待转交** |
 | Wave 6 | 服务端 | 云同步/云 Mock/云 Monitor/云 Performance/Shared Vault/API Catalog/SSO-RBAC 等 10 个产品线 Epic | 10 Epic | 0 | 0 | 10 | 独立立项，不阻塞桌面主计划 |
 
 ### 0.4 Apifox + Postman 融合度模型
@@ -47,23 +47,23 @@
 | 能力域 | 权重 | 当前已验收覆盖 | Wave 1–5 完成后目标 | 主要剩余缺口 |
 | --- | ---: | ---: | ---: | --- |
 | 资产设计、Schema、文档 | 22% | 15% | **92%** | 在线文档站/云协作在 Wave 6 |
-| 请求调试、认证、网络与协议 | 22% | 40% | **88%** | 长尾认证与部分专有协议按需补齐 |
+| 请求调试、认证、网络与协议 | 22% | 60% | **88%** | 长尾认证与部分专有协议按需补齐 |
 | 脚本、测试、Runner、Dataset、数据库步骤 | 22% | 0% | **86%** | Postman 完整包生态、复杂场景生态不照搬 |
 | Mock、Simulation、Monitor、Performance | 17% | 0% | **88%** | 云 Mock/云调度/分布式压测在 Wave 6 |
 | CLI/CI、Git、Spec、治理与 SDK | 17% | 5% | **86%** | 组织级 API Catalog/治理云服务在 Wave 6 |
-| **加权结果** | **100%** | **≈13%** | **≈88%** | — |
+| **加权结果** | **100%** | **≈17%** | **≈88%** | — |
 
 结论：
 
-- **当前已验收融合度：约 13%**（按能力覆盖加权；早期调试基础已落地，资产/自动化/工程化尚未形成）。
+- **当前已验收融合度：约 17%**（按能力覆盖加权；V0.1-008 变量作用域、V0.1-009 网络设置/Cookie Jar、V0.1-010 Auth 扩展与继承验收后，请求调试域 40%→45%→55%→60%；资产/自动化/工程化尚未形成）。
 - **Wave 1–5 全部完成后：约 88%**（合理目标区间 **85%–90%**），达到本地优先 API 工作台对 Apifox + Postman 主要高价值能力的高度融合。
 - **Wave 6 服务端也完成后：约 90%–92%**，补齐云协作、企业治理与云端运行能力。
 - 剩余 **8%–10%** 属于有意保留差异：云厂商/团队 SaaS 专属流程、Postman 完整第三方包生态、Apifox 线上协作运营能力与各自专有扩展；APIX 目标是本地优先统一内核，不追求 100% 逐项复制。
 
 ### 0.5 当前下一步
 
-1. **V0.1-007 已 accepted 并提交验收基线 `3580b64`**（未 push）。
-2. **V0.1-008 变量作用域与动态变量** 提示词已生成（`docs/prompts/V0.1-008-variable-scopes-dynamic-variables.md`），待转交开发；完成后按 V0.1-009→012 顺序推进 Wave 1。
+1. **V0.1-011 导入导出 MVP 与诊断**（B06）已解锁，提示词 `docs/prompts/V0.1-011-import-export-mvp.md` 已生成，等待转交开发 AI；范围含 cURL 双向、HAR、Postman v2.1、Postman v3 Local View 基础导入、OpenAPI 3.0/3.1 本地基础导入、ImportPlan/MappingReport 与 Query 规范化。
+2. V0.1-011 accepted 后按 V0.1-012 多标签与搜索收口 Wave 1。
 3. Wave 1 完成并通过 Gate A 后，才进入 Wave 2 的 v0.2 资产层。
 
 ### 0.6 BUG-001：主窗口/内容视口尺寸跳动（已随 V0.1-007 关闭）
@@ -180,16 +180,16 @@ APIX 本地优先内核
 
 **目标**：继续使用 `formatVersion: 1`，把 APIX 做成能承担日常 HTTP API 调试的本地工作台。
 
-**入口门禁 G1（已通过）**：V0.1-005 与 V0.1-006 均已完成 R1 返工复核并 accepted；B01 已交付，当前进入 B02 / V0.1-007。
+**入口门禁 G1（已通过）**：V0.1-005~010 均已通过复核并 accepted；B01–B05 已交付，当前解锁 B06 / V0.1-011。
 
 | 批次 | 建议任务 | 吸收来源 | 核心交付 | 依赖 |
 | --- | --- | --- | --- | --- |
 | B01 | **V0.1-006 Saved Example / DebugCase** | Apifox DebugCase + Postman Example | 保存多套请求变体与响应快照；列表/命名/复制/删除/加载；为后续 Endpoint 绑定保留 ID | G1 已通过 |
 | B02 | **V0.1-007 请求编辑器补全 + BUG-001 窗口稳定性** | Postman Builder + Apifox Body | Path 参数、multipart、Text/XML/Binary/GraphQL、Headers enabled/Bulk Edit、响应 Preview/Search/Filter/Wrap/Download/Save Response；同时按 §0.6 关闭 BUG-001 窗口/视口尺寸跳动 | V0.1-006 accepted；R1 accepted |
-| B03 | **V0.1-008 变量作用域与动态变量** | Postman Collection/Env/Globals + Apifox 优先级 | 集合/全局/请求/临时作用域、enabled、优先级、`{{$guid}}`/时间戳/随机值、未解析定位 | V0.1-007 accepted；提示词 ready |
-| B04 | **V0.1-009 网络设置与 Cookie Jar** | Postman Settings + Apifox Proxy | 超时、重试、重定向策略、TLS/CA/mTLS 设置、Cookie Jar、域名白名单、Cookie 查看/清除 | V0.1-007 |
-| B05 | **V0.1-010 Auth 扩展与继承** | Postman 14 项 Auth + Apifox Auth 继承 | OAuth2（授权码+PKCE/Client Credentials/Refresh）、JWT Bearer、认证配置复用、集合/目录/请求继承；其余认证分批 | V0.1-003/V0.1-008 |
-| B06 | **V0.1-011 导入导出 MVP 与诊断** | Postman v2.1/v3 + Apifox + OpenAPI | cURL 双向、HAR、Postman v2.1、Postman v3 Local View、OpenAPI 3.0/3.1 基础导入；ImportPlan/MappingReport；Query 参数规范化 | V0.1-006/V0.1-008 |
+| B03 | **V0.1-008 变量作用域与动态变量** | Postman Collection/Env/Globals + Apifox 优先级 | 集合/全局/请求/临时作用域、enabled、优先级、`{{$guid}}`/时间戳/随机值、未解析定位 | V0.1-007 accepted；R2 复核 accepted |
+| B04 | **V0.1-009 网络设置与 Cookie Jar** | Postman Settings + Apifox Proxy | 超时、重试、重定向策略、TLS/CA/mTLS 设置、Cookie Jar、域名白名单、Cookie 查看/清除 | V0.1-008 accepted；总监复核 accepted |
+| B05 | **V0.1-010 Auth 扩展与继承** | Postman 14 项 Auth + Apifox Auth 继承 | OAuth2（授权码+PKCE/Client Credentials/Refresh）、JWT Bearer、认证配置复用、集合/目录/请求继承；其余认证分批 | V0.1-003/V0.1-008；R2 复核 accepted |
+| B06 | **V0.1-011 导入导出 MVP 与诊断** | Postman v2.1/v3 + Apifox + OpenAPI | cURL 双向、HAR、Postman v2.1、Postman v3 Local View、OpenAPI 3.0/3.1 基础导入；ImportPlan/MappingReport；Query 参数规范化 | V0.1-006/V0.1-008；提示词 `docs/prompts/V0.1-011-import-export-mvp.md` 已生成待转交 |
 | B07 | **V0.1-012 工作台效率增强** | Postman tabs/search | 多标签、独立草稿/revision/执行上下文、集合搜索/过滤；拖拽排序单独评估，不与标签重构混做 | V0.1-011 |
 
 ### 5.1 B01 / V0.1-006 明确边界
@@ -220,7 +220,7 @@ APIX 本地优先内核
 ### 5.3 B03 / V0.1-008 变量作用域与动态变量
 
 - 提示词：`docs/prompts/V0.1-008-variable-scopes-dynamic-variables.md`。
-- 当前状态：**ready，待转交开发**；V0.1-007 验收基线 `3580b64`。
+- 当前状态：**accepted**（R2 复核 `docs/reviews/V0.1-008-R2-review.md`；初审与 R1/R2 返工历史保留；C1/C2 与 §2.4–§2.6 全部关闭）。
 - 前置：V0.1-007 accepted；继续使用 `formatVersion: 1`、IPC `"2"`，不引入 v2 信封。
 - 固定优先级：`Temporary > 当前 Environment > Request > Collection > Global`；Request 是集合组内更具体的持久化子层，不修改 01 §5 的高层顺序。
 - 持久化：根 `globals.yaml`、`collections/<collectionId>/variables.yaml`、请求 YAML 内 `variables`；均按需创建、乐观并发、旧文件不改写；Temporary 只驻留会话内存。
@@ -243,10 +243,10 @@ APIX 本地优先内核
 G1  V0.1-005 总监复核（当前工作树）
 → B01 V0.1-006 Saved Example
 → B02 V0.1-007 请求编辑器补全 + BUG-001（提示词已生成）
-→ B03 V0.1-008 变量作用域（提示词已生成）
-→ B04 V0.1-009 网络与 Cookie
-→ B05 V0.1-010 Auth 扩展
-→ B06 V0.1-011 导入导出 MVP
+→ B03 V0.1-008 变量作用域（已 accepted）
+→ B04 V0.1-009 网络与 Cookie（已 accepted）
+→ B05 V0.1-010 Auth 扩展（已 accepted）
+→ B06 V0.1-011 导入导出 MVP（提示词已生成，待转交）
 → B07 V0.1-012 多标签与搜索
 ```
 
@@ -470,7 +470,7 @@ import_jobs        导入计划、执行、诊断、回滚
 ```text
 1. V0.1-005 集合树已 accepted（R1 复核通过）
 2. V0.1-006 Saved Example / DebugCase 已 accepted（R1 复核通过）
-3. V0.1-007 已 accepted；转交 V0.1-008 变量作用域与动态变量提示词，之后按 Wave 1 B04–B07 逐个下发
+3. V0.1-010 Auth 扩展与继承已 accepted；V0.1-011 导入导出 MVP 提示词已生成待转交，开发通过复核前不进入 V0.1-012
 4. v0.1 收口并过 Gate A 后，进入 V0.2-001 v2/Endpoint 迁移
 5. Wave 2 资产层完成后再启动 Runner/Dataset/Mock/CLI/Performance
 6. 脚本与性能任务必须分别等待 POC-JS-001 与 POC-PERF-001 结论

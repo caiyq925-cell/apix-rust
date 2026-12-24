@@ -1,0 +1,789 @@
+{
+  "task": "V0.1-009 network settings and Cookie Jar (B04)",
+  "date": "2026-12-23",
+  "status": "PASS",
+  "environment": {
+    "os": "Windows 11 Home China 10.0.26300",
+    "host": "Windows Tauri v2 + WebView2",
+    "appIdentifier": "dev.apix.desktop.v01009smoke",
+    "isolatedAppData": "Roaming/Local dev.apix.desktop.v01009smoke (deleted after test; dev.apix.desktop untouched)",
+    "frontend": "Vite 5173 isolated dev server",
+    "loopbackServers": "apix-test-server 18798 (HTTP), 18799 (HTTPS), 18800 (mTLS)",
+    "proxy": "127.0.0.1:18801",
+    "cdpPort": 9348,
+    "evidenceSource": "final V0.1-009 source; phase1 57 + restart1 phase2 8 + restart2 phase3 7"
+  },
+  "totals": {
+    "checks": 72,
+    "passed": 72,
+    "failed": 0,
+    "phases": [
+      57,
+      8,
+      7
+    ],
+    "screenshots": 18
+  },
+  "consoleErrors": [],
+  "exceptions": [],
+  "nativeMetrics": [
+    {
+      "target": {
+        "w": 1280,
+        "h": 800
+      },
+      "outer": {
+        "pid": 64220,
+        "hwnd": 2171034,
+        "left": 217,
+        "top": 185,
+        "right": 1511,
+        "bottom": 1023,
+        "outerWidth": 1294,
+        "outerHeight": 838,
+        "clientWidth": 1280,
+        "clientHeight": 800
+      },
+      "inner": {
+        "w": 1280,
+        "h": 800
+      }
+    },
+    {
+      "target": {
+        "w": 960,
+        "h": 600
+      },
+      "outer": {
+        "pid": 64220,
+        "hwnd": 2171034,
+        "left": 217,
+        "top": 185,
+        "right": 1191,
+        "bottom": 822,
+        "outerWidth": 974,
+        "outerHeight": 637,
+        "clientWidth": 960,
+        "clientHeight": 599
+      },
+      "inner": {
+        "w": 960,
+        "h": 600
+      }
+    },
+    {
+      "target": {
+        "w": 800,
+        "h": 600
+      },
+      "outer": {
+        "pid": 64220,
+        "hwnd": 2171034,
+        "left": 217,
+        "top": 185,
+        "right": 1031,
+        "bottom": 822,
+        "outerWidth": 814,
+        "outerHeight": 637,
+        "clientWidth": 800,
+        "clientHeight": 599
+      },
+      "inner": {
+        "w": 800,
+        "h": 600
+      }
+    },
+    {
+      "target": {
+        "w": 1280,
+        "h": 800
+      },
+      "outer": {
+        "pid": 64220,
+        "hwnd": 2171034,
+        "left": 217,
+        "top": 185,
+        "right": 1511,
+        "bottom": 1022,
+        "outerWidth": 1294,
+        "outerHeight": 837,
+        "clientWidth": 1280,
+        "clientHeight": 799
+      },
+      "inner": {
+        "w": 1280,
+        "h": 800
+      }
+    }
+  ],
+  "screenshots": [
+    "V0.1-009-network-panel-1280x800-dark-zh.png",
+    "V0.1-009-network-conflict-1280x800-dark-zh.png",
+    "V0.1-009-cookie-jar-masked-1280x800-dark-zh.png",
+    "V0.1-009-request-network-warning-1280x800-dark-zh.png",
+    "V0.1-009-tls-certificates-1280x800-dark-zh.png",
+    "V0.1-009-network-1280x800-dark-zh.png",
+    "V0.1-009-network-1280x800-dark-en.png",
+    "V0.1-009-network-1280x800-light-zh.png",
+    "V0.1-009-network-1280x800-light-en.png",
+    "V0.1-009-network-960x600-dark-zh.png",
+    "V0.1-009-network-960x600-dark-en.png",
+    "V0.1-009-network-960x600-light-zh.png",
+    "V0.1-009-network-960x600-light-en.png",
+    "V0.1-009-network-800x600-dark-zh.png",
+    "V0.1-009-network-800x600-dark-en.png",
+    "V0.1-009-network-800x600-light-zh.png",
+    "V0.1-009-network-800x600-light-en.png",
+    "V0.1-009-postrestart-network-1280x800-dark-zh.png"
+  ],
+  "phaseResults": [
+    "docs/reviews/evidence/V0.1-009-phase1-result.json",
+    "docs/reviews/evidence/V0.1-009-phase2-result.json",
+    "docs/reviews/evidence/V0.1-009-phase3-result.json"
+  ],
+  "checks": [
+    {
+      "name": "initial seeded workspace request",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "network.yaml absent before first save",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "network panel defaults loaded",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "global insecure risk warning visible",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "network.yaml lazy created v1 with settings",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "network save did not alter apix.yaml or request file",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "network.yaml stores no certificates",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "network conflict keeps draft and shows reload",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "network conflict reload restores disk settings",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "network clean close returns focus",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "desktop redirect 302 rewrites POST to GET",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "desktop retry 503 succeeds on attempt 2",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "desktop timeout retries twice before failing",
+      "pass": true,
+      "detail": {
+        "before": 0,
+        "after": 2
+      }
+    },
+    {
+      "name": "desktop cancel path reaches cancelled",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "desktop cookie jar captures and sends cookie",
+      "pass": true,
+      "detail": {
+        "count": 1,
+        "names": [
+          "session"
+        ],
+        "present": true
+      }
+    },
+    {
+      "name": "desktop manual Cookie header wins over jar",
+      "pass": true,
+      "detail": {
+        "count": 1,
+        "names": [
+          "manual"
+        ],
+        "present": true
+      }
+    },
+    {
+      "name": "cookie table masks values",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "desktop allowlist blocks sending and storing",
+      "pass": true,
+      "detail": {
+        "count": 0,
+        "names": [],
+        "present": false
+      }
+    },
+    {
+      "name": "desktop allowlist restore keeps only original jar cookie",
+      "pass": true,
+      "detail": {
+        "count": 1,
+        "names": [
+          "session"
+        ],
+        "present": true
+      }
+    },
+    {
+      "name": "desktop clear cookie domain empties jar",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "cookie secret absent from workspace and DOM",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "desktop custom proxy receives absolute URL",
+      "pass": true,
+      "detail": {
+        "proxied": true,
+        "target": "http://example.invalid/proxied-path"
+      }
+    },
+    {
+      "name": "desktop direct override bypasses proxy",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "proxy log unchanged on direct bypass",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "request network override risk warning visible",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "request YAML stores explicit network overrides",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "empty request network overrides omitted from YAML",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "example load restores request network overrides",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "old request defaults to inherit on reload",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "CA certificate status configured without PEM in DOM",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "desktop HTTPS succeeds with session CA",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "session CA never written to network.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "cleared CA rejects untrusted TLS with sanitized error",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "TLS failure DOM has no cert content",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "request insecure warning visible",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "desktop explicit insecureSkipVerify succeeds",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "mTLS without client identity fails TLS",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "desktop mTLS succeeds with session client identity",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "client identity never in DOM or network.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "native viewport 1280x800",
+      "pass": true,
+      "detail": {
+        "inner": {
+          "w": 1280,
+          "h": 800
+        },
+        "outer": {
+          "pid": 64220,
+          "hwnd": 2171034,
+          "left": 217,
+          "top": 185,
+          "right": 1511,
+          "bottom": 1023,
+          "outerWidth": 1294,
+          "outerHeight": 838,
+          "clientWidth": 1280,
+          "clientHeight": 800
+        }
+      }
+    },
+    {
+      "name": "layout 1280x800-dark-zh",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "vw": 1280,
+        "vh": 800,
+        "rect": {
+          "l": 508,
+          "t": 44,
+          "r": 1268,
+          "b": 776
+        },
+        "scrollW": 743,
+        "clientW": 743,
+        "topScroll": 1280,
+        "topClient": 1280
+      }
+    },
+    {
+      "name": "layout 1280x800-dark-en",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "vw": 1280,
+        "vh": 800,
+        "rect": {
+          "l": 508,
+          "t": 44,
+          "r": 1268,
+          "b": 776
+        },
+        "scrollW": 743,
+        "clientW": 743,
+        "topScroll": 1280,
+        "topClient": 1280
+      }
+    },
+    {
+      "name": "layout 1280x800-light-zh",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "vw": 1280,
+        "vh": 800,
+        "rect": {
+          "l": 508,
+          "t": 44,
+          "r": 1268,
+          "b": 776
+        },
+        "scrollW": 743,
+        "clientW": 743,
+        "topScroll": 1280,
+        "topClient": 1280
+      }
+    },
+    {
+      "name": "layout 1280x800-light-en",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "vw": 1280,
+        "vh": 800,
+        "rect": {
+          "l": 508,
+          "t": 44,
+          "r": 1268,
+          "b": 776
+        },
+        "scrollW": 743,
+        "clientW": 743,
+        "topScroll": 1280,
+        "topClient": 1280
+      }
+    },
+    {
+      "name": "native viewport 960x600",
+      "pass": true,
+      "detail": {
+        "inner": {
+          "w": 960,
+          "h": 600
+        },
+        "outer": {
+          "pid": 64220,
+          "hwnd": 2171034,
+          "left": 217,
+          "top": 185,
+          "right": 1191,
+          "bottom": 822,
+          "outerWidth": 974,
+          "outerHeight": 637,
+          "clientWidth": 960,
+          "clientHeight": 599
+        }
+      }
+    },
+    {
+      "name": "layout 960x600-dark-zh",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "vw": 960,
+        "vh": 600,
+        "rect": {
+          "l": 188,
+          "t": 44,
+          "r": 948,
+          "b": 576
+        },
+        "scrollW": 743,
+        "clientW": 743,
+        "topScroll": 960,
+        "topClient": 960
+      }
+    },
+    {
+      "name": "layout 960x600-dark-en",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "vw": 960,
+        "vh": 600,
+        "rect": {
+          "l": 188,
+          "t": 44,
+          "r": 948,
+          "b": 576
+        },
+        "scrollW": 743,
+        "clientW": 743,
+        "topScroll": 960,
+        "topClient": 960
+      }
+    },
+    {
+      "name": "layout 960x600-light-zh",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "vw": 960,
+        "vh": 600,
+        "rect": {
+          "l": 188,
+          "t": 44,
+          "r": 948,
+          "b": 576
+        },
+        "scrollW": 743,
+        "clientW": 743,
+        "topScroll": 960,
+        "topClient": 960
+      }
+    },
+    {
+      "name": "layout 960x600-light-en",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "vw": 960,
+        "vh": 600,
+        "rect": {
+          "l": 188,
+          "t": 44,
+          "r": 948,
+          "b": 576
+        },
+        "scrollW": 743,
+        "clientW": 743,
+        "topScroll": 960,
+        "topClient": 960
+      }
+    },
+    {
+      "name": "native viewport 800x600",
+      "pass": true,
+      "detail": {
+        "inner": {
+          "w": 800,
+          "h": 600
+        },
+        "outer": {
+          "pid": 64220,
+          "hwnd": 2171034,
+          "left": 217,
+          "top": 185,
+          "right": 1031,
+          "bottom": 822,
+          "outerWidth": 814,
+          "outerHeight": 637,
+          "clientWidth": 800,
+          "clientHeight": 599
+        }
+      }
+    },
+    {
+      "name": "layout 800x600-dark-zh",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "vw": 800,
+        "vh": 600,
+        "rect": {
+          "l": 8,
+          "t": 44,
+          "r": 792,
+          "b": 576
+        },
+        "scrollW": 767,
+        "clientW": 767,
+        "topScroll": 800,
+        "topClient": 800
+      }
+    },
+    {
+      "name": "layout 800x600-dark-en",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "vw": 800,
+        "vh": 600,
+        "rect": {
+          "l": 8,
+          "t": 44,
+          "r": 792,
+          "b": 576
+        },
+        "scrollW": 767,
+        "clientW": 767,
+        "topScroll": 800,
+        "topClient": 800
+      }
+    },
+    {
+      "name": "layout 800x600-light-zh",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "vw": 800,
+        "vh": 600,
+        "rect": {
+          "l": 8,
+          "t": 44,
+          "r": 792,
+          "b": 576
+        },
+        "scrollW": 767,
+        "clientW": 767,
+        "topScroll": 800,
+        "topClient": 800
+      }
+    },
+    {
+      "name": "layout 800x600-light-en",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "vw": 800,
+        "vh": 600,
+        "rect": {
+          "l": 8,
+          "t": 44,
+          "r": 792,
+          "b": 576
+        },
+        "scrollW": 767,
+        "clientW": 767,
+        "topScroll": 800,
+        "topClient": 800
+      }
+    },
+    {
+      "name": "native viewport 1280x800",
+      "pass": true,
+      "detail": {
+        "inner": {
+          "w": 1280,
+          "h": 800
+        },
+        "outer": {
+          "pid": 64220,
+          "hwnd": 2171034,
+          "left": 217,
+          "top": 185,
+          "right": 1511,
+          "bottom": 1022,
+          "outerWidth": 1294,
+          "outerHeight": 837,
+          "clientWidth": 1280,
+          "clientHeight": 799
+        }
+      }
+    },
+    {
+      "name": "phase1 consoleErrors empty",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "phase1 exceptions empty",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "network settings persisted after restart",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "cookie allowlist persisted after restart",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "session certificates cleared on restart",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "cookie jar cleared on restart",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "request network defaults inherit after restart",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "example network override persists across restart",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "phase2 consoleErrors empty",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "phase2 exceptions empty",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "network settings persisted after second restart",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "certificates remain cleared after second restart",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "cookie jar still empty after second restart",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "network.yaml v1 intact after restarts",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "no PEM or cookie values in workspace files",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "phase3 consoleErrors empty",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "phase3 exceptions empty",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "coverage": {
+    "networkYaml": "lazy v1 creation, strict validation, optimistic conflict preserve draft + reload, old bytes untouched, no PEM",
+    "requestNetworkAndExample": "explicit false/0 overrides stored in request YAML; empty overrides omitted; Example save/load round-trip across restart",
+    "redirectRetryTimeout": "302 POST->GET, 503 retry attempt 2, timeout retried twice before failing, cancel path cancelled",
+    "cookies": "capture/send jar, manual Cookie priority, allowlist blocks send/store, masked views, clear domain, restart clears jar, no cookie values on disk/log/DOM",
+    "tls": "session CA, custom CA TLS success, cleared CA TLS failure, explicit insecureSkipVerify warning and success, mTLS failure without identity and success with identity, restart clears certs",
+    "proxy": "custom HTTP proxy absolute URL observed, direct request override bypasses proxy",
+    "layout": "1280x800/960x600/800x600 x dark/light x zh/en network panel no overflow/overlap, native window metrics"
+  },
+  "cleanup": {
+    "appProcessStopped": true,
+    "viteStopped": true,
+    "testServersStopped": true,
+    "proxyStopped": true,
+    "isolatedAppDataDeleted": true,
+    "scratchDeleted": true,
+    "secretClearedFromKeychain": true,
+    "note": "Stopped apix-desktop/WebView2, Vite 5173, test servers 18798/18799/18800 and proxy 18801; removed Roaming/Local dev.apix.desktop.v01009smoke and .box-agent-scratch/v01009; no Keychain secret was created during V0.1-009 smoke; dev.apix.desktop untouched."
+  }
+}

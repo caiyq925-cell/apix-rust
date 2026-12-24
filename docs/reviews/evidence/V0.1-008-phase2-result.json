@@ -1,0 +1,232 @@
+{
+  "status": "PASS",
+  "phase": 2,
+  "checks": [
+    {
+      "name": "restart2 exists apix.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 exists globals.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 exists collections/col-default/collection.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 exists collections/col-default/variables.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 exists collections/col-default/requests/req-0123456789abcdef0123456789abcdef.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 exists environments/env-default.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 no temporary persisted",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 v1 files",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 globals rows",
+      "pass": true,
+      "detail": [
+        {
+          "key": "layer",
+          "value": "global",
+          "enabled": false
+        },
+        {
+          "key": "only_global",
+          "value": "from-global",
+          "enabled": true
+        },
+        {
+          "key": "dup",
+          "value": "first",
+          "enabled": true
+        },
+        {
+          "key": "dup",
+          "value": "second",
+          "enabled": true
+        },
+        {
+          "key": "disabled bad key",
+          "value": "kept",
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "name": "restart2 collection rows",
+      "pass": true,
+      "detail": [
+        {
+          "key": "layer",
+          "value": "collection",
+          "enabled": false
+        },
+        {
+          "key": "only_col",
+          "value": "from-collection-r1",
+          "enabled": true
+        },
+        {
+          "key": "disabled bad key",
+          "value": "kept-disabled",
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "name": "restart2 request rows",
+      "pass": true,
+      "detail": [
+        {
+          "key": "layer",
+          "value": "request",
+          "enabled": false
+        },
+        {
+          "key": "only_req",
+          "value": "from-request",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "restart2 temporary cleared",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 secret not DOM",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 secret status only",
+      "pass": true,
+      "detail": {
+        "key": "api_token",
+        "source": "environment",
+        "text": "api_token环境已设置"
+      }
+    },
+    {
+      "name": "restart2 disabled layer excluded",
+      "pass": true,
+      "detail": [
+        {
+          "key": "api_token",
+          "source": "environment",
+          "text": "api_token环境已设置"
+        },
+        {
+          "key": "only_req",
+          "source": "request",
+          "text": "only_req请求from-request"
+        },
+        {
+          "key": "only_col",
+          "source": "collection",
+          "text": "only_col集合from-collection-r1"
+        },
+        {
+          "key": "only_global",
+          "source": "global",
+          "text": "only_global全局from-global"
+        },
+        {
+          "key": "dup",
+          "source": "global",
+          "text": "dup全局first"
+        }
+      ]
+    },
+    {
+      "name": "restart2 dynamic names visible",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 dynamic persisted executes",
+      "pass": true,
+      "detail": {
+        "guid": "dd7a69af-4525-4b4a-b1e4-5f325f4eb9a5",
+        "hg": "dd7a69af-4525-4b4a-b1e4-5f325f4eb9a5",
+        "body": "guid=dd7a69af-4525-4b4a-b1e4-5f325f4eb9a5"
+      }
+    },
+    {
+      "name": "restart2 read-only apix.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 read-only globals.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 read-only collections/col-default/collection.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 read-only collections/col-default/variables.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 read-only collections/col-default/requests/req-0123456789abcdef0123456789abcdef.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 read-only environments/env-default.yaml",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "restart2 consoleErrors empty",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "restart2 exceptions empty",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "screenshots": [
+    "V0.1-008-postrestart-variables-1280x800-dark-zh.png"
+  ],
+  "hashes": {
+    "apix.yaml": "82d9ab5a89eed6ffb4455b7fdd3118fd2836947462954eb9be36f2a3a4514eed",
+    "globals.yaml": "a9095f41b6901cb0a0aae9662df6edd83f48cb1a715aab1063420e35974c0f7c",
+    "collections/col-default/collection.yaml": "42adf36423ce56d46882dd924017e3a3766933b6b2b9306e839471d68780966b",
+    "collections/col-default/variables.yaml": "f134a7f1b6c22dd99d8afc0270658dd3b0d483fd837d2c64c69bb171a9705d72",
+    "collections/col-default/requests/req-0123456789abcdef0123456789abcdef.yaml": "640560e773c3dfbc0add3c9548491c6c9535313ff680cd78a983530cfae3110d",
+    "environments/env-default.yaml": "77c75d757abcb34f0578e57ac2ac75d85b1ad95d3f307e19b5d4be0f99de9c97"
+  },
+  "consoleErrors": [],
+  "exceptions": [],
+  "logErrors": []
+}

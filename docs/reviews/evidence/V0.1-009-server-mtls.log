@@ -1,0 +1,2 @@
+APIX test server listening on https-mtls://127.0.0.1:18800
+[apix-test-server] GET /ok

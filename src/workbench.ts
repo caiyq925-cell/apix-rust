@@ -11,9 +11,41 @@ import {
   PREVIEW_LIMIT_BYTES,
   type RequestDefinition,
   type RequestDraft,
+  type RequestExecuteParams,
+  type RequestNetwork,
+  type RequestPlacement,
   type SavedExampleRequest,
   type SavedExampleResponse,
 } from './contract/generated';
+
+export function cloneRequestNetwork(network: RequestNetwork): RequestNetwork {
+  const clone: RequestNetwork = {};
+  if (network.followRedirects !== undefined) clone.followRedirects = network.followRedirects;
+  if (network.maxRedirects !== undefined) clone.maxRedirects = network.maxRedirects;
+  if (network.preserveMethodOnRedirect !== undefined) {
+    clone.preserveMethodOnRedirect = network.preserveMethodOnRedirect;
+  }
+  if (network.preserveAuthorizationOnCrossHost !== undefined) {
+    clone.preserveAuthorizationOnCrossHost = network.preserveAuthorizationOnCrossHost;
+  }
+  if (network.removeRefererOnRedirect !== undefined) {
+    clone.removeRefererOnRedirect = network.removeRefererOnRedirect;
+  }
+  if (network.retryMaxAttempts !== undefined) {
+    clone.retryMaxAttempts = network.retryMaxAttempts;
+  }
+  if (network.retryAllowNonIdempotent !== undefined) {
+    clone.retryAllowNonIdempotent = network.retryAllowNonIdempotent;
+  }
+  if (network.tlsInsecureSkipVerify !== undefined) {
+    clone.tlsInsecureSkipVerify = network.tlsInsecureSkipVerify;
+  }
+  if (network.cookieJarDisabled !== undefined) {
+    clone.cookieJarDisabled = network.cookieJarDisabled;
+  }
+  if (network.proxyMode !== undefined) clone.proxyMode = network.proxyMode;
+  return clone;
+}
 
 export function blankDraft(): RequestDraft {
   return {
@@ -31,12 +63,32 @@ export function blankDraft(): RequestDraft {
     timeoutMs: '30000',
     baseRevision: null,
     authRef: null,
+    authMode: 'inherit',
     pathParams: [],
     multipartFields: [],
     bodyFileName: null,
     graphqlVariables: '',
     graphqlOperationName: null,
+    variables: [],
   };
+}
+
+/** Builds execute params: only unsaved drafts carry placement context; saved requests use their
+ * persisted tree location. Callers snapshot the inputs before awaiting the command. */
+export function buildRequestExecuteParams(
+  draft: RequestDraft,
+  placement: Pick<RequestPlacement, 'collectionId' | 'parentFolderId'> | null,
+  activeCollectionId: string | null,
+  temporaryVariables: KeyValue[],
+): RequestExecuteParams {
+  const params: RequestExecuteParams = { draft };
+  if (draft.id === null) {
+    const targetCollectionId = placement?.collectionId ?? activeCollectionId;
+    if (targetCollectionId !== null) params.collectionId = targetCollectionId;
+    params.parentFolderId = placement?.parentFolderId ?? null;
+  }
+  if (temporaryVariables.length > 0) params.temporaryVariables = temporaryVariables;
+  return params;
 }
 
 export function draftFromDefinition(definition: RequestDefinition): RequestDraft {
@@ -55,11 +107,16 @@ export function draftFromDefinition(definition: RequestDefinition): RequestDraft
     timeoutMs: definition.timeoutMs,
     baseRevision: definition.revision,
     authRef: definition.authRef,
+    ...(definition.authMode !== undefined ? { authMode: definition.authMode } : {}),
     pathParams: (definition.pathParams ?? []).map((row) => ({ ...row })),
     multipartFields: (definition.multipartFields ?? []).map((field) => ({ ...field })),
     bodyFileName: definition.bodyFileName ?? null,
     graphqlVariables: definition.graphqlVariables ?? '',
     graphqlOperationName: definition.graphqlOperationName ?? null,
+    variables: (definition.variables ?? []).map((row) => ({ ...row })),
+    ...(definition.network !== undefined
+      ? { network: cloneRequestNetwork(definition.network) }
+      : {}),
   };
 }
 
@@ -335,11 +392,14 @@ export function savedExampleRequestFromDraft(draft: RequestDraft): SavedExampleR
     postResponseScript: draft.postResponseScript,
     timeoutMs: draft.timeoutMs,
     authRef: draft.authRef,
+    ...(draft.authMode !== undefined ? { authMode: draft.authMode } : {}),
     pathParams: (draft.pathParams ?? []).map((row) => ({ ...row })),
     multipartFields: (draft.multipartFields ?? []).map((field) => ({ ...field })),
     bodyFileName: draft.bodyFileName ?? null,
     graphqlVariables: draft.graphqlVariables ?? '',
     graphqlOperationName: draft.graphqlOperationName ?? null,
+    variables: (draft.variables ?? []).map((row) => ({ ...row })),
+    ...(draft.network !== undefined ? { network: cloneRequestNetwork(draft.network) } : {}),
   };
 }
 
@@ -379,8 +439,11 @@ export function draftFromExample(
     bodyFileName: snapshot.bodyFileName ?? null,
     graphqlVariables: snapshot.graphqlVariables ?? '',
     graphqlOperationName: snapshot.graphqlOperationName ?? null,
+    variables: (snapshot.variables ?? []).map((row) => ({ ...row })),
     baseRevision: base.baseRevision,
     authRef: snapshot.authRef,
+    ...(snapshot.authMode !== undefined ? { authMode: snapshot.authMode } : {}),
+    ...(snapshot.network !== undefined ? { network: cloneRequestNetwork(snapshot.network) } : {}),
   };
 }
 
@@ -446,6 +509,24 @@ export function detectPathPlaceholders(rawUrl: string): string[] {
     index += 1;
   }
   return output;
+}
+
+export function resolvePathPlaceholders(
+  rawUrl: string,
+  pathParams: KeyValue[],
+): { detected: string[]; missing: string[] } {
+  const detected = detectPathPlaceholders(rawUrl);
+  return {
+    detected,
+    missing: detected.filter((name) => !pathParams.some((row) => row.key === name && row.enabled)),
+  };
+}
+
+export function withTemporaryVariables<T extends object>(
+  temporaryVariables: KeyValue[],
+  params: T,
+): T & { temporaryVariables?: KeyValue[] } {
+  return temporaryVariables.length > 0 ? { ...params, temporaryVariables } : params;
 }
 
 export function encodePathSegment(value: string): string {

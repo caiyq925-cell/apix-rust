@@ -8,6 +8,7 @@ import {
   arrayBufferToBase64,
   base64DecodedByteLength,
   beginCancelRequest,
+  buildRequestExecuteParams,
   canAcceptNewExecution,
   decodeBase64Text,
   defaultResponseExampleName,
@@ -19,9 +20,11 @@ import {
   newExecutionState,
   normalizeTimeoutInput,
   parseBulkHeaders,
+  resolvePathPlaceholders,
   savedExampleRequestFromDraft,
   serializeBulkHeaders,
   toApiError,
+  withTemporaryVariables,
 } from './workbench';
 
 describe('workbench execution state machine and helpers', () => {
@@ -348,6 +351,7 @@ describe('workbench execution state machine and helpers', () => {
       bodyFileName: null,
       graphqlVariables: '',
       graphqlOperationName: null,
+      variables: [],
     };
     const snapshot = savedExampleRequestFromDraft(draft);
     expect(snapshot).toEqual({
@@ -367,6 +371,7 @@ describe('workbench execution state machine and helpers', () => {
       bodyFileName: null,
       graphqlVariables: '',
       graphqlOperationName: null,
+      variables: [],
     });
     expect('id' in snapshot).toBe(false);
     expect('name' in snapshot).toBe(false);
@@ -473,6 +478,7 @@ describe('workbench execution state machine and helpers', () => {
         bodyFileName: null,
         graphqlVariables: '',
         graphqlOperationName: null,
+        variables: [],
         preRequestScript: null,
         postResponseScript: null,
         timeoutMs: '5000',
@@ -480,5 +486,99 @@ describe('workbench execution state machine and helpers', () => {
         authRef: null,
       }),
     ).toBe('POST http://127.0.0.1:8787/very/long/path');
+  });
+});
+
+describe('workbench request execute placement helper', () => {
+  const baseDraft: RequestDraft = {
+    id: null,
+    method: 'GET',
+    url: 'http://127.0.0.1:8787/echo',
+    query: [],
+    headers: [],
+    bodyKind: 'none',
+    body: '',
+    formFields: [],
+    preRequestScript: null,
+    postResponseScript: null,
+    timeoutMs: '30000',
+    baseRevision: null,
+    authRef: null,
+    pathParams: [],
+    multipartFields: [],
+    bodyFileName: null,
+    graphqlVariables: '',
+    graphqlOperationName: null,
+    variables: [],
+  };
+
+  it('passes pending placement for unsaved drafts and ignores stale placement for saved requests', () => {
+    const pending = buildRequestExecuteParams(
+      baseDraft,
+      { collectionId: 'col-1', parentFolderId: 'fld-1' },
+      'col-active',
+      [],
+    );
+    expect(pending).toEqual({
+      draft: baseDraft,
+      collectionId: 'col-1',
+      parentFolderId: 'fld-1',
+    });
+
+    const rootDraft = buildRequestExecuteParams(baseDraft, null, 'col-active', []);
+    expect(rootDraft).toEqual({
+      draft: baseDraft,
+      collectionId: 'col-active',
+      parentFolderId: null,
+    });
+
+    const rootPlacement = buildRequestExecuteParams(
+      baseDraft,
+      { collectionId: 'col-1', parentFolderId: null },
+      'col-active',
+      [],
+    );
+    expect(rootPlacement).toEqual({
+      draft: baseDraft,
+      collectionId: 'col-1',
+      parentFolderId: null,
+    });
+
+    const savedDraft: RequestDraft = { ...baseDraft, id: 'req-1', baseRevision: 'rev-1' };
+    const temporaryVariables = [{ key: 'temp', value: '1', enabled: true }];
+    const saved = buildRequestExecuteParams(
+      savedDraft,
+      { collectionId: 'col-stale', parentFolderId: 'fld-stale' },
+      'col-active',
+      temporaryVariables,
+    );
+    expect(saved).toEqual({ draft: savedDraft, temporaryVariables });
+    expect(saved.collectionId).toBeUndefined();
+    expect(saved.parentFolderId).toBeUndefined();
+  });
+});
+
+describe('workbench request helpers extracted from App', () => {
+  it('derives detected and missing path placeholders in one pass', () => {
+    expect(
+      resolvePathPlaceholders('https://example.test/users/{id}/posts/:slug', [
+        { key: 'id', value: '1', enabled: true },
+        { key: 'slug', value: '', enabled: false },
+      ]),
+    ).toEqual({ detected: ['id', 'slug'], missing: ['slug'] });
+    expect(resolvePathPlaceholders('https://example.test/health', [])).toEqual({
+      detected: [],
+      missing: [],
+    });
+  });
+
+  it('attaches temporary variables only when the session list is non-empty', () => {
+    const params = { draft: { id: null } };
+    const temporary = [{ key: 'temp', value: '1', enabled: true }];
+    expect(withTemporaryVariables(temporary, params)).toEqual({
+      draft: { id: null },
+      temporaryVariables: temporary,
+    });
+    expect(withTemporaryVariables([], params)).toBe(params);
   });
 });

@@ -12,17 +12,27 @@ use tokio::time::Instant;
 use crate::domain::limits;
 use crate::domain::{
     self, error_codes, AppError, AuthConfig, AuthConfigCreate, AuthConfigDraft, AuthConfigList,
-    AuthConfigView, AuthId, BodySlice, CancelOutcomeKind, CancelResult, Environment,
-    EnvironmentDraft, EnvironmentId, EnvironmentList, EnvironmentListView, EnvironmentVariableKind,
-    EnvironmentVariableView, EnvironmentView, ExecutionEvent, ExecutionEventKind, ExecutionId,
-    ExecutionRecord, ExecutionStatus, FieldIssue, HistoryPage, KeyValue, RequestDefinition,
-    RequestDraft, RequestId, RequestPlacement, SavedExample, SavedExampleDraft, SavedExampleList,
-    SecretCleanupRecord, Timestamp, WorkspaceView,
+    AuthConfigView, AuthId, BodySlice, CancelOutcomeKind, CancelResult, CookieJar,
+    DeterministicDynamicValues, Environment, EnvironmentDraft, EnvironmentId, EnvironmentList,
+    EnvironmentListView, EnvironmentVariable, EnvironmentVariableKind, EnvironmentVariableView,
+    EnvironmentView, ExecutionEvent, ExecutionEventKind, ExecutionId, ExecutionRecord,
+    ExecutionStatus, FieldIssue, HistoryPage, KeyValue, NetworkCertificateStatus, NetworkLoad,
+    NetworkSettings, PlainVariableScope, RequestDefinition, RequestDraft, RequestId,
+    RequestPlacement, SavedExample, SavedExampleDraft, SavedExampleList, SecretCleanupRecord,
+    Timestamp, VariableScopes, WorkspaceView,
 };
-use crate::execution::{prepare_snapshot, ExecutionAuth, ExecutionSnapshot, PreviewState};
-use crate::ports::{
-    ApplicationDeps, BlobWriter, Clock, EventSink, TransportError, TransportRequest,
+use crate::execution::{
+    prepare_snapshot_with_scopes_and_network, ExecutionAuth, ExecutionSnapshot, PreviewState,
 };
+use crate::ports::{ApplicationDeps, BlobWriter, Clock, EventSink, TransportError};
+
+mod auth_ext;
+mod auth_oauth2;
+mod network;
+mod network_session;
+mod scopes;
+use auth_oauth2::OAuth2SessionStore;
+use network_session::NetworkSession;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Health {
@@ -43,6 +53,8 @@ pub struct Application {
 struct Inner {
     deps: ApplicationDeps,
     registry: Mutex<Registry>,
+    network_session: Mutex<NetworkSession>,
+    oauth2_sessions: Mutex<OAuth2SessionStore>,
 }
 
 #[derive(Default)]
@@ -104,12 +116,24 @@ impl Application {
             inner: Arc::new(Inner {
                 deps,
                 registry: Mutex::new(Registry::default()),
+                network_session: Mutex::new(NetworkSession::default()),
+                oauth2_sessions: Mutex::new(OAuth2SessionStore::default()),
             }),
         }
     }
 
     pub async fn workspace_open(&self) -> Result<WorkspaceView, AppError> {
-        self.inner.deps.workspace.open().await
+        let view = self.inner.deps.workspace.open().await?;
+        let mut session = self.inner.network_session.lock().await;
+        if session
+            .workspace_id
+            .as_deref()
+            .is_some_and(|id| id != view.workspace_id)
+        {
+            session.clear_scoped_state();
+        }
+        session.workspace_id = Some(view.workspace_id.clone());
+        Ok(view)
     }
 
     pub async fn request_load(&self, id: &str) -> Result<RequestDefinition, AppError> {
@@ -132,91 +156,10 @@ impl Application {
 
     pub async fn request_save_with_placement(
         &self,
-        mut draft: RequestDraft,
+        draft: RequestDraft,
         placement: Option<RequestPlacement>,
     ) -> Result<RequestDefinition, AppError> {
-        draft.method = domain::normalize_method(&draft.method);
-        domain::normalize_request_extension_fields(&mut draft);
-        if let Some(name) = draft.name.take() {
-            match domain::normalize_request_name(&name) {
-                Ok(trimmed) => draft.name = Some(trimmed),
-                Err(issue) => {
-                    return Err(AppError::validation(
-                        "Request validation failed",
-                        vec![issue],
-                    ))
-                }
-            }
-        }
-        if placement.is_some() && draft.id.is_some() {
-            return Err(AppError::validation(
-                "Request validation failed",
-                vec![FieldIssue::new(
-                    "placement",
-                    "placement is only allowed when creating a new request",
-                )],
-            ));
-        }
-        let variables = self
-            .inner
-            .deps
-            .workspace
-            .active_environment_variables()
-            .await?;
-        let resolved_request = domain::resolve_request_draft_variables(
-            &draft,
-            &variables,
-            self.inner.deps.keychain.as_ref(),
-        )?;
-        let resolved = resolved_request.draft;
-        let mut issues = domain::validate_request_content(&resolved);
-        match (&draft.id, &draft.base_revision) {
-            (Some(id), _) => {
-                if !domain::is_safe_local_id(id.as_str()) || !id.as_str().starts_with("req-") {
-                    issues.push(FieldIssue::new(
-                        "id",
-                        "Request id must be a stable req- identifier containing only ASCII letters, digits, '-' or '_'",
-                    ));
-                }
-                if draft.base_revision.as_deref().is_none_or(str::is_empty) {
-                    issues.push(FieldIssue::new(
-                        "baseRevision",
-                        "baseRevision is required when saving an existing request",
-                    ));
-                }
-            }
-            (None, Some(_)) => issues.push(FieldIssue::new(
-                "baseRevision",
-                "baseRevision must be absent when creating a new request",
-            )),
-            (None, None) => {}
-        }
-        if !issues.is_empty() {
-            return Err(AppError::validation("Request validation failed", issues));
-        }
-        match domain::normalize_auth_ref(draft.auth_ref.clone()) {
-            Ok(normalized) => {
-                draft.auth_ref = normalized.as_ref().map(|id| id.as_str().to_owned());
-                if let Some(auth_id) = normalized {
-                    let config = self.inner.deps.workspace.load_auth_config(&auth_id).await?;
-                    let conflicts =
-                        domain::validate_auth_header_conflict(&resolved.headers, &config);
-                    if !conflicts.is_empty() {
-                        return Err(AppError::validation("Request validation failed", conflicts));
-                    }
-                }
-            }
-            Err(issue) => {
-                return Err(AppError::validation(
-                    "Request validation failed",
-                    vec![issue],
-                ))
-            }
-        }
-        self.inner
-            .deps
-            .workspace
-            .save_request_with_placement(draft, placement)
+        self.request_save_with_placement_and_temporary(draft, placement, Vec::new())
             .await
     }
 
@@ -297,11 +240,24 @@ impl Application {
     /// Saves an example using the same request-content validation pipeline as `request_save`
     /// (variable resolution, method/URL/header/form/timeout checks, auth existence and header
     /// conflicts). The stored request snapshot keeps the unresolved template.
-    pub async fn example_save(
+    pub async fn example_save(&self, draft: SavedExampleDraft) -> Result<SavedExample, AppError> {
+        self.example_save_with_temporary(draft, Vec::new()).await
+    }
+
+    pub async fn example_save_with_temporary(
         &self,
         mut draft: SavedExampleDraft,
+        temporary_variables: Vec<KeyValue>,
     ) -> Result<SavedExample, AppError> {
         Self::validate_request_id_value(&draft.request_id)?;
+        let temporary_issues =
+            domain::validate_plain_variable_rows(&temporary_variables, "temporaryVariables");
+        if !temporary_issues.is_empty() {
+            return Err(AppError::validation(
+                "Saved example validation failed",
+                temporary_issues,
+            ));
+        }
         if let Some(id) = &draft.id {
             if !domain::is_safe_example_id(id) {
                 return Err(AppError::validation(
@@ -320,16 +276,17 @@ impl Application {
         draft.request.method = domain::normalize_method(&draft.request.method);
         domain::normalize_saved_example_request_extensions(&mut draft.request);
         let request_draft = draft.request.to_request_draft();
-        let variables = self
-            .inner
-            .deps
-            .workspace
-            .active_environment_variables()
+        let collection_id = self
+            .collection_for_request(&RequestId(draft.request_id.clone()))
             .await?;
-        let resolved = domain::resolve_request_draft_variables(
+        let scopes = self
+            .load_owned_scopes(collection_id.as_deref(), &temporary_variables)
+            .await?;
+        let resolved = domain::resolve_request_draft_variables_with_scopes(
             &request_draft,
-            &variables,
+            scopes.as_scopes(),
             self.inner.deps.keychain.as_ref(),
+            &DeterministicDynamicValues,
         )?
         .draft;
         let issues = domain::validate_request_content(&resolved);
@@ -339,26 +296,24 @@ impl Application {
                 issues,
             ));
         }
-        match domain::normalize_auth_ref(draft.request.auth_ref.clone()) {
-            Ok(normalized) => {
-                draft.request.auth_ref = normalized.as_ref().map(|id| id.as_str().to_owned());
-                if let Some(auth_id) = normalized {
-                    let config = self.inner.deps.workspace.load_auth_config(&auth_id).await?;
-                    let conflicts =
-                        domain::validate_auth_header_conflict(&resolved.headers, &config);
-                    if !conflicts.is_empty() {
-                        return Err(AppError::validation(
-                            "Saved example validation failed",
-                            conflicts,
-                        ));
-                    }
-                }
-            }
-            Err(issue) => {
+        let resolved_auth = self
+            .resolve_request_auth(
+                collection_id.as_deref(),
+                Some(&RequestId(draft.request_id.clone())),
+                None,
+                draft.request.auth_mode,
+                &draft.request.auth_ref,
+                "Saved example validation failed",
+            )
+            .await?;
+        draft.request.auth_ref = resolved_auth.normalized_auth_ref;
+        if let Some(config) = &resolved_auth.config {
+            let conflicts = domain::validate_auth_header_conflict(&resolved.headers, config);
+            if !conflicts.is_empty() {
                 return Err(AppError::validation(
                     "Saved example validation failed",
-                    vec![issue],
-                ))
+                    conflicts,
+                ));
             }
         }
         if let Some(response) = &draft.response {
@@ -848,256 +803,110 @@ impl Application {
         let _ = self.inner.deps.workspace.save_secret_cleanup(&record).await;
     }
 
-    pub async fn auth_list(&self) -> Result<AuthConfigList, AppError> {
-        let _ = self.retry_pending_secret_cleanup().await;
-        let configs = self.inner.deps.workspace.list_auth_configs().await?;
-        self.auth_views(configs).await
-    }
-
-    pub async fn auth_create(&self, create: AuthConfigCreate) -> Result<AuthConfigList, AppError> {
-        let issues = domain::validate_auth_config_create(&create);
-        if !issues.is_empty() {
-            return Err(AppError::validation(
-                "Authentication validation failed",
-                issues,
-            ));
-        }
-        self.inner.deps.workspace.create_auth_config(create).await?;
-        self.auth_list().await
-    }
-
-    pub async fn auth_update(&self, draft: AuthConfigDraft) -> Result<AuthConfigList, AppError> {
-        let issues = domain::validate_auth_config_draft(&draft);
-        if !issues.is_empty() {
-            return Err(AppError::validation(
-                "Authentication validation failed",
-                issues,
-            ));
-        }
-        self.inner.deps.workspace.update_auth_config(draft).await?;
-        self.auth_list().await
-    }
-
-    pub async fn auth_delete(&self, id: &AuthId) -> Result<AuthConfigList, AppError> {
-        if !domain::is_safe_auth_id(id.as_str()) {
-            return Err(AppError::validation(
-                "Invalid authentication id",
-                vec![FieldIssue::new(
-                    "authId",
-                    "Invalid authentication identifier",
-                )],
-            ));
-        }
-        let deleted = self.inner.deps.workspace.delete_auth_config(id).await?;
-        self.cleanup_deleted_auth_secrets(&deleted).await;
-        self.auth_list().await
-    }
-
-    /// Writes/overwrites the secret for one auth configuration. The plaintext value is never
-    /// returned, logged, stored in workspace files or echoed in errors.
-    pub async fn auth_set_secret(
-        &self,
-        id: &AuthId,
-        value: &str,
-    ) -> Result<AuthConfigList, AppError> {
-        if !domain::is_safe_auth_id(id.as_str()) {
-            return Err(AppError::validation(
-                "Invalid authentication id",
-                vec![FieldIssue::new(
-                    "authId",
-                    "Invalid authentication identifier",
-                )],
-            ));
-        }
-        if !domain::is_valid_secret_value(value) {
-            return Err(AppError::validation(
-                "Authentication validation failed",
-                vec![FieldIssue::new(
-                    "value",
-                    "Secret value must be 1-4096 bytes and must not contain NUL, CR or LF",
-                )],
-            ));
-        }
-        let config = self.inner.deps.workspace.load_auth_config(id).await?;
-        self.inner
-            .deps
-            .keychain
-            .set_secret(config.secret_ref().account(), value)
-            .map_err(domain::keychain_error_to_app)?;
-        self.auth_list().await
-    }
-
-    pub async fn auth_clear_secret(&self, id: &AuthId) -> Result<AuthConfigList, AppError> {
-        if !domain::is_safe_auth_id(id.as_str()) {
-            return Err(AppError::validation(
-                "Invalid authentication id",
-                vec![FieldIssue::new(
-                    "authId",
-                    "Invalid authentication identifier",
-                )],
-            ));
-        }
-        let config = self.inner.deps.workspace.load_auth_config(id).await?;
-        match self
-            .inner
-            .deps
-            .keychain
-            .delete_secret(config.secret_ref().account())
-        {
-            Ok(()) | Err(domain::KeychainError::NotFound) => {}
-            Err(error) => return Err(domain::keychain_error_to_app(error)),
-        }
-        self.auth_list().await
-    }
-
-    async fn auth_views(&self, configs: Vec<AuthConfig>) -> Result<AuthConfigList, AppError> {
-        let mut views = Vec::with_capacity(configs.len());
-        for config in configs {
-            let secret_configured = self
-                .inner
-                .deps
-                .keychain
-                .get_secret(config.secret_ref().account())
-                .is_ok();
-            views.push(AuthConfigView {
-                config,
-                secret_configured,
-            });
-        }
-        Ok(AuthConfigList {
-            auth_configs: views,
-        })
-    }
-
-    /// Best-effort cleanup after deleting an auth configuration. Failure never blocks the
-    /// configuration deletion; leftover prefixes/accounts (never secret values) are recorded in
-    /// the workspace cleanup ledger and retried on later auth operations.
-    async fn cleanup_deleted_auth_secrets(&self, deleted: &AuthConfig) {
-        let prefix = domain::auth_account_prefix(&deleted.id);
-        let mut accounts = BTreeSet::new();
-        accounts.insert(deleted.secret_ref().account().to_owned());
-        let list_result = self.inner.deps.keychain.list_accounts();
-        let list_failed = list_result.is_err();
-        if let Ok(list) = list_result {
-            for account in list {
-                if account.starts_with(&prefix) {
-                    accounts.insert(account);
-                }
-            }
-        }
-        let mut failed_accounts = Vec::new();
-        for account in accounts {
-            match self.inner.deps.keychain.delete_secret(&account) {
-                Ok(()) | Err(domain::KeychainError::NotFound) => {}
-                Err(_) => failed_accounts.push(account),
-            }
-        }
-        if list_failed || !failed_accounts.is_empty() {
-            let mut record = self
-                .inner
-                .deps
-                .workspace
-                .load_secret_cleanup()
-                .await
-                .unwrap_or_default();
-            if !record.prefixes.iter().any(|item| item == &prefix) {
-                record.prefixes.push(prefix);
-            }
-            for account in failed_accounts {
-                if !record.accounts.iter().any(|item| item == &account) {
-                    record.accounts.push(account);
-                }
-            }
-            let _ = self.inner.deps.workspace.save_secret_cleanup(&record).await;
-        }
-    }
-
-    async fn retry_pending_secret_cleanup(&self) -> Result<(), AppError> {
-        let record = self.inner.deps.workspace.load_secret_cleanup().await?;
-        if record.is_empty() {
-            return Ok(());
-        }
-        let mut remaining = SecretCleanupRecord::default();
-        let mut accounts: BTreeSet<String> = record.accounts.clone().into_iter().collect();
-        for prefix in &record.prefixes {
-            match self.inner.deps.keychain.list_accounts() {
-                Ok(list) => {
-                    for account in list {
-                        if account.starts_with(prefix) {
-                            accounts.insert(account);
-                        }
-                    }
-                }
-                Err(_) => {
-                    if !remaining.prefixes.contains(prefix) {
-                        remaining.prefixes.push(prefix.clone());
-                    }
-                }
-            }
-        }
-        for account in accounts {
-            match self.inner.deps.keychain.delete_secret(&account) {
-                Ok(()) | Err(domain::KeychainError::NotFound) => {}
-                Err(_) => {
-                    if !remaining.accounts.contains(&account) {
-                        remaining.accounts.push(account);
-                    }
-                }
-            }
-        }
-        if remaining != record {
-            self.inner
-                .deps
-                .workspace
-                .save_secret_cleanup(&remaining)
-                .await?;
-        }
-        Ok(())
-    }
-
     /// Validates and snapshots synchronously, registers cancellation, then returns immediately.
     pub async fn request_execute(
         &self,
-        mut draft: RequestDraft,
+        draft: RequestDraft,
         sink: Arc<dyn EventSink>,
     ) -> Result<ExecutionId, AppError> {
+        self.request_execute_with_params(draft, None, None, Vec::new(), sink)
+            .await
+    }
+
+    pub async fn request_execute_with_params(
+        &self,
+        mut draft: RequestDraft,
+        collection_id: Option<String>,
+        parent_folder_id: Option<String>,
+        temporary_variables: Vec<KeyValue>,
+        sink: Arc<dyn EventSink>,
+    ) -> Result<ExecutionId, AppError> {
+        let temporary_issues =
+            domain::validate_plain_variable_rows(&temporary_variables, "temporaryVariables");
+        if !temporary_issues.is_empty() {
+            return Err(AppError::validation(
+                "Request validation failed",
+                temporary_issues,
+            ));
+        }
         let execution_id = ExecutionId(self.inner.deps.ids.next_id("exec"));
         let created_at = self.inner.deps.clock.now();
-        let variables = self
-            .inner
-            .deps
-            .workspace
-            .active_environment_variables()
-            .await?;
-        draft.auth_ref = match domain::normalize_auth_ref(draft.auth_ref.take()) {
-            Ok(normalized) => normalized.map(|id| id.as_str().to_owned()),
-            Err(issue) => {
-                return Err(AppError::validation(
-                    "Request validation failed",
-                    vec![issue],
-                ))
-            }
-        };
-        let auth_config = match &draft.auth_ref {
-            Some(id) => Some(
-                self.inner
-                    .deps
-                    .workspace
-                    .load_auth_config(&AuthId(id.clone()))
-                    .await?,
-            ),
+        let mut target_collection = match &draft.id {
+            Some(id) => self.collection_for_request(id).await?,
             None => None,
         };
-        let snapshot = prepare_snapshot(
+        if target_collection.is_none() {
+            if let Some(requested) = collection_id {
+                if !domain::is_safe_collection_id(&requested) {
+                    return Err(AppError::validation(
+                        "Request validation failed",
+                        vec![FieldIssue::new(
+                            "collectionId",
+                            "Collection id must be col- followed by 32 lowercase hex characters",
+                        )],
+                    ));
+                }
+                target_collection = Some(requested);
+            } else {
+                target_collection = self.default_collection_id().await?;
+            }
+        }
+        // Only an unsaved draft (no request id) carries an external placement context. Saved
+        // requests always resolve their folder chain from the persisted tree position.
+        let pending_parent_folder_id = match (draft.id.as_ref(), parent_folder_id.as_deref()) {
+            (None, Some(folder_id)) => {
+                let Some(collection_id) = target_collection.as_deref() else {
+                    return Err(Self::invalid_pending_parent_folder(
+                        "Target folder was not found in the target collection",
+                    ));
+                };
+                self.validate_pending_parent_folder(collection_id, folder_id)
+                    .await?;
+                Some(folder_id.to_owned())
+            }
+            _ => None,
+        };
+        let scopes = self
+            .load_owned_scopes(target_collection.as_deref(), &temporary_variables)
+            .await?;
+        let resolved_auth = self
+            .resolve_request_auth(
+                target_collection.as_deref(),
+                draft.id.as_ref(),
+                pending_parent_folder_id.as_deref(),
+                draft.auth_mode,
+                &draft.auth_ref,
+                "Request validation failed",
+            )
+            .await?;
+        draft.auth_ref = resolved_auth.normalized_auth_ref;
+        let auth_config = resolved_auth.config;
+        let oauth2_access_token = if let Some(config) = &auth_config {
+            if config.auth_type() == domain::AuthType::OAuth2 {
+                Some(self.resolve_oauth2_access_token(config).await?)
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+        let (network_defaults, ca_pem, client_identity_pem, cookie_jar) =
+            self.execution_network_context().await?;
+        let snapshot = prepare_snapshot_with_scopes_and_network(
             &draft,
             execution_id.clone(),
             created_at,
-            &variables,
+            scopes.as_scopes(),
+            self.inner.deps.dynamic.as_ref(),
             auth_config.as_ref().map(|config| ExecutionAuth {
                 config,
                 keychain: self.inner.deps.keychain.as_ref(),
+                oauth2_access_token: oauth2_access_token.as_deref(),
             }),
             self.inner.deps.keychain.as_ref(),
+            network_defaults,
+            ca_pem,
+            client_identity_pem,
         )?;
         let (flag, receiver) = CancelFlag::pair();
         {
@@ -1113,7 +922,9 @@ impl Application {
         }
         let application = self.clone();
         tokio::spawn(async move {
-            application.run_execution(snapshot, sink, receiver).await;
+            application
+                .run_execution(snapshot, sink, receiver, cookie_jar)
+                .await;
         });
         Ok(execution_id)
     }
@@ -1308,9 +1119,9 @@ impl Application {
         snapshot: ExecutionSnapshot,
         sink: Arc<dyn EventSink>,
         cancel_receiver: watch::Receiver<bool>,
+        cookie_jar: Arc<std::sync::Mutex<CookieJar>>,
     ) {
         let start = Instant::now();
-        let deadline = start + snapshot.timeout();
         let mut emitter = Emitter {
             sink,
             clock: self.inner.deps.clock.clone(),
@@ -1321,44 +1132,15 @@ impl Application {
         // Pre-hook is reserved and disabled: script text is never interpreted or executed.
         debug_assert!(!snapshot.pre_hook().enabled());
 
-        let transport_request = TransportRequest {
-            method: snapshot.method().to_owned(),
-            url: snapshot.url().to_owned(),
-            headers: snapshot
-                .headers()
-                .iter()
-                .map(|header| (header.key.clone(), header.value.clone()))
-                .collect(),
-            body: snapshot.body().map(<[u8]>::to_vec),
-        };
-
-        let response = {
-            let send = self.inner.deps.transport.send(transport_request);
-            tokio::pin!(send);
-            tokio::select! {
-                biased;
-                _ = wait_cancel(cancel_receiver.clone()) => {
-                    let outcome = RunOutcome::cancelled(elapsed_ms(start), None, 0, None, false, false);
-                    self.finish_execution(&snapshot, &mut emitter, outcome).await;
-                    return;
-                }
-                _ = tokio::time::sleep_until(deadline) => {
-                    let error = AppError::new(error_codes::TIMEOUT, "Request timed out", true);
-                    let outcome = RunOutcome::failed(elapsed_ms(start), None, 0, None, false, false, error);
-                    self.finish_execution(&snapshot, &mut emitter, outcome).await;
-                    return;
-                }
-                result = &mut send => match result {
-                    Ok(response) => response,
-                    Err(error) => {
-                        let app_error = AppError::new(error.code, error.message, error.retryable);
-                        let outcome = RunOutcome::failed(
-                            elapsed_ms(start), None, 0, None, false, false, app_error,
-                        );
-                        self.finish_execution(&snapshot, &mut emitter, outcome).await;
-                        return;
-                    }
-                }
+        let (response, response_deadline) = match self
+            .acquire_response_with_retry(&snapshot, cancel_receiver.clone(), cookie_jar)
+            .await
+        {
+            network::AcquireOutcome::Response { response, deadline } => (response, deadline),
+            network::AcquireOutcome::Finished(outcome) => {
+                self.finish_execution(&snapshot, &mut emitter, outcome)
+                    .await;
+                return;
             }
         };
 
@@ -1419,7 +1201,7 @@ impl Application {
                 _ = wait_cancel(cancel_receiver.clone()) => {
                     break LoopStop::Cancelled;
                 }
-                _ = tokio::time::sleep_until(deadline) => {
+                _ = tokio::time::sleep_until(response_deadline) => {
                     break LoopStop::Timeout;
                 }
                 item = body_stream.next() => item,

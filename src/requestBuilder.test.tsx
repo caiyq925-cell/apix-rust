@@ -93,6 +93,7 @@ function definition(overrides: Partial<RequestDefinition> = {}): RequestDefiniti
     graphqlVariables: '',
     graphqlOperationName: null,
     ...overrides,
+    variables: overrides.variables ?? [],
   };
 }
 
@@ -873,6 +874,7 @@ describe('V0.1-007 request builder and response workspace', () => {
         bodyFileName: null,
         graphqlVariables: '',
         graphqlOperationName: null,
+        variables: [],
       },
       response: exampleResponse,
     };
@@ -969,6 +971,7 @@ describe('V0.1-007 request builder and response workspace', () => {
         bodyFileName: null,
         graphqlVariables: '',
         graphqlOperationName: null,
+        variables: [],
       },
       response: {
         status: 201,
@@ -1126,6 +1129,7 @@ describe('V0.1-007 request builder and response workspace', () => {
       bodyFileName: null,
       graphqlVariables: '',
       graphqlOperationName: null,
+      variables: [],
     };
     const exampleId = 'ex-00000000000000000000000000000001';
     const savedExample: SavedExample = {

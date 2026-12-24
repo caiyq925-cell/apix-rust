@@ -75,6 +75,9 @@ const featureSources = [
   'src/features/tabs/tabExecutionModel.ts',
   'src/features/tabs/tabNotifications.ts',
   'src/features/tabs/tabWorkspaceSummary.ts',
+  'src/features/tabs/tabRefreshModel.ts',
+  'src/features/tabs/useTabCancel.ts',
+  'src/features/tabs/useTabWorkspaceRefresh.ts',
   'src/features/tabs/types.ts',
   'src/features/tabs/useTabConfirm.ts',
   'src/features/tabs/useTabExecution.ts',
@@ -82,6 +85,7 @@ const featureSources = [
   'src/features/tabs/useTabsController.ts',
   'src/features/tabs/useTabSetters.ts',
   'src/features/tabs/useTabFileOrigin.ts',
+  'src/features/tabs/useTabQueries.ts',
   'src/features/tabs/messages.ts',
   'src/features/tabs/index.ts',
 ]

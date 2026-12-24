@@ -985,21 +985,23 @@ describe('V0.1-012 S2a multi-tab drafts and execution context', () => {
 
   it('keeps tabs on same-workspace refresh, resets on workspace change with best-effort cancel, and restores only the first tab on restart', async () => {
     await renderApp();
-    fireEvent.change(urlInput(), { target: { value: 'http://api.test/a-dirty' } });
     await openViaTree(/api\.test\/b/, 'http://api.test/b');
 
-    // S2a: same workspace refresh only refreshes the list and keeps tabs/drafts.
+    // S2b: clean same-workspace refresh only refreshes the list and keeps tabs/selection.
     vi.mocked(desktopClient.workspaceOpen).mockResolvedValueOnce(workspaceFixture());
     fireEvent.click(screen.getByRole('button', { name: '刷新工作区' }));
     await waitFor(() => expect(desktopClient.workspaceOpen).toHaveBeenCalledTimes(2));
     await flushMicrotasks();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(tabElements()).toHaveLength(2);
-    expect(tabByTitle(/a-dirty/).getAttribute('data-dirty')).toBe('true');
     expect(urlInput().value).toBe('http://api.test/b');
 
-    // workspaceId change clears tabs, best-effort cancels running executions, and loads the first tab.
+    // Dirty + running workspaceId change: confirmed refresh cancels once, resets and loads the first tab.
+    fireEvent.change(urlInput(), { target: { value: 'http://api.test/b-dirty' } });
+    fireEvent.click(tabByTitle(/api\.test\/a/));
+    await waitFor(() => expect(urlInput().value).toBe('http://api.test/a'));
+    fireEvent.change(urlInput(), { target: { value: 'http://api.test/a-dirty' } });
     const calls = mockExecutions();
-    fireEvent.click(tabByTitle(/api\.test\/a-dirty/));
     fireEvent.click(screen.getByRole('button', { name: '发送' }));
     await waitFor(() => expect(calls).toHaveLength(1));
     await act(async () => {
@@ -1027,7 +1029,14 @@ describe('V0.1-012 S2a multi-tab drafts and execution context', () => {
     definitions['req-z'] = definition('req-z', 'GET', 'http://api.test/z', 'rev-z');
     vi.mocked(desktopClient.workspaceOpen).mockResolvedValueOnce(switched);
     fireEvent.click(screen.getByRole('button', { name: '刷新工作区' }));
+    const refreshConfirm = await screen.findByRole('alertdialog');
+    expect(refreshConfirm.textContent).toContain('刷新工作区会丢弃未保存的改动和运行中的请求');
+    expect(document.activeElement).toBe(
+      within(refreshConfirm).getByRole('button', { name: '取消刷新' }),
+    );
+    fireEvent.click(within(refreshConfirm).getByRole('button', { name: '确认刷新' }));
     await waitFor(() => expect(urlInput().value).toBe('http://api.test/z'));
+    expect(desktopClient.requestCancel).toHaveBeenCalledTimes(1);
     expect(desktopClient.requestCancel).toHaveBeenCalledWith({ executionId: 'exec-reset' });
     expect(tabElements()).toHaveLength(1);
     expect(tabByTitle(/GET http:\/\/api\.test\/z/)).toBeTruthy();

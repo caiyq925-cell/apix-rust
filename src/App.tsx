@@ -95,6 +95,8 @@ import {
   type RequestTabsHandle,
   type TabConfirmTarget,
   useTabConfirm,
+  type TabWorkspaceRefreshController,
+  useTabWorkspaceRefresh,
   useTabExecution,
   useTabSave,
   reportTabLoadError,
@@ -651,33 +653,6 @@ export function App() {
     [],
   );
 
-  const refreshWorkspaceView = useCallback(
-    async (announce: boolean): Promise<WorkspaceOpenResponse | null> => {
-      const seq = ++workspaceSeqRef.current;
-      try {
-        const view = await desktopClient.workspaceOpen();
-        if (seq !== workspaceSeqRef.current) return null;
-        setWorkspace(view);
-        clearTemporaryVariables();
-        dismissToastKey('workspace');
-        if (announce) {
-          pushToast({
-            key: 'tree',
-            tone: 'success',
-            message: { kind: 'plain', key: 'workspaceRefreshed' },
-          });
-        }
-        return view;
-      } catch (error) {
-        if (seq === workspaceSeqRef.current) {
-          showTreeError(error, 'loadFailed');
-        }
-        return null;
-      }
-    },
-    [clearTemporaryVariables, dismissToastKey, pushToast, showTreeError],
-  );
-
   const errorText = (error: ApiError): string => apiErrorText(error, t);
 
   const historyStatusLabel = (
@@ -755,15 +730,40 @@ export function App() {
     t,
   });
   const { handleExecute, handleCancel } = executionController;
+  const workspaceRefreshRef = useRef<TabWorkspaceRefreshController | null>(null);
   const tabConfirm = useTabConfirm({
     pushToast,
     dismissToastKey,
-    onAccept: (target: TabConfirmTarget) => {
-      if (target.kind === 'close-tab') {
-        executionController.cancelForClose(target.tabId);
-      }
+    onAccept: (target: TabConfirmTarget) =>
+      target.kind === 'close-tab'
+        ? executionController.cancelForClose(target.tabId)
+        : void workspaceRefreshRef.current?.confirmRefresh(target),
+    onCancel: (target: TabConfirmTarget) => {
+      if (target.kind === 'refresh-workspace') workspaceRefreshRef.current?.cancelRefresh(target);
     },
   });
+  const workspaceRefresh = useTabWorkspaceRefresh({
+    tabs,
+    tabConfirm,
+    workspaceSeqRef,
+    tabsWorkspaceIdRef,
+    historySeqRef,
+    setHistoryLoading,
+    setWorkspace,
+    clearTemporaryVariables,
+    dismissToastKey,
+    pushToast,
+    showTreeError,
+    guardWorkspaceRefresh: (trigger, proceed) =>
+      variables.guardWorkspaceRefresh(trigger, () =>
+        network.guardWorkspaceRefresh(trigger, proceed),
+      ),
+    cancelRunningForRefresh: executionController.cancelRunningForRefresh,
+    focusTab: focusTabSoon,
+    treeBusyRef,
+    setTreeBusy,
+  });
+  workspaceRefreshRef.current = workspaceRefresh;
 
   const loadRequestByIdNow = useCallback(
     async (id: string, source: RequestLoadSource = 'selection') => {
@@ -1426,23 +1426,6 @@ export function App() {
       treeBusyRef.current = false;
       setTreeBusy(false);
     }
-  };
-
-  const handleTreeRefresh = async (trigger: HTMLElement | null = null) => {
-    if (treeBusyRef.current) return;
-    await variables.guardWorkspaceRefresh(trigger, () =>
-      network.guardWorkspaceRefresh(trigger, async () => {
-        if (treeBusyRef.current) return;
-        treeBusyRef.current = true;
-        setTreeBusy(true);
-        try {
-          await refreshWorkspaceView(true);
-        } finally {
-          treeBusyRef.current = false;
-          setTreeBusy(false);
-        }
-      }),
-    );
   };
 
   const handleNewRequest = (
@@ -5044,7 +5027,7 @@ export function App() {
                   requestCount={workspace?.requests.length ?? 0}
                   onNewCollection={beginNewCollection}
                   onNewFolder={beginNewFolderFromSidebar}
-                  onRefresh={(trigger) => void handleTreeRefresh(trigger)}
+                  onRefresh={(trigger) => void workspaceRefresh.requestRefresh(trigger)}
                   onNewRequest={() => handleNewRequest()}
                 />
               </div>
@@ -5170,6 +5153,7 @@ export function App() {
                 activeTabId={tabs.activeTabId}
                 desktopReady={desktopReady}
                 t={t}
+                interactionLocked={workspaceRefresh.busy}
                 onActivate={(tabId) => tabs.activateTab(tabId)}
                 onNewTab={() => handleNewRequest()}
                 onCloseTab={(tabId, trigger) => {

@@ -575,6 +575,9 @@ describe('V0.1-008 variable scopes and dynamic variables UI', () => {
     vi.mocked(desktopClient.workspaceOpen).mockResolvedValueOnce(baseWorkspace);
     vi.mocked(desktopClient.requestLoad).mockResolvedValueOnce(baseDefinition);
     fireEvent.click(screen.getByRole('button', { name: '刷新工作区' }));
+    const refreshConfirm = await screen.findByRole('alertdialog');
+    expect(refreshConfirm.textContent).toContain('刷新工作区会丢弃未保存的改动和运行中的请求');
+    fireEvent.click(within(refreshConfirm).getByRole('button', { name: '确认刷新' }));
     await waitFor(() => expect(desktopClient.workspaceOpen).toHaveBeenCalledTimes(3));
     await waitFor(() => expect(within(panel()).queryByLabelText('变量名 1')).toBeNull());
   });

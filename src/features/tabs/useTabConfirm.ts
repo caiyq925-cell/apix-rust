@@ -12,6 +12,7 @@ interface Options {
   pushToast: (toast: ToastDraft) => void;
   dismissToastKey: (key: ToastKey) => void;
   onAccept: (target: TabConfirmTarget) => void;
+  onCancel?: (target: TabConfirmTarget) => void;
 }
 
 /**
@@ -19,7 +20,7 @@ interface Options {
  * safe default focus on keep, Escape keeps, Tab cycles inside the two actions and cancel
  * restores focus to the triggering control.
  */
-export function useTabConfirm({ pushToast, dismissToastKey, onAccept }: Options) {
+export function useTabConfirm({ pushToast, dismissToastKey, onAccept, onCancel }: Options) {
   const [pending, setPending] = useState<TabConfirmTarget | null>(null);
   const pendingRef = useRef<TabConfirmTarget | null>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
@@ -27,9 +28,13 @@ export function useTabConfirm({ pushToast, dismissToastKey, onAccept }: Options)
   const acceptRef = useRef<HTMLButtonElement | null>(null);
   const onAcceptRef = useRef(onAccept);
   onAcceptRef.current = onAccept;
+  const onCancelRef = useRef(onCancel);
+  onCancelRef.current = onCancel;
 
   const ask = useCallback(
     (target: TabConfirmTarget, trigger: HTMLElement | null) => {
+      const previous = pendingRef.current;
+      if (previous !== null) onCancelRef.current?.(previous);
       pendingRef.current = target;
       triggerRef.current = trigger;
       setPending(target);
@@ -57,13 +62,15 @@ export function useTabConfirm({ pushToast, dismissToastKey, onAccept }: Options)
   );
 
   const cancel = useCallback(() => {
-    if (pendingRef.current === null) return;
+    const target = pendingRef.current;
+    if (target === null) return;
     pendingRef.current = null;
     setPending(null);
     dismissToastKey('tab-confirm');
     const trigger = triggerRef.current;
     triggerRef.current = null;
     trigger?.focus();
+    onCancelRef.current?.(target);
   }, [dismissToastKey]);
 
   const accept = useCallback(() => {
@@ -113,3 +120,5 @@ export function useTabConfirm({ pushToast, dismissToastKey, onAccept }: Options)
     handleKeyDown,
   };
 }
+
+export type TabConfirmController = ReturnType<typeof useTabConfirm>;

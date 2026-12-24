@@ -1,6 +1,7 @@
 export const tabMessages = {
   zh: {
     tabRunning: '运行中',
+    requestTabsLabel: '请求标签',
     tabCloseKeep: '保留标签',
     tabCloseConfirm: '确认关闭标签',
     tabCloseDirtyPrompt: '关闭此标签会丢弃未保存的草稿，是否继续？',
@@ -13,6 +14,7 @@ export const tabMessages = {
   },
   en: {
     tabRunning: 'Running',
+    requestTabsLabel: 'Request tabs',
     tabCloseKeep: 'Keep tab',
     tabCloseConfirm: 'Close tab',
     tabCloseDirtyPrompt: 'Closing this tab discards its unsaved draft. Continue?',

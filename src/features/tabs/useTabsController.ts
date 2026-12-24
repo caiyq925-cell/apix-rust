@@ -22,6 +22,7 @@ import {
 } from './tabModel';
 import type { RenameSnapshot, TabConfirmTarget, TabState, TabsState } from './types';
 import { useTabFileOrigin } from './useTabFileOrigin';
+import { useTabQueries } from './useTabQueries';
 import { useTabSetters } from './useTabSetters';
 
 export interface TabsControllerOptions {
@@ -31,6 +32,10 @@ export interface TabsControllerOptions {
   onReloadSuccess: () => void;
   onReloadError: (error: unknown) => void;
   onTabClosed: (nextActiveId: string, info: { wasActive: boolean; closedTabId: string }) => void;
+}
+
+export interface ResetWorkspaceOptions {
+  cancelRunning?: boolean;
 }
 
 export type CloseRequestResult =
@@ -234,15 +239,21 @@ export function useTabsController(options: TabsControllerOptions) {
   );
 
   const resetForWorkspace = useCallback(
-    async (firstRequestId: string | null): Promise<void> => {
+    async (firstRequestId: string | null, options?: ResetWorkspaceOptions): Promise<void> => {
       const intent = ++intentRef.current;
       const current = stateRef.current as TabsState;
-      for (const tab of current.tabs) {
-        const execution = tab.execution;
-        if (execution !== null && isActiveExecution(execution) && execution.executionId !== null) {
-          void desktopClient
-            .requestCancel({ executionId: execution.executionId })
-            .catch(() => undefined);
+      if (options?.cancelRunning !== false) {
+        for (const tab of current.tabs) {
+          const execution = tab.execution;
+          if (
+            execution !== null &&
+            isActiveExecution(execution) &&
+            execution.executionId !== null
+          ) {
+            void desktopClient
+              .requestCancel({ executionId: execution.executionId })
+              .catch(() => undefined);
+          }
         }
       }
       const blank = createBlankTab(nextTabId(), null);
@@ -327,22 +338,7 @@ export function useTabsController(options: TabsControllerOptions) {
     [commit],
   );
 
-  const tabsForRequest = useCallback(
-    (requestId: string): TabState[] =>
-      (stateRef.current as TabsState).tabs.filter((tab) => tab.requestId === requestId),
-    [],
-  );
-
-  const anyTabForRequestDirtyOrSaving = useCallback(
-    (requestId: string): boolean =>
-      tabsForRequest(requestId).some((tab) => tab.dirty || tab.saving),
-    [tabsForRequest],
-  );
-
-  const runningTabForRequest = useCallback(
-    (requestId: string): boolean => tabsForRequest(requestId).some((tab) => tabRunning(tab)),
-    [tabsForRequest],
-  );
+  const queries = useTabQueries(getState);
 
   const markClosing = useCallback(
     (tabId: string, closing: boolean) => {
@@ -383,9 +379,7 @@ export function useTabsController(options: TabsControllerOptions) {
     applyRenameToTabs,
     clearAuthRefForAll,
     clearPlacementForCollection,
-    tabsForRequest,
-    anyTabForRequestDirtyOrSaving,
-    runningTabForRequest,
+    ...queries,
     markClosing,
     ...fileOrigin,
     editActiveDraft: activeSetters.editActiveDraft,

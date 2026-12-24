@@ -554,6 +554,8 @@ describe('V0.1-012 S2a R1 regressions', () => {
     const historyAfterRetry = vi.mocked(desktopClient.historyList).mock.calls.length;
     const cookiesAfterRetry = vi.mocked(desktopClient.cookieJarList).mock.calls.length;
     fireEvent.click(screen.getByRole('button', { name: '刷新工作区' }));
+    const refreshConfirm = await screen.findByRole('alertdialog');
+    fireEvent.click(within(refreshConfirm).getByRole('button', { name: '确认刷新' }));
     await waitFor(() => expect(urlInput().value).toBe('http://api.test/b'));
     expect(tabElements()).toHaveLength(1);
     act(() => resetCalls[0].onEvent(completedEvent('exec-reset', 2)));

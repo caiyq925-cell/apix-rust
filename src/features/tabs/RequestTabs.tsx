@@ -2,6 +2,7 @@ import {
   forwardRef,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
+  useEffect,
   useImperativeHandle,
   useRef,
 } from 'react';
@@ -23,10 +24,30 @@ interface Props {
   onNewTab: (trigger: HTMLElement) => void;
   onCloseTab: (tabId: string, trigger: HTMLElement) => void;
   authControl: ReactNode;
+  interactionLocked?: boolean;
+}
+
+function scrollNodeIntoView(node: HTMLElement | null | undefined): void {
+  if (node === null || node === undefined) return;
+  const group = node.parentElement;
+  const target = group !== null && group.classList.contains('request-tab-group') ? group : node;
+  if (typeof target.scrollIntoView === 'function') {
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
 }
 
 export const RequestTabs = forwardRef<RequestTabsHandle, Props>(function RequestTabs(
-  { tabs, activeTabId, desktopReady, t, onActivate, onNewTab, onCloseTab, authControl },
+  {
+    tabs,
+    activeTabId,
+    desktopReady,
+    t,
+    onActivate,
+    onNewTab,
+    onCloseTab,
+    authControl,
+    interactionLocked = false,
+  },
   ref,
 ) {
   const tabRefs = useRef<Map<string, HTMLDivElement>>(new Map());
@@ -37,18 +58,22 @@ export const RequestTabs = forwardRef<RequestTabsHandle, Props>(function Request
       focusTab: (tabId: string) => {
         const node = tabRefs.current.get(tabId);
         if (node !== undefined && typeof node.focus === 'function') node.focus();
+        scrollNodeIntoView(node);
       },
     }),
     [],
   );
 
+  useEffect(() => {
+    scrollNodeIntoView(tabRefs.current.get(activeTabId));
+  }, [activeTabId]);
+
   const focusAndActivate = (tabId: string) => {
+    if (interactionLocked) return;
     onActivate(tabId);
     const node = tabRefs.current.get(tabId);
     if (node !== undefined && typeof node.focus === 'function') node.focus();
-    if (node !== undefined && typeof node.scrollIntoView === 'function') {
-      node.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    }
+    scrollNodeIntoView(node);
   };
 
   const handleTabKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>, tabId: string) => {
@@ -72,7 +97,7 @@ export const RequestTabs = forwardRef<RequestTabsHandle, Props>(function Request
 
   return (
     <div className="tab-strip">
-      <div className="tab-strip-scroll" role="tablist" aria-label={t('requestTitle')}>
+      <div className="tab-strip-scroll" role="tablist" aria-label={t('requestTabsLabel')}>
         {tabs.map((tab) => {
           const isActive = tab.id === activeTabId;
           const running = tabRunning(tab);
@@ -94,6 +119,7 @@ export const RequestTabs = forwardRef<RequestTabsHandle, Props>(function Request
                 }}
                 role="tab"
                 aria-selected={isActive}
+                aria-disabled={interactionLocked ? true : undefined}
                 aria-label={nameParts.join(' · ')}
                 tabIndex={isActive ? 0 : -1}
                 className={isActive ? 'request-tab is-active' : 'request-tab'}
@@ -101,7 +127,9 @@ export const RequestTabs = forwardRef<RequestTabsHandle, Props>(function Request
                 data-request-id={tab.requestId ?? ''}
                 data-dirty={tab.dirty ? 'true' : 'false'}
                 data-running={running ? 'true' : 'false'}
-                onClick={() => onActivate(tab.id)}
+                onClick={() => {
+                  if (!interactionLocked) onActivate(tab.id);
+                }}
                 onKeyDown={(event) => handleTabKeyDown(event, tab.id)}
               >
                 <span className={`method-tag method-${method.toLowerCase()}`}>{method}</span>
@@ -114,9 +142,16 @@ export const RequestTabs = forwardRef<RequestTabsHandle, Props>(function Request
                 className="tab-close"
                 aria-label={t('closeTab')}
                 title={t('closeTab')}
+                disabled={interactionLocked}
                 onClick={(event) => {
                   event.stopPropagation();
-                  onCloseTab(tab.id, event.currentTarget);
+                  if (!interactionLocked) onCloseTab(tab.id, event.currentTarget);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter' && event.key !== ' ') return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  if (!interactionLocked) onCloseTab(tab.id, event.currentTarget);
                 }}
               >
                 <CloseIcon className="icon-sm" />
@@ -129,8 +164,10 @@ export const RequestTabs = forwardRef<RequestTabsHandle, Props>(function Request
           className="tab-new-button"
           aria-label={t('newTab')}
           title={t('newTab')}
-          disabled={!desktopReady}
-          onClick={(event) => onNewTab(event.currentTarget)}
+          disabled={!desktopReady || interactionLocked}
+          onClick={(event) => {
+            if (!interactionLocked) onNewTab(event.currentTarget);
+          }}
         >
           +
         </button>

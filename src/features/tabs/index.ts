@@ -48,7 +48,20 @@ export { useTabConfirm } from './useTabConfirm';
 export { useTabExecution } from './useTabExecution';
 export { type ReloadTarget, useTabSave } from './useTabSave';
 export {
+  isWorkspaceIdChanged,
+  needsRefreshConfirm,
+  runningExecutionIdsForRefresh,
+  summarizeTabsForRefresh,
+  type TabRefreshCounts,
+} from './tabRefreshModel';
+export type { TabConfirmController } from './useTabConfirm';
+export {
+  type TabWorkspaceRefreshController,
+  useTabWorkspaceRefresh,
+} from './useTabWorkspaceRefresh';
+export {
   type CloseRequestResult,
+  type ResetWorkspaceOptions,
   type TabsController,
   type TabsControllerOptions,
   useTabsController,

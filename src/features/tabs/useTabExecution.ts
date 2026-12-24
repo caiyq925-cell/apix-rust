@@ -15,15 +15,13 @@ import type { KeyValue } from '../../contract/generated';
 import { blankViewer } from './types';
 import {
   tabDisplayTitle,
-  withTabBeginCancel,
-  withTabCancelError,
   withTabCancelIntent,
-  withTabCancelResult,
   withTabExecuteRejection,
   withTabExecuteResponse,
   withTabExecutionEvent,
 } from './tabModel';
 import type { TabsController } from './useTabsController';
+import { useTabCancel } from './useTabCancel';
 
 interface ExecutionOptions {
   desktopReady: boolean;
@@ -98,55 +96,10 @@ export function useTabExecution(tabsController: TabsController, options: Executi
     [],
   );
 
-  const startCancel = useCallback(
-    (tabId: string, runId: number, executionId: string) => {
-      const tab = tabsController.getTab(tabId);
-      if (
-        tab === null ||
-        tab.execution === null ||
-        tab.execution.runId !== runId ||
-        tab.execution.executionId !== executionId
-      ) {
-        return;
-      }
-      tabsController.updateTab(tabId, (current) => withTabBeginCancel(current, runId));
-      void (async () => {
-        try {
-          const response = await desktopClientRequestCancel(executionId);
-          tabsController.updateTab(tabId, (current) =>
-            withTabCancelResult(current, runId, executionId, response.outcome),
-          );
-        } catch (error) {
-          const latest = tabsController.getTab(tabId);
-          if (latest === null || latest.execution?.runId !== runId) return;
-          tabsController.updateTab(tabId, (current) => {
-            const next = withTabCancelError(current, runId, executionId);
-            return next.closing ? { ...next, closing: false } : next;
-          });
-          const apiError = toApiError(error);
-          const active = tabsController.getActive().id === tabId;
-          if (active) {
-            optionsRef.current.pushToast({
-              key: 'request',
-              tone: 'error',
-              message: { kind: 'api', error: apiError },
-            });
-          } else {
-            optionsRef.current.pushToast({
-              key: 'request',
-              tone: 'error',
-              message: {
-                kind: 'tabError',
-                title: tabDisplayTitle(latest, optionsRef.current.t('requestTab')),
-                error: apiError,
-              },
-            });
-          }
-        }
-      })();
-    },
-    [tabsController],
-  );
+  const { startCancel, cancelRunningForRefresh } = useTabCancel(tabsController, {
+    pushToast: (toast) => optionsRef.current.pushToast(toast),
+    t: (key) => optionsRef.current.t(key),
+  });
 
   const handleExecute = useCallback(async () => {
     const controller = tabsController;
@@ -364,9 +317,10 @@ export function useTabExecution(tabsController: TabsController, options: Executi
         return;
       }
       controller.markClosing(tabId, true);
+      const title = tabDisplayTitle(tab, optionsRef.current.t('requestTab'));
       if (current.cancelRequested || current.cancelInFlight) {
         if (current.executionId !== null && !current.cancelInFlight) {
-          startCancel(tabId, current.runId, current.executionId);
+          startCancel(tabId, current.runId, current.executionId, title);
         }
         return;
       }
@@ -375,12 +329,14 @@ export function useTabExecution(tabsController: TabsController, options: Executi
           ? { ...target, closing: true, execution: applyCancelIntent(target.execution) }
           : target,
       );
-      if (current.executionId !== null) startCancel(tabId, current.runId, current.executionId);
+      if (current.executionId !== null) {
+        startCancel(tabId, current.runId, current.executionId, title);
+      }
     },
     [startCancel, tabsController],
   );
 
-  return { handleExecute, handleCancel, cancelForClose };
+  return { handleExecute, handleCancel, cancelForClose, cancelRunningForRefresh };
 }
 
 function desktopClientRequestExecute(
@@ -388,7 +344,4 @@ function desktopClientRequestExecute(
   onEvent: Parameters<typeof desktopClient.requestExecute>[1],
 ) {
   return desktopClient.requestExecute(params, onEvent);
-}
-function desktopClientRequestCancel(executionId: string) {
-  return desktopClient.requestCancel({ executionId });
 }

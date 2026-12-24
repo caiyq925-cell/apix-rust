@@ -15,7 +15,7 @@
 }
 .tab-strip-scroll .request-tab-group {
   flex: 0 1 auto;
-  min-width: 96px;
+  min-width: 140px;
   max-width: 240px;
 }
 .tab-strip-scroll .request-tab {
@@ -23,6 +23,10 @@
   min-width: 0;
 }
 .tab-strip-scroll .request-tab.is-active {
+  cursor: default;
+}
+.tab-strip-scroll .request-tab[aria-disabled="true"],
+.tab-strip-scroll .tab-close:disabled {
   cursor: default;
 }
 .tab-strip-scroll .tab-url {

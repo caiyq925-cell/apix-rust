@@ -1,0 +1,41 @@
+== V0.1-012 S2b / parent V3 desktop smoke ==
+PASS test server ready on loopback 
+PASS startup single first tab [{"label": "GET http://127.0.0.1:8799/ok", "reqId": "req-11111111111111111111111111111111", "selected": true, "dirty": false, "running": false, "rect": [280, 48, 193.33750915527344, 33.60000228881836], "closeRect": [473.3374938964844, 54.79999923706055, 20, 20]}]
+PASS S1 search opens new tab and keeps query 
+PASS clean same-workspace refresh keeps tabs and active selection ['req-11111111111111111111111111111111', 'req-66666666666666666666666666666666']
+PASS conflict keeps Beta dirty with localized save-conflict message 保存失败: 保存冲突：请求已被其他变更修改，当前草稿未保存。重新加载最新版本
+PASS conflict cancel keeps Beta draft 
+PASS conflict reload loads latest Beta 
+PASS other tab unaffected by Beta conflict 
+PASS B executes while C running; C keeps running 
+PASS cancel only C execution 
+PASS native Enter on close button opens dirty close confirm {"text": "关闭此标签会丢弃未保存的草稿，是否继续？http://127.0.0.1:8799/status/204保留标签确认关闭标签", "role": "alertdialog", "buttons": ["保留标签", "确认关闭标签"], "activeText": "保留标签", "activeClass": "outline-button small-button toast-confirm-keep"}
+PASS Escape restores focus to close button tab-close
+PASS native Space on close button opens same close confirm 
+PASS dirty close removes tab and focuses fallback req-33333333333333333333333333333333
+PASS running close prompt cancel-first 
+PASS running close removes tab without orphan 
+PASS matrix state has 7+ tabs with long active dirty+running tab ['req-11111111111111111111111111111111', 'req-66666666666666666666666666666666', 'req-33333333333333333333333333333333', 'req-77777777777777777777777777777777', 'req-88888888888888888888888888888888', 'req-99999999999999999999999999999999', 'req-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa']
+PASS matrix 1280x800-dark-zh {"geo": {"viewport": true, "noDocOverflow": true, "scrollable": true, "activeVisible": true, "closeVisible": true, "authVisible": true, "dirtyDotVisible": true, "runningDotVisible": true, "activeReqC": true, "activeTitleLong": true, "urlTruncatedOrFits": true, "tablistLabel": true, "closeLabel": true, "newLabel": true, "closeTabIndex": true, "newTabIndex": true, "theme": true, "focusTab": true, "f
+PASS matrix 1280x800-dark-en {"geo": {"viewport": true, "noDocOverflow": true, "scrollable": true, "activeVisible": true, "closeVisible": true, "authVisible": true, "dirtyDotVisible": true, "runningDotVisible": true, "activeReqC": true, "activeTitleLong": true, "urlTruncatedOrFits": true, "tablistLabel": true, "closeLabel": true, "newLabel": true, "closeTabIndex": true, "newTabIndex": true, "theme": true, "focusTab": true, "f
+PASS matrix 1280x800-light-zh {"geo": {"viewport": true, "noDocOverflow": true, "scrollable": true, "activeVisible": true, "closeVisible": true, "authVisible": true, "dirtyDotVisible": true, "runningDotVisible": true, "activeReqC": true, "activeTitleLong": true, "urlTruncatedOrFits": true, "tablistLabel": true, "closeLabel": true, "newLabel": true, "closeTabIndex": true, "newTabIndex": true, "theme": true, "focusTab": true, "f
+PASS matrix 1280x800-light-en {"geo": {"viewport": true, "noDocOverflow": true, "scrollable": true, "activeVisible": true, "closeVisible": true, "authVisible": true, "dirtyDotVisible": true, "runningDotVisible": true, "activeReqC": true, "activeTitleLong": true, "urlTruncatedOrFits": true, "tablistLabel": true, "closeLabel": true, "newLabel": true, "closeTabIndex": true, "newTabIndex": true, "theme": true, "focusTab": true, "f
+PASS matrix 960x600-dark-zh {"geo": {"viewport": true, "noDocOverflow": true, "scrollable": true, "activeVisible": true, "closeVisible": true, "authVisible": true, "dirtyDotVisible": true, "runningDotVisible": true, "activeReqC": true, "activeTitleLong": true, "urlTruncatedOrFits": true, "tablistLabel": true, "closeLabel": true, "newLabel": true, "closeTabIndex": true, "newTabIndex": true, "theme": true, "focusTab": true, "f
+PASS matrix 960x600-dark-en {"geo": {"viewport": true, "noDocOverflow": true, "scrollable": true, "activeVisible": true, "closeVisible": true, "authVisible": true, "dirtyDotVisible": true, "runningDotVisible": true, "activeReqC": true, "activeTitleLong": true, "urlTruncatedOrFits": true, "tablistLabel": true, "closeLabel": true, "newLabel": true, "closeTabIndex": true, "newTabIndex": true, "theme": true, "focusTab": true, "f
+PASS matrix 960x600-light-zh {"geo": {"viewport": true, "noDocOverflow": true, "scrollable": true, "activeVisible": true, "closeVisible": true, "authVisible": true, "dirtyDotVisible": true, "runningDotVisible": true, "activeReqC": true, "activeTitleLong": true, "urlTruncatedOrFits": true, "tablistLabel": true, "closeLabel": true, "newLabel": true, "closeTabIndex": true, "newTabIndex": true, "theme": true, "focusTab": true, "f
+PASS matrix 960x600-light-en {"geo": {"viewport": true, "noDocOverflow": true, "scrollable": true, "activeVisible": true, "closeVisible": true, "authVisible": true, "dirtyDotVisible": true, "runningDotVisible": true, "activeReqC": true, "activeTitleLong": true, "urlTruncatedOrFits": true, "tablistLabel": true, "closeLabel": true, "newLabel": true, "closeTabIndex": true, "newTabIndex": true, "theme": true, "focusTab": true, "f
+PASS matrix 800x600-dark-zh {"geo": {"viewport": true, "noDocOverflow": true, "scrollable": true, "activeVisible": true, "closeVisible": true, "authVisible": true, "dirtyDotVisible": true, "runningDotVisible": true, "activeReqC": true, "activeTitleLong": true, "urlTruncatedOrFits": true, "tablistLabel": true, "closeLabel": true, "newLabel": true, "closeTabIndex": true, "newTabIndex": true, "theme": true, "focusTab": true, "f
+PASS matrix 800x600-dark-en {"geo": {"viewport": true, "noDocOverflow": true, "scrollable": true, "activeVisible": true, "closeVisible": true, "authVisible": true, "dirtyDotVisible": true, "runningDotVisible": true, "activeReqC": true, "activeTitleLong": true, "urlTruncatedOrFits": true, "tablistLabel": true, "closeLabel": true, "newLabel": true, "closeTabIndex": true, "newTabIndex": true, "theme": true, "focusTab": true, "f
+PASS matrix 800x600-light-zh {"geo": {"viewport": true, "noDocOverflow": true, "scrollable": true, "activeVisible": true, "closeVisible": true, "authVisible": true, "dirtyDotVisible": true, "runningDotVisible": true, "activeReqC": true, "activeTitleLong": true, "urlTruncatedOrFits": true, "tablistLabel": true, "closeLabel": true, "newLabel": true, "closeTabIndex": true, "newTabIndex": true, "theme": true, "focusTab": true, "f
+PASS matrix 800x600-light-en {"geo": {"viewport": true, "noDocOverflow": true, "scrollable": true, "activeVisible": true, "closeVisible": true, "authVisible": true, "dirtyDotVisible": true, "runningDotVisible": true, "activeReqC": true, "activeTitleLong": true, "urlTruncatedOrFits": true, "tablistLabel": true, "closeLabel": true, "newLabel": true, "closeTabIndex": true, "newTabIndex": true, "theme": true, "focusTab": true, "f
+PASS workspaceOpen failure keeps tabs/draft and releases refresh lock {"toast": "加载失败: Workspace formatVersion is not supported", "state": {"tabs": 7, "active": "req-33333333333333333333333333333333", "dirty": true}}
+PASS confirmed refresh rebuilds single first tab and focuses new active tab {"role": "tab", "selected": "true"}
+PASS refresh cancel of running tab refreshes history with cancelled execution ["已取消9133ms · 0 字节PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true", "已取消5ms · 0 字节DELETE http://127.0.0.1:8799/hang-headers"]
+PASS geometry rebuilt single tab 1280x800 
+PASS restart shows single first tab and no tab storage {"tabs": 1, "storage": ["apix.tree.collapsed"]}
+PASS restart does not modify workspace YAML 
+PASS geometry restart single tab 1280x800 
+PASS consoleErrors empty []
+PASS exceptions empty []
+cleanup done; isolated app-data removed
+SUMMARY passed=38 failed=0 total=38 matrix=12/12 shots=28 consoleErrors=0 exceptions=0

@@ -1,0 +1,4573 @@
+{
+  "task": "V0.1-012-S2b",
+  "identifier": "dev.apix.desktop.v01012s2bsmoke",
+  "checks": [
+    {
+      "name": "test server ready on loopback",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "startup single first tab",
+      "ok": true,
+      "detail": "[{\"label\": \"GET http://127.0.0.1:8799/ok\", \"reqId\": \"req-11111111111111111111111111111111\", \"selected\": true, \"dirty\": false, \"running\": false, \"rect\": [280, 48, 193.33750915527344, 33.60000228881836], \"closeRect\": [473.3374938964844, 54.79999923706055, 20, 20]}]"
+    },
+    {
+      "name": "S1 search opens new tab and keeps query",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "clean same-workspace refresh keeps tabs and active selection",
+      "ok": true,
+      "detail": "['req-11111111111111111111111111111111', 'req-66666666666666666666666666666666']"
+    },
+    {
+      "name": "conflict keeps Beta dirty with localized save-conflict message",
+      "ok": true,
+      "detail": "保存失败: 保存冲突：请求已被其他变更修改，当前草稿未保存。重新加载最新版本"
+    },
+    {
+      "name": "conflict cancel keeps Beta draft",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "conflict reload loads latest Beta",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "other tab unaffected by Beta conflict",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B executes while C running; C keeps running",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "cancel only C execution",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "native Enter on close button opens dirty close confirm",
+      "ok": true,
+      "detail": "{\"text\": \"关闭此标签会丢弃未保存的草稿，是否继续？http://127.0.0.1:8799/status/204保留标签确认关闭标签\", \"role\": \"alertdialog\", \"buttons\": [\"保留标签\", \"确认关闭标签\"], \"activeText\": \"保留标签\", \"activeClass\": \"outline-button small-button toast-confirm-keep\"}"
+    },
+    {
+      "name": "Escape restores focus to close button",
+      "ok": true,
+      "detail": "tab-close"
+    },
+    {
+      "name": "native Space on close button opens same close confirm",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "dirty close removes tab and focuses fallback",
+      "ok": true,
+      "detail": "req-33333333333333333333333333333333"
+    },
+    {
+      "name": "running close prompt cancel-first",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "running close removes tab without orphan",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "matrix state has 7+ tabs with long active dirty+running tab",
+      "ok": true,
+      "detail": "['req-11111111111111111111111111111111', 'req-66666666666666666666666666666666', 'req-33333333333333333333333333333333', 'req-77777777777777777777777777777777', 'req-88888888888888888888888888888888', 'req-99999999999999999999999999999999', 'req-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa']"
+    },
+    {
+      "name": "matrix 1280x800-dark-zh",
+      "ok": true,
+      "detail": "{\"geo\": {\"viewport\": true, \"noDocOverflow\": true, \"scrollable\": true, \"activeVisible\": true, \"closeVisible\": true, \"authVisible\": true, \"dirtyDotVisible\": true, \"runningDotVisible\": true, \"activeReqC\": true, \"activeTitleLong\": true, \"urlTruncatedOrFits\": true, \"tablistLabel\": true, \"closeLabel\": true, \"newLabel\": true, \"closeTabIndex\": true, \"newTabIndex\": true, \"theme\": true, \"focusTab\": true, \"f"
+    },
+    {
+      "name": "matrix 1280x800-dark-en",
+      "ok": true,
+      "detail": "{\"geo\": {\"viewport\": true, \"noDocOverflow\": true, \"scrollable\": true, \"activeVisible\": true, \"closeVisible\": true, \"authVisible\": true, \"dirtyDotVisible\": true, \"runningDotVisible\": true, \"activeReqC\": true, \"activeTitleLong\": true, \"urlTruncatedOrFits\": true, \"tablistLabel\": true, \"closeLabel\": true, \"newLabel\": true, \"closeTabIndex\": true, \"newTabIndex\": true, \"theme\": true, \"focusTab\": true, \"f"
+    },
+    {
+      "name": "matrix 1280x800-light-zh",
+      "ok": true,
+      "detail": "{\"geo\": {\"viewport\": true, \"noDocOverflow\": true, \"scrollable\": true, \"activeVisible\": true, \"closeVisible\": true, \"authVisible\": true, \"dirtyDotVisible\": true, \"runningDotVisible\": true, \"activeReqC\": true, \"activeTitleLong\": true, \"urlTruncatedOrFits\": true, \"tablistLabel\": true, \"closeLabel\": true, \"newLabel\": true, \"closeTabIndex\": true, \"newTabIndex\": true, \"theme\": true, \"focusTab\": true, \"f"
+    },
+    {
+      "name": "matrix 1280x800-light-en",
+      "ok": true,
+      "detail": "{\"geo\": {\"viewport\": true, \"noDocOverflow\": true, \"scrollable\": true, \"activeVisible\": true, \"closeVisible\": true, \"authVisible\": true, \"dirtyDotVisible\": true, \"runningDotVisible\": true, \"activeReqC\": true, \"activeTitleLong\": true, \"urlTruncatedOrFits\": true, \"tablistLabel\": true, \"closeLabel\": true, \"newLabel\": true, \"closeTabIndex\": true, \"newTabIndex\": true, \"theme\": true, \"focusTab\": true, \"f"
+    },
+    {
+      "name": "matrix 960x600-dark-zh",
+      "ok": true,
+      "detail": "{\"geo\": {\"viewport\": true, \"noDocOverflow\": true, \"scrollable\": true, \"activeVisible\": true, \"closeVisible\": true, \"authVisible\": true, \"dirtyDotVisible\": true, \"runningDotVisible\": true, \"activeReqC\": true, \"activeTitleLong\": true, \"urlTruncatedOrFits\": true, \"tablistLabel\": true, \"closeLabel\": true, \"newLabel\": true, \"closeTabIndex\": true, \"newTabIndex\": true, \"theme\": true, \"focusTab\": true, \"f"
+    },
+    {
+      "name": "matrix 960x600-dark-en",
+      "ok": true,
+      "detail": "{\"geo\": {\"viewport\": true, \"noDocOverflow\": true, \"scrollable\": true, \"activeVisible\": true, \"closeVisible\": true, \"authVisible\": true, \"dirtyDotVisible\": true, \"runningDotVisible\": true, \"activeReqC\": true, \"activeTitleLong\": true, \"urlTruncatedOrFits\": true, \"tablistLabel\": true, \"closeLabel\": true, \"newLabel\": true, \"closeTabIndex\": true, \"newTabIndex\": true, \"theme\": true, \"focusTab\": true, \"f"
+    },
+    {
+      "name": "matrix 960x600-light-zh",
+      "ok": true,
+      "detail": "{\"geo\": {\"viewport\": true, \"noDocOverflow\": true, \"scrollable\": true, \"activeVisible\": true, \"closeVisible\": true, \"authVisible\": true, \"dirtyDotVisible\": true, \"runningDotVisible\": true, \"activeReqC\": true, \"activeTitleLong\": true, \"urlTruncatedOrFits\": true, \"tablistLabel\": true, \"closeLabel\": true, \"newLabel\": true, \"closeTabIndex\": true, \"newTabIndex\": true, \"theme\": true, \"focusTab\": true, \"f"
+    },
+    {
+      "name": "matrix 960x600-light-en",
+      "ok": true,
+      "detail": "{\"geo\": {\"viewport\": true, \"noDocOverflow\": true, \"scrollable\": true, \"activeVisible\": true, \"closeVisible\": true, \"authVisible\": true, \"dirtyDotVisible\": true, \"runningDotVisible\": true, \"activeReqC\": true, \"activeTitleLong\": true, \"urlTruncatedOrFits\": true, \"tablistLabel\": true, \"closeLabel\": true, \"newLabel\": true, \"closeTabIndex\": true, \"newTabIndex\": true, \"theme\": true, \"focusTab\": true, \"f"
+    },
+    {
+      "name": "matrix 800x600-dark-zh",
+      "ok": true,
+      "detail": "{\"geo\": {\"viewport\": true, \"noDocOverflow\": true, \"scrollable\": true, \"activeVisible\": true, \"closeVisible\": true, \"authVisible\": true, \"dirtyDotVisible\": true, \"runningDotVisible\": true, \"activeReqC\": true, \"activeTitleLong\": true, \"urlTruncatedOrFits\": true, \"tablistLabel\": true, \"closeLabel\": true, \"newLabel\": true, \"closeTabIndex\": true, \"newTabIndex\": true, \"theme\": true, \"focusTab\": true, \"f"
+    },
+    {
+      "name": "matrix 800x600-dark-en",
+      "ok": true,
+      "detail": "{\"geo\": {\"viewport\": true, \"noDocOverflow\": true, \"scrollable\": true, \"activeVisible\": true, \"closeVisible\": true, \"authVisible\": true, \"dirtyDotVisible\": true, \"runningDotVisible\": true, \"activeReqC\": true, \"activeTitleLong\": true, \"urlTruncatedOrFits\": true, \"tablistLabel\": true, \"closeLabel\": true, \"newLabel\": true, \"closeTabIndex\": true, \"newTabIndex\": true, \"theme\": true, \"focusTab\": true, \"f"
+    },
+    {
+      "name": "matrix 800x600-light-zh",
+      "ok": true,
+      "detail": "{\"geo\": {\"viewport\": true, \"noDocOverflow\": true, \"scrollable\": true, \"activeVisible\": true, \"closeVisible\": true, \"authVisible\": true, \"dirtyDotVisible\": true, \"runningDotVisible\": true, \"activeReqC\": true, \"activeTitleLong\": true, \"urlTruncatedOrFits\": true, \"tablistLabel\": true, \"closeLabel\": true, \"newLabel\": true, \"closeTabIndex\": true, \"newTabIndex\": true, \"theme\": true, \"focusTab\": true, \"f"
+    },
+    {
+      "name": "matrix 800x600-light-en",
+      "ok": true,
+      "detail": "{\"geo\": {\"viewport\": true, \"noDocOverflow\": true, \"scrollable\": true, \"activeVisible\": true, \"closeVisible\": true, \"authVisible\": true, \"dirtyDotVisible\": true, \"runningDotVisible\": true, \"activeReqC\": true, \"activeTitleLong\": true, \"urlTruncatedOrFits\": true, \"tablistLabel\": true, \"closeLabel\": true, \"newLabel\": true, \"closeTabIndex\": true, \"newTabIndex\": true, \"theme\": true, \"focusTab\": true, \"f"
+    },
+    {
+      "name": "workspaceOpen failure keeps tabs/draft and releases refresh lock",
+      "ok": true,
+      "detail": "{\"toast\": \"加载失败: Workspace formatVersion is not supported\", \"state\": {\"tabs\": 7, \"active\": \"req-33333333333333333333333333333333\", \"dirty\": true}}"
+    },
+    {
+      "name": "confirmed refresh rebuilds single first tab and focuses new active tab",
+      "ok": true,
+      "detail": "{\"role\": \"tab\", \"selected\": \"true\"}"
+    },
+    {
+      "name": "refresh cancel of running tab refreshes history with cancelled execution",
+      "ok": true,
+      "detail": "[\"已取消9133ms · 0 字节PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true\", \"已取消5ms · 0 字节DELETE http://127.0.0.1:8799/hang-headers\"]"
+    },
+    {
+      "name": "geometry rebuilt single tab 1280x800",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "restart shows single first tab and no tab storage",
+      "ok": true,
+      "detail": "{\"tabs\": 1, \"storage\": [\"apix.tree.collapsed\"]}"
+    },
+    {
+      "name": "restart does not modify workspace YAML",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "geometry restart single tab 1280x800",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "consoleErrors empty",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "exceptions empty",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "geometry": [
+    {
+      "state": "refresh-rebuilt-single",
+      "viewport": "1280x800",
+      "theme": "dark",
+      "lang": "zh",
+      "data": {
+        "vw": 1280,
+        "vh": 800,
+        "docOverflow": false,
+        "stripRect": [
+          280,
+          48,
+          1000,
+          36
+        ],
+        "scrollRect": [
+          280,
+          48,
+          792,
+          35.20000076293945
+        ],
+        "scrollWidth": 792,
+        "clientWidth": 792,
+        "scrollable": false,
+        "authRect": [
+          1072.800048828125,
+          51.60000228881836,
+          207.1999969482422,
+          28
+        ],
+        "authOk": true,
+        "tabCount": 1,
+        "activeReq": "req-11111111111111111111111111111111",
+        "activeLabel": "GET http://127.0.0.1:8799/ok",
+        "activeTitle": "http://127.0.0.1:8799/ok",
+        "activeDirty": false,
+        "activeRunning": false,
+        "activeInfo": {
+          "rect": [
+            280,
+            48,
+            193.33750915527344,
+            33.60000228881836
+          ],
+          "hitSelf": true,
+          "withinViewport": true,
+          "withinContainer": true,
+          "ok": true,
+          "hit": "SPAN.tab-url"
+        },
+        "closeInfo": {
+          "rect": [
+            473.3374938964844,
+            54.79999923706055,
+            20,
+            20
+          ],
+          "hitSelf": true,
+          "withinViewport": true,
+          "withinContainer": true,
+          "ok": true,
+          "hit": "path.[object SVGAnimatedString]"
+        },
+        "authInfo": {
+          "rect": [
+            1072.800048828125,
+            51.60000228881836,
+            207.1999969482422,
+            28
+          ],
+          "hitSelf": true,
+          "withinViewport": true,
+          "withinContainer": true,
+          "ok": true,
+          "hit": "SELECT."
+        },
+        "dirtyInfo": {
+          "ok": false,
+          "missing": true
+        },
+        "runningInfo": {
+          "ok": false,
+          "missing": true
+        },
+        "urlText": "http://127.0.0.1:8799/ok",
+        "urlTruncated": true,
+        "tablistLabel": "请求标签",
+        "focus": {
+          "tag": "DIV",
+          "className": "request-tab is-active",
+          "role": "tab",
+          "text": "GEThttp://127.0.0.1:8799/ok",
+          "focusVisible": true
+        },
+        "theme": "dark",
+        "newTabLabel": "新建标签页",
+        "closeLabel": "关闭标签页",
+        "closeTabIndex": 0,
+        "newTabIndex": 0
+      },
+      "ok": true
+    },
+    {
+      "state": "restart-single",
+      "viewport": "1280x800",
+      "theme": "dark",
+      "lang": "zh",
+      "data": {
+        "vw": 1280,
+        "vh": 800,
+        "docOverflow": false,
+        "stripRect": [
+          280,
+          48,
+          1000,
+          36
+        ],
+        "scrollRect": [
+          280,
+          48,
+          792,
+          35.20000076293945
+        ],
+        "scrollWidth": 792,
+        "clientWidth": 792,
+        "scrollable": false,
+        "authRect": [
+          1072.800048828125,
+          51.60000228881836,
+          207.1999969482422,
+          28
+        ],
+        "authOk": true,
+        "tabCount": 1,
+        "activeReq": "req-11111111111111111111111111111111",
+        "activeLabel": "GET http://127.0.0.1:8799/ok",
+        "activeTitle": "http://127.0.0.1:8799/ok",
+        "activeDirty": false,
+        "activeRunning": false,
+        "activeInfo": {
+          "rect": [
+            280,
+            48,
+            193.33750915527344,
+            33.60000228881836
+          ],
+          "hitSelf": true,
+          "withinViewport": true,
+          "withinContainer": true,
+          "ok": true,
+          "hit": "SPAN.tab-url"
+        },
+        "closeInfo": {
+          "rect": [
+            473.3374938964844,
+            54.79999923706055,
+            20,
+            20
+          ],
+          "hitSelf": true,
+          "withinViewport": true,
+          "withinContainer": true,
+          "ok": true,
+          "hit": "path.[object SVGAnimatedString]"
+        },
+        "authInfo": {
+          "rect": [
+            1072.800048828125,
+            51.60000228881836,
+            207.1999969482422,
+            28
+          ],
+          "hitSelf": true,
+          "withinViewport": true,
+          "withinContainer": true,
+          "ok": true,
+          "hit": "SELECT."
+        },
+        "dirtyInfo": {
+          "ok": false,
+          "missing": true
+        },
+        "runningInfo": {
+          "ok": false,
+          "missing": true
+        },
+        "urlText": "http://127.0.0.1:8799/ok",
+        "urlTruncated": true,
+        "tablistLabel": "请求标签",
+        "focus": {
+          "tag": "DIV",
+          "className": "request-tab is-active",
+          "role": "tab",
+          "text": "GEThttp://127.0.0.1:8799/ok",
+          "focusVisible": true
+        },
+        "theme": "dark",
+        "newTabLabel": "新建标签页",
+        "closeLabel": "关闭标签页",
+        "closeTabIndex": 0,
+        "newTabIndex": 0
+      },
+      "ok": true
+    }
+  ],
+  "matrix": [
+    {
+      "state": "1280x800-dark-zh",
+      "viewport": "1280x800",
+      "theme": "dark",
+      "lang": "zh",
+      "geometry": {
+        "geo": {
+          "vw": 1280,
+          "vh": 800,
+          "docOverflow": false,
+          "stripRect": [
+            280,
+            48,
+            1000,
+            36
+          ],
+          "scrollRect": [
+            280,
+            48,
+            792,
+            35.20000076293945
+          ],
+          "scrollWidth": 1012,
+          "clientWidth": 792,
+          "scrollable": true,
+          "authRect": [
+            1072.800048828125,
+            51.60000228881836,
+            207.1999969482422,
+            28
+          ],
+          "authOk": true,
+          "tabCount": 7,
+          "activeReq": "req-33333333333333333333333333333333",
+          "activeLabel": "PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty · 未保存 · 运行中",
+          "activeTitle": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "activeDirty": true,
+          "activeRunning": true,
+          "activeInfo": {
+            "rect": [
+              420,
+              48,
+              119.20000457763672,
+              23.200000762939453
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-url"
+          },
+          "closeInfo": {
+            "rect": [
+              539.2000122070312,
+              49.60000228881836,
+              20,
+              20
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "path.[object SVGAnimatedString]"
+          },
+          "authInfo": {
+            "rect": [
+              1072.800048828125,
+              51.60000228881836,
+              207.1999969482422,
+              28
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SELECT."
+          },
+          "dirtyInfo": {
+            "rect": [
+              515.2000122070312,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-dot is-dirty"
+          },
+          "runningInfo": {
+            "rect": [
+              529.2000122070312,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-running-dot"
+          },
+          "urlText": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "urlTruncated": true,
+          "tablistLabel": "请求标签",
+          "focus": {
+            "tag": "DIV",
+            "className": "request-tab is-active",
+            "role": "tab",
+            "text": "PUThttp://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-proj",
+            "focusVisible": true
+          },
+          "theme": "dark",
+          "newTabLabel": "新建标签页",
+          "closeLabel": "关闭标签页",
+          "closeTabIndex": 0,
+          "newTabIndex": 0
+        },
+        "geoAfter": {
+          "vw": 1280,
+          "vh": 800,
+          "docOverflow": false,
+          "stripRect": [
+            280,
+            48,
+            1000,
+            36
+          ],
+          "scrollRect": [
+            280,
+            48,
+            792,
+            35.20000076293945
+          ],
+          "scrollWidth": 1012,
+          "clientWidth": 792,
+          "scrollable": true,
+          "authRect": [
+            1072.800048828125,
+            51.60000228881836,
+            207.1999969482422,
+            28
+          ],
+          "authOk": true,
+          "tabCount": 7,
+          "activeReq": "req-33333333333333333333333333333333",
+          "activeLabel": "PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty · 未保存 · 运行中",
+          "activeTitle": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "activeDirty": true,
+          "activeRunning": true,
+          "activeInfo": {
+            "rect": [
+              340,
+              48,
+              119.20000457763672,
+              23.200000762939453
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-url"
+          },
+          "closeInfo": {
+            "rect": [
+              459.20001220703125,
+              49.60000228881836,
+              20,
+              20
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "path.[object SVGAnimatedString]"
+          },
+          "authInfo": {
+            "rect": [
+              1072.800048828125,
+              51.60000228881836,
+              207.1999969482422,
+              28
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SELECT."
+          },
+          "dirtyInfo": {
+            "rect": [
+              435.20001220703125,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-dot is-dirty"
+          },
+          "runningInfo": {
+            "rect": [
+              449.20001220703125,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-running-dot"
+          },
+          "urlText": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "urlTruncated": true,
+          "tablistLabel": "请求标签",
+          "focus": {
+            "tag": "DIV",
+            "className": "request-tab is-active",
+            "role": "tab",
+            "text": "PUThttp://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-proj",
+            "focusVisible": true
+          },
+          "theme": "dark",
+          "newTabLabel": "新建标签页",
+          "closeLabel": "关闭标签页",
+          "closeTabIndex": 0,
+          "newTabIndex": 0
+        },
+        "newTabVisibility": {
+          "rect": [
+            1040,
+            48,
+            32,
+            24.80000114440918
+          ],
+          "withinScroll": true,
+          "hitSelf": true,
+          "scrollLeft": 220
+        },
+        "checks": {
+          "viewport": true,
+          "noDocOverflow": true,
+          "scrollable": true,
+          "activeVisible": true,
+          "closeVisible": true,
+          "authVisible": true,
+          "dirtyDotVisible": true,
+          "runningDotVisible": true,
+          "activeReqC": true,
+          "activeTitleLong": true,
+          "urlTruncatedOrFits": true,
+          "tablistLabel": true,
+          "closeLabel": true,
+          "newLabel": true,
+          "closeTabIndex": true,
+          "newTabIndex": true,
+          "theme": true,
+          "focusTab": true,
+          "focusVisible": true,
+          "scrollEndReachable": true,
+          "restoredActiveVisible": true,
+          "tabCount": true
+        },
+        "ok": true
+      },
+      "confirm": {
+        "text": "刷新工作区会丢弃未保存的改动和运行中的请求，是否继续？取消刷新确认刷新",
+        "role": "alertdialog",
+        "toast": {
+          "rect": [
+            904,
+            660.4000244140625,
+            360,
+            101.5999984741211
+          ],
+          "ok": true,
+          "hit": "P.toast-message"
+        },
+        "buttons": [
+          {
+            "label": "取消刷新",
+            "rect": [
+              1112,
+              721.2000122070312,
+              65.5999984741211,
+              28
+            ],
+            "ok": true,
+            "hit": "BUTTON.outline-button small-button toast-confirm-keep"
+          },
+          {
+            "label": "确认刷新",
+            "rect": [
+              1185.5999755859375,
+              721.2000122070312,
+              65.5999984741211,
+              28
+            ],
+            "ok": true,
+            "hit": "BUTTON.outline-button small-button toast-danger-action toast-confirm-accept"
+          }
+        ],
+        "activeText": "取消刷新",
+        "activeClass": "outline-button small-button toast-confirm-keep"
+      },
+      "confirmChecks": {
+        "role": true,
+        "prompt": true,
+        "defaultFocus": true,
+        "toastVisible": true,
+        "buttonsVisible": true,
+        "labels": true,
+        "tabsUnchangedDuringConfirm": true
+      },
+      "closeFocusAfterTab": {
+        "className": "tab-close",
+        "aria": "关闭标签页"
+      },
+      "closeTabOk": true,
+      "cancelFocusRestored": true,
+      "cancelFocus": {
+        "activeClass": "icon-button tree-heading-button",
+        "activeText": "",
+        "activeAria": "刷新工作区"
+      },
+      "screenshots": [
+        "V0.1-012-S2b-matrix-1280x800-dark-zh-focus.png",
+        "V0.1-012-S2b-matrix-1280x800-dark-zh-confirm.png"
+      ],
+      "ok": true
+    },
+    {
+      "state": "1280x800-dark-en",
+      "viewport": "1280x800",
+      "theme": "dark",
+      "lang": "en",
+      "geometry": {
+        "geo": {
+          "vw": 1280,
+          "vh": 800,
+          "docOverflow": false,
+          "stripRect": [
+            280,
+            48,
+            1000,
+            36
+          ],
+          "scrollRect": [
+            280,
+            48,
+            713.6875,
+            35.20000076293945
+          ],
+          "scrollWidth": 1012,
+          "clientWidth": 714,
+          "scrollable": true,
+          "authRect": [
+            994.4874877929688,
+            51.60000228881836,
+            285.51251220703125,
+            28
+          ],
+          "authOk": true,
+          "tabCount": 7,
+          "activeReq": "req-33333333333333333333333333333333",
+          "activeLabel": "PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty · Dirty · Running",
+          "activeTitle": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "activeDirty": true,
+          "activeRunning": true,
+          "activeInfo": {
+            "rect": [
+              420,
+              48,
+              119.20000457763672,
+              23.200000762939453
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-url"
+          },
+          "closeInfo": {
+            "rect": [
+              539.2000122070312,
+              49.60000228881836,
+              20,
+              20
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "path.[object SVGAnimatedString]"
+          },
+          "authInfo": {
+            "rect": [
+              994.4874877929688,
+              51.60000228881836,
+              285.51251220703125,
+              28
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SELECT."
+          },
+          "dirtyInfo": {
+            "rect": [
+              515.2000122070312,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-dot is-dirty"
+          },
+          "runningInfo": {
+            "rect": [
+              529.2000122070312,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-running-dot"
+          },
+          "urlText": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "urlTruncated": true,
+          "tablistLabel": "Request tabs",
+          "focus": {
+            "tag": "DIV",
+            "className": "request-tab is-active",
+            "role": "tab",
+            "text": "PUThttp://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-proj",
+            "focusVisible": true
+          },
+          "theme": "dark",
+          "newTabLabel": "New tab",
+          "closeLabel": "Close tab",
+          "closeTabIndex": 0,
+          "newTabIndex": 0
+        },
+        "geoAfter": {
+          "vw": 1280,
+          "vh": 800,
+          "docOverflow": false,
+          "stripRect": [
+            280,
+            48,
+            1000,
+            36
+          ],
+          "scrollRect": [
+            280,
+            48,
+            713.6875,
+            35.20000076293945
+          ],
+          "scrollWidth": 1012,
+          "clientWidth": 714,
+          "scrollable": true,
+          "authRect": [
+            994.4874877929688,
+            51.60000228881836,
+            285.51251220703125,
+            28
+          ],
+          "authOk": true,
+          "tabCount": 7,
+          "activeReq": "req-33333333333333333333333333333333",
+          "activeLabel": "PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty · Dirty · Running",
+          "activeTitle": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "activeDirty": true,
+          "activeRunning": true,
+          "activeInfo": {
+            "rect": [
+              280,
+              48,
+              119.20000457763672,
+              23.200000762939453
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-url"
+          },
+          "closeInfo": {
+            "rect": [
+              399.20001220703125,
+              49.60000228881836,
+              20,
+              20
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "path.[object SVGAnimatedString]"
+          },
+          "authInfo": {
+            "rect": [
+              994.4874877929688,
+              51.60000228881836,
+              285.51251220703125,
+              28
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SELECT."
+          },
+          "dirtyInfo": {
+            "rect": [
+              375.20001220703125,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-dot is-dirty"
+          },
+          "runningInfo": {
+            "rect": [
+              389.20001220703125,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-running-dot"
+          },
+          "urlText": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "urlTruncated": true,
+          "tablistLabel": "Request tabs",
+          "focus": {
+            "tag": "DIV",
+            "className": "request-tab is-active",
+            "role": "tab",
+            "text": "PUThttp://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-proj",
+            "focusVisible": true
+          },
+          "theme": "dark",
+          "newTabLabel": "New tab",
+          "closeLabel": "Close tab",
+          "closeTabIndex": 0,
+          "newTabIndex": 0
+        },
+        "newTabVisibility": {
+          "rect": [
+            961.6000366210938,
+            48,
+            32,
+            24.80000114440918
+          ],
+          "withinScroll": true,
+          "hitSelf": true,
+          "scrollLeft": 298.3999938964844
+        },
+        "checks": {
+          "viewport": true,
+          "noDocOverflow": true,
+          "scrollable": true,
+          "activeVisible": true,
+          "closeVisible": true,
+          "authVisible": true,
+          "dirtyDotVisible": true,
+          "runningDotVisible": true,
+          "activeReqC": true,
+          "activeTitleLong": true,
+          "urlTruncatedOrFits": true,
+          "tablistLabel": true,
+          "closeLabel": true,
+          "newLabel": true,
+          "closeTabIndex": true,
+          "newTabIndex": true,
+          "theme": true,
+          "focusTab": true,
+          "focusVisible": true,
+          "scrollEndReachable": true,
+          "restoredActiveVisible": true,
+          "tabCount": true
+        },
+        "ok": true
+      },
+      "confirm": {
+        "text": "Refreshing the workspace discards unsaved changes and running requests. Continue?Cancel refreshRefresh workspace",
+        "role": "alertdialog",
+        "toast": {
+          "rect": [
+            904,
+            660.4000244140625,
+            360,
+            101.5999984741211
+          ],
+          "ok": true,
+          "hit": "P.toast-message"
+        },
+        "buttons": [
+          {
+            "label": "Cancel refresh",
+            "rect": [
+              1029.7874755859375,
+              721.2000122070312,
+              94.48750305175781,
+              28
+            ],
+            "ok": true,
+            "hit": "BUTTON.outline-button small-button toast-confirm-keep"
+          },
+          {
+            "label": "Refresh workspace",
+            "rect": [
+              1132.2750244140625,
+              721.2000122070312,
+              118.92500305175781,
+              28
+            ],
+            "ok": true,
+            "hit": "BUTTON.outline-button small-button toast-danger-action toast-confirm-accept"
+          }
+        ],
+        "activeText": "Cancel refresh",
+        "activeClass": "outline-button small-button toast-confirm-keep"
+      },
+      "confirmChecks": {
+        "role": true,
+        "prompt": true,
+        "defaultFocus": true,
+        "toastVisible": true,
+        "buttonsVisible": true,
+        "labels": true,
+        "tabsUnchangedDuringConfirm": true
+      },
+      "closeFocusAfterTab": {
+        "className": "tab-close",
+        "aria": "Close tab"
+      },
+      "closeTabOk": true,
+      "cancelFocusRestored": true,
+      "cancelFocus": {
+        "activeClass": "icon-button tree-heading-button",
+        "activeText": "",
+        "activeAria": "Refresh workspace"
+      },
+      "screenshots": [
+        "V0.1-012-S2b-matrix-1280x800-dark-en-focus.png",
+        "V0.1-012-S2b-matrix-1280x800-dark-en-confirm.png"
+      ],
+      "ok": true
+    },
+    {
+      "state": "1280x800-light-zh",
+      "viewport": "1280x800",
+      "theme": "light",
+      "lang": "zh",
+      "geometry": {
+        "geo": {
+          "vw": 1280,
+          "vh": 800,
+          "docOverflow": false,
+          "stripRect": [
+            280,
+            48,
+            1000,
+            36
+          ],
+          "scrollRect": [
+            280,
+            48,
+            792,
+            35.20000076293945
+          ],
+          "scrollWidth": 1012,
+          "clientWidth": 792,
+          "scrollable": true,
+          "authRect": [
+            1072.800048828125,
+            51.60000228881836,
+            207.1999969482422,
+            28
+          ],
+          "authOk": true,
+          "tabCount": 7,
+          "activeReq": "req-33333333333333333333333333333333",
+          "activeLabel": "PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty · 未保存 · 运行中",
+          "activeTitle": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "activeDirty": true,
+          "activeRunning": true,
+          "activeInfo": {
+            "rect": [
+              420,
+              48,
+              119.20000457763672,
+              23.200000762939453
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-url"
+          },
+          "closeInfo": {
+            "rect": [
+              539.2000122070312,
+              49.60000228881836,
+              20,
+              20
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "path.[object SVGAnimatedString]"
+          },
+          "authInfo": {
+            "rect": [
+              1072.800048828125,
+              51.60000228881836,
+              207.1999969482422,
+              28
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SELECT."
+          },
+          "dirtyInfo": {
+            "rect": [
+              515.2000122070312,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-dot is-dirty"
+          },
+          "runningInfo": {
+            "rect": [
+              529.2000122070312,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-running-dot"
+          },
+          "urlText": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "urlTruncated": true,
+          "tablistLabel": "请求标签",
+          "focus": {
+            "tag": "DIV",
+            "className": "request-tab is-active",
+            "role": "tab",
+            "text": "PUThttp://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-proj",
+            "focusVisible": true
+          },
+          "theme": "light",
+          "newTabLabel": "新建标签页",
+          "closeLabel": "关闭标签页",
+          "closeTabIndex": 0,
+          "newTabIndex": 0
+        },
+        "geoAfter": {
+          "vw": 1280,
+          "vh": 800,
+          "docOverflow": false,
+          "stripRect": [
+            280,
+            48,
+            1000,
+            36
+          ],
+          "scrollRect": [
+            280,
+            48,
+            792,
+            35.20000076293945
+          ],
+          "scrollWidth": 1012,
+          "clientWidth": 792,
+          "scrollable": true,
+          "authRect": [
+            1072.800048828125,
+            51.60000228881836,
+            207.1999969482422,
+            28
+          ],
+          "authOk": true,
+          "tabCount": 7,
+          "activeReq": "req-33333333333333333333333333333333",
+          "activeLabel": "PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty · 未保存 · 运行中",
+          "activeTitle": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "activeDirty": true,
+          "activeRunning": true,
+          "activeInfo": {
+            "rect": [
+              340,
+              48,
+              119.20000457763672,
+              23.200000762939453
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-url"
+          },
+          "closeInfo": {
+            "rect": [
+              459.20001220703125,
+              49.60000228881836,
+              20,
+              20
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "path.[object SVGAnimatedString]"
+          },
+          "authInfo": {
+            "rect": [
+              1072.800048828125,
+              51.60000228881836,
+              207.1999969482422,
+              28
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SELECT."
+          },
+          "dirtyInfo": {
+            "rect": [
+              435.20001220703125,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-dot is-dirty"
+          },
+          "runningInfo": {
+            "rect": [
+              449.20001220703125,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-running-dot"
+          },
+          "urlText": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "urlTruncated": true,
+          "tablistLabel": "请求标签",
+          "focus": {
+            "tag": "DIV",
+            "className": "request-tab is-active",
+            "role": "tab",
+            "text": "PUThttp://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-proj",
+            "focusVisible": true
+          },
+          "theme": "light",
+          "newTabLabel": "新建标签页",
+          "closeLabel": "关闭标签页",
+          "closeTabIndex": 0,
+          "newTabIndex": 0
+        },
+        "newTabVisibility": {
+          "rect": [
+            1040,
+            48,
+            32,
+            24.80000114440918
+          ],
+          "withinScroll": true,
+          "hitSelf": true,
+          "scrollLeft": 220
+        },
+        "checks": {
+          "viewport": true,
+          "noDocOverflow": true,
+          "scrollable": true,
+          "activeVisible": true,
+          "closeVisible": true,
+          "authVisible": true,
+          "dirtyDotVisible": true,
+          "runningDotVisible": true,
+          "activeReqC": true,
+          "activeTitleLong": true,
+          "urlTruncatedOrFits": true,
+          "tablistLabel": true,
+          "closeLabel": true,
+          "newLabel": true,
+          "closeTabIndex": true,
+          "newTabIndex": true,
+          "theme": true,
+          "focusTab": true,
+          "focusVisible": true,
+          "scrollEndReachable": true,
+          "restoredActiveVisible": true,
+          "tabCount": true
+        },
+        "ok": true
+      },
+      "confirm": {
+        "text": "刷新工作区会丢弃未保存的改动和运行中的请求，是否继续？取消刷新确认刷新",
+        "role": "alertdialog",
+        "toast": {
+          "rect": [
+            904,
+            660.4000244140625,
+            360,
+            101.5999984741211
+          ],
+          "ok": true,
+          "hit": "P.toast-message"
+        },
+        "buttons": [
+          {
+            "label": "取消刷新",
+            "rect": [
+              1112,
+              721.2000122070312,
+              65.5999984741211,
+              28
+            ],
+            "ok": true,
+            "hit": "BUTTON.outline-button small-button toast-confirm-keep"
+          },
+          {
+            "label": "确认刷新",
+            "rect": [
+              1185.5999755859375,
+              721.2000122070312,
+              65.5999984741211,
+              28
+            ],
+            "ok": true,
+            "hit": "BUTTON.outline-button small-button toast-danger-action toast-confirm-accept"
+          }
+        ],
+        "activeText": "取消刷新",
+        "activeClass": "outline-button small-button toast-confirm-keep"
+      },
+      "confirmChecks": {
+        "role": true,
+        "prompt": true,
+        "defaultFocus": true,
+        "toastVisible": true,
+        "buttonsVisible": true,
+        "labels": true,
+        "tabsUnchangedDuringConfirm": true
+      },
+      "closeFocusAfterTab": {
+        "className": "tab-close",
+        "aria": "关闭标签页"
+      },
+      "closeTabOk": true,
+      "cancelFocusRestored": true,
+      "cancelFocus": {
+        "activeClass": "icon-button tree-heading-button",
+        "activeText": "",
+        "activeAria": "刷新工作区"
+      },
+      "screenshots": [
+        "V0.1-012-S2b-matrix-1280x800-light-zh-focus.png",
+        "V0.1-012-S2b-matrix-1280x800-light-zh-confirm.png"
+      ],
+      "ok": true
+    },
+    {
+      "state": "1280x800-light-en",
+      "viewport": "1280x800",
+      "theme": "light",
+      "lang": "en",
+      "geometry": {
+        "geo": {
+          "vw": 1280,
+          "vh": 800,
+          "docOverflow": false,
+          "stripRect": [
+            280,
+            48,
+            1000,
+            36
+          ],
+          "scrollRect": [
+            280,
+            48,
+            713.6875,
+            35.20000076293945
+          ],
+          "scrollWidth": 1012,
+          "clientWidth": 714,
+          "scrollable": true,
+          "authRect": [
+            994.4874877929688,
+            51.60000228881836,
+            285.51251220703125,
+            28
+          ],
+          "authOk": true,
+          "tabCount": 7,
+          "activeReq": "req-33333333333333333333333333333333",
+          "activeLabel": "PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty · Dirty · Running",
+          "activeTitle": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "activeDirty": true,
+          "activeRunning": true,
+          "activeInfo": {
+            "rect": [
+              420,
+              48,
+              119.20000457763672,
+              23.200000762939453
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-url"
+          },
+          "closeInfo": {
+            "rect": [
+              539.2000122070312,
+              49.60000228881836,
+              20,
+              20
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "path.[object SVGAnimatedString]"
+          },
+          "authInfo": {
+            "rect": [
+              994.4874877929688,
+              51.60000228881836,
+              285.51251220703125,
+              28
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SELECT."
+          },
+          "dirtyInfo": {
+            "rect": [
+              515.2000122070312,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-dot is-dirty"
+          },
+          "runningInfo": {
+            "rect": [
+              529.2000122070312,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-running-dot"
+          },
+          "urlText": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "urlTruncated": true,
+          "tablistLabel": "Request tabs",
+          "focus": {
+            "tag": "DIV",
+            "className": "request-tab is-active",
+            "role": "tab",
+            "text": "PUThttp://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-proj",
+            "focusVisible": true
+          },
+          "theme": "light",
+          "newTabLabel": "New tab",
+          "closeLabel": "Close tab",
+          "closeTabIndex": 0,
+          "newTabIndex": 0
+        },
+        "geoAfter": {
+          "vw": 1280,
+          "vh": 800,
+          "docOverflow": false,
+          "stripRect": [
+            280,
+            48,
+            1000,
+            36
+          ],
+          "scrollRect": [
+            280,
+            48,
+            713.6875,
+            35.20000076293945
+          ],
+          "scrollWidth": 1012,
+          "clientWidth": 714,
+          "scrollable": true,
+          "authRect": [
+            994.4874877929688,
+            51.60000228881836,
+            285.51251220703125,
+            28
+          ],
+          "authOk": true,
+          "tabCount": 7,
+          "activeReq": "req-33333333333333333333333333333333",
+          "activeLabel": "PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty · Dirty · Running",
+          "activeTitle": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "activeDirty": true,
+          "activeRunning": true,
+          "activeInfo": {
+            "rect": [
+              280,
+              48,
+              119.20000457763672,
+              23.200000762939453
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-url"
+          },
+          "closeInfo": {
+            "rect": [
+              399.20001220703125,
+              49.60000228881836,
+              20,
+              20
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "path.[object SVGAnimatedString]"
+          },
+          "authInfo": {
+            "rect": [
+              994.4874877929688,
+              51.60000228881836,
+              285.51251220703125,
+              28
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SELECT."
+          },
+          "dirtyInfo": {
+            "rect": [
+              375.20001220703125,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-dot is-dirty"
+          },
+          "runningInfo": {
+            "rect": [
+              389.20001220703125,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-running-dot"
+          },
+          "urlText": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "urlTruncated": true,
+          "tablistLabel": "Request tabs",
+          "focus": {
+            "tag": "DIV",
+            "className": "request-tab is-active",
+            "role": "tab",
+            "text": "PUThttp://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-proj",
+            "focusVisible": true
+          },
+          "theme": "light",
+          "newTabLabel": "New tab",
+          "closeLabel": "Close tab",
+          "closeTabIndex": 0,
+          "newTabIndex": 0
+        },
+        "newTabVisibility": {
+          "rect": [
+            961.6000366210938,
+            48,
+            32,
+            24.80000114440918
+          ],
+          "withinScroll": true,
+          "hitSelf": true,
+          "scrollLeft": 298.3999938964844
+        },
+        "checks": {
+          "viewport": true,
+          "noDocOverflow": true,
+          "scrollable": true,
+          "activeVisible": true,
+          "closeVisible": true,
+          "authVisible": true,
+          "dirtyDotVisible": true,
+          "runningDotVisible": true,
+          "activeReqC": true,
+          "activeTitleLong": true,
+          "urlTruncatedOrFits": true,
+          "tablistLabel": true,
+          "closeLabel": true,
+          "newLabel": true,
+          "closeTabIndex": true,
+          "newTabIndex": true,
+          "theme": true,
+          "focusTab": true,
+          "focusVisible": true,
+          "scrollEndReachable": true,
+          "restoredActiveVisible": true,
+          "tabCount": true
+        },
+        "ok": true
+      },
+      "confirm": {
+        "text": "Refreshing the workspace discards unsaved changes and running requests. Continue?Cancel refreshRefresh workspace",
+        "role": "alertdialog",
+        "toast": {
+          "rect": [
+            904,
+            660.4000244140625,
+            360,
+            101.5999984741211
+          ],
+          "ok": true,
+          "hit": "P.toast-message"
+        },
+        "buttons": [
+          {
+            "label": "Cancel refresh",
+            "rect": [
+              1029.7874755859375,
+              721.2000122070312,
+              94.48750305175781,
+              28
+            ],
+            "ok": true,
+            "hit": "BUTTON.outline-button small-button toast-confirm-keep"
+          },
+          {
+            "label": "Refresh workspace",
+            "rect": [
+              1132.2750244140625,
+              721.2000122070312,
+              118.92500305175781,
+              28
+            ],
+            "ok": true,
+            "hit": "BUTTON.outline-button small-button toast-danger-action toast-confirm-accept"
+          }
+        ],
+        "activeText": "Cancel refresh",
+        "activeClass": "outline-button small-button toast-confirm-keep"
+      },
+      "confirmChecks": {
+        "role": true,
+        "prompt": true,
+        "defaultFocus": true,
+        "toastVisible": true,
+        "buttonsVisible": true,
+        "labels": true,
+        "tabsUnchangedDuringConfirm": true
+      },
+      "closeFocusAfterTab": {
+        "className": "tab-close",
+        "aria": "Close tab"
+      },
+      "closeTabOk": true,
+      "cancelFocusRestored": true,
+      "cancelFocus": {
+        "activeClass": "icon-button tree-heading-button",
+        "activeText": "",
+        "activeAria": "Refresh workspace"
+      },
+      "screenshots": [
+        "V0.1-012-S2b-matrix-1280x800-light-en-focus.png",
+        "V0.1-012-S2b-matrix-1280x800-light-en-confirm.png"
+      ],
+      "ok": true
+    },
+    {
+      "state": "960x600-dark-zh",
+      "viewport": "960x600",
+      "theme": "dark",
+      "lang": "zh",
+      "geometry": {
+        "geo": {
+          "vw": 960,
+          "vh": 600,
+          "docOverflow": false,
+          "stripRect": [
+            280,
+            48,
+            680,
+            36
+          ],
+          "scrollRect": [
+            280,
+            48,
+            504,
+            35.20000076293945
+          ],
+          "scrollWidth": 1012,
+          "clientWidth": 504,
+          "scrollable": true,
+          "authRect": [
+            784.7999877929688,
+            51.60000228881836,
+            175.1999969482422,
+            28
+          ],
+          "authOk": true,
+          "tabCount": 7,
+          "activeReq": "req-33333333333333333333333333333333",
+          "activeLabel": "PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty · 未保存 · 运行中",
+          "activeTitle": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "activeDirty": true,
+          "activeRunning": true,
+          "activeInfo": {
+            "rect": [
+              560,
+              48,
+              119.20000457763672,
+              23.200000762939453
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-url"
+          },
+          "closeInfo": {
+            "rect": [
+              679.2000122070312,
+              49.60000228881836,
+              20,
+              20
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "path.[object SVGAnimatedString]"
+          },
+          "authInfo": {
+            "rect": [
+              784.7999877929688,
+              51.60000228881836,
+              175.1999969482422,
+              28
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SELECT."
+          },
+          "dirtyInfo": {
+            "rect": [
+              655.2000122070312,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-dot is-dirty"
+          },
+          "runningInfo": {
+            "rect": [
+              669.2000122070312,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-running-dot"
+          },
+          "urlText": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "urlTruncated": true,
+          "tablistLabel": "请求标签",
+          "focus": {
+            "tag": "DIV",
+            "className": "request-tab is-active",
+            "role": "tab",
+            "text": "PUThttp://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-proj",
+            "focusVisible": true
+          },
+          "theme": "dark",
+          "newTabLabel": "新建标签页",
+          "closeLabel": "关闭标签页",
+          "closeTabIndex": 0,
+          "newTabIndex": 0
+        },
+        "geoAfter": {
+          "vw": 960,
+          "vh": 600,
+          "docOverflow": false,
+          "stripRect": [
+            280,
+            48,
+            680,
+            36
+          ],
+          "scrollRect": [
+            280,
+            48,
+            504,
+            35.20000076293945
+          ],
+          "scrollWidth": 1012,
+          "clientWidth": 504,
+          "scrollable": true,
+          "authRect": [
+            784.7999877929688,
+            51.60000228881836,
+            175.1999969482422,
+            28
+          ],
+          "authOk": true,
+          "tabCount": 7,
+          "activeReq": "req-33333333333333333333333333333333",
+          "activeLabel": "PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty · 未保存 · 运行中",
+          "activeTitle": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "activeDirty": true,
+          "activeRunning": true,
+          "activeInfo": {
+            "rect": [
+              280,
+              48,
+              119.20000457763672,
+              23.200000762939453
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-url"
+          },
+          "closeInfo": {
+            "rect": [
+              399.20001220703125,
+              49.60000228881836,
+              20,
+              20
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "path.[object SVGAnimatedString]"
+          },
+          "authInfo": {
+            "rect": [
+              784.7999877929688,
+              51.60000228881836,
+              175.1999969482422,
+              28
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SELECT."
+          },
+          "dirtyInfo": {
+            "rect": [
+              375.20001220703125,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-dot is-dirty"
+          },
+          "runningInfo": {
+            "rect": [
+              389.20001220703125,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-running-dot"
+          },
+          "urlText": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "urlTruncated": true,
+          "tablistLabel": "请求标签",
+          "focus": {
+            "tag": "DIV",
+            "className": "request-tab is-active",
+            "role": "tab",
+            "text": "PUThttp://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-proj",
+            "focusVisible": true
+          },
+          "theme": "dark",
+          "newTabLabel": "新建标签页",
+          "closeLabel": "关闭标签页",
+          "closeTabIndex": 0,
+          "newTabIndex": 0
+        },
+        "newTabVisibility": {
+          "rect": [
+            752,
+            48,
+            32,
+            24.80000114440918
+          ],
+          "withinScroll": true,
+          "hitSelf": true,
+          "scrollLeft": 508
+        },
+        "checks": {
+          "viewport": true,
+          "noDocOverflow": true,
+          "scrollable": true,
+          "activeVisible": true,
+          "closeVisible": true,
+          "authVisible": true,
+          "dirtyDotVisible": true,
+          "runningDotVisible": true,
+          "activeReqC": true,
+          "activeTitleLong": true,
+          "urlTruncatedOrFits": true,
+          "tablistLabel": true,
+          "closeLabel": true,
+          "newLabel": true,
+          "closeTabIndex": true,
+          "newTabIndex": true,
+          "theme": true,
+          "focusTab": true,
+          "focusVisible": true,
+          "scrollEndReachable": true,
+          "restoredActiveVisible": true,
+          "tabCount": true
+        },
+        "ok": true
+      },
+      "confirm": {
+        "text": "刷新工作区会丢弃未保存的改动和运行中的请求，是否继续？取消刷新确认刷新",
+        "role": "alertdialog",
+        "toast": {
+          "rect": [
+            584,
+            460.3999938964844,
+            360,
+            101.5999984741211
+          ],
+          "ok": true,
+          "hit": "P.toast-message"
+        },
+        "buttons": [
+          {
+            "label": "取消刷新",
+            "rect": [
+              792,
+              521.2000122070312,
+              65.5999984741211,
+              28
+            ],
+            "ok": true,
+            "hit": "BUTTON.outline-button small-button toast-confirm-keep"
+          },
+          {
+            "label": "确认刷新",
+            "rect": [
+              865.6000366210938,
+              521.2000122070312,
+              65.5999984741211,
+              28
+            ],
+            "ok": true,
+            "hit": "BUTTON.outline-button small-button toast-danger-action toast-confirm-accept"
+          }
+        ],
+        "activeText": "取消刷新",
+        "activeClass": "outline-button small-button toast-confirm-keep"
+      },
+      "confirmChecks": {
+        "role": true,
+        "prompt": true,
+        "defaultFocus": true,
+        "toastVisible": true,
+        "buttonsVisible": true,
+        "labels": true,
+        "tabsUnchangedDuringConfirm": true
+      },
+      "closeFocusAfterTab": {
+        "className": "tab-close",
+        "aria": "关闭标签页"
+      },
+      "closeTabOk": true,
+      "cancelFocusRestored": true,
+      "cancelFocus": {
+        "activeClass": "icon-button tree-heading-button",
+        "activeText": "",
+        "activeAria": "刷新工作区"
+      },
+      "screenshots": [
+        "V0.1-012-S2b-matrix-960x600-dark-zh-focus.png",
+        "V0.1-012-S2b-matrix-960x600-dark-zh-confirm.png"
+      ],
+      "ok": true
+    },
+    {
+      "state": "960x600-dark-en",
+      "viewport": "960x600",
+      "theme": "dark",
+      "lang": "en",
+      "geometry": {
+        "geo": {
+          "vw": 960,
+          "vh": 600,
+          "docOverflow": false,
+          "stripRect": [
+            280,
+            48,
+            680,
+            36
+          ],
+          "scrollRect": [
+            280,
+            48,
+            453.4875183105469,
+            35.20000076293945
+          ],
+          "scrollWidth": 1012,
+          "clientWidth": 453,
+          "scrollable": true,
+          "authRect": [
+            734.2875366210938,
+            51.60000228881836,
+            225.71250915527344,
+            28
+          ],
+          "authOk": true,
+          "tabCount": 7,
+          "activeReq": "req-33333333333333333333333333333333",
+          "activeLabel": "PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty · Dirty · Running",
+          "activeTitle": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "activeDirty": true,
+          "activeRunning": true,
+          "activeInfo": {
+            "rect": [
+              560,
+              48,
+              119.20000457763672,
+              23.200000762939453
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-url"
+          },
+          "closeInfo": {
+            "rect": [
+              679.2000122070312,
+              49.60000228881836,
+              20,
+              20
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "path.[object SVGAnimatedString]"
+          },
+          "authInfo": {
+            "rect": [
+              734.2875366210938,
+              51.60000228881836,
+              225.71250915527344,
+              28
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SELECT."
+          },
+          "dirtyInfo": {
+            "rect": [
+              655.2000122070312,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-dot is-dirty"
+          },
+          "runningInfo": {
+            "rect": [
+              669.2000122070312,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-running-dot"
+          },
+          "urlText": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "urlTruncated": true,
+          "tablistLabel": "Request tabs",
+          "focus": {
+            "tag": "DIV",
+            "className": "request-tab is-active",
+            "role": "tab",
+            "text": "PUThttp://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-proj",
+            "focusVisible": true
+          },
+          "theme": "dark",
+          "newTabLabel": "New tab",
+          "closeLabel": "Close tab",
+          "closeTabIndex": 0,
+          "newTabIndex": 0
+        },
+        "geoAfter": {
+          "vw": 960,
+          "vh": 600,
+          "docOverflow": false,
+          "stripRect": [
+            280,
+            48,
+            680,
+            36
+          ],
+          "scrollRect": [
+            280,
+            48,
+            453.4875183105469,
+            35.20000076293945
+          ],
+          "scrollWidth": 1012,
+          "clientWidth": 453,
+          "scrollable": true,
+          "authRect": [
+            734.2875366210938,
+            51.60000228881836,
+            225.71250915527344,
+            28
+          ],
+          "authOk": true,
+          "tabCount": 7,
+          "activeReq": "req-33333333333333333333333333333333",
+          "activeLabel": "PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty · Dirty · Running",
+          "activeTitle": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "activeDirty": true,
+          "activeRunning": true,
+          "activeInfo": {
+            "rect": [
+              280,
+              48,
+              119.20000457763672,
+              23.200000762939453
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-url"
+          },
+          "closeInfo": {
+            "rect": [
+              399.20001220703125,
+              49.60000228881836,
+              20,
+              20
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "path.[object SVGAnimatedString]"
+          },
+          "authInfo": {
+            "rect": [
+              734.2875366210938,
+              51.60000228881836,
+              225.71250915527344,
+              28
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SELECT."
+          },
+          "dirtyInfo": {
+            "rect": [
+              375.20001220703125,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-dot is-dirty"
+          },
+          "runningInfo": {
+            "rect": [
+              389.20001220703125,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-running-dot"
+          },
+          "urlText": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "urlTruncated": true,
+          "tablistLabel": "Request tabs",
+          "focus": {
+            "tag": "DIV",
+            "className": "request-tab is-active",
+            "role": "tab",
+            "text": "PUThttp://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-proj",
+            "focusVisible": true
+          },
+          "theme": "dark",
+          "newTabLabel": "New tab",
+          "closeLabel": "Close tab",
+          "closeTabIndex": 0,
+          "newTabIndex": 0
+        },
+        "newTabVisibility": {
+          "rect": [
+            701.6000366210938,
+            48,
+            32,
+            24.80000114440918
+          ],
+          "withinScroll": true,
+          "hitSelf": true,
+          "scrollLeft": 558.4000244140625
+        },
+        "checks": {
+          "viewport": true,
+          "noDocOverflow": true,
+          "scrollable": true,
+          "activeVisible": true,
+          "closeVisible": true,
+          "authVisible": true,
+          "dirtyDotVisible": true,
+          "runningDotVisible": true,
+          "activeReqC": true,
+          "activeTitleLong": true,
+          "urlTruncatedOrFits": true,
+          "tablistLabel": true,
+          "closeLabel": true,
+          "newLabel": true,
+          "closeTabIndex": true,
+          "newTabIndex": true,
+          "theme": true,
+          "focusTab": true,
+          "focusVisible": true,
+          "scrollEndReachable": true,
+          "restoredActiveVisible": true,
+          "tabCount": true
+        },
+        "ok": true
+      },
+      "confirm": {
+        "text": "Refreshing the workspace discards unsaved changes and running requests. Continue?Cancel refreshRefresh workspace",
+        "role": "alertdialog",
+        "toast": {
+          "rect": [
+            584,
+            460.3999938964844,
+            360,
+            101.5999984741211
+          ],
+          "ok": true,
+          "hit": "P.toast-message"
+        },
+        "buttons": [
+          {
+            "label": "Cancel refresh",
+            "rect": [
+              709.7875366210938,
+              521.2000122070312,
+              94.48750305175781,
+              28
+            ],
+            "ok": true,
+            "hit": "BUTTON.outline-button small-button toast-confirm-keep"
+          },
+          {
+            "label": "Refresh workspace",
+            "rect": [
+              812.2750244140625,
+              521.2000122070312,
+              118.92500305175781,
+              28
+            ],
+            "ok": true,
+            "hit": "BUTTON.outline-button small-button toast-danger-action toast-confirm-accept"
+          }
+        ],
+        "activeText": "Cancel refresh",
+        "activeClass": "outline-button small-button toast-confirm-keep"
+      },
+      "confirmChecks": {
+        "role": true,
+        "prompt": true,
+        "defaultFocus": true,
+        "toastVisible": true,
+        "buttonsVisible": true,
+        "labels": true,
+        "tabsUnchangedDuringConfirm": true
+      },
+      "closeFocusAfterTab": {
+        "className": "tab-close",
+        "aria": "Close tab"
+      },
+      "closeTabOk": true,
+      "cancelFocusRestored": true,
+      "cancelFocus": {
+        "activeClass": "icon-button tree-heading-button",
+        "activeText": "",
+        "activeAria": "Refresh workspace"
+      },
+      "screenshots": [
+        "V0.1-012-S2b-matrix-960x600-dark-en-focus.png",
+        "V0.1-012-S2b-matrix-960x600-dark-en-confirm.png"
+      ],
+      "ok": true
+    },
+    {
+      "state": "960x600-light-zh",
+      "viewport": "960x600",
+      "theme": "light",
+      "lang": "zh",
+      "geometry": {
+        "geo": {
+          "vw": 960,
+          "vh": 600,
+          "docOverflow": false,
+          "stripRect": [
+            280,
+            48,
+            680,
+            36
+          ],
+          "scrollRect": [
+            280,
+            48,
+            504,
+            35.20000076293945
+          ],
+          "scrollWidth": 1012,
+          "clientWidth": 504,
+          "scrollable": true,
+          "authRect": [
+            784.7999877929688,
+            51.60000228881836,
+            175.1999969482422,
+            28
+          ],
+          "authOk": true,
+          "tabCount": 7,
+          "activeReq": "req-33333333333333333333333333333333",
+          "activeLabel": "PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty · 未保存 · 运行中",
+          "activeTitle": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "activeDirty": true,
+          "activeRunning": true,
+          "activeInfo": {
+            "rect": [
+              560,
+              48,
+              119.20000457763672,
+              23.200000762939453
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-url"
+          },
+          "closeInfo": {
+            "rect": [
+              679.2000122070312,
+              49.60000228881836,
+              20,
+              20
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "path.[object SVGAnimatedString]"
+          },
+          "authInfo": {
+            "rect": [
+              784.7999877929688,
+              51.60000228881836,
+              175.1999969482422,
+              28
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SELECT."
+          },
+          "dirtyInfo": {
+            "rect": [
+              655.2000122070312,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-dot is-dirty"
+          },
+          "runningInfo": {
+            "rect": [
+              669.2000122070312,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-running-dot"
+          },
+          "urlText": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "urlTruncated": true,
+          "tablistLabel": "请求标签",
+          "focus": {
+            "tag": "DIV",
+            "className": "request-tab is-active",
+            "role": "tab",
+            "text": "PUThttp://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-proj",
+            "focusVisible": true
+          },
+          "theme": "light",
+          "newTabLabel": "新建标签页",
+          "closeLabel": "关闭标签页",
+          "closeTabIndex": 0,
+          "newTabIndex": 0
+        },
+        "geoAfter": {
+          "vw": 960,
+          "vh": 600,
+          "docOverflow": false,
+          "stripRect": [
+            280,
+            48,
+            680,
+            36
+          ],
+          "scrollRect": [
+            280,
+            48,
+            504,
+            35.20000076293945
+          ],
+          "scrollWidth": 1012,
+          "clientWidth": 504,
+          "scrollable": true,
+          "authRect": [
+            784.7999877929688,
+            51.60000228881836,
+            175.1999969482422,
+            28
+          ],
+          "authOk": true,
+          "tabCount": 7,
+          "activeReq": "req-33333333333333333333333333333333",
+          "activeLabel": "PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty · 未保存 · 运行中",
+          "activeTitle": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "activeDirty": true,
+          "activeRunning": true,
+          "activeInfo": {
+            "rect": [
+              280,
+              48,
+              119.20000457763672,
+              23.200000762939453
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-url"
+          },
+          "closeInfo": {
+            "rect": [
+              399.20001220703125,
+              49.60000228881836,
+              20,
+              20
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "path.[object SVGAnimatedString]"
+          },
+          "authInfo": {
+            "rect": [
+              784.7999877929688,
+              51.60000228881836,
+              175.1999969482422,
+              28
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SELECT."
+          },
+          "dirtyInfo": {
+            "rect": [
+              375.20001220703125,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-dot is-dirty"
+          },
+          "runningInfo": {
+            "rect": [
+              389.20001220703125,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-running-dot"
+          },
+          "urlText": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "urlTruncated": true,
+          "tablistLabel": "请求标签",
+          "focus": {
+            "tag": "DIV",
+            "className": "request-tab is-active",
+            "role": "tab",
+            "text": "PUThttp://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-proj",
+            "focusVisible": true
+          },
+          "theme": "light",
+          "newTabLabel": "新建标签页",
+          "closeLabel": "关闭标签页",
+          "closeTabIndex": 0,
+          "newTabIndex": 0
+        },
+        "newTabVisibility": {
+          "rect": [
+            752,
+            48,
+            32,
+            24.80000114440918
+          ],
+          "withinScroll": true,
+          "hitSelf": true,
+          "scrollLeft": 508
+        },
+        "checks": {
+          "viewport": true,
+          "noDocOverflow": true,
+          "scrollable": true,
+          "activeVisible": true,
+          "closeVisible": true,
+          "authVisible": true,
+          "dirtyDotVisible": true,
+          "runningDotVisible": true,
+          "activeReqC": true,
+          "activeTitleLong": true,
+          "urlTruncatedOrFits": true,
+          "tablistLabel": true,
+          "closeLabel": true,
+          "newLabel": true,
+          "closeTabIndex": true,
+          "newTabIndex": true,
+          "theme": true,
+          "focusTab": true,
+          "focusVisible": true,
+          "scrollEndReachable": true,
+          "restoredActiveVisible": true,
+          "tabCount": true
+        },
+        "ok": true
+      },
+      "confirm": {
+        "text": "刷新工作区会丢弃未保存的改动和运行中的请求，是否继续？取消刷新确认刷新",
+        "role": "alertdialog",
+        "toast": {
+          "rect": [
+            584,
+            460.3999938964844,
+            360,
+            101.5999984741211
+          ],
+          "ok": true,
+          "hit": "P.toast-message"
+        },
+        "buttons": [
+          {
+            "label": "取消刷新",
+            "rect": [
+              792,
+              521.2000122070312,
+              65.5999984741211,
+              28
+            ],
+            "ok": true,
+            "hit": "BUTTON.outline-button small-button toast-confirm-keep"
+          },
+          {
+            "label": "确认刷新",
+            "rect": [
+              865.6000366210938,
+              521.2000122070312,
+              65.5999984741211,
+              28
+            ],
+            "ok": true,
+            "hit": "BUTTON.outline-button small-button toast-danger-action toast-confirm-accept"
+          }
+        ],
+        "activeText": "取消刷新",
+        "activeClass": "outline-button small-button toast-confirm-keep"
+      },
+      "confirmChecks": {
+        "role": true,
+        "prompt": true,
+        "defaultFocus": true,
+        "toastVisible": true,
+        "buttonsVisible": true,
+        "labels": true,
+        "tabsUnchangedDuringConfirm": true
+      },
+      "closeFocusAfterTab": {
+        "className": "tab-close",
+        "aria": "关闭标签页"
+      },
+      "closeTabOk": true,
+      "cancelFocusRestored": true,
+      "cancelFocus": {
+        "activeClass": "icon-button tree-heading-button",
+        "activeText": "",
+        "activeAria": "刷新工作区"
+      },
+      "screenshots": [
+        "V0.1-012-S2b-matrix-960x600-light-zh-focus.png",
+        "V0.1-012-S2b-matrix-960x600-light-zh-confirm.png"
+      ],
+      "ok": true
+    },
+    {
+      "state": "960x600-light-en",
+      "viewport": "960x600",
+      "theme": "light",
+      "lang": "en",
+      "geometry": {
+        "geo": {
+          "vw": 960,
+          "vh": 600,
+          "docOverflow": false,
+          "stripRect": [
+            280,
+            48,
+            680,
+            36
+          ],
+          "scrollRect": [
+            280,
+            48,
+            453.4875183105469,
+            35.20000076293945
+          ],
+          "scrollWidth": 1012,
+          "clientWidth": 453,
+          "scrollable": true,
+          "authRect": [
+            734.2875366210938,
+            51.60000228881836,
+            225.71250915527344,
+            28
+          ],
+          "authOk": true,
+          "tabCount": 7,
+          "activeReq": "req-33333333333333333333333333333333",
+          "activeLabel": "PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty · Dirty · Running",
+          "activeTitle": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "activeDirty": true,
+          "activeRunning": true,
+          "activeInfo": {
+            "rect": [
+              560,
+              48,
+              119.20000457763672,
+              23.200000762939453
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-url"
+          },
+          "closeInfo": {
+            "rect": [
+              679.2000122070312,
+              49.60000228881836,
+              20,
+              20
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "path.[object SVGAnimatedString]"
+          },
+          "authInfo": {
+            "rect": [
+              734.2875366210938,
+              51.60000228881836,
+              225.71250915527344,
+              28
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SELECT."
+          },
+          "dirtyInfo": {
+            "rect": [
+              655.2000122070312,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-dot is-dirty"
+          },
+          "runningInfo": {
+            "rect": [
+              669.2000122070312,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-running-dot"
+          },
+          "urlText": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "urlTruncated": true,
+          "tablistLabel": "Request tabs",
+          "focus": {
+            "tag": "DIV",
+            "className": "request-tab is-active",
+            "role": "tab",
+            "text": "PUThttp://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-proj",
+            "focusVisible": true
+          },
+          "theme": "light",
+          "newTabLabel": "New tab",
+          "closeLabel": "Close tab",
+          "closeTabIndex": 0,
+          "newTabIndex": 0
+        },
+        "geoAfter": {
+          "vw": 960,
+          "vh": 600,
+          "docOverflow": false,
+          "stripRect": [
+            280,
+            48,
+            680,
+            36
+          ],
+          "scrollRect": [
+            280,
+            48,
+            453.4875183105469,
+            35.20000076293945
+          ],
+          "scrollWidth": 1012,
+          "clientWidth": 453,
+          "scrollable": true,
+          "authRect": [
+            734.2875366210938,
+            51.60000228881836,
+            225.71250915527344,
+            28
+          ],
+          "authOk": true,
+          "tabCount": 7,
+          "activeReq": "req-33333333333333333333333333333333",
+          "activeLabel": "PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty · Dirty · Running",
+          "activeTitle": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "activeDirty": true,
+          "activeRunning": true,
+          "activeInfo": {
+            "rect": [
+              280,
+              48,
+              119.20000457763672,
+              23.200000762939453
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-url"
+          },
+          "closeInfo": {
+            "rect": [
+              399.20001220703125,
+              49.60000228881836,
+              20,
+              20
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "path.[object SVGAnimatedString]"
+          },
+          "authInfo": {
+            "rect": [
+              734.2875366210938,
+              51.60000228881836,
+              225.71250915527344,
+              28
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SELECT."
+          },
+          "dirtyInfo": {
+            "rect": [
+              375.20001220703125,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-dot is-dirty"
+          },
+          "runningInfo": {
+            "rect": [
+              389.20001220703125,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-running-dot"
+          },
+          "urlText": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "urlTruncated": true,
+          "tablistLabel": "Request tabs",
+          "focus": {
+            "tag": "DIV",
+            "className": "request-tab is-active",
+            "role": "tab",
+            "text": "PUThttp://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-proj",
+            "focusVisible": true
+          },
+          "theme": "light",
+          "newTabLabel": "New tab",
+          "closeLabel": "Close tab",
+          "closeTabIndex": 0,
+          "newTabIndex": 0
+        },
+        "newTabVisibility": {
+          "rect": [
+            701.6000366210938,
+            48,
+            32,
+            24.80000114440918
+          ],
+          "withinScroll": true,
+          "hitSelf": true,
+          "scrollLeft": 558.4000244140625
+        },
+        "checks": {
+          "viewport": true,
+          "noDocOverflow": true,
+          "scrollable": true,
+          "activeVisible": true,
+          "closeVisible": true,
+          "authVisible": true,
+          "dirtyDotVisible": true,
+          "runningDotVisible": true,
+          "activeReqC": true,
+          "activeTitleLong": true,
+          "urlTruncatedOrFits": true,
+          "tablistLabel": true,
+          "closeLabel": true,
+          "newLabel": true,
+          "closeTabIndex": true,
+          "newTabIndex": true,
+          "theme": true,
+          "focusTab": true,
+          "focusVisible": true,
+          "scrollEndReachable": true,
+          "restoredActiveVisible": true,
+          "tabCount": true
+        },
+        "ok": true
+      },
+      "confirm": {
+        "text": "Refreshing the workspace discards unsaved changes and running requests. Continue?Cancel refreshRefresh workspace",
+        "role": "alertdialog",
+        "toast": {
+          "rect": [
+            584,
+            460.3999938964844,
+            360,
+            101.5999984741211
+          ],
+          "ok": true,
+          "hit": "P.toast-message"
+        },
+        "buttons": [
+          {
+            "label": "Cancel refresh",
+            "rect": [
+              709.7875366210938,
+              521.2000122070312,
+              94.48750305175781,
+              28
+            ],
+            "ok": true,
+            "hit": "BUTTON.outline-button small-button toast-confirm-keep"
+          },
+          {
+            "label": "Refresh workspace",
+            "rect": [
+              812.2750244140625,
+              521.2000122070312,
+              118.92500305175781,
+              28
+            ],
+            "ok": true,
+            "hit": "BUTTON.outline-button small-button toast-danger-action toast-confirm-accept"
+          }
+        ],
+        "activeText": "Cancel refresh",
+        "activeClass": "outline-button small-button toast-confirm-keep"
+      },
+      "confirmChecks": {
+        "role": true,
+        "prompt": true,
+        "defaultFocus": true,
+        "toastVisible": true,
+        "buttonsVisible": true,
+        "labels": true,
+        "tabsUnchangedDuringConfirm": true
+      },
+      "closeFocusAfterTab": {
+        "className": "tab-close",
+        "aria": "Close tab"
+      },
+      "closeTabOk": true,
+      "cancelFocusRestored": true,
+      "cancelFocus": {
+        "activeClass": "icon-button tree-heading-button",
+        "activeText": "",
+        "activeAria": "Refresh workspace"
+      },
+      "screenshots": [
+        "V0.1-012-S2b-matrix-960x600-light-en-focus.png",
+        "V0.1-012-S2b-matrix-960x600-light-en-confirm.png"
+      ],
+      "ok": true
+    },
+    {
+      "state": "800x600-dark-zh",
+      "viewport": "800x600",
+      "theme": "dark",
+      "lang": "zh",
+      "geometry": {
+        "geo": {
+          "vw": 800,
+          "vh": 600,
+          "docOverflow": false,
+          "stripRect": [
+            280,
+            48,
+            520,
+            36
+          ],
+          "scrollRect": [
+            280,
+            48,
+            344,
+            35.20000076293945
+          ],
+          "scrollWidth": 1012,
+          "clientWidth": 344,
+          "scrollable": true,
+          "authRect": [
+            624.7999877929688,
+            51.60000228881836,
+            175.1999969482422,
+            28
+          ],
+          "authOk": true,
+          "tabCount": 7,
+          "activeReq": "req-33333333333333333333333333333333",
+          "activeLabel": "PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty · 未保存 · 运行中",
+          "activeTitle": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "activeDirty": true,
+          "activeRunning": true,
+          "activeInfo": {
+            "rect": [
+              484,
+              48,
+              119.20000457763672,
+              23.200000762939453
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-url"
+          },
+          "closeInfo": {
+            "rect": [
+              603.2000122070312,
+              49.60000228881836,
+              20,
+              20
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "path.[object SVGAnimatedString]"
+          },
+          "authInfo": {
+            "rect": [
+              624.7999877929688,
+              51.60000228881836,
+              175.1999969482422,
+              28
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SELECT."
+          },
+          "dirtyInfo": {
+            "rect": [
+              579.2000122070312,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-dot is-dirty"
+          },
+          "runningInfo": {
+            "rect": [
+              593.2000122070312,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-running-dot"
+          },
+          "urlText": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "urlTruncated": true,
+          "tablistLabel": "请求标签",
+          "focus": {
+            "tag": "DIV",
+            "className": "request-tab is-active",
+            "role": "tab",
+            "text": "PUThttp://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-proj",
+            "focusVisible": true
+          },
+          "theme": "dark",
+          "newTabLabel": "新建标签页",
+          "closeLabel": "关闭标签页",
+          "closeTabIndex": 0,
+          "newTabIndex": 0
+        },
+        "geoAfter": {
+          "vw": 800,
+          "vh": 600,
+          "docOverflow": false,
+          "stripRect": [
+            280,
+            48,
+            520,
+            36
+          ],
+          "scrollRect": [
+            280,
+            48,
+            344,
+            35.20000076293945
+          ],
+          "scrollWidth": 1012,
+          "clientWidth": 344,
+          "scrollable": true,
+          "authRect": [
+            624.7999877929688,
+            51.60000228881836,
+            175.1999969482422,
+            28
+          ],
+          "authOk": true,
+          "tabCount": 7,
+          "activeReq": "req-33333333333333333333333333333333",
+          "activeLabel": "PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty · 未保存 · 运行中",
+          "activeTitle": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "activeDirty": true,
+          "activeRunning": true,
+          "activeInfo": {
+            "rect": [
+              280,
+              48,
+              119.20000457763672,
+              23.200000762939453
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-url"
+          },
+          "closeInfo": {
+            "rect": [
+              399.20001220703125,
+              49.60000228881836,
+              20,
+              20
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "path.[object SVGAnimatedString]"
+          },
+          "authInfo": {
+            "rect": [
+              624.7999877929688,
+              51.60000228881836,
+              175.1999969482422,
+              28
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SELECT."
+          },
+          "dirtyInfo": {
+            "rect": [
+              375.20001220703125,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-dot is-dirty"
+          },
+          "runningInfo": {
+            "rect": [
+              389.20001220703125,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-running-dot"
+          },
+          "urlText": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "urlTruncated": true,
+          "tablistLabel": "请求标签",
+          "focus": {
+            "tag": "DIV",
+            "className": "request-tab is-active",
+            "role": "tab",
+            "text": "PUThttp://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-proj",
+            "focusVisible": true
+          },
+          "theme": "dark",
+          "newTabLabel": "新建标签页",
+          "closeLabel": "关闭标签页",
+          "closeTabIndex": 0,
+          "newTabIndex": 0
+        },
+        "newTabVisibility": {
+          "rect": [
+            592,
+            48,
+            32,
+            24.80000114440918
+          ],
+          "withinScroll": true,
+          "hitSelf": true,
+          "scrollLeft": 668
+        },
+        "checks": {
+          "viewport": true,
+          "noDocOverflow": true,
+          "scrollable": true,
+          "activeVisible": true,
+          "closeVisible": true,
+          "authVisible": true,
+          "dirtyDotVisible": true,
+          "runningDotVisible": true,
+          "activeReqC": true,
+          "activeTitleLong": true,
+          "urlTruncatedOrFits": true,
+          "tablistLabel": true,
+          "closeLabel": true,
+          "newLabel": true,
+          "closeTabIndex": true,
+          "newTabIndex": true,
+          "theme": true,
+          "focusTab": true,
+          "focusVisible": true,
+          "scrollEndReachable": true,
+          "restoredActiveVisible": true,
+          "tabCount": true
+        },
+        "ok": true
+      },
+      "confirm": {
+        "text": "刷新工作区会丢弃未保存的改动和运行中的请求，是否继续？取消刷新确认刷新",
+        "role": "alertdialog",
+        "toast": {
+          "rect": [
+            424,
+            460.3999938964844,
+            360,
+            101.5999984741211
+          ],
+          "ok": true,
+          "hit": "P.toast-message"
+        },
+        "buttons": [
+          {
+            "label": "取消刷新",
+            "rect": [
+              632,
+              521.2000122070312,
+              65.5999984741211,
+              28
+            ],
+            "ok": true,
+            "hit": "BUTTON.outline-button small-button toast-confirm-keep"
+          },
+          {
+            "label": "确认刷新",
+            "rect": [
+              705.6000366210938,
+              521.2000122070312,
+              65.5999984741211,
+              28
+            ],
+            "ok": true,
+            "hit": "BUTTON.outline-button small-button toast-danger-action toast-confirm-accept"
+          }
+        ],
+        "activeText": "取消刷新",
+        "activeClass": "outline-button small-button toast-confirm-keep"
+      },
+      "confirmChecks": {
+        "role": true,
+        "prompt": true,
+        "defaultFocus": true,
+        "toastVisible": true,
+        "buttonsVisible": true,
+        "labels": true,
+        "tabsUnchangedDuringConfirm": true
+      },
+      "closeFocusAfterTab": {
+        "className": "tab-close",
+        "aria": "关闭标签页"
+      },
+      "closeTabOk": true,
+      "cancelFocusRestored": true,
+      "cancelFocus": {
+        "activeClass": "icon-button tree-heading-button",
+        "activeText": "",
+        "activeAria": "刷新工作区"
+      },
+      "screenshots": [
+        "V0.1-012-S2b-matrix-800x600-dark-zh-focus.png",
+        "V0.1-012-S2b-matrix-800x600-dark-zh-confirm.png"
+      ],
+      "ok": true
+    },
+    {
+      "state": "800x600-dark-en",
+      "viewport": "800x600",
+      "theme": "dark",
+      "lang": "en",
+      "geometry": {
+        "geo": {
+          "vw": 800,
+          "vh": 600,
+          "docOverflow": false,
+          "stripRect": [
+            280,
+            48,
+            520,
+            36
+          ],
+          "scrollRect": [
+            280,
+            48,
+            293.4875183105469,
+            35.20000076293945
+          ],
+          "scrollWidth": 1012,
+          "clientWidth": 293,
+          "scrollable": true,
+          "authRect": [
+            574.2875366210938,
+            51.60000228881836,
+            225.71250915527344,
+            28
+          ],
+          "authOk": true,
+          "tabCount": 7,
+          "activeReq": "req-33333333333333333333333333333333",
+          "activeLabel": "PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty · Dirty · Running",
+          "activeTitle": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "activeDirty": true,
+          "activeRunning": true,
+          "activeInfo": {
+            "rect": [
+              433.6000061035156,
+              48,
+              119.20000457763672,
+              23.200000762939453
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-url"
+          },
+          "closeInfo": {
+            "rect": [
+              552.7999877929688,
+              49.60000228881836,
+              20,
+              20
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "path.[object SVGAnimatedString]"
+          },
+          "authInfo": {
+            "rect": [
+              574.2875366210938,
+              51.60000228881836,
+              225.71250915527344,
+              28
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SELECT."
+          },
+          "dirtyInfo": {
+            "rect": [
+              528.7999877929688,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-dot is-dirty"
+          },
+          "runningInfo": {
+            "rect": [
+              542.7999877929688,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-running-dot"
+          },
+          "urlText": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "urlTruncated": true,
+          "tablistLabel": "Request tabs",
+          "focus": {
+            "tag": "DIV",
+            "className": "request-tab is-active",
+            "role": "tab",
+            "text": "PUThttp://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-proj",
+            "focusVisible": true
+          },
+          "theme": "dark",
+          "newTabLabel": "New tab",
+          "closeLabel": "Close tab",
+          "closeTabIndex": 0,
+          "newTabIndex": 0
+        },
+        "geoAfter": {
+          "vw": 800,
+          "vh": 600,
+          "docOverflow": false,
+          "stripRect": [
+            280,
+            48,
+            520,
+            36
+          ],
+          "scrollRect": [
+            280,
+            48,
+            293.4875183105469,
+            35.20000076293945
+          ],
+          "scrollWidth": 1012,
+          "clientWidth": 293,
+          "scrollable": true,
+          "authRect": [
+            574.2875366210938,
+            51.60000228881836,
+            225.71250915527344,
+            28
+          ],
+          "authOk": true,
+          "tabCount": 7,
+          "activeReq": "req-33333333333333333333333333333333",
+          "activeLabel": "PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty · Dirty · Running",
+          "activeTitle": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "activeDirty": true,
+          "activeRunning": true,
+          "activeInfo": {
+            "rect": [
+              280,
+              48,
+              119.20000457763672,
+              23.200000762939453
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-url"
+          },
+          "closeInfo": {
+            "rect": [
+              399.20001220703125,
+              49.60000228881836,
+              20,
+              20
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "path.[object SVGAnimatedString]"
+          },
+          "authInfo": {
+            "rect": [
+              574.2875366210938,
+              51.60000228881836,
+              225.71250915527344,
+              28
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SELECT."
+          },
+          "dirtyInfo": {
+            "rect": [
+              375.20001220703125,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-dot is-dirty"
+          },
+          "runningInfo": {
+            "rect": [
+              389.20001220703125,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-running-dot"
+          },
+          "urlText": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "urlTruncated": true,
+          "tablistLabel": "Request tabs",
+          "focus": {
+            "tag": "DIV",
+            "className": "request-tab is-active",
+            "role": "tab",
+            "text": "PUThttp://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-proj",
+            "focusVisible": true
+          },
+          "theme": "dark",
+          "newTabLabel": "New tab",
+          "closeLabel": "Close tab",
+          "closeTabIndex": 0,
+          "newTabIndex": 0
+        },
+        "newTabVisibility": {
+          "rect": [
+            541.6000366210938,
+            48,
+            32,
+            24.80000114440918
+          ],
+          "withinScroll": true,
+          "hitSelf": true,
+          "scrollLeft": 718.4000244140625
+        },
+        "checks": {
+          "viewport": true,
+          "noDocOverflow": true,
+          "scrollable": true,
+          "activeVisible": true,
+          "closeVisible": true,
+          "authVisible": true,
+          "dirtyDotVisible": true,
+          "runningDotVisible": true,
+          "activeReqC": true,
+          "activeTitleLong": true,
+          "urlTruncatedOrFits": true,
+          "tablistLabel": true,
+          "closeLabel": true,
+          "newLabel": true,
+          "closeTabIndex": true,
+          "newTabIndex": true,
+          "theme": true,
+          "focusTab": true,
+          "focusVisible": true,
+          "scrollEndReachable": true,
+          "restoredActiveVisible": true,
+          "tabCount": true
+        },
+        "ok": true
+      },
+      "confirm": {
+        "text": "Refreshing the workspace discards unsaved changes and running requests. Continue?Cancel refreshRefresh workspace",
+        "role": "alertdialog",
+        "toast": {
+          "rect": [
+            424,
+            460.3999938964844,
+            360,
+            101.5999984741211
+          ],
+          "ok": true,
+          "hit": "P.toast-message"
+        },
+        "buttons": [
+          {
+            "label": "Cancel refresh",
+            "rect": [
+              549.7875366210938,
+              521.2000122070312,
+              94.48750305175781,
+              28
+            ],
+            "ok": true,
+            "hit": "BUTTON.outline-button small-button toast-confirm-keep"
+          },
+          {
+            "label": "Refresh workspace",
+            "rect": [
+              652.2750244140625,
+              521.2000122070312,
+              118.92500305175781,
+              28
+            ],
+            "ok": true,
+            "hit": "BUTTON.outline-button small-button toast-danger-action toast-confirm-accept"
+          }
+        ],
+        "activeText": "Cancel refresh",
+        "activeClass": "outline-button small-button toast-confirm-keep"
+      },
+      "confirmChecks": {
+        "role": true,
+        "prompt": true,
+        "defaultFocus": true,
+        "toastVisible": true,
+        "buttonsVisible": true,
+        "labels": true,
+        "tabsUnchangedDuringConfirm": true
+      },
+      "closeFocusAfterTab": {
+        "className": "tab-close",
+        "aria": "Close tab"
+      },
+      "closeTabOk": true,
+      "cancelFocusRestored": true,
+      "cancelFocus": {
+        "activeClass": "icon-button tree-heading-button",
+        "activeText": "",
+        "activeAria": "Refresh workspace"
+      },
+      "screenshots": [
+        "V0.1-012-S2b-matrix-800x600-dark-en-focus.png",
+        "V0.1-012-S2b-matrix-800x600-dark-en-confirm.png"
+      ],
+      "ok": true
+    },
+    {
+      "state": "800x600-light-zh",
+      "viewport": "800x600",
+      "theme": "light",
+      "lang": "zh",
+      "geometry": {
+        "geo": {
+          "vw": 800,
+          "vh": 600,
+          "docOverflow": false,
+          "stripRect": [
+            280,
+            48,
+            520,
+            36
+          ],
+          "scrollRect": [
+            280,
+            48,
+            344,
+            35.20000076293945
+          ],
+          "scrollWidth": 1012,
+          "clientWidth": 344,
+          "scrollable": true,
+          "authRect": [
+            624.7999877929688,
+            51.60000228881836,
+            175.1999969482422,
+            28
+          ],
+          "authOk": true,
+          "tabCount": 7,
+          "activeReq": "req-33333333333333333333333333333333",
+          "activeLabel": "PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty · 未保存 · 运行中",
+          "activeTitle": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "activeDirty": true,
+          "activeRunning": true,
+          "activeInfo": {
+            "rect": [
+              484,
+              48,
+              119.20000457763672,
+              23.200000762939453
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-url"
+          },
+          "closeInfo": {
+            "rect": [
+              603.2000122070312,
+              49.60000228881836,
+              20,
+              20
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "path.[object SVGAnimatedString]"
+          },
+          "authInfo": {
+            "rect": [
+              624.7999877929688,
+              51.60000228881836,
+              175.1999969482422,
+              28
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SELECT."
+          },
+          "dirtyInfo": {
+            "rect": [
+              579.2000122070312,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-dot is-dirty"
+          },
+          "runningInfo": {
+            "rect": [
+              593.2000122070312,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-running-dot"
+          },
+          "urlText": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "urlTruncated": true,
+          "tablistLabel": "请求标签",
+          "focus": {
+            "tag": "DIV",
+            "className": "request-tab is-active",
+            "role": "tab",
+            "text": "PUThttp://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-proj",
+            "focusVisible": true
+          },
+          "theme": "light",
+          "newTabLabel": "新建标签页",
+          "closeLabel": "关闭标签页",
+          "closeTabIndex": 0,
+          "newTabIndex": 0
+        },
+        "geoAfter": {
+          "vw": 800,
+          "vh": 600,
+          "docOverflow": false,
+          "stripRect": [
+            280,
+            48,
+            520,
+            36
+          ],
+          "scrollRect": [
+            280,
+            48,
+            344,
+            35.20000076293945
+          ],
+          "scrollWidth": 1012,
+          "clientWidth": 344,
+          "scrollable": true,
+          "authRect": [
+            624.7999877929688,
+            51.60000228881836,
+            175.1999969482422,
+            28
+          ],
+          "authOk": true,
+          "tabCount": 7,
+          "activeReq": "req-33333333333333333333333333333333",
+          "activeLabel": "PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty · 未保存 · 运行中",
+          "activeTitle": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "activeDirty": true,
+          "activeRunning": true,
+          "activeInfo": {
+            "rect": [
+              280,
+              48,
+              119.20000457763672,
+              23.200000762939453
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-url"
+          },
+          "closeInfo": {
+            "rect": [
+              399.20001220703125,
+              49.60000228881836,
+              20,
+              20
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "path.[object SVGAnimatedString]"
+          },
+          "authInfo": {
+            "rect": [
+              624.7999877929688,
+              51.60000228881836,
+              175.1999969482422,
+              28
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SELECT."
+          },
+          "dirtyInfo": {
+            "rect": [
+              375.20001220703125,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-dot is-dirty"
+          },
+          "runningInfo": {
+            "rect": [
+              389.20001220703125,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-running-dot"
+          },
+          "urlText": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "urlTruncated": true,
+          "tablistLabel": "请求标签",
+          "focus": {
+            "tag": "DIV",
+            "className": "request-tab is-active",
+            "role": "tab",
+            "text": "PUThttp://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-proj",
+            "focusVisible": true
+          },
+          "theme": "light",
+          "newTabLabel": "新建标签页",
+          "closeLabel": "关闭标签页",
+          "closeTabIndex": 0,
+          "newTabIndex": 0
+        },
+        "newTabVisibility": {
+          "rect": [
+            592,
+            48,
+            32,
+            24.80000114440918
+          ],
+          "withinScroll": true,
+          "hitSelf": true,
+          "scrollLeft": 668
+        },
+        "checks": {
+          "viewport": true,
+          "noDocOverflow": true,
+          "scrollable": true,
+          "activeVisible": true,
+          "closeVisible": true,
+          "authVisible": true,
+          "dirtyDotVisible": true,
+          "runningDotVisible": true,
+          "activeReqC": true,
+          "activeTitleLong": true,
+          "urlTruncatedOrFits": true,
+          "tablistLabel": true,
+          "closeLabel": true,
+          "newLabel": true,
+          "closeTabIndex": true,
+          "newTabIndex": true,
+          "theme": true,
+          "focusTab": true,
+          "focusVisible": true,
+          "scrollEndReachable": true,
+          "restoredActiveVisible": true,
+          "tabCount": true
+        },
+        "ok": true
+      },
+      "confirm": {
+        "text": "刷新工作区会丢弃未保存的改动和运行中的请求，是否继续？取消刷新确认刷新",
+        "role": "alertdialog",
+        "toast": {
+          "rect": [
+            424,
+            460.3999938964844,
+            360,
+            101.5999984741211
+          ],
+          "ok": true,
+          "hit": "P.toast-message"
+        },
+        "buttons": [
+          {
+            "label": "取消刷新",
+            "rect": [
+              632,
+              521.2000122070312,
+              65.5999984741211,
+              28
+            ],
+            "ok": true,
+            "hit": "BUTTON.outline-button small-button toast-confirm-keep"
+          },
+          {
+            "label": "确认刷新",
+            "rect": [
+              705.6000366210938,
+              521.2000122070312,
+              65.5999984741211,
+              28
+            ],
+            "ok": true,
+            "hit": "BUTTON.outline-button small-button toast-danger-action toast-confirm-accept"
+          }
+        ],
+        "activeText": "取消刷新",
+        "activeClass": "outline-button small-button toast-confirm-keep"
+      },
+      "confirmChecks": {
+        "role": true,
+        "prompt": true,
+        "defaultFocus": true,
+        "toastVisible": true,
+        "buttonsVisible": true,
+        "labels": true,
+        "tabsUnchangedDuringConfirm": true
+      },
+      "closeFocusAfterTab": {
+        "className": "tab-close",
+        "aria": "关闭标签页"
+      },
+      "closeTabOk": true,
+      "cancelFocusRestored": true,
+      "cancelFocus": {
+        "activeClass": "icon-button tree-heading-button",
+        "activeText": "",
+        "activeAria": "刷新工作区"
+      },
+      "screenshots": [
+        "V0.1-012-S2b-matrix-800x600-light-zh-focus.png",
+        "V0.1-012-S2b-matrix-800x600-light-zh-confirm.png"
+      ],
+      "ok": true
+    },
+    {
+      "state": "800x600-light-en",
+      "viewport": "800x600",
+      "theme": "light",
+      "lang": "en",
+      "geometry": {
+        "geo": {
+          "vw": 800,
+          "vh": 600,
+          "docOverflow": false,
+          "stripRect": [
+            280,
+            48,
+            520,
+            36
+          ],
+          "scrollRect": [
+            280,
+            48,
+            293.4875183105469,
+            35.20000076293945
+          ],
+          "scrollWidth": 1012,
+          "clientWidth": 293,
+          "scrollable": true,
+          "authRect": [
+            574.2875366210938,
+            51.60000228881836,
+            225.71250915527344,
+            28
+          ],
+          "authOk": true,
+          "tabCount": 7,
+          "activeReq": "req-33333333333333333333333333333333",
+          "activeLabel": "PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty · Dirty · Running",
+          "activeTitle": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "activeDirty": true,
+          "activeRunning": true,
+          "activeInfo": {
+            "rect": [
+              433.6000061035156,
+              48,
+              119.20000457763672,
+              23.200000762939453
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-url"
+          },
+          "closeInfo": {
+            "rect": [
+              552.7999877929688,
+              49.60000228881836,
+              20,
+              20
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "path.[object SVGAnimatedString]"
+          },
+          "authInfo": {
+            "rect": [
+              574.2875366210938,
+              51.60000228881836,
+              225.71250915527344,
+              28
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SELECT."
+          },
+          "dirtyInfo": {
+            "rect": [
+              528.7999877929688,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-dot is-dirty"
+          },
+          "runningInfo": {
+            "rect": [
+              542.7999877929688,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-running-dot"
+          },
+          "urlText": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "urlTruncated": true,
+          "tablistLabel": "Request tabs",
+          "focus": {
+            "tag": "DIV",
+            "className": "request-tab is-active",
+            "role": "tab",
+            "text": "PUThttp://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-proj",
+            "focusVisible": true
+          },
+          "theme": "light",
+          "newTabLabel": "New tab",
+          "closeLabel": "Close tab",
+          "closeTabIndex": 0,
+          "newTabIndex": 0
+        },
+        "geoAfter": {
+          "vw": 800,
+          "vh": 600,
+          "docOverflow": false,
+          "stripRect": [
+            280,
+            48,
+            520,
+            36
+          ],
+          "scrollRect": [
+            280,
+            48,
+            293.4875183105469,
+            35.20000076293945
+          ],
+          "scrollWidth": 1012,
+          "clientWidth": 293,
+          "scrollable": true,
+          "authRect": [
+            574.2875366210938,
+            51.60000228881836,
+            225.71250915527344,
+            28
+          ],
+          "authOk": true,
+          "tabCount": 7,
+          "activeReq": "req-33333333333333333333333333333333",
+          "activeLabel": "PUT http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty · Dirty · Running",
+          "activeTitle": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "activeDirty": true,
+          "activeRunning": true,
+          "activeInfo": {
+            "rect": [
+              280,
+              48,
+              119.20000457763672,
+              23.200000762939453
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-url"
+          },
+          "closeInfo": {
+            "rect": [
+              399.20001220703125,
+              49.60000228881836,
+              20,
+              20
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "path.[object SVGAnimatedString]"
+          },
+          "authInfo": {
+            "rect": [
+              574.2875366210938,
+              51.60000228881836,
+              225.71250915527344,
+              28
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SELECT."
+          },
+          "dirtyInfo": {
+            "rect": [
+              375.20001220703125,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-dot is-dirty"
+          },
+          "runningInfo": {
+            "rect": [
+              389.20001220703125,
+              56.60000228881836,
+              6,
+              6
+            ],
+            "hitSelf": true,
+            "withinViewport": true,
+            "withinContainer": true,
+            "ok": true,
+            "hit": "SPAN.tab-running-dot"
+          },
+          "urlText": "http://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-project&verbose=true&draft=dirty",
+          "urlTruncated": true,
+          "tablistLabel": "Request tabs",
+          "focus": {
+            "tag": "DIV",
+            "className": "request-tab is-active",
+            "role": "tab",
+            "text": "PUThttp://127.0.0.1:8799/hang-headers?tenant=acme-corporation&project=alpha-proj",
+            "focusVisible": true
+          },
+          "theme": "light",
+          "newTabLabel": "New tab",
+          "closeLabel": "Close tab",
+          "closeTabIndex": 0,
+          "newTabIndex": 0
+        },
+        "newTabVisibility": {
+          "rect": [
+            541.6000366210938,
+            48,
+            32,
+            24.80000114440918
+          ],
+          "withinScroll": true,
+          "hitSelf": true,
+          "scrollLeft": 718.4000244140625
+        },
+        "checks": {
+          "viewport": true,
+          "noDocOverflow": true,
+          "scrollable": true,
+          "activeVisible": true,
+          "closeVisible": true,
+          "authVisible": true,
+          "dirtyDotVisible": true,
+          "runningDotVisible": true,
+          "activeReqC": true,
+          "activeTitleLong": true,
+          "urlTruncatedOrFits": true,
+          "tablistLabel": true,
+          "closeLabel": true,
+          "newLabel": true,
+          "closeTabIndex": true,
+          "newTabIndex": true,
+          "theme": true,
+          "focusTab": true,
+          "focusVisible": true,
+          "scrollEndReachable": true,
+          "restoredActiveVisible": true,
+          "tabCount": true
+        },
+        "ok": true
+      },
+      "confirm": {
+        "text": "Refreshing the workspace discards unsaved changes and running requests. Continue?Cancel refreshRefresh workspace",
+        "role": "alertdialog",
+        "toast": {
+          "rect": [
+            424,
+            460.3999938964844,
+            360,
+            101.5999984741211
+          ],
+          "ok": true,
+          "hit": "P.toast-message"
+        },
+        "buttons": [
+          {
+            "label": "Cancel refresh",
+            "rect": [
+              549.7875366210938,
+              521.2000122070312,
+              94.48750305175781,
+              28
+            ],
+            "ok": true,
+            "hit": "BUTTON.outline-button small-button toast-confirm-keep"
+          },
+          {
+            "label": "Refresh workspace",
+            "rect": [
+              652.2750244140625,
+              521.2000122070312,
+              118.92500305175781,
+              28
+            ],
+            "ok": true,
+            "hit": "BUTTON.outline-button small-button toast-danger-action toast-confirm-accept"
+          }
+        ],
+        "activeText": "Cancel refresh",
+        "activeClass": "outline-button small-button toast-confirm-keep"
+      },
+      "confirmChecks": {
+        "role": true,
+        "prompt": true,
+        "defaultFocus": true,
+        "toastVisible": true,
+        "buttonsVisible": true,
+        "labels": true,
+        "tabsUnchangedDuringConfirm": true
+      },
+      "closeFocusAfterTab": {
+        "className": "tab-close",
+        "aria": "Close tab"
+      },
+      "closeTabOk": true,
+      "cancelFocusRestored": true,
+      "cancelFocus": {
+        "activeClass": "icon-button tree-heading-button",
+        "activeText": "",
+        "activeAria": "Refresh workspace"
+      },
+      "screenshots": [
+        "V0.1-012-S2b-matrix-800x600-light-en-focus.png",
+        "V0.1-012-S2b-matrix-800x600-light-en-confirm.png"
+      ],
+      "ok": true
+    }
+  ],
+  "screenshots": [
+    {
+      "name": "V0.1-012-S2b-search-open-1280x800-dark-zh.png",
+      "sha256": "8663e771ca91d4688e3afcfba864518184bf126869f2217760befe053dbb61a0"
+    },
+    {
+      "name": "V0.1-012-S2b-matrix-1280x800-dark-zh-focus.png",
+      "sha256": "857ccac3f80399bf508d193c1168fbfc0fe94a7d4504c1c6bc75aeedaeab748f"
+    },
+    {
+      "name": "V0.1-012-S2b-matrix-1280x800-dark-zh-confirm.png",
+      "sha256": "fff67049c7ee0db2caf2d834cff118183f715ecdfeab1557f3f6fd7216215005"
+    },
+    {
+      "name": "V0.1-012-S2b-matrix-1280x800-dark-en-focus.png",
+      "sha256": "7412df11204de671d5725844dfc015d07d3ce816512f67dd2b598f1d62421bbd"
+    },
+    {
+      "name": "V0.1-012-S2b-matrix-1280x800-dark-en-confirm.png",
+      "sha256": "17af3b011a2a5f1647726fa677d4d183152b91194aabca7576c066000eff1496"
+    },
+    {
+      "name": "V0.1-012-S2b-matrix-1280x800-light-zh-focus.png",
+      "sha256": "92f280f584aec85ee1992a13868ca391b0dde2f4cdcd6294f83b212c7fc2ab89"
+    },
+    {
+      "name": "V0.1-012-S2b-matrix-1280x800-light-zh-confirm.png",
+      "sha256": "8d6821c326331edc527667fdd4ab8ff5c37c6b5f066fd2e206418ba457b0e1b0"
+    },
+    {
+      "name": "V0.1-012-S2b-matrix-1280x800-light-en-focus.png",
+      "sha256": "a358c190ef554d6f54cfd2bf7670999653ddcf355f1e44fc4083b5cf83340045"
+    },
+    {
+      "name": "V0.1-012-S2b-matrix-1280x800-light-en-confirm.png",
+      "sha256": "8940b266813531a5cdb5ac81a0a6fa31b71f3357cdce594b0d7896bba12d5b64"
+    },
+    {
+      "name": "V0.1-012-S2b-matrix-960x600-dark-zh-focus.png",
+      "sha256": "926010f0912fbb6bb0e0dfd45251fc97c902e090b4663c05210455654c84ea60"
+    },
+    {
+      "name": "V0.1-012-S2b-matrix-960x600-dark-zh-confirm.png",
+      "sha256": "3451197ee1bf55994dd83d281e2e6848ae393664b286b7afb8e24f1c7cb25f1f"
+    },
+    {
+      "name": "V0.1-012-S2b-matrix-960x600-dark-en-focus.png",
+      "sha256": "eeecd0aaf5501980c05ac058b394badb7f9ae66f36c4f922d49a25676b922732"
+    },
+    {
+      "name": "V0.1-012-S2b-matrix-960x600-dark-en-confirm.png",
+      "sha256": "8a23d58b13858df6b052fe533e48b04a99ed6ab06a796199c7def6dabee6d26a"
+    },
+    {
+      "name": "V0.1-012-S2b-matrix-960x600-light-zh-focus.png",
+      "sha256": "76942119d5c67970af42bb07ba5481c2449aba3ba0252bea039e74c8f2596585"
+    },
+    {
+      "name": "V0.1-012-S2b-matrix-960x600-light-zh-confirm.png",
+      "sha256": "2cce75b05d2fd05d8031d9647d91e17d0e6bebdeccaf2ec6e2bf33485e878651"
+    },
+    {
+      "name": "V0.1-012-S2b-matrix-960x600-light-en-focus.png",
+      "sha256": "8c79ff45dc1a155960345291855c3c5e2a3159c7e75bec48c84cc3d526f72332"
+    },
+    {
+      "name": "V0.1-012-S2b-matrix-960x600-light-en-confirm.png",
+      "sha256": "faba160f2e9dd507bbfce238c8cc185838b7a07158f1ae02817a2c0ab6767d7e"
+    },
+    {
+      "name": "V0.1-012-S2b-matrix-800x600-dark-zh-focus.png",
+      "sha256": "b66f4dc9292a0595ba9a0cdb313048112b0d93d2e0fc89eb2cf778236534e744"
+    },
+    {
+      "name": "V0.1-012-S2b-matrix-800x600-dark-zh-confirm.png",
+      "sha256": "ba76210aa2fc953299f14b4b7de9c5c94c1942624385070a0c83a096d4134ad8"
+    },
+    {
+      "name": "V0.1-012-S2b-matrix-800x600-dark-en-focus.png",
+      "sha256": "2d00fff90edbcce04c011a637f939e119b5bf087d0ce77b15719138aebfe459f"
+    },
+    {
+      "name": "V0.1-012-S2b-matrix-800x600-dark-en-confirm.png",
+      "sha256": "585c24396f707e84215d898e80de457a92ee076f9ea3aced33bc7e0035c0a768"
+    },
+    {
+      "name": "V0.1-012-S2b-matrix-800x600-light-zh-focus.png",
+      "sha256": "ed1a8b6f70386451a2063c2bed87fccc03301932a0ec65be10343f40716ef29f"
+    },
+    {
+      "name": "V0.1-012-S2b-matrix-800x600-light-zh-confirm.png",
+      "sha256": "8cb211f89114530d733cbe165d36dc370907f5ead835f4d519559ea74fe75b30"
+    },
+    {
+      "name": "V0.1-012-S2b-matrix-800x600-light-en-focus.png",
+      "sha256": "234173bf4f137123af603ca246e83512495bdd01283e679fe5188d4cfbe7e94c"
+    },
+    {
+      "name": "V0.1-012-S2b-matrix-800x600-light-en-confirm.png",
+      "sha256": "039d311746c4658cbb6d01c3e50509c166c5bd80b5c95a537715bffbc14a5058"
+    },
+    {
+      "name": "V0.1-012-S2b-refresh-rebuilt-history-1280x800-dark-zh.png",
+      "sha256": "f80b55ab525b4ac932a4b792180dc89d97928734ff8dbddf59ee6d85fafe47fe"
+    },
+    {
+      "name": "V0.1-012-S2b-refresh-rebuilt-1280x800-dark-zh.png",
+      "sha256": "fc5ac93f4d97b6a27214b8cdcfd7b1e16d3a8046cdac2a7ff3e50d782f31622f"
+    },
+    {
+      "name": "V0.1-012-S2b-restart-1280x800-dark-zh.png",
+      "sha256": "1fd9aabcb3adc6098515f14313268fb1c9cccfbfe28fc714c438442b82301fd7"
+    }
+  ],
+  "consoleErrors": [],
+  "exceptions": [],
+  "summary": {
+    "passed": 38,
+    "failed": 0,
+    "total": 38,
+    "matrixPassed": 12,
+    "matrixTotal": 12,
+    "shots": 28,
+    "consoleErrors": 0,
+    "exceptions": 0
+  },
+  "build": {
+    "assets": {
+      "main-DUVkgQEB.css": {
+        "sha256": "8fe8a56071c3b36f07761cfd9713f0cdce8f2a35916c7bc2581cce8e20955198",
+        "bytes": 121334,
+        "mtime": "2026-12-24T20:45:23+0800"
+      },
+      "main-DsrJgjTW.js": {
+        "sha256": "afdeb19b8338379872ebef4af10801e83aca30ed88d88f2307afbe56e9a7159a",
+        "bytes": 579341,
+        "mtime": "2026-12-24T20:45:23+0800"
+      }
+    },
+    "exe": {
+      "path": "D:\\Users\\AI\\apix-rust\\target\\debug\\apix-desktop.exe",
+      "sha256": "9f290e6c6fb471a4d8a121b7a23b5895e9074ca743efa7e4cc3163345ebbb7ed",
+      "bytes": 28767232,
+      "mtime": "2026-12-24T20:47:44+0800"
+    },
+    "latestProductSourceMtime": "2026-12-24T20:39:12+0800",
+    "smokeStartedAt": "2026-12-24T20:48:35+0800",
+    "smokeFinishedAt": "2026-12-24T20:48:58+0800"
+  }
+}

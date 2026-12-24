@@ -5053,15 +5053,25 @@ describe('V0.1-005 collection tree', () => {
       apiError('STORAGE_ERROR', 'Failed to read collection file'),
     );
     fireEvent.click(screen.getByRole('button', { name: '刷新工作区' }));
+    const refreshConfirm = await screen.findByRole('alertdialog');
+    fireEvent.click(within(refreshConfirm).getByRole('button', { name: '确认刷新' }));
     await waitFor(() => expect(toastElement('tree')?.textContent).toContain('存储操作失败'));
     expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
       'http://127.0.0.1:8787/dirty-refresh',
     );
     expect(screen.getByText('未保存')).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        (screen.getByRole('button', { name: '刷新工作区' }) as HTMLButtonElement).disabled,
+      ).toBe(false),
+    );
 
     // Localized not-found and locked errors for tree operations.
     vi.mocked(desktopClient.workspaceOpen).mockResolvedValueOnce(treeWorkspace);
     fireEvent.click(screen.getByRole('button', { name: '刷新工作区' }));
+    const refreshConfirm2 = await screen.findByRole('alertdialog');
+    fireEvent.click(within(refreshConfirm2).getByRole('button', { name: '确认刷新' }));
+    await waitFor(() => expect(toastElement('tree')?.textContent).toContain('工作区已刷新'));
     await waitFor(() => expect(toastElement('tree')?.textContent).toContain('工作区已刷新'));
     vi.mocked(desktopClient.collectionCreate).mockRejectedValueOnce(
       apiError('COLLECTION_NOT_FOUND', 'Collection was not found'),

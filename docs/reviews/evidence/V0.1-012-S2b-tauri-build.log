@@ -1,0 +1,5 @@
+== V0.1-012 S2b final-source Tauri debug build ==
+        Info Looking up installed tauri packages to check mismatched versions...
+   Compiling apix-desktop v0.1.0 (D:\Users\AI\apix-rust\src-tauri)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.17s
+       Built application at: D:\Users\AI\apix-rust\target\debug\apix-desktop.exe

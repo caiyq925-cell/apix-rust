@@ -96,6 +96,28 @@ describe('M0-004 toast lifecycle model', () => {
     expect(orderToasts(toasts)[0].key).toBe('confirm');
   });
 
+  it('protects and pins the tab close confirmation like the conflict confirm', () => {
+    let toasts = [
+      makeToast('workspace', 'error', 1),
+      makeToast('save', 'error', 2),
+      makeToast('execute', 'error', 3),
+      makeToast('history', 'error', 4),
+    ];
+    const tabConfirm = makeToast('tab-confirm', 'warning', 5, {
+      interactive: true,
+      autoDismissMs: null,
+      message: { kind: 'tabCloseConfirm', title: 'GET /a', dirty: true, running: false },
+    });
+    toasts = upsertToast(toasts, tabConfirm);
+    expect(toasts).toHaveLength(MAX_TOASTS);
+    expect(toasts[0].key).toBe('tab-confirm');
+    expect(toasts.find((toast) => toast.key === 'workspace')).toBeUndefined();
+    toasts = upsertToast(toasts, makeToast('request', 'error', 6));
+    expect(toasts).toHaveLength(MAX_TOASTS);
+    expect(toasts.filter((toast) => toast.key === 'tab-confirm')).toHaveLength(1);
+    expect(orderToasts(toasts)[0].key).toBe('tab-confirm');
+  });
+
   it('protects and pins the environment delete confirmation like the conflict confirm', () => {
     let toasts = [
       makeToast('workspace', 'error', 1),

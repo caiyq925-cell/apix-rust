@@ -353,7 +353,7 @@ describe('V0.1-012 S1 collection sidebar search and method filter', () => {
     await waitFor(() => expect(screen.getByRole('tree', { name: '集合' })).toBeTruthy());
   });
 
-  it('opens filtered results by click with existing dirty-draft confirmation, preserving filters on cancel', async () => {
+  it('opens filtered results by click while keeping the dirty tab and preserves filters without discard confirmation', async () => {
     await renderReadyApp();
     const loadCount = vi.mocked(desktopClient.requestLoad).mock.calls.length;
     fireEvent.change(screen.getByLabelText('请求 URL'), {
@@ -364,39 +364,28 @@ describe('V0.1-012 S1 collection sidebar search and method filter', () => {
     const result = await waitFor(() => resultButton(/POST Refresh Session/));
 
     fireEvent.click(result);
-    const dialog = await screen.findByRole('alertdialog');
-    expect(dialog.textContent).toContain('重新加载会丢弃当前未保存草稿');
-    expect(desktopClient.requestLoad).toHaveBeenCalledTimes(loadCount);
-    expect(searchInput().value).toBe('Refresh');
-    expect(countText()).toBe('结果 1/4');
-    expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
-      'https://api.test/dirty-draft',
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: '保留草稿（取消重新加载）' }));
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(desktopClient.requestLoad).toHaveBeenCalledTimes(loadCount);
-    expect(searchInput().value).toBe('Refresh');
-    expect(resultButton(/POST Refresh Session/)).toBeTruthy();
-    expect(countText()).toBe('结果 1/4');
-    expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
-      'https://api.test/dirty-draft',
-    );
-    expect(screen.getByText('未保存')).toBeTruthy();
-    await waitFor(() => expect(document.activeElement).toBe(result));
-
-    fireEvent.click(resultButton(/POST Refresh Session/));
-    await screen.findByRole('alertdialog');
-    fireEvent.click(screen.getByRole('button', { name: '确认重新加载（丢弃草稿）' }));
     await waitFor(() => expect(desktopClient.requestLoad).toHaveBeenCalledTimes(loadCount + 1));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     await waitFor(() =>
       expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
         'https://api.test/auth/refresh',
       ),
     );
     expect(searchInput().value).toBe('Refresh');
-    expect(resultButton(/POST Refresh Session/)).toBeTruthy();
+    expect(countText()).toBe('结果 1/4');
     expect(screen.getByText('已保存')).toBeTruthy();
+    const dirtyTab = screen.getByRole('tab', { name: /dirty-draft/ });
+    expect(dirtyTab.getAttribute('data-dirty')).toBe('true');
+
+    fireEvent.click(dirtyTab);
+    expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
+      'https://api.test/dirty-draft',
+    );
+    expect(screen.getByText('未保存')).toBeTruthy();
+    expect(desktopClient.requestLoad).toHaveBeenCalledTimes(loadCount + 1);
+    expect(searchInput().value).toBe('Refresh');
+    expect(resultButton(/POST Refresh Session/)).toBeTruthy();
+    expect(countText()).toBe('结果 1/4');
   });
 
   it('opens results with keyboard Enter and keeps filter state while loading', async () => {
@@ -428,34 +417,37 @@ describe('V0.1-012 S1 collection sidebar search and method filter', () => {
       .mockImplementationOnce(() => second.promise);
     const baseCount = 0;
 
-    fireEvent.change(searchInput(), { target: { value: 'auth' } });
-    fireEvent.click(await waitFor(() => resultButton(/POST Sign in/)));
-    await waitFor(() => expect(desktopClient.requestLoad).toHaveBeenCalledTimes(baseCount + 1));
     fireEvent.change(searchInput(), { target: { value: 'refresh' } });
     fireEvent.click(await waitFor(() => resultButton(/POST Refresh Session/)));
+    await waitFor(() => expect(desktopClient.requestLoad).toHaveBeenCalledTimes(baseCount + 1));
+    fireEvent.change(searchInput(), { target: { value: 'health' } });
+    fireEvent.click(await waitFor(() => resultButton(/https:\/\/api\.test\/health/)));
     await waitFor(() => expect(desktopClient.requestLoad).toHaveBeenCalledTimes(baseCount + 2));
 
     await act(async () => {
       first.resolve({
-        ...definitionFor('req-login'),
-        url: 'https://api.test/late-login-response',
+        ...definitionFor('req-refresh'),
+        url: 'https://api.test/late-refresh-response',
       });
       await Promise.resolve();
     });
     expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
       'https://api.test/auth/login',
     );
-    expect(searchInput().value).toBe('refresh');
+    expect(document.querySelectorAll('.tab-strip [role="tab"]').length).toBe(1);
+    expect(searchInput().value).toBe('health');
 
     await act(async () => {
-      second.resolve(definitionFor('req-refresh'));
+      second.resolve(definitionFor('req-health'));
       await Promise.resolve();
     });
     await waitFor(() =>
       expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
-        'https://api.test/auth/refresh',
+        'https://api.test/health',
       ),
     );
+    expect(document.querySelectorAll('.tab-strip [role="tab"]').length).toBe(2);
+    expect(screen.queryByRole('tab', { name: /late-refresh-response/ })).toBeNull();
 
     fireEvent.change(screen.getByLabelText('请求 URL'), {
       target: { value: 'https://api.test/dirty-keep' },
@@ -466,13 +458,14 @@ describe('V0.1-012 S1 collection sidebar search and method filter', () => {
       .mockRejectedValueOnce(apiError('STORAGE_ERROR', 'failed to load request'));
     fireEvent.change(searchInput(), { target: { value: '用户' } });
     fireEvent.click(await waitFor(() => resultButton(/GET 用户 列表/)));
-    await screen.findByRole('alertdialog');
-    fireEvent.click(screen.getByRole('button', { name: '确认重新加载（丢弃草稿）' }));
     await waitFor(() => expect(document.body.textContent).toContain('加载失败'));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
       'https://api.test/dirty-keep',
     );
     expect(screen.getByText('未保存')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /dirty-keep/ })).toBeTruthy();
+    expect(document.querySelectorAll('.tab-strip [role="tab"]').length).toBe(2);
     expect(searchInput().value).toBe('用户');
     expect(resultButton(/GET 用户 列表/)).toBeTruthy();
   });

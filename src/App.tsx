@@ -13,26 +13,18 @@ import {
 } from 'react';
 import {
   type ActiveModule,
-  type CachedBodyDraft,
   clampSplitRatio,
-  type EditorTab,
   type EnvironmentDraftState,
   EXAMPLE_DETAIL_FALLBACK_BATCH,
-  type ExampleConfirmState,
   type ExampleDetail,
   type ExampleDialogState,
-  type ExampleResponseView,
   type HealthState,
-  type HistoryDetail,
-  type IndependentBodyKind,
-  isIndependentBodyKind,
   loadSplitRatio,
   MAX_SPLIT_RATIO,
   MIN_SPLIT_RATIO,
   persistSplitRatio,
   type RenameTarget,
   type RequestLoadSource,
-  type ResponseTab,
   type Theme,
   type TreeConfirmTarget,
   type TreeDialogState,
@@ -47,7 +39,6 @@ import {
   type BodySlice,
   type CollectionSummary,
   type EnvironmentListResponse,
-  type ExecutionEvent,
   type HistoryItem,
   IPC_CONTRACT_VERSION,
   type KeyValue,
@@ -63,6 +54,7 @@ import {
   MAX_PATH_PARAMS,
   type MultipartField,
   type MultipartFieldKind,
+  type RequestDefinition,
   type RequestDraft,
   type RequestNetwork,
   type RequestPlacement,
@@ -98,6 +90,18 @@ import {
   type RequestSearchEntry,
   useCollectionSearch,
 } from './features/collections';
+import {
+  RequestTabs,
+  type RequestTabsHandle,
+  type TabConfirmTarget,
+  useTabConfirm,
+  useTabExecution,
+  useTabSave,
+  reportTabLoadError,
+  reportTabReloadSuccess,
+  updateWorkspaceRequestSummary,
+  useTabsController,
+} from './features/tabs';
 import { AuthPanel } from './features/auth/AuthPanel';
 import { NodeAuthDialog } from './features/auth/NodeAuthDialog';
 import { RequestAuthControl } from './features/auth/RequestAuthControl';
@@ -158,17 +162,8 @@ import {
   upsertToast,
 } from './toast';
 import {
-  applyCancelError,
-  applyCancelIntent,
-  applyCancelResult,
-  applyExecuteRejection,
-  applyExecuteResponse,
-  applyExecutionEvent,
   type BulkHeaderIssue,
   base64DecodedByteLength,
-  beginCancelRequest,
-  blankDraft,
-  buildRequestExecuteParams,
   canAcceptNewExecution,
   decodeBase64Text,
   defaultResponseExampleName,
@@ -179,7 +174,6 @@ import {
   exampleResponseFromExecution,
   isTerminalPhase,
   MAX_RESPONSE_DOWNLOAD_BYTES,
-  newExecutionState,
   newMultipartField,
   normalizeTimeoutInput,
   parseBulkHeaders,
@@ -220,43 +214,26 @@ export function App() {
   const [treeDialog, setTreeDialog] = useState<TreeDialogState | null>(null);
   const [treeDialogName, setTreeDialogName] = useState('');
   const [treeMoveTargetId, setTreeMoveTargetId] = useState('');
-  const [pendingPlacement, setPendingPlacement] = useState<RequestPlacement | null>(null);
   const [treeFocusedKey, setTreeFocusedKey] = useState<string | null>(null);
   const [pendingTreeFocusKey, setPendingTreeFocusKey] = useState<string | null>(null);
   const [treeConfirmTarget, setTreeConfirmTarget] = useState<TreeConfirmTarget | null>(null);
   const [treeBusy, setTreeBusy] = useState(false);
-  const [draft, setDraft] = useState<RequestDraft>(blankDraft);
-  const [activeRequestId, setActiveRequestId] = useState<string | null>(null);
-  const [dirty, setDirty] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [editorTab, setEditorTab] = useState<EditorTab>('headers');
-  const [responseTab, setResponseTab] = useState<ResponseTab>('body');
   const [splitRatio, setSplitRatio] = useState<number>(loadSplitRatio);
-  const [responseView, setResponseView] = useState<ResponseView>('raw');
-  const [execution, setExecution] = useState<ExecutionState | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [historyCursor, setHistoryCursor] = useState<string | null>(null);
   const [historyLoading, setHistoryLoading] = useState(false);
-  const [historyDetail, setHistoryDetail] = useState<HistoryDetail | null>(null);
   const [activeModule, setActiveModule] = useState<ActiveModule>('request');
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const startedRef = useRef(false);
-  const refreshedExecutionRef = useRef<string | null>(null);
-  const executionRef = useRef<ExecutionState | null>(null);
   const contentRef = useRef<HTMLElement | null>(null);
-  const runCounterRef = useRef(0);
-  const savingRef = useRef(false);
-  const draftContextRef = useRef(0);
-  const draftContentVersionRef = useRef(0);
-  const loadSeqRef = useRef(0);
   const workspaceSeqRef = useRef(0);
+  const historySeqRef = useRef(0);
+  const tabsWorkspaceIdRef = useRef<string | null>(null);
   const toastSeqRef = useRef(0);
   const conflictReloadButtonRef = useRef<HTMLButtonElement | null>(null);
   const conflictKeepButtonRef = useRef<HTMLButtonElement | null>(null);
   const conflictConfirmButtonRef = useRef<HTMLButtonElement | null>(null);
   const conflictWasOpenRef = useRef(false);
-  const pendingSearchOpenRef = useRef<RequestSearchEntry | null>(null);
-  const pendingSearchTriggerRef = useRef<HTMLElement | null>(null);
   const environmentSeqRef = useRef(0);
   const environmentContentVersionRef = useRef(0);
   const environmentSavingRef = useRef(false);
@@ -266,8 +243,6 @@ export function App() {
   const envConfirmAcceptButtonRef = useRef<HTMLButtonElement | null>(null);
   const envCreateInputRef = useRef<HTMLInputElement | null>(null);
   const authRef = useRef<AuthController | null>(null);
-  const draftRef = useRef(draft);
-  draftRef.current = draft;
   const variablesRef = useRef<ReturnType<typeof useVariablesController> | null>(null);
   const historyAnnouncementsRef = useRef<Set<string>>(new Set());
   const treeItemRefs = useRef<Map<string, HTMLDivElement>>(new Map());
@@ -287,10 +262,6 @@ export function App() {
   const [exampleDialog, setExampleDialog] = useState<ExampleDialogState | null>(null);
   const [exampleDialogName, setExampleDialogName] = useState('');
   const [exampleDialogInvalid, setExampleDialogInvalid] = useState(false);
-  const [pendingExampleConfirm, setPendingExampleConfirm] = useState<ExampleConfirmState | null>(
-    null,
-  );
-  const [exampleResponseView, setExampleResponseView] = useState<ExampleResponseView | null>(null);
   const exampleSeqRef = useRef(0);
   const exampleBusyRef = useRef(false);
   const activeRequestIdRef = useRef<string | null>(null);
@@ -315,35 +286,16 @@ export function App() {
   const bulkHeadersTriggerRef = useRef<HTMLButtonElement | null>(null);
   const bulkHeadersInputRef = useRef<HTMLTextAreaElement | null>(null);
   const bulkHeadersWasOpenRef = useRef(false);
-  const [showPreview, setShowPreview] = useState(false);
-  const [bodySearch, setBodySearch] = useState('');
-  const [bodySearchIndex, setBodySearchIndex] = useState(0);
-  const [bodyFilter, setBodyFilter] = useState('');
-  const [wrapBody, setWrapBody] = useState(false);
-  const bodyDraftCacheRef = useRef<Partial<Record<IndependentBodyKind, CachedBodyDraft>>>({});
   const currentSearchMarkRef = useRef<HTMLElement | null>(null);
   const [downloadBusy, setDownloadBusy] = useState(false);
   const downloadBusyRef = useRef(false);
-  activeRequestIdRef.current = activeRequestId;
   examplePanelOpenRef.current = examplePanelOpen;
   const t = (key: MessageKey) => translate(language, key);
   const desktopReady = health.state === 'ready';
-  const executionRunning = execution !== null && !isTerminalPhase(execution.phase);
   const confirming = toasts.some((toast) => toast.key === 'confirm');
   const envConfirming = toasts.some((toast) => toast.key === 'env-confirm');
   const treeConfirming = toasts.some((toast) => toast.key === 'tree-confirm');
   const exampleConfirming = toasts.some((toast) => toast.key === 'example-confirm');
-  const hasReloadAction = toasts.some((toast) => toast.key === 'save' && toast.action === 'reload');
-  const reloadActionVisible = hasReloadAction && draft.id !== null && !confirming;
-  const { detected, missing } = resolvePathPlaceholders(draft.url, draft.pathParams);
-  const responseIdentityKey =
-    exampleResponseView !== null
-      ? `example:${exampleResponseView.exampleId}:${exampleResponseView.response.body}`
-      : historyDetail !== null
-        ? `history:${historyDetail.item.executionId}:${historyDetail.bodyText}:${historyDetail.loading}`
-        : execution !== null
-          ? `execution:${execution.executionId ?? execution.runId}:${execution.preview}:${execution.phase}`
-          : 'idle';
   const pushToast = useCallback((draftToast: ToastDraft) => {
     const nonce = ++toastSeqRef.current;
     const item: ToastItem = {
@@ -359,18 +311,88 @@ export function App() {
   const dismissToastKeys = useCallback((keys: ToastKey[]) => {
     setToasts((previous) => dismissToasts(previous, keys));
   }, []);
+  const tabStripRef = useRef<RequestTabsHandle | null>(null);
+  const [variablesPinnedContext, setVariablesPin] = useState<{
+    requestId: string | null;
+    placement: RequestPlacement | null;
+  } | null>(null);
+  const applyLoadedDefinitionSummary = useCallback((definition: RequestDefinition) => {
+    setWorkspace((current) =>
+      current === null ? current : updateWorkspaceRequestSummary(current, definition),
+    );
+  }, []);
+  const focusTabSoon = useCallback((tabId: string) => {
+    window.setTimeout(() => {
+      tabStripRef.current?.focusTab(tabId);
+    }, 0);
+  }, []);
+  const tabs = useTabsController({
+    fallbackTabTitle: () => translate(language, 'requestTab'),
+    onDefinitionLoaded: (definition) => {
+      applyLoadedDefinitionSummary(definition);
+      if (variablesRef.current?.panelOpen) {
+        setVariablesPin({ requestId: definition.id, placement: null });
+      }
+    },
+    onLoadError: (error, source) => reportTabLoadError(error, source, pushToast),
+    onReloadSuccess: () => reportTabReloadSuccess(dismissToastKeys, pushToast),
+    onReloadError: (error) => reportTabLoadError(error, 'reload', pushToast),
+    onTabClosed: (nextActiveId, info) => {
+      if (info.closedTabId !== '') focusTabSoon(nextActiveId);
+    },
+  });
+  const activeTab = tabs.activeTab;
+  const draft = activeTab.draft;
+  const activeRequestId = activeTab.requestId;
+  const dirty = activeTab.dirty;
+  const saving = activeTab.saving;
+  const editorTab = activeTab.editorTab;
+  const responseTab = activeTab.responseTab;
+  const responseView = activeTab.responseView;
+  const execution = activeTab.execution;
+  const historyDetail = activeTab.historyDetail;
+  const pendingPlacement = activeTab.placement;
+  const exampleResponseView = activeTab.exampleResponseView;
+  const pendingExampleConfirm = activeTab.pendingExampleConfirm;
+  const { showPreview, bodySearch, bodySearchIndex, bodyFilter, wrapBody } = activeTab.viewer;
+  const openRequestTab = tabs.openRequest;
+  const resetTabsForWorkspace = tabs.resetForWorkspace;
+  const syncVariablesPinToActiveTab = useCallback(() => {
+    if (!variablesRef.current?.panelOpen) return;
+    const active = tabs.getActive();
+    setVariablesPin({ requestId: active.requestId, placement: active.placement });
+  }, [tabs]);
+  const {
+    setEditorTab,
+    setResponseTab,
+    setResponseView,
+    setPendingExampleConfirm,
+    setShowPreview,
+    setBodySearch,
+    setBodySearchIndex,
+    setBodyFilter,
+    setWrapBody,
+  } = tabs.setters;
+  activeRequestIdRef.current = activeRequestId;
+  const executionRunning = execution !== null && !isTerminalPhase(execution.phase);
+  const { detected, missing } = resolvePathPlaceholders(draft.url, draft.pathParams);
   const focusUnresolvedVariableField = useUnresolvedFocus({
     editorTab,
     setEditorTab,
   });
   const networkRef = useRef<NetworkController | null>(null);
   const importExportRef = useRef<ImportExportController | null>(null);
+  const previousPanelOpen = variablesRef.current?.panelOpen ?? false;
+  const variablesScope =
+    previousPanelOpen && variablesPinnedContext !== null
+      ? variablesPinnedContext
+      : { requestId: activeRequestId, placement: pendingPlacement };
   const variables = useVariablesController({
     desktopReady,
     workspace,
     workspaceId: workspace?.workspaceId ?? null,
-    activeRequestId,
-    pendingPlacement,
+    activeRequestId: variablesScope.requestId,
+    pendingPlacement: variablesScope.placement,
     selectedContext,
     pushToast,
     dismissToastKey,
@@ -431,6 +453,15 @@ export function App() {
     },
   });
   variablesRef.current = variables;
+  const variablesPanelOpen = variables.panelOpen;
+  useEffect(() => {
+    if (variablesPanelOpen && variablesPinnedContext === null) {
+      setVariablesPin({ requestId: activeRequestId, placement: pendingPlacement });
+    } else if (!variablesPanelOpen && variablesPinnedContext !== null) {
+      setVariablesPin(null);
+    }
+  }, [activeRequestId, pendingPlacement, variablesPanelOpen, variablesPinnedContext]);
+
   const network = useNetworkController({
     desktopReady,
     workspaceId: workspace?.workspaceId ?? null,
@@ -450,12 +481,6 @@ export function App() {
   networkRef.current = network;
   const networkRefreshCookies = network.refreshCookies;
   const networkEnsureLoaded = network.ensureLoaded;
-  const executionPhase = execution?.phase ?? null;
-  useEffect(() => {
-    if (!desktopReady || executionPhase === null) return;
-    if (!isTerminalPhase(executionPhase)) return;
-    void networkRefreshCookies(false);
-  }, [desktopReady, executionPhase, networkRefreshCookies]);
   useEffect(() => {
     if (editorTab === 'network' && desktopReady) networkEnsureLoaded();
   }, [desktopReady, editorTab, networkEnsureLoaded]);
@@ -490,10 +515,8 @@ export function App() {
     },
     onWorkspaceUpdated: applyWorkspaceView,
     onDraftAuthRefCleared: (authId) => {
-      if (draftRef.current.authRef !== authId) return;
-      draftContentVersionRef.current += 1;
-      setDraft((current) => ({ ...current, authRef: null, authMode: 'none' }));
-      setDirty(true);
+      const changed = tabs.clearAuthRefForAll(authId);
+      if (!changed) return;
       dismissToastKey('confirm');
       dismissToastKeys(['field', 'request']);
     },
@@ -655,55 +678,6 @@ export function App() {
     [clearTemporaryVariables, dismissToastKey, pushToast, showTreeError],
   );
 
-  const setExecutionState = (next: ExecutionState | null) => {
-    executionRef.current = next;
-    setExecution(next);
-  };
-
-  const updateExecution = (
-    updater: (current: ExecutionState | null) => ExecutionState | null,
-  ): ExecutionState | null => {
-    const current = executionRef.current;
-    const next = updater(current);
-    if (next !== current) {
-      executionRef.current = next;
-      setExecution(next);
-    }
-    return next;
-  };
-
-  const startCancel = (runId: number, executionId: string) => {
-    const current = executionRef.current;
-    if (current === null || current.runId !== runId || current.executionId !== executionId) {
-      return;
-    }
-    const started = beginCancelRequest(current);
-    if (started === current) return;
-    setExecutionState(started);
-    void (async () => {
-      try {
-        const response = await desktopClient.requestCancel({ executionId });
-        updateExecution((previous) =>
-          previous !== null && previous.runId === runId
-            ? applyCancelResult(previous, executionId, response.outcome)
-            : previous,
-        );
-      } catch (error) {
-        updateExecution((previous) => {
-          if (previous === null || previous.runId !== runId) return previous;
-          return applyCancelError(previous, executionId);
-        });
-        if (executionRef.current !== null && executionRef.current.runId === runId) {
-          pushToast({
-            key: 'request',
-            tone: 'error',
-            message: { kind: 'api', error: toApiError(error) },
-          });
-        }
-      }
-    })();
-  };
-
   const errorText = (error: ApiError): string => apiErrorText(error, t);
 
   const historyStatusLabel = (
@@ -743,14 +717,17 @@ export function App() {
 
   const loadHistory = useCallback(
     async (cursor: string | null, append: boolean): Promise<boolean> => {
+      const seq = ++historySeqRef.current;
       setHistoryLoading(true);
       try {
         const page = await desktopClient.historyList({ cursor, limit: 20 });
+        if (seq !== historySeqRef.current) return false;
         setHistory((previous) => (append ? [...previous, ...page.items] : page.items));
         setHistoryCursor(page.nextCursor);
         dismissToastKey('history');
         return true;
       } catch (error) {
+        if (seq !== historySeqRef.current) return false;
         pushToast({
           key: 'history',
           tone: 'error',
@@ -758,100 +735,43 @@ export function App() {
         });
         return false;
       } finally {
-        setHistoryLoading(false);
+        if (seq === historySeqRef.current) setHistoryLoading(false);
       }
     },
     [dismissToastKey, pushToast],
   );
 
-  const loadRequestByIdNow = useCallback(
-    async (id: string, source: RequestLoadSource = 'selection') => {
-      const seq = ++loadSeqRef.current;
-      dismissToastKey('confirm');
-      try {
-        const definition = await desktopClient.requestLoad({ requestId: id });
-        if (seq !== loadSeqRef.current) return;
-        draftContextRef.current += 1;
-        draftContentVersionRef.current += 1;
-        bodyDraftCacheRef.current = {};
-        setDraft(draftFromDefinition(definition));
-        setActiveRequestId(definition.id);
-        setPendingPlacement(null);
-        setDirty(false);
-        dismissToastKeys([
-          'save',
-          'field',
-          'request',
-          'execute',
-          'response-cancelled',
-          'response-truncated',
-          'response-binary',
-          'response-format',
-          'reload',
-          'history-detail',
-          'history-page',
-          'history-binary',
-          'history-truncated',
-          'history-headers',
-          'example-confirm',
-        ]);
-        // R-015: keep the sidebar summary in sync with the loaded definition (same guards as
-        // the draft update above, so a stale load never rewrites the list).
-        setWorkspace((current) => {
-          if (current === null) return current;
-          return {
-            ...current,
-            requests: current.requests.map((request) =>
-              request.id === definition.id
-                ? {
-                    ...request,
-                    name: definition.name ?? undefined,
-                    method: definition.method,
-                    url: definition.url,
-                    revision: definition.revision,
-                  }
-                : request,
-            ),
-          };
-        });
-        executionRef.current = null;
-        setExecution(null);
-        setHistoryDetail(null);
-        setExampleResponseView(null);
-        setPendingExampleConfirm(null);
-        setResponseView('raw');
-        if (source === 'reload') {
-          pushToast({
-            key: 'reload',
-            tone: 'success',
-            message: { kind: 'plain', key: 'reloadedLatest' },
-          });
-        }
-      } catch (error) {
-        if (seq !== loadSeqRef.current) return;
-        const apiError = toApiError(error);
-        if (apiError.fieldErrors.length > 0) {
-          pushToast({ key: 'field', tone: 'error', message: { kind: 'fields', error: apiError } });
-        } else {
-          pushToast({
-            key: 'reload',
-            tone: 'error',
-            message: {
-              kind: 'api',
-              key: source === 'reload' ? 'reloadFailed' : 'loadFailed',
-              error: apiError,
-            },
-          });
-        }
+  const executionController = useTabExecution(tabs, {
+    desktopReady,
+    activeCollectionId,
+    temporaryVariables,
+    pushToast,
+    dismissToastKeys,
+    focusUnresolvedVariableField,
+    loadHistory: () => {
+      void loadHistory(null, false);
+    },
+    networkRefreshCookies: (force: boolean) => networkRefreshCookies(force),
+    t,
+  });
+  const { handleExecute, handleCancel } = executionController;
+  const tabConfirm = useTabConfirm({
+    pushToast,
+    dismissToastKey,
+    onAccept: (target: TabConfirmTarget) => {
+      if (target.kind === 'close-tab') {
+        executionController.cancelForClose(target.tabId);
       }
     },
-    [dismissToastKey, dismissToastKeys, pushToast],
-  );
+  });
 
-  const loadRequestById = useCallback(
-    (id: string, source: RequestLoadSource = 'selection', trigger: HTMLElement | null = null) =>
-      guardRequestById(id, trigger, () => loadRequestByIdNow(id, source)),
-    [guardRequestById, loadRequestByIdNow],
+  const loadRequestByIdNow = useCallback(
+    async (id: string, source: RequestLoadSource = 'selection') => {
+      if (source === 'reload') return;
+      dismissToastKey('confirm');
+      await openRequestTab(id, source);
+    },
+    [dismissToastKey, openRequestTab],
   );
   const importExport = useImportExportController({
     desktopReady,
@@ -880,7 +800,7 @@ export function App() {
       });
       guardRequestById(requestId, null, () => {
         setSelectedContext({ collectionId, folderId: location.folderId });
-        return loadRequestByIdNow(requestId, 'selection');
+        return loadRequestByIdNow(requestId, 'selection').then(() => syncVariablesPinToActiveTab());
       });
     },
   });
@@ -894,7 +814,7 @@ export function App() {
     void guardRequestById(requestId, trigger, () => {
       setTreeMenu(null);
       setSelectedContext(context);
-      return loadRequestByIdNow(requestId);
+      return loadRequestByIdNow(requestId).then(() => syncVariablesPinToActiveTab());
     });
   };
 
@@ -903,18 +823,8 @@ export function App() {
       collectionId: entry.collectionId,
       folderId: entry.folderId,
     };
-    if (!dirty) {
-      navigateRequest(entry.request.id, context, trigger);
-      return;
-    }
-    pendingSearchOpenRef.current = entry;
-    pendingSearchTriggerRef.current = trigger;
-    pushToast({
-      key: 'confirm',
-      tone: 'warning',
-      message: { kind: 'confirm' },
-      interactive: true,
-    });
+    // S2a: opening another request keeps the current dirty tab and opens/activates its own tab.
+    navigateRequest(entry.request.id, context, trigger);
   };
 
   const applyEnvironmentList = useCallback((list: EnvironmentListResponse) => {
@@ -973,7 +883,6 @@ export function App() {
     try {
       const view = await desktopClient.workspaceOpen();
       if (seq !== workspaceSeqRef.current) return;
-      setWorkspace(view);
       clearTemporaryVariables();
       dismissToastKey('workspace');
       await loadEnvironments();
@@ -982,17 +891,9 @@ export function App() {
       if (seq !== workspaceSeqRef.current) return;
       await loadHistory(null, false);
       if (seq !== workspaceSeqRef.current) return;
-      if (view.requests.length > 0) {
-        await loadRequestById(view.requests[0].id, 'initial');
-      } else {
-        loadSeqRef.current += 1;
-        draftContextRef.current += 1;
-        draftContentVersionRef.current += 1;
-        bodyDraftCacheRef.current = {};
-        setDraft(blankDraft());
-        setActiveRequestId(null);
-        setDirty(false);
-      }
+      tabsWorkspaceIdRef.current = view.workspaceId;
+      setWorkspace(view);
+      await resetTabsForWorkspace(view.requests.length > 0 ? view.requests[0].id : null);
     } catch (error) {
       if (seq === workspaceSeqRef.current) {
         pushToast({
@@ -1013,8 +914,8 @@ export function App() {
     authLoadList,
     loadEnvironments,
     loadHistory,
-    loadRequestById,
     pushToast,
+    resetTabsForWorkspace,
   ]);
 
   const checkHealth = useCallback(async () => {
@@ -1052,17 +953,13 @@ export function App() {
   }, [checkHealth, loadInitialWorkspace]);
 
   useEffect(() => {
-    if (
-      execution === null ||
-      !isTerminalPhase(execution.phase) ||
-      execution.executionId === null ||
-      refreshedExecutionRef.current === execution.executionId
-    ) {
-      return;
-    }
-    refreshedExecutionRef.current = execution.executionId;
-    void loadHistory(null, false);
-  }, [execution, loadHistory]);
+    if (workspace === null) return;
+    if (workspace.workspaceId === tabsWorkspaceIdRef.current) return;
+    tabsWorkspaceIdRef.current = workspace.workspaceId;
+    historySeqRef.current += 1;
+    setHistoryLoading(false);
+    void tabs.resetForWorkspace(workspace.requests.length > 0 ? workspace.requests[0].id : null);
+  }, [workspace, tabs]);
 
   // Opening history headers announces the M0 limitation once per history entry (06 §2).
   useEffect(() => {
@@ -1087,10 +984,7 @@ export function App() {
     }
     if (conflictWasOpenRef.current) {
       conflictWasOpenRef.current = false;
-      const trigger = pendingSearchTriggerRef.current ?? conflictReloadButtonRef.current;
-      pendingSearchTriggerRef.current = null;
-      pendingSearchOpenRef.current = null;
-      trigger?.focus();
+      conflictReloadButtonRef.current?.focus();
     }
   }, [confirming]);
 
@@ -1246,6 +1140,44 @@ export function App() {
     }
   };
 
+  // Switching tabs closes transient half-screen editors so they can never write into the new tab.
+  const previousActiveTabRef = useRef<string | null>(activeTab.id);
+  useEffect(() => {
+    const previous = previousActiveTabRef.current;
+    previousActiveTabRef.current = activeTab.id;
+    if (previous === null || previous === activeTab.id) return;
+    if (bulkHeadersOpen) {
+      bulkHeadersWasOpenRef.current = false;
+      setBulkHeadersOpen(false);
+      setBulkHeadersErrors([]);
+    }
+    if (exampleDialog !== null) {
+      exampleDialogWasOpenRef.current = false;
+      setExampleDialog(null);
+      setExampleDialogInvalid(false);
+    }
+    if (examplePanelOpen) {
+      exampleShouldRestoreFocusRef.current = false;
+      examplePanelWasOpenRef.current = false;
+      setExamplePanelOpen(false);
+    }
+    if (exampleConfirming) {
+      exampleConfirmWasOpenRef.current = false;
+      dismissToastKey('example-confirm');
+    }
+    tabs.updateTab(previous, (tab) =>
+      tab.pendingExampleConfirm === null ? tab : { ...tab, pendingExampleConfirm: null },
+    );
+  }, [
+    activeTab.id,
+    bulkHeadersOpen,
+    exampleConfirming,
+    exampleDialog,
+    examplePanelOpen,
+    dismissToastKey,
+    tabs,
+  ]);
+
   // Examples list follows the active saved request; sequence guards discard stale responses.
   useEffect(() => {
     if (activeRequestId === null || !desktopReady) {
@@ -1345,7 +1277,7 @@ export function App() {
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [dismissToastKey, exampleConfirming]);
+  }, [dismissToastKey, exampleConfirming, setPendingExampleConfirm]);
 
   const handleExampleConfirmDialogKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Tab') return;
@@ -1361,14 +1293,6 @@ export function App() {
   };
 
   useEffect(() => {
-    void responseIdentityKey;
-    setShowPreview(false);
-    setBodySearch('');
-    setBodySearchIndex(0);
-    setBodyFilter('');
-  }, [responseIdentityKey]);
-
-  useEffect(() => {
     if (bulkHeadersOpen) {
       bulkHeadersWasOpenRef.current = true;
       bulkHeadersInputRef.current?.focus();
@@ -1381,34 +1305,16 @@ export function App() {
   }, [bulkHeadersOpen]);
 
   const updateDraft = (update: (current: RequestDraft) => RequestDraft) => {
-    draftContentVersionRef.current += 1;
-    setDraft((current) => update(current));
-    setDirty(true);
+    tabs.editActiveDraft(update);
     dismissToastKey('confirm');
     dismissToastKeys(['field', 'request']);
   };
 
   const handleBodyKindChange = (nextKind: RequestDraft['bodyKind']) => {
     if (draft.bodyKind === nextKind) return;
-    if (isIndependentBodyKind(draft.bodyKind)) {
-      bodyDraftCacheRef.current[draft.bodyKind] = {
-        body: draft.body,
-        fileName: draft.bodyKind === 'binary' ? draft.bodyFileName : null,
-      };
-    }
-    let nextBody = '';
-    let nextFileName: string | null = null;
-    if (isIndependentBodyKind(nextKind)) {
-      const cached = bodyDraftCacheRef.current[nextKind];
-      nextBody = cached?.body ?? '';
-      nextFileName = nextKind === 'binary' ? (cached?.fileName ?? null) : null;
-    }
-    updateDraft((current) => ({
-      ...current,
-      bodyKind: nextKind,
-      body: nextBody,
-      bodyFileName: nextFileName,
-    }));
+    tabs.switchActiveBodyKind(nextKind);
+    dismissToastKey('confirm');
+    dismissToastKeys(['field', 'request']);
   };
 
   const handleRequestVariablesChange = (rows: KeyValue[]) => {
@@ -1462,43 +1368,6 @@ export function App() {
         message: { kind: 'plain', key: 'historyRefreshed' },
       });
     }
-  };
-
-  const resetBlankDraft = (placement: RequestPlacement | null) => {
-    loadSeqRef.current += 1;
-    draftContextRef.current += 1;
-    draftContentVersionRef.current += 1;
-    bodyDraftCacheRef.current = {};
-    setDraft(blankDraft());
-    setActiveRequestId(null);
-    setDirty(false);
-    setPendingPlacement(placement);
-    dismissToastKeys([
-      'save',
-      'field',
-      'request',
-      'execute',
-      'response-cancelled',
-      'response-truncated',
-      'response-binary',
-      'response-format',
-      'confirm',
-      'reload',
-      'history-detail',
-      'history-page',
-      'history-binary',
-      'history-truncated',
-      'history-headers',
-      'example-confirm',
-    ]);
-    executionRef.current = null;
-    setExecution(null);
-    setHistoryDetail(null);
-    setExampleResponseView(null);
-    setPendingExampleConfirm(null);
-    setEditorTab('headers');
-    setResponseTab('body');
-    setResponseView('raw');
   };
 
   const expandTreeKeys = (keys: string[]) => {
@@ -1601,7 +1470,8 @@ export function App() {
         expandContext(context.collectionId, context.folderId);
       }
       setTreeMenu(null);
-      resetBlankDraft(placement);
+      tabs.newBlankTab(placement);
+      syncVariablesPinToActiveTab();
     });
   };
 
@@ -1714,10 +1584,7 @@ export function App() {
       }, 'folderRenameFailed');
       return;
     }
-    const wasActive = activeRequestId === target.id;
-    const dirtyAtStart = dirty;
-    const contextAtStart = draftContextRef.current;
-    const contentVersionAtStart = draftContentVersionRef.current;
+    const renameSnapshots = tabs.snapshotRequestTabs(target.id);
     await runTreeAction(async () => {
       const loaded = await desktopClient.requestLoad({ requestId: target.id });
       const nextName = trimmed === '' ? undefined : trimmed;
@@ -1726,22 +1593,7 @@ export function App() {
           draft: { ...draftFromDefinition(loaded), name: nextName },
         }),
       );
-      if (wasActive && draftContextRef.current === contextAtStart) {
-        if (!dirtyAtStart && draftContentVersionRef.current === contentVersionAtStart) {
-          draftContentVersionRef.current += 1;
-          setDraft(draftFromDefinition(saved));
-          setDirty(false);
-        } else {
-          // Dirty at start or edited while the rename was in flight: the unsaved draft is the
-          // source of truth for request content. Only advance its name and baseRevision.
-          setDraft((current) => ({
-            ...current,
-            name: saved.name ?? undefined,
-            baseRevision: saved.revision,
-          }));
-        }
-        setActiveRequestId(saved.id);
-      }
+      tabs.applyRenameToTabs(saved.id, saved, renameSnapshots);
       try {
         const refreshSeq = ++workspaceSeqRef.current;
         const view = await desktopClient.workspaceOpen();
@@ -1933,9 +1785,7 @@ export function App() {
         runTreeAction(async () => {
           const view = await desktopClient.collectionDelete({ collectionId: collection.id });
           applyWorkspaceView(view);
-          setPendingPlacement((current) =>
-            current !== null && current.collectionId === collection.id ? null : current,
-          );
+          tabs.clearPlacementForCollection(collection.id);
           setSelectedContext((current) =>
             current !== null && current.collectionId === collection.id ? null : current,
           );
@@ -1981,7 +1831,15 @@ export function App() {
     }
     const request = workspace.requests.find((item) => item.id === menu.id);
     const displayName = request !== undefined ? requestFullTitle(request) : menu.name;
-    const unsaved = activeRequestId === menu.id && dirty;
+    if (tabs.runningTabForRequest(menu.id)) {
+      pushToast({
+        key: 'tree',
+        tone: 'error',
+        message: { kind: 'plain', key: 'tabDeleteBlockedRunning' },
+      });
+      return;
+    }
+    const unsaved = tabs.anyTabForRequestDirtyOrSaving(menu.id);
     treeDeleteTriggerRef.current = treeItemRefs.current.get(treeRequestKey(menu.id)) ?? null;
     setTreeConfirmTarget({
       collectionId: collection.id,
@@ -2015,23 +1873,32 @@ export function App() {
       deletedIndex >= 0
         ? (order.slice(deletedIndex + 1).find((id) => id !== target.requestId) ?? null)
         : null;
-    const wasActive = activeRequestId === target.requestId;
     void variables.guardActiveRequestDelete(
       target.requestId,
       candidate,
       treeDeleteTriggerRef.current,
       () =>
         runTreeAction(async () => {
+          if (tabs.runningTabForRequest(target.requestId)) {
+            pushToast({
+              key: 'tree',
+              tone: 'error',
+              message: { kind: 'plain', key: 'tabDeleteBlockedRunning' },
+            });
+            return;
+          }
+          const activeDeleted = tabs.getActive().requestId === target.requestId;
           const view = await desktopClient.requestDelete({ requestId: target.requestId });
           applyWorkspaceView(view);
-          if (wasActive) {
+          tabs.removeRequestTabs(target.requestId);
+          if (activeDeleted) {
             if (candidate !== null && view.requests.some((request) => request.id === candidate)) {
-              await loadRequestByIdNow(candidate);
-            } else {
-              setSelectedContext({ collectionId: target.collectionId, folderId: null });
-              resetBlankDraft(null);
+              const existing = tabs.tabsForRequest(candidate)[0];
+              if (existing !== undefined) tabs.activateTab(existing.id);
+              else await loadRequestByIdNow(candidate);
             }
           }
+          syncVariablesPinToActiveTab();
           pushToast({
             key: 'tree',
             tone: 'success',
@@ -2114,11 +1981,24 @@ export function App() {
           ? 'exampleResponseInvalidUtf8Saved'
           : 'exampleResponseSaved';
 
+  const isOriginTabActive = (tabId: string, requestId: string, contextEpoch?: number): boolean => {
+    const active = tabs.getActive();
+    if (active.id !== tabId) return false;
+    const tab = tabs.getTab(tabId);
+    if (tab === null || tab.requestId !== requestId) return false;
+    if (contextEpoch !== undefined && tab.contextEpoch !== contextEpoch) return false;
+    return true;
+  };
+
   const submitExampleDialog = async (event: ReactFormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const dialog = exampleDialog;
-    const requestId = activeRequestId;
+    const origin = tabs.getActive();
+    const requestId = origin.requestId;
     if (dialog === null || requestId === null || !desktopReady || exampleBusyRef.current) return;
+    const tabId = origin.id;
+    const contextAtStart = origin.contextEpoch;
+    const draftSnapshot = origin.draft;
     const name = exampleDialogName.trim();
     if (name === '') {
       setExampleDialogInvalid(true);
@@ -2138,7 +2018,7 @@ export function App() {
         const responseSnapshot =
           dialog.kind === 'createWithResponse'
             ? (() => {
-                const current = executionRef.current;
+                const current = tabs.getTab(tabId)?.execution ?? null;
                 if (
                   current === null ||
                   current.phase !== 'completed' ||
@@ -2164,15 +2044,16 @@ export function App() {
               id: null,
               requestId,
               name,
-              request: savedExampleRequestFromDraft(draft),
+              request: savedExampleRequestFromDraft(draftSnapshot),
               response: responseSnapshot,
               baseRevision: null,
             },
           }),
         );
-        if (activeRequestIdRef.current !== requestId) return;
+        if (!isOriginTabActive(tabId, requestId, contextAtStart)) return;
         setExampleDialog(null);
         await loadExamplesForRequest(requestId);
+        if (!isOriginTabActive(tabId, requestId, contextAtStart)) return;
         if (dialog.kind === 'createWithResponse' && saved.response !== null) {
           pushToast({
             key: 'example',
@@ -2203,12 +2084,15 @@ export function App() {
             },
           }),
         );
-        if (activeRequestIdRef.current !== requestId) return;
+        if (!isOriginTabActive(tabId, requestId, contextAtStart)) return;
         setExampleDialog(null);
-        setExampleResponseView((current) =>
-          current !== null && current.exampleId === saved.id
-            ? { ...current, name: saved.name }
-            : current,
+        tabs.updateTab(tabId, (target) =>
+          target.exampleResponseView !== null && target.exampleResponseView.exampleId === saved.id
+            ? {
+                ...target,
+                exampleResponseView: { ...target.exampleResponseView, name: saved.name },
+              }
+            : target,
         );
         await loadExamplesForRequest(requestId);
         pushToast({
@@ -2218,7 +2102,7 @@ export function App() {
         });
       }
     } catch (error) {
-      if (activeRequestIdRef.current !== requestId) return;
+      if (!isOriginTabActive(tabId, requestId, contextAtStart)) return;
       const apiError = toApiError(error);
       setExampleDialogInvalid(true);
       showExampleError(
@@ -2234,33 +2118,56 @@ export function App() {
     }
   };
 
-  const performLoadExample = async (summary: SavedExampleSummary, requestId: string) => {
+  const performLoadExample = async (
+    summary: SavedExampleSummary,
+    requestId: string,
+    originTabId?: string,
+  ) => {
     if (!desktopReady || exampleBusyRef.current) return;
+    const origin = tabs.getTab(originTabId ?? tabs.getActive().id);
+    if (origin === null || origin.requestId !== requestId) return;
+    const tabId = origin.id;
+    const contextAtStart = origin.contextEpoch;
     exampleBusyRef.current = true;
     setExampleBusy(true);
     dismissToastKey('example');
     try {
       const loaded = await desktopClient.exampleLoad({ requestId, exampleId: summary.id });
-      if (activeRequestIdRef.current !== requestId) return;
-      draftContentVersionRef.current += 1;
-      bodyDraftCacheRef.current = {};
-      setDraft((current) => draftFromExample(loaded.request, current, requestId));
-      setDirty(true);
-      setActiveRequestId(requestId);
-      setResponseView('raw');
-      executionRef.current = null;
-      setExecution(null);
-      setHistoryDetail(null);
-      setExampleResponseView(
-        loaded.response !== null
-          ? {
-              requestId,
-              exampleId: loaded.id,
-              name: loaded.name,
-              response: loaded.response,
-            }
-          : null,
-      );
+      if (!isOriginTabActive(tabId, requestId, contextAtStart)) return;
+      tabs.updateTab(tabId, (current) => {
+        if (current.contextEpoch !== contextAtStart) return current;
+        return {
+          ...current,
+          draft: draftFromExample(loaded.request, current.draft, requestId),
+          dirty: true,
+          pristine: false,
+          contentVersion: current.contentVersion + 1,
+          contextEpoch: current.contextEpoch + 1,
+          bodyCache: {},
+          responseView: 'raw',
+          viewer: {
+            ...current.viewer,
+            showPreview: false,
+            bodySearch: '',
+            bodySearchIndex: 0,
+            bodyFilter: '',
+          },
+          execution: null,
+          closing: false,
+          historyDetail: null,
+          historyDetailSeq: current.historyDetailSeq + 1,
+          pendingExampleConfirm: null,
+          exampleResponseView:
+            loaded.response !== null
+              ? {
+                  requestId,
+                  exampleId: loaded.id,
+                  name: loaded.name,
+                  response: loaded.response,
+                }
+              : null,
+        };
+      });
       setExampleDetails((previous) => ({
         ...previous,
         [loaded.id]: { revision: loaded.revision, request: loaded.request },
@@ -2271,7 +2178,7 @@ export function App() {
         message: { kind: 'exampleLoaded', name: loaded.name },
       });
     } catch (error) {
-      if (activeRequestIdRef.current !== requestId) return;
+      if (!isOriginTabActive(tabId, requestId)) return;
       showExampleError(error, 'exampleLoadFailed');
       if (toApiError(error).code === 'EXAMPLE_NOT_FOUND') {
         void loadExamplesForRequest(requestId);
@@ -2284,19 +2191,24 @@ export function App() {
 
   const performDeleteExample = async (summary: SavedExampleSummary, requestId: string) => {
     if (!desktopReady || exampleBusyRef.current) return;
+    const origin = tabs.getActive();
+    if (origin.requestId !== requestId) return;
+    const tabId = origin.id;
     exampleBusyRef.current = true;
     setExampleBusy(true);
     dismissToastKey('example');
     try {
       const list = await desktopClient.exampleDelete({ requestId, exampleId: summary.id });
-      if (activeRequestIdRef.current !== requestId) return;
+      if (!isOriginTabActive(tabId, requestId)) return;
       if (list.requestId === requestId) {
         applyExampleListResponse(requestId, list);
       } else {
         void loadExamplesForRequest(requestId);
       }
-      setExampleResponseView((current) =>
-        current !== null && current.exampleId === summary.id ? null : current,
+      tabs.updateTab(tabId, (current) =>
+        current.exampleResponseView !== null && current.exampleResponseView.exampleId === summary.id
+          ? { ...current, exampleResponseView: null }
+          : current,
       );
       pushToast({
         key: 'example',
@@ -2304,7 +2216,7 @@ export function App() {
         message: { kind: 'plain', key: 'exampleDeleted' },
       });
     } catch (error) {
-      if (activeRequestIdRef.current !== requestId) return;
+      if (!isOriginTabActive(tabId, requestId)) return;
       showExampleError(error, 'exampleDeleteFailed');
       const code = toApiError(error).code;
       if (code === 'EXAMPLE_NOT_FOUND' || code === 'SAVE_CONFLICT') {
@@ -2317,13 +2229,17 @@ export function App() {
   };
 
   const performSaveResponse = async (summary: SavedExampleSummary, requestId: string) => {
-    const current = executionRef.current;
+    const origin = tabs.getActive();
+    if (origin.requestId !== requestId) return;
+    const tabId = origin.id;
+    const contextAtStart = origin.contextEpoch;
+    const current = origin.execution;
     if (
       current === null ||
       current.phase !== 'completed' ||
       current.httpStatus === null ||
-      historyDetail !== null ||
-      exampleResponseView !== null
+      origin.historyDetail !== null ||
+      origin.exampleResponseView !== null
     ) {
       pushToast({
         key: 'example',
@@ -2339,7 +2255,7 @@ export function App() {
     dismissToastKey('example');
     try {
       const loaded = await desktopClient.exampleLoad({ requestId, exampleId: summary.id });
-      if (activeRequestIdRef.current !== requestId) return;
+      if (!isOriginTabActive(tabId, requestId, contextAtStart)) return;
       const saved = await desktopClient.exampleSave(
         withTemporaryVariables(temporaryVariables, {
           draft: {
@@ -2352,11 +2268,20 @@ export function App() {
           },
         }),
       );
-      if (activeRequestIdRef.current !== requestId) return;
-      setExampleResponseView((view) =>
-        view !== null && view.exampleId === saved.id && saved.response !== null
-          ? { ...view, name: saved.name, response: saved.response }
-          : view,
+      if (!isOriginTabActive(tabId, requestId, contextAtStart)) return;
+      tabs.updateTab(tabId, (target) =>
+        target.exampleResponseView !== null &&
+        target.exampleResponseView.exampleId === saved.id &&
+        saved.response !== null
+          ? {
+              ...target,
+              exampleResponseView: {
+                ...target.exampleResponseView,
+                name: saved.name,
+                response: saved.response,
+              },
+            }
+          : target,
       );
       await loadExamplesForRequest(requestId);
       pushToast({
@@ -2365,7 +2290,7 @@ export function App() {
         message: { kind: 'plain', key: responseSavedToastKey(snapshot) },
       });
     } catch (error) {
-      if (activeRequestIdRef.current !== requestId) return;
+      if (!isOriginTabActive(tabId, requestId, contextAtStart)) return;
       showExampleError(error, 'exampleResponseSaveFailed');
       const code = toApiError(error).code;
       if (code === 'SAVE_CONFLICT' || code === 'EXAMPLE_NOT_FOUND') {
@@ -2382,14 +2307,16 @@ export function App() {
     summary: SavedExampleSummary,
   ) => {
     void event;
-    const requestId = activeRequestId;
+    const origin = tabs.getActive();
+    const requestId = origin.requestId;
     if (requestId === null || !desktopReady || exampleBusyRef.current) return;
+    const tabId = origin.id;
     exampleBusyRef.current = true;
     setExampleBusy(true);
     dismissToastKey('example');
     try {
       const loaded = await desktopClient.exampleLoad({ requestId, exampleId: summary.id });
-      if (activeRequestIdRef.current !== requestId) return;
+      if (!isOriginTabActive(tabId, requestId)) return;
       await desktopClient.exampleSave(
         withTemporaryVariables(temporaryVariables, {
           draft: {
@@ -2402,7 +2329,7 @@ export function App() {
           },
         }),
       );
-      if (activeRequestIdRef.current !== requestId) return;
+      if (!isOriginTabActive(tabId, requestId)) return;
       await loadExamplesForRequest(requestId);
       pushToast({
         key: 'example',
@@ -2410,7 +2337,7 @@ export function App() {
         message: { kind: 'plain', key: 'exampleCopied' },
       });
     } catch (error) {
-      if (activeRequestIdRef.current !== requestId) return;
+      if (!isOriginTabActive(tabId, requestId)) return;
       showExampleError(error, 'exampleCopyFailed');
       const code = toApiError(error).code;
       if (code === 'EXAMPLE_NOT_FOUND' || code === 'SAVE_CONFLICT') {
@@ -2497,11 +2424,12 @@ export function App() {
     setPendingExampleConfirm(null);
     dismissToastKey('example-confirm');
     if (pending === null || !desktopReady) return;
-    if (activeRequestIdRef.current !== pending.requestId) return;
+    const origin = tabs.getActive();
+    if (origin.requestId !== pending.requestId) return;
     if (pending.kind === 'delete') {
       void performDeleteExample(pending.example, pending.requestId);
     } else if (pending.kind === 'load') {
-      void performLoadExample(pending.example, pending.requestId);
+      void performLoadExample(pending.example, pending.requestId, origin.id);
     } else {
       void performSaveResponse(pending.example, pending.requestId);
     }
@@ -2604,9 +2532,15 @@ export function App() {
       });
       return;
     }
+    const origin = tabs.captureFileOrigin();
+    if (origin === null) return;
     try {
       const value = await readFileAsBase64(file);
-      updateDraft((current) => ({ ...current, body: value, bodyFileName: file.name }));
+      const applied = tabs.applyBinaryFile(origin, value, file.name);
+      if (applied && tabs.getActive().id === origin.tabId) {
+        dismissToastKey('confirm');
+        dismissToastKeys(['field', 'request']);
+      }
     } catch (error) {
       pushToast({
         key: 'request',
@@ -2717,13 +2651,19 @@ export function App() {
       });
       return;
     }
+    const origin = tabs.captureFileOrigin(index);
+    if (origin === null) return;
     try {
       const value = await readFileAsBase64(file);
-      updateMultipartRow(index, {
+      const applied = tabs.applyMultipartFile(origin, index, {
         value,
         fileName: file.name,
         contentType: file.type === '' ? null : file.type,
       });
+      if (applied && tabs.getActive().id === origin.tabId) {
+        dismissToastKey('confirm');
+        dismissToastKeys(['field', 'request']);
+      }
     } catch (error) {
       pushToast({
         key: 'request',
@@ -2914,132 +2854,33 @@ export function App() {
     dismissToastKey('example');
   };
 
-  const handleSave = async () => {
-    if (!desktopReady || savingRef.current) return;
-    const draftToSave = draft;
-    const placementAtStart = draftToSave.id === null ? pendingPlacement : null;
-    const contextAtStart = draftContextRef.current;
-    const contentVersionAtStart = draftContentVersionRef.current;
-    savingRef.current = true;
-    setSaving(true);
-    dismissToastKeys(['save', 'field', 'confirm', 'reload']);
-    try {
-      const saved = await desktopClient.requestSave(
-        withTemporaryVariables(
-          temporaryVariables,
-          placementAtStart === null
-            ? { draft: draftToSave }
-            : { draft: draftToSave, placement: placementAtStart },
-        ),
-      );
-      if (draftContextRef.current === contextAtStart) {
-        let newerEditsRemain = false;
-        if (draftContentVersionRef.current === contentVersionAtStart) {
-          draftContentVersionRef.current += 1;
-          setDraft(draftFromDefinition(saved));
-          setActiveRequestId(saved.id);
-          setDirty(false);
-        } else {
-          // The user edited while the save was in flight: keep the newer content and Dirty,
-          // only advance the saved identity so the next save uses the new baseRevision.
-          newerEditsRemain = true;
-          setDraft((current) => ({
-            ...current,
-            id: saved.id,
-            baseRevision: saved.revision,
-          }));
-          setActiveRequestId(saved.id);
-        }
-        if (placementAtStart !== null) {
-          setPendingPlacement(null);
-          expandContext(placementAtStart.collectionId, placementAtStart.parentFolderId);
-          setSelectedContext({
-            collectionId: placementAtStart.collectionId,
-            folderId: placementAtStart.parentFolderId,
-          });
-        }
-        pushToast({
-          key: 'save',
-          tone: 'success',
-          message: {
-            kind: 'plain',
-            key: newerEditsRemain ? 'saveSuccessDraftRemains' : 'saveSuccess',
-          },
-        });
-      }
-      try {
-        const refreshSeq = ++workspaceSeqRef.current;
-        const view = await desktopClient.workspaceOpen();
-        if (refreshSeq === workspaceSeqRef.current) {
-          setWorkspace(view);
-        }
-      } catch {
-        // A post-save list refresh failure must not be reported as a save failure.
-      }
-    } catch (error) {
-      // C1-3: a failure for a draft the user already navigated away from must not surface on
-      // the newly selected request.
-      if (draftContextRef.current !== contextAtStart) return;
-      const apiError = toApiError(error);
-      if (apiError.fieldErrors.length > 0) {
-        pushToast({ key: 'field', tone: 'error', message: { kind: 'fields', error: apiError } });
-        focusUnresolvedVariableField(apiError);
-      } else if (
-        apiError.code === 'SAVE_CONFLICT' &&
-        draftToSave.id === null &&
-        placementAtStart !== null
-      ) {
-        pushToast({
-          key: 'tree',
-          tone: 'error',
-          message: { kind: 'plain', key: 'treeConflict' },
-        });
-      } else {
-        pushToast({
-          key: 'save',
-          tone: 'error',
-          message: { kind: 'api', key: 'saveFailed', error: apiError },
-          action: apiError.code === 'SAVE_CONFLICT' ? 'reload' : undefined,
-        });
-      }
-    } finally {
-      savingRef.current = false;
-      setSaving(false);
-    }
-  };
-
-  const handleConflictReloadClick = () => {
-    if (draft.id === null || !hasReloadAction) return;
-    pendingSearchOpenRef.current = null;
-    pendingSearchTriggerRef.current = null;
-    pushToast({
-      key: 'confirm',
-      tone: 'warning',
-      message: { kind: 'confirm' },
-      interactive: true,
-    });
-  };
-
-  const handleConflictKeepDraft = () => {
-    dismissToastKey('confirm');
-  };
-
-  const handleConflictConfirmReload = () => {
-    const id = draft.id;
-    const pending = pendingSearchOpenRef.current;
-    pendingSearchOpenRef.current = null;
-    dismissToastKey('confirm');
-    if (pending !== null) {
-      navigateRequest(
-        pending.request.id,
-        { collectionId: pending.collectionId, folderId: pending.folderId },
-        null,
-      );
-      return;
-    }
-    if (id === null) return;
-    void loadRequestById(id, 'reload');
-  };
+  const {
+    handleSave,
+    reloadTarget,
+    handleConflictReloadClick,
+    handleConflictKeepDraft,
+    handleConflictConfirmReload,
+  } = useTabSave({
+    tabs,
+    desktopReady,
+    temporaryVariables,
+    pushToast,
+    dismissToastKey,
+    dismissToastKeys,
+    focusUnresolvedVariableField,
+    expandContext,
+    setSelectedContext,
+    setWorkspace,
+    workspaceSeqRef,
+    t,
+  });
+  const reloadTargetTab = reloadTarget !== null ? tabs.getTab(reloadTarget.tabId) : null;
+  const reloadActionVisible =
+    toasts.some((toast) => toast.key === 'save' && toast.action === 'reload') &&
+    reloadTarget !== null &&
+    reloadTargetTab !== null &&
+    reloadTargetTab.requestId === reloadTarget.requestId &&
+    !confirming;
 
   const updateEnvironmentDraft = (
     update: (current: EnvironmentDraftState) => EnvironmentDraftState,
@@ -3353,154 +3194,6 @@ export function App() {
     })();
   };
 
-  const announceExecutionTerminal = (state: ExecutionState) => {
-    if (state.phase === 'failed' && state.error !== null) {
-      pushToast({
-        key: 'execute',
-        tone: 'error',
-        message: { kind: 'api', error: state.error, showCode: true },
-      });
-    } else if (state.phase === 'cancelled') {
-      pushToast({
-        key: 'response-cancelled',
-        tone: 'info',
-        message: { kind: 'plain', key: 'cancelledNote' },
-      });
-    }
-    if (state.previewTruncated) {
-      pushToast({
-        key: 'response-truncated',
-        tone: 'info',
-        message: { kind: 'plain', key: 'truncationNotice' },
-      });
-    }
-    if (state.previewInvalidUtf8) {
-      pushToast({
-        key: 'response-binary',
-        tone: 'warning',
-        message: { kind: 'plain', key: 'binaryNotice' },
-      });
-    }
-  };
-
-  const handleExecute = async () => {
-    if (!desktopReady || !canAcceptNewExecution(executionRef.current)) return;
-    setExampleResponseView(null);
-    const contextAtStart = draftContextRef.current;
-    // Snapshot the placement context before awaiting so later selection changes cannot swap it.
-    const executeParams = buildRequestExecuteParams(
-      draft,
-      draft.id === null ? pendingPlacement : null,
-      activeCollectionId,
-      temporaryVariables,
-    );
-    dismissToastKeys([
-      'field',
-      'request',
-      'execute',
-      'response-cancelled',
-      'response-truncated',
-      'response-binary',
-      'response-format',
-      'reload',
-      'history-detail',
-      'history-page',
-      'history-binary',
-      'history-truncated',
-      'history-headers',
-    ]);
-    setHistoryDetail(null);
-    setResponseTab('body');
-    setResponseView('raw');
-    const runId = ++runCounterRef.current;
-    setExecutionState(newExecutionState(runId));
-    const handleEvent = (event: ExecutionEvent) => {
-      const previous = executionRef.current;
-      if (previous === null || previous.runId !== runId) return;
-      const next = applyExecutionEvent(previous, event);
-      if (next === previous) return;
-      setExecutionState(next);
-      if (!isTerminalPhase(previous.phase) && isTerminalPhase(next.phase)) {
-        announceExecutionTerminal(next);
-      }
-      if (
-        next.executionId !== null &&
-        next.cancelRequested &&
-        !next.cancelInFlight &&
-        !isTerminalPhase(next.phase)
-      ) {
-        startCancel(runId, next.executionId);
-      }
-    };
-    try {
-      const response = await desktopClient.requestExecute(executeParams, handleEvent);
-      const next = updateExecution((previous) =>
-        previous !== null && previous.runId === runId
-          ? applyExecuteResponse(previous, response.executionId)
-          : previous,
-      );
-      if (
-        next !== null &&
-        next.runId === runId &&
-        next.executionId !== null &&
-        next.cancelRequested &&
-        !next.cancelInFlight &&
-        !isTerminalPhase(next.phase)
-      ) {
-        startCancel(runId, next.executionId);
-      }
-    } catch (error) {
-      const apiError = toApiError(error);
-      let failedInPlace = false;
-      const previous = executionRef.current;
-      if (previous !== null && previous.runId === runId) {
-        if (
-          previous.eventCount === 0 &&
-          previous.executionId === null &&
-          !isTerminalPhase(previous.phase)
-        ) {
-          setExecutionState(null);
-        } else {
-          failedInPlace = !isTerminalPhase(previous.phase);
-          updateExecution((state) =>
-            state !== null && state.runId === runId
-              ? applyExecuteRejection(state, apiError)
-              : state,
-          );
-        }
-      }
-      if (draftContextRef.current !== contextAtStart) return;
-      if (apiError.fieldErrors.length > 0) {
-        pushToast({ key: 'field', tone: 'error', message: { kind: 'fields', error: apiError } });
-        focusUnresolvedVariableField(apiError);
-      } else if (failedInPlace) {
-        pushToast({
-          key: 'execute',
-          tone: 'error',
-          message: { kind: 'api', error: apiError, showCode: true },
-        });
-      } else {
-        pushToast({
-          key: 'request',
-          tone: 'error',
-          message: { kind: 'api', error: apiError },
-        });
-      }
-    }
-  };
-
-  const handleCancel = () => {
-    const current = executionRef.current;
-    if (current === null || isTerminalPhase(current.phase)) return;
-    if (current.cancelRequested || current.cancelInFlight) return;
-    const next = applyCancelIntent(current);
-    if (next === current) return;
-    setExecutionState(next);
-    if (next.executionId !== null) {
-      startCancel(next.runId, next.executionId);
-    }
-  };
-
   const announceHistorySlice = (item: HistoryItem, slice: BodySlice) => {
     const markOnce = (kind: string): boolean => {
       const markKey = `${item.executionId}:${kind}`;
@@ -3532,9 +3225,9 @@ export function App() {
   };
 
   const openHistoryItem = async (item: HistoryItem) => {
-    setExampleResponseView(null);
-    setResponseTab('body');
-    setResponseView('raw');
+    const origin = tabs.getActive();
+    const tabId = origin.id;
+    const detailSeq = origin.historyDetailSeq + 1;
     dismissToastKeys([
       'history-detail',
       'history-page',
@@ -3550,14 +3243,27 @@ export function App() {
       'field',
       'reload',
     ]);
+    const resetViewer = {
+      ...origin.viewer,
+      showPreview: false,
+      bodySearch: '',
+      bodySearchIndex: 0,
+      bodyFilter: '',
+    };
     if (!item.hasBody) {
-      setHistoryDetail({
-        item,
-        loading: false,
-        bodyText: '',
-        slice: null,
-        error: null,
-      });
+      tabs.updateTab(tabId, (tab) =>
+        tab.historyDetailSeq === detailSeq - 1
+          ? {
+              ...tab,
+              exampleResponseView: null,
+              responseTab: 'body',
+              responseView: 'raw',
+              viewer: resetViewer,
+              historyDetail: { item, loading: false, bodyText: '', slice: null, error: null },
+              historyDetailSeq: detailSeq,
+            }
+          : tab,
+      );
       if (item.errorCode !== null) {
         pushToast({
           key: 'history-detail',
@@ -3577,30 +3283,54 @@ export function App() {
       }
       return;
     }
-    setHistoryDetail({ item, loading: true, bodyText: '', slice: null, error: null });
+    tabs.updateTab(tabId, (tab) =>
+      tab.historyDetailSeq === detailSeq - 1
+        ? {
+            ...tab,
+            exampleResponseView: null,
+            responseTab: 'body',
+            responseView: 'raw',
+            viewer: resetViewer,
+            historyDetail: { item, loading: true, bodyText: '', slice: null, error: null },
+            historyDetailSeq: detailSeq,
+          }
+        : tab,
+    );
     try {
       const slice = await desktopClient.executionReadBody({
         executionId: item.executionId,
         offset: '0',
         length: String(BODY_PAGE_MAX_BYTES),
       });
-      setHistoryDetail({
-        item,
-        loading: false,
-        bodyText: decodeBase64Text(slice.dataBase64),
-        slice,
-        error: null,
-      });
+      const current = tabs.getTab(tabId);
+      if (current === null || current.historyDetailSeq !== detailSeq) return;
+      tabs.updateTab(tabId, (tab) =>
+        tab.historyDetailSeq === detailSeq
+          ? {
+              ...tab,
+              historyDetail: {
+                item,
+                loading: false,
+                bodyText: decodeBase64Text(slice.dataBase64),
+                slice,
+                error: null,
+              },
+            }
+          : tab,
+      );
       announceHistorySlice(item, slice);
     } catch (error) {
+      const current = tabs.getTab(tabId);
+      if (current === null || current.historyDetailSeq !== detailSeq) return;
       const apiError = toApiError(error);
-      setHistoryDetail({
-        item,
-        loading: false,
-        bodyText: '',
-        slice: null,
-        error: apiError,
-      });
+      tabs.updateTab(tabId, (tab) =>
+        tab.historyDetailSeq === detailSeq
+          ? {
+              ...tab,
+              historyDetail: { item, loading: false, bodyText: '', slice: null, error: apiError },
+            }
+          : tab,
+      );
       pushToast({
         key: 'history-detail',
         tone: 'error',
@@ -3714,7 +3444,7 @@ export function App() {
     } else if (bodySearchIndex !== searchIndexClamped) {
       setBodySearchIndex(searchIndexClamped);
     }
-  }, [searchTotal, bodySearchIndex, searchIndexClamped]);
+  }, [searchTotal, bodySearchIndex, searchIndexClamped, setBodySearchIndex]);
 
   useEffect(() => {
     if (bodySearch.length === 0 || searchSourceText.length === 0 || searchIndexClamped < 0) {
@@ -4931,7 +4661,6 @@ export function App() {
     return options;
   };
 
-  const tabTitle = draft.url.trim().length > 0 ? draft.url.trim() : t('requestTab');
   const activeExamples =
     exampleList !== null && exampleList.requestId === activeRequestId ? exampleList.examples : [];
   const exampleCount =
@@ -5431,823 +5160,823 @@ export function App() {
           ref={contentRef}
           style={{ '--request-split': `${splitRatio * 100}%` } as CSSProperties}
         >
-          <div className="tab-strip" role="tablist" aria-label={t('requestTitle')}>
-            <div className="request-tab-group is-active">
-              <div
-                role="tab"
-                aria-selected="true"
-                tabIndex={0}
-                className="request-tab is-active"
-                title={tabTitle}
-              >
-                <span className={`method-tag method-${draft.method.toLowerCase()}`}>
-                  {draft.method}
-                </span>
-                <span className="tab-url">{tabTitle}</span>
-                {dirty ? <span className="tab-dot is-dirty" aria-hidden="true" /> : null}
-              </div>
-              <button
-                type="button"
-                className="tab-close"
-                aria-label={t('closeTab')}
-                title={t('closeTab')}
-                onClick={() => handleNewRequest()}
-              >
-                <CloseIcon className="icon-sm" />
-              </button>
-            </div>
-            <button
-              type="button"
-              className="tab-new-button"
-              aria-label={t('newTab')}
-              title={t('newTab')}
-              disabled={!desktopReady}
-              onClick={() => handleNewRequest()}
-            >
-              +
-            </button>
-            <RequestAuthControl
-              t={t}
-              desktopReady={desktopReady}
-              draft={draft}
-              configs={auth.configs}
-              panelOpen={auth.panelOpen}
-              manageButtonRef={auth.manageButtonRef}
-              onTogglePanel={(trigger) => authRef.current?.togglePanel(trigger)}
-              onChange={(patch) => updateDraft((current) => ({ ...current, ...patch }))}
-            />
-          </div>
-          {auth.panelOpen ? (
-            <AuthPanel t={t} desktopReady={desktopReady} controller={auth} />
-          ) : null}
-          {examplePanelOpen ? (
-            <div
-              id="example-panel"
-              ref={examplePanelRef}
-              className="example-panel"
-              role="dialog"
-              aria-label={t('examplesPanelTitle')}
-              onKeyDown={handleExamplePanelKeyDown}
-            >
-              <div className="example-panel-header">
-                <strong>{t('examplesPanelTitle')}</strong>
-                <div className="example-panel-header-actions">
-                  <button
-                    type="button"
-                    className="outline-button small-button example-create-button"
-                    disabled={!desktopReady || activeRequestId === null || exampleBusy}
-                    aria-label={t('exampleCreate')}
-                    title={activeRequestId === null ? t('examplesNeedSave') : t('exampleCreate')}
-                    onClick={beginCreateExample}
-                  >
-                    {t('exampleCreate')}
-                  </button>
-                  <button
-                    ref={examplePanelCloseRef}
-                    type="button"
-                    className="icon-button example-panel-close"
-                    aria-label={t('examplesPanelClose')}
-                    title={t('examplesPanelClose')}
-                    onClick={closeExamplePanel}
-                  >
-                    <CloseIcon className="icon-md" />
-                  </button>
-                </div>
-              </div>
-              {activeRequestId === null ? (
-                <div className="example-empty">
-                  <strong>{t('examplesNeedSave')}</strong>
-                </div>
-              ) : (
-                <>
-                  <p className="example-hint">{t('exampleResponseWritesYaml')}</p>
-                  {exampleLoading ? (
-                    <div className="example-empty">{t('examplesLoading')}</div>
-                  ) : null}
-                  {!exampleLoading && activeExamples.length === 0 ? (
-                    <div className="example-empty">
-                      <strong>{t('examplesEmptyTitle')}</strong>
-                      <p>{t('examplesEmptyHint')}</p>
-                    </div>
-                  ) : null}
-                  {!exampleLoading && activeExamples.length > 0 ? (
-                    <div className="example-list">
-                      {activeExamples.map((example) => {
-                        const cached = exampleDetails[example.id];
-                        const detail = cached?.revision === example.revision ? cached : undefined;
-                        const method = detail?.request.method ?? draft.method;
-                        const url = detail?.request.url ?? draft.url;
-                        const summaryTitle = `${method} ${url}`;
-                        return (
-                          <div
-                            className="example-item"
-                            key={example.id}
-                            data-example-id={example.id}
-                            ref={(element) => {
-                              if (element !== null) {
-                                exampleRowRefs.current.set(example.id, element);
-                              } else {
-                                exampleRowRefs.current.delete(example.id);
-                              }
-                            }}
-                          >
-                            <div className="example-item-top">
-                              <span className="example-item-name" title={example.name}>
-                                {example.name}
-                              </span>
-                              {example.responseStatus !== null ? (
-                                <span
-                                  className={`status-chip example-status-chip tone-${toneForHttpStatus(example.responseStatus)}`}
-                                >
-                                  {example.responseStatus}
-                                </span>
-                              ) : (
-                                <span className="example-no-response">
-                                  {t('exampleNoResponse')}
-                                </span>
-                              )}
-                            </div>
-                            <span className="example-item-summary" title={summaryTitle}>
-                              {summaryTitle}
-                            </span>
-                            <div className="example-item-actions">
-                              <button
-                                type="button"
-                                className="outline-button small-button example-load-button"
-                                disabled={exampleBusy}
-                                aria-label={`${t('exampleLoad')} ${example.name}`}
-                                title={`${t('exampleLoad')} ${example.name}`}
-                                onClick={(event) => handleLoadExampleClick(event, example)}
-                              >
-                                {t('exampleLoad')}
-                              </button>
-                              <button
-                                type="button"
-                                className="outline-button small-button example-rename-button"
-                                disabled={exampleBusy}
-                                aria-label={`${t('exampleRename')} ${example.name}`}
-                                title={`${t('exampleRename')} ${example.name}`}
-                                onClick={(event) => beginRenameExample(event, example)}
-                              >
-                                {t('exampleRename')}
-                              </button>
-                              <button
-                                type="button"
-                                className="outline-button small-button example-copy-button"
-                                disabled={exampleBusy}
-                                aria-label={`${t('exampleCopy')} ${example.name}`}
-                                title={`${t('exampleCopy')} ${example.name}`}
-                                onClick={(event) => void handleCopyExample(event, example)}
-                              >
-                                {t('exampleCopy')}
-                              </button>
-                              <button
-                                type="button"
-                                className="outline-button small-button example-save-response-button"
-                                disabled={exampleBusy || !canSaveResponseNow}
-                                aria-label={`${t('exampleSaveResponse')} ${example.name}`}
-                                title={
-                                  canSaveResponseNow
-                                    ? `${t('exampleSaveResponse')} ${example.name} — ${t('exampleResponseWritesYaml')}`
-                                    : `${t('exampleSaveResponse')} ${example.name} — ${t('exampleResponseNeedsCompleted')}`
-                                }
-                                onClick={(event) => handleSaveResponseClick(event, example)}
-                              >
-                                {t('exampleSaveResponse')}
-                              </button>
-                              <button
-                                type="button"
-                                className="outline-button small-button toast-danger-action example-delete-button"
-                                disabled={exampleBusy}
-                                aria-label={`${t('exampleDelete')} ${example.name}`}
-                                title={`${t('exampleDelete')} ${example.name}`}
-                                onClick={(event) => handleDeleteExampleClick(event, example)}
-                              >
-                                {t('exampleDelete')}
-                              </button>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : null}
-                  {!canSaveResponseNow ? (
-                    <p className="example-hint example-response-reason">
-                      {t('exampleResponseNeedsCompleted')}
-                    </p>
-                  ) : (
-                    <div className="example-response-flags">
-                      {execution?.previewTruncated ? (
-                        <span className="example-response-flag">
-                          {t('exampleResponseTruncated')}
-                        </span>
-                      ) : null}
-                      {execution?.previewInvalidUtf8 ? (
-                        <span className="example-response-flag">
-                          {t('exampleResponseInvalidUtf8')}
-                        </span>
-                      ) : null}
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          ) : null}
-          <div
-            className={
-              editorTab === 'body' &&
-              (draft.bodyKind === 'formUrlEncoded' ||
-                draft.bodyKind === 'formData' ||
-                draft.bodyKind === 'graphql')
-                ? 'request-pane request-pane-form'
-                : 'request-pane'
-            }
-          >
-            <RequestAuthStatus
-              t={t}
-              draft={draft}
-              configs={auth.configs}
-              workspace={workspace}
-              activeCollectionId={activeCollectionId}
-              pendingPlacement={pendingPlacement}
-            />
-            <div className="request-bar">
-              <div className="omnibar">
-                <label className="field-method">
-                  <span className="sr-only">{t('method')}</span>
-                  <select
-                    className={`method-select method-${draft.method.toLowerCase()}`}
-                    aria-label={t('method')}
-                    value={draft.method}
-                    disabled={!desktopReady}
-                    onChange={(event) =>
-                      updateDraft((current) => ({ ...current, method: event.target.value }))
-                    }
-                  >
-                    <option value="GET">GET</option>
-                    <option value="POST">POST</option>
-                    <option value="PUT">PUT</option>
-                    <option value="DELETE">DELETE</option>
-                    <option value="PATCH">PATCH</option>
-                    <option value="HEAD">HEAD</option>
-                    <option value="OPTIONS">OPTIONS</option>
-                  </select>
-                </label>
-                <span className="omnibar-divider" aria-hidden="true" />
-                <label className="field-url">
-                  <span className="sr-only">{t('url')}</span>
-                  <input
-                    type="text"
-                    data-field="url"
-                    aria-label={t('url')}
-                    value={draft.url}
-                    disabled={!desktopReady}
-                    placeholder={t('urlPlaceholder')}
-                    onChange={(event) =>
-                      updateDraft((current) => ({ ...current, url: event.target.value }))
-                    }
+          {workspaceLoading && workspace === null ? (
+            <div className="sidebar-note">{t('workspaceName')}</div>
+          ) : (
+            <>
+              <RequestTabs
+                ref={tabStripRef}
+                tabs={tabs.tabs}
+                activeTabId={tabs.activeTabId}
+                desktopReady={desktopReady}
+                t={t}
+                onActivate={(tabId) => tabs.activateTab(tabId)}
+                onNewTab={() => handleNewRequest()}
+                onCloseTab={(tabId, trigger) => {
+                  const result = tabs.requestCloseTab(tabId);
+                  if (result.status === 'confirm') tabConfirm.ask(result.target, trigger);
+                }}
+                authControl={
+                  <RequestAuthControl
+                    t={t}
+                    desktopReady={desktopReady}
+                    draft={draft}
+                    configs={auth.configs}
+                    panelOpen={auth.panelOpen}
+                    manageButtonRef={auth.manageButtonRef}
+                    onTogglePanel={(trigger) => authRef.current?.togglePanel(trigger)}
+                    onChange={(patch) => updateDraft((current) => ({ ...current, ...patch }))}
                   />
-                </label>
-              </div>
-              <span className={dirty ? 'dirty-badge is-dirty' : 'dirty-badge'}>
-                {dirty ? <span className="dirty-dot" aria-hidden="true" /> : null}
-                {dirty ? t('dirty') : t('saved')}
-              </span>
-              <button
-                type="button"
-                className="ghost-button save-button"
-                aria-label={t('save')}
-                disabled={!desktopReady || !dirty || saving}
-                onClick={() => void handleSave()}
-              >
-                <SaveIcon className="icon-md" />
-                <span>{saving ? t('saving') : t('save')}</span>
-              </button>
-              <button
-                type="button"
-                ref={examplePanelButtonRef}
-                className="outline-button small-button example-toggle-button"
-                disabled={!desktopReady || activeRequestId === null}
-                aria-expanded={examplePanelOpen}
-                aria-controls="example-panel"
-                aria-label={t('examples')}
-                title={activeRequestId === null ? t('examplesNeedSave') : t('examples')}
-                onClick={(event) => toggleExamplePanel(event.currentTarget)}
-              >
-                {t('examples')}
-                {exampleCount !== null ? ` (${exampleCount})` : ''}
-              </button>
-              {executionRunning ? (
-                <button
-                  type="button"
-                  className="send-button cancel-button"
-                  disabled={
-                    execution?.phase === 'cancelling' ||
-                    execution?.cancelRequested === true ||
-                    execution?.cancelInFlight === true
-                  }
-                  onClick={handleCancel}
-                >
-                  {execution?.phase === 'cancelling' ? t('cancelling') : t('cancel')}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="send-button"
-                  disabled={!desktopReady || workspaceLoading || !canAcceptNewExecution(execution)}
-                  onClick={() => void handleExecute()}
-                >
-                  {t('send')}
-                </button>
-              )}
-            </div>
-            <div className="subtabs-row">
-              <div className="subtabs" role="tablist" aria-label={t('requestTitle')}>
-                {(['params', 'headers', 'body', 'network'] as const).map((tab) => (
-                  <button
-                    type="button"
-                    key={tab}
-                    role="tab"
-                    aria-selected={editorTab === tab}
-                    className={editorTab === tab ? 'subtab subtab-active' : 'subtab'}
-                    onClick={() => setEditorTab(tab)}
-                  >
-                    {tab === 'params'
-                      ? t('params')
-                      : tab === 'headers'
-                        ? t('headers')
-                        : tab === 'body'
-                          ? t('body')
-                          : t('networkTab')}
-                  </button>
-                ))}
-              </div>
-              <label className="timeout-control">
-                <span>{t('timeout')}</span>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  className="timeout-input"
-                  aria-label={t('timeout')}
-                  value={draft.timeoutMs}
-                  disabled={!desktopReady}
-                  onChange={(event) =>
-                    updateDraft((current) => ({
-                      ...current,
-                      timeoutMs: normalizeTimeoutInput(event.target.value),
-                    }))
-                  }
-                />
-              </label>
-            </div>
-            <div className="editor-area">
-              {editorTab === 'network' ? (
-                <NetworkRequestTab
-                  t={t}
-                  network={draft.network}
-                  globalSettings={network.loaded ? network.savedSettings : null}
-                  disabled={!desktopReady}
-                  onChange={handleRequestNetworkChange}
-                />
+                }
+              />
+              {auth.panelOpen ? (
+                <AuthPanel t={t} desktopReady={desktopReady} controller={auth} />
               ) : null}
-              {editorTab === 'params' ? (
-                <div className="params-editor">
-                  <div className="editor-section">
-                    <div className="editor-section-heading">{t('queryParamsSection')}</div>
-                    <KeyValueEditor
-                      rows={draft.query}
-                      onChange={(rows) => updateDraft((current) => ({ ...current, query: rows }))}
-                      kind="query"
-                      nameLabel={t('paramName')}
-                      valueLabel={t('paramValue')}
-                      addLabel={t('addParam')}
-                      removeLabel={t('removeRow')}
-                      enabledLabel={t('enabled')}
-                    />
-                  </div>
-                  <div className="editor-section">
-                    <div className="editor-section-heading path-params-heading">
-                      <span>{t('pathParamsSection')}</span>
-                      {detected.length > 0 ? (
-                        <span className="detected-path-params" title={detected.join(', ')}>
-                          {t('detectedPathParams')}: {detected.join(', ')}
-                        </span>
-                      ) : null}
-                      {missing.length > 0 ? (
-                        <>
-                          <span className="path-param-missing-hint">
-                            {t('pathParamMissingHint')}: {missing.join(', ')}
-                          </span>
-                          <button
-                            type="button"
-                            className="outline-button small-button add-missing-path-params"
-                            onClick={addMissingPathParams}
-                          >
-                            {t('addMissingPathParams')}
-                          </button>
-                        </>
-                      ) : null}
+              {examplePanelOpen ? (
+                <div
+                  id="example-panel"
+                  ref={examplePanelRef}
+                  className="example-panel"
+                  role="dialog"
+                  aria-label={t('examplesPanelTitle')}
+                  onKeyDown={handleExamplePanelKeyDown}
+                >
+                  <div className="example-panel-header">
+                    <strong>{t('examplesPanelTitle')}</strong>
+                    <div className="example-panel-header-actions">
+                      <button
+                        type="button"
+                        className="outline-button small-button example-create-button"
+                        disabled={!desktopReady || activeRequestId === null || exampleBusy}
+                        aria-label={t('exampleCreate')}
+                        title={
+                          activeRequestId === null ? t('examplesNeedSave') : t('exampleCreate')
+                        }
+                        onClick={beginCreateExample}
+                      >
+                        {t('exampleCreate')}
+                      </button>
+                      <button
+                        ref={examplePanelCloseRef}
+                        type="button"
+                        className="icon-button example-panel-close"
+                        aria-label={t('examplesPanelClose')}
+                        title={t('examplesPanelClose')}
+                        onClick={closeExamplePanel}
+                      >
+                        <CloseIcon className="icon-md" />
+                      </button>
                     </div>
-                    <KeyValueEditor
-                      rows={draft.pathParams}
-                      onChange={handlePathParamRowsChange}
-                      kind="pathParams"
-                      nameLabel={t('pathParamName')}
-                      valueLabel={t('pathParamValue')}
-                      addLabel={t('addPathParam')}
-                      removeLabel={t('removeRow')}
-                      enabledLabel={t('enabled')}
-                    />
                   </div>
+                  {activeRequestId === null ? (
+                    <div className="example-empty">
+                      <strong>{t('examplesNeedSave')}</strong>
+                    </div>
+                  ) : (
+                    <>
+                      <p className="example-hint">{t('exampleResponseWritesYaml')}</p>
+                      {exampleLoading ? (
+                        <div className="example-empty">{t('examplesLoading')}</div>
+                      ) : null}
+                      {!exampleLoading && activeExamples.length === 0 ? (
+                        <div className="example-empty">
+                          <strong>{t('examplesEmptyTitle')}</strong>
+                          <p>{t('examplesEmptyHint')}</p>
+                        </div>
+                      ) : null}
+                      {!exampleLoading && activeExamples.length > 0 ? (
+                        <div className="example-list">
+                          {activeExamples.map((example) => {
+                            const cached = exampleDetails[example.id];
+                            const detail =
+                              cached?.revision === example.revision ? cached : undefined;
+                            const method = detail?.request.method ?? draft.method;
+                            const url = detail?.request.url ?? draft.url;
+                            const summaryTitle = `${method} ${url}`;
+                            return (
+                              <div
+                                className="example-item"
+                                key={example.id}
+                                data-example-id={example.id}
+                                ref={(element) => {
+                                  if (element !== null) {
+                                    exampleRowRefs.current.set(example.id, element);
+                                  } else {
+                                    exampleRowRefs.current.delete(example.id);
+                                  }
+                                }}
+                              >
+                                <div className="example-item-top">
+                                  <span className="example-item-name" title={example.name}>
+                                    {example.name}
+                                  </span>
+                                  {example.responseStatus !== null ? (
+                                    <span
+                                      className={`status-chip example-status-chip tone-${toneForHttpStatus(example.responseStatus)}`}
+                                    >
+                                      {example.responseStatus}
+                                    </span>
+                                  ) : (
+                                    <span className="example-no-response">
+                                      {t('exampleNoResponse')}
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="example-item-summary" title={summaryTitle}>
+                                  {summaryTitle}
+                                </span>
+                                <div className="example-item-actions">
+                                  <button
+                                    type="button"
+                                    className="outline-button small-button example-load-button"
+                                    disabled={exampleBusy}
+                                    aria-label={`${t('exampleLoad')} ${example.name}`}
+                                    title={`${t('exampleLoad')} ${example.name}`}
+                                    onClick={(event) => handleLoadExampleClick(event, example)}
+                                  >
+                                    {t('exampleLoad')}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="outline-button small-button example-rename-button"
+                                    disabled={exampleBusy}
+                                    aria-label={`${t('exampleRename')} ${example.name}`}
+                                    title={`${t('exampleRename')} ${example.name}`}
+                                    onClick={(event) => beginRenameExample(event, example)}
+                                  >
+                                    {t('exampleRename')}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="outline-button small-button example-copy-button"
+                                    disabled={exampleBusy}
+                                    aria-label={`${t('exampleCopy')} ${example.name}`}
+                                    title={`${t('exampleCopy')} ${example.name}`}
+                                    onClick={(event) => void handleCopyExample(event, example)}
+                                  >
+                                    {t('exampleCopy')}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="outline-button small-button example-save-response-button"
+                                    disabled={exampleBusy || !canSaveResponseNow}
+                                    aria-label={`${t('exampleSaveResponse')} ${example.name}`}
+                                    title={
+                                      canSaveResponseNow
+                                        ? `${t('exampleSaveResponse')} ${example.name} — ${t('exampleResponseWritesYaml')}`
+                                        : `${t('exampleSaveResponse')} ${example.name} — ${t('exampleResponseNeedsCompleted')}`
+                                    }
+                                    onClick={(event) => handleSaveResponseClick(event, example)}
+                                  >
+                                    {t('exampleSaveResponse')}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="outline-button small-button toast-danger-action example-delete-button"
+                                    disabled={exampleBusy}
+                                    aria-label={`${t('exampleDelete')} ${example.name}`}
+                                    title={`${t('exampleDelete')} ${example.name}`}
+                                    onClick={(event) => handleDeleteExampleClick(event, example)}
+                                  >
+                                    {t('exampleDelete')}
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : null}
+                      {!canSaveResponseNow ? (
+                        <p className="example-hint example-response-reason">
+                          {t('exampleResponseNeedsCompleted')}
+                        </p>
+                      ) : (
+                        <div className="example-response-flags">
+                          {execution?.previewTruncated ? (
+                            <span className="example-response-flag">
+                              {t('exampleResponseTruncated')}
+                            </span>
+                          ) : null}
+                          {execution?.previewInvalidUtf8 ? (
+                            <span className="example-response-flag">
+                              {t('exampleResponseInvalidUtf8')}
+                            </span>
+                          ) : null}
+                        </div>
+                      )}
+                    </>
+                  )}
                 </div>
               ) : null}
-              {editorTab === 'headers' ? (
-                <div className="headers-editor">
-                  <div className="editor-section-heading headers-heading-row">
-                    <span>{t('headers')}</span>
+              <div
+                className={
+                  editorTab === 'body' &&
+                  (draft.bodyKind === 'formUrlEncoded' ||
+                    draft.bodyKind === 'formData' ||
+                    draft.bodyKind === 'graphql')
+                    ? 'request-pane request-pane-form'
+                    : 'request-pane'
+                }
+              >
+                <RequestAuthStatus
+                  t={t}
+                  draft={draft}
+                  configs={auth.configs}
+                  workspace={workspace}
+                  activeCollectionId={activeCollectionId}
+                  pendingPlacement={pendingPlacement}
+                />
+                <div className="request-bar">
+                  <div className="omnibar">
+                    <label className="field-method">
+                      <span className="sr-only">{t('method')}</span>
+                      <select
+                        className={`method-select method-${draft.method.toLowerCase()}`}
+                        aria-label={t('method')}
+                        value={draft.method}
+                        disabled={!desktopReady}
+                        onChange={(event) =>
+                          updateDraft((current) => ({ ...current, method: event.target.value }))
+                        }
+                      >
+                        <option value="GET">GET</option>
+                        <option value="POST">POST</option>
+                        <option value="PUT">PUT</option>
+                        <option value="DELETE">DELETE</option>
+                        <option value="PATCH">PATCH</option>
+                        <option value="HEAD">HEAD</option>
+                        <option value="OPTIONS">OPTIONS</option>
+                      </select>
+                    </label>
+                    <span className="omnibar-divider" aria-hidden="true" />
+                    <label className="field-url">
+                      <span className="sr-only">{t('url')}</span>
+                      <input
+                        type="text"
+                        data-field="url"
+                        aria-label={t('url')}
+                        value={draft.url}
+                        disabled={!desktopReady}
+                        placeholder={t('urlPlaceholder')}
+                        onChange={(event) =>
+                          updateDraft((current) => ({ ...current, url: event.target.value }))
+                        }
+                      />
+                    </label>
+                  </div>
+                  <span className={dirty ? 'dirty-badge is-dirty' : 'dirty-badge'}>
+                    {dirty ? <span className="dirty-dot" aria-hidden="true" /> : null}
+                    {dirty ? t('dirty') : t('saved')}
+                  </span>
+                  <button
+                    type="button"
+                    className="ghost-button save-button"
+                    aria-label={t('save')}
+                    disabled={!desktopReady || !dirty || saving}
+                    onClick={() => void handleSave()}
+                  >
+                    <SaveIcon className="icon-md" />
+                    <span>{saving ? t('saving') : t('save')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    ref={examplePanelButtonRef}
+                    className="outline-button small-button example-toggle-button"
+                    disabled={!desktopReady || activeRequestId === null}
+                    aria-expanded={examplePanelOpen}
+                    aria-controls="example-panel"
+                    aria-label={t('examples')}
+                    title={activeRequestId === null ? t('examplesNeedSave') : t('examples')}
+                    onClick={(event) => toggleExamplePanel(event.currentTarget)}
+                  >
+                    {t('examples')}
+                    {exampleCount !== null ? ` (${exampleCount})` : ''}
+                  </button>
+                  {executionRunning ? (
                     <button
                       type="button"
-                      ref={bulkHeadersTriggerRef}
-                      className="outline-button small-button bulk-headers-button"
-                      aria-label={t('bulkHeadersEdit')}
-                      title={t('bulkHeadersEdit')}
-                      disabled={!desktopReady}
-                      onClick={openBulkHeaders}
+                      className="send-button cancel-button"
+                      disabled={
+                        execution?.phase === 'cancelling' ||
+                        execution?.cancelRequested === true ||
+                        execution?.cancelInFlight === true
+                      }
+                      onClick={handleCancel}
                     >
-                      {t('bulkHeadersEdit')}
+                      {execution?.phase === 'cancelling' ? t('cancelling') : t('cancel')}
                     </button>
-                  </div>
-                  <KeyValueEditor
-                    rows={draft.headers}
-                    onChange={(rows) => updateDraft((current) => ({ ...current, headers: rows }))}
-                    kind="headers"
-                    nameLabel={t('headerName')}
-                    valueLabel={t('headerValue')}
-                    addLabel={t('addHeader')}
-                    removeLabel={t('removeRow')}
-                    enabledLabel={t('enabled')}
-                  />
+                  ) : (
+                    <button
+                      type="button"
+                      className="send-button"
+                      disabled={
+                        !desktopReady || workspaceLoading || !canAcceptNewExecution(execution)
+                      }
+                      onClick={() => void handleExecute()}
+                    >
+                      {t('send')}
+                    </button>
+                  )}
                 </div>
-              ) : null}
-              {editorTab === 'body' ? (
-                <div className="body-editor">
-                  <label className="body-kind-control">
-                    <span>{t('bodyType')}</span>
-                    <select
-                      aria-label={t('bodyType')}
-                      value={draft.bodyKind}
+                <div className="subtabs-row">
+                  <div className="subtabs" role="tablist" aria-label={t('requestTitle')}>
+                    {(['params', 'headers', 'body', 'network'] as const).map((tab) => (
+                      <button
+                        type="button"
+                        key={tab}
+                        role="tab"
+                        aria-selected={editorTab === tab}
+                        className={editorTab === tab ? 'subtab subtab-active' : 'subtab'}
+                        onClick={() => setEditorTab(tab)}
+                      >
+                        {tab === 'params'
+                          ? t('params')
+                          : tab === 'headers'
+                            ? t('headers')
+                            : tab === 'body'
+                              ? t('body')
+                              : t('networkTab')}
+                      </button>
+                    ))}
+                  </div>
+                  <label className="timeout-control">
+                    <span>{t('timeout')}</span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      className="timeout-input"
+                      aria-label={t('timeout')}
+                      value={draft.timeoutMs}
                       disabled={!desktopReady}
                       onChange={(event) =>
-                        handleBodyKindChange(event.target.value as RequestDraft['bodyKind'])
+                        updateDraft((current) => ({
+                          ...current,
+                          timeoutMs: normalizeTimeoutInput(event.target.value),
+                        }))
                       }
-                    >
-                      <option value="none">{t('bodyNone')}</option>
-                      <option value="json">{t('bodyJson')}</option>
-                      <option value="raw">{t('bodyRaw')}</option>
-                      <option value="xml">{t('bodyXml')}</option>
-                      <option value="graphql">{t('bodyGraphql')}</option>
-                      <option value="formData">{t('bodyFormData')}</option>
-                      <option value="formUrlEncoded">{t('bodyForm')}</option>
-                      <option value="binary">{t('bodyBinary')}</option>
-                    </select>
+                    />
                   </label>
-                  {draft.bodyKind === 'formUrlEncoded' ? (
-                    <div className="body-form-fields">
+                </div>
+                <div className="editor-area">
+                  {editorTab === 'network' ? (
+                    <NetworkRequestTab
+                      t={t}
+                      network={draft.network}
+                      globalSettings={network.loaded ? network.savedSettings : null}
+                      disabled={!desktopReady}
+                      onChange={handleRequestNetworkChange}
+                    />
+                  ) : null}
+                  {editorTab === 'params' ? (
+                    <div className="params-editor">
+                      <div className="editor-section">
+                        <div className="editor-section-heading">{t('queryParamsSection')}</div>
+                        <KeyValueEditor
+                          rows={draft.query}
+                          onChange={(rows) =>
+                            updateDraft((current) => ({ ...current, query: rows }))
+                          }
+                          kind="query"
+                          nameLabel={t('paramName')}
+                          valueLabel={t('paramValue')}
+                          addLabel={t('addParam')}
+                          removeLabel={t('removeRow')}
+                          enabledLabel={t('enabled')}
+                        />
+                      </div>
+                      <div className="editor-section">
+                        <div className="editor-section-heading path-params-heading">
+                          <span>{t('pathParamsSection')}</span>
+                          {detected.length > 0 ? (
+                            <span className="detected-path-params" title={detected.join(', ')}>
+                              {t('detectedPathParams')}: {detected.join(', ')}
+                            </span>
+                          ) : null}
+                          {missing.length > 0 ? (
+                            <>
+                              <span className="path-param-missing-hint">
+                                {t('pathParamMissingHint')}: {missing.join(', ')}
+                              </span>
+                              <button
+                                type="button"
+                                className="outline-button small-button add-missing-path-params"
+                                onClick={addMissingPathParams}
+                              >
+                                {t('addMissingPathParams')}
+                              </button>
+                            </>
+                          ) : null}
+                        </div>
+                        <KeyValueEditor
+                          rows={draft.pathParams}
+                          onChange={handlePathParamRowsChange}
+                          kind="pathParams"
+                          nameLabel={t('pathParamName')}
+                          valueLabel={t('pathParamValue')}
+                          addLabel={t('addPathParam')}
+                          removeLabel={t('removeRow')}
+                          enabledLabel={t('enabled')}
+                        />
+                      </div>
+                    </div>
+                  ) : null}
+                  {editorTab === 'headers' ? (
+                    <div className="headers-editor">
+                      <div className="editor-section-heading headers-heading-row">
+                        <span>{t('headers')}</span>
+                        <button
+                          type="button"
+                          ref={bulkHeadersTriggerRef}
+                          className="outline-button small-button bulk-headers-button"
+                          aria-label={t('bulkHeadersEdit')}
+                          title={t('bulkHeadersEdit')}
+                          disabled={!desktopReady}
+                          onClick={openBulkHeaders}
+                        >
+                          {t('bulkHeadersEdit')}
+                        </button>
+                      </div>
                       <KeyValueEditor
-                        rows={draft.formFields}
+                        rows={draft.headers}
                         onChange={(rows) =>
-                          updateDraft((current) => ({ ...current, formFields: rows }))
+                          updateDraft((current) => ({ ...current, headers: rows }))
                         }
-                        kind="formFields"
-                        nameLabel={t('formFieldName')}
-                        valueLabel={t('formFieldValue')}
-                        addLabel={t('addFormField')}
+                        kind="headers"
+                        nameLabel={t('headerName')}
+                        valueLabel={t('headerValue')}
+                        addLabel={t('addHeader')}
                         removeLabel={t('removeRow')}
                         enabledLabel={t('enabled')}
                       />
                     </div>
-                  ) : draft.bodyKind === 'binary' ? (
-                    <div className="body-binary">
-                      <div className="body-binary-controls">
-                        <input
-                          type="file"
-                          aria-label={t('bodyBinaryFile')}
+                  ) : null}
+                  {editorTab === 'body' ? (
+                    <div className="body-editor">
+                      <label className="body-kind-control">
+                        <span>{t('bodyType')}</span>
+                        <select
+                          aria-label={t('bodyType')}
+                          value={draft.bodyKind}
                           disabled={!desktopReady}
-                          onChange={(event) => void handleBinaryFileSelect(event)}
-                        />
-                        {draft.bodyFileName !== null ? (
-                          <button
-                            type="button"
-                            className="outline-button small-button body-binary-clear"
-                            disabled={!desktopReady}
-                            onClick={clearBinaryFile}
-                          >
-                            {t('bodyBinaryClear')}
-                          </button>
-                        ) : null}
-                      </div>
-                      <div className="body-binary-meta" title={draft.bodyFileName ?? undefined}>
-                        {draft.bodyFileName !== null
-                          ? `${t('selectedFileLabel')}: ${draft.bodyFileName} · ${t('size')}: ${formatByteSize(String(base64DecodedByteLength(draft.body)))}`
-                          : t('bodyBinaryEmpty')}
-                      </div>
-                    </div>
-                  ) : draft.bodyKind === 'graphql' ? (
-                    <div className="body-graphql">
-                      <label className="body-graphql-field">
-                        <span>{t('bodyGraphqlQuery')}</span>
+                          onChange={(event) =>
+                            handleBodyKindChange(event.target.value as RequestDraft['bodyKind'])
+                          }
+                        >
+                          <option value="none">{t('bodyNone')}</option>
+                          <option value="json">{t('bodyJson')}</option>
+                          <option value="raw">{t('bodyRaw')}</option>
+                          <option value="xml">{t('bodyXml')}</option>
+                          <option value="graphql">{t('bodyGraphql')}</option>
+                          <option value="formData">{t('bodyFormData')}</option>
+                          <option value="formUrlEncoded">{t('bodyForm')}</option>
+                          <option value="binary">{t('bodyBinary')}</option>
+                        </select>
+                      </label>
+                      {draft.bodyKind === 'formUrlEncoded' ? (
+                        <div className="body-form-fields">
+                          <KeyValueEditor
+                            rows={draft.formFields}
+                            onChange={(rows) =>
+                              updateDraft((current) => ({ ...current, formFields: rows }))
+                            }
+                            kind="formFields"
+                            nameLabel={t('formFieldName')}
+                            valueLabel={t('formFieldValue')}
+                            addLabel={t('addFormField')}
+                            removeLabel={t('removeRow')}
+                            enabledLabel={t('enabled')}
+                          />
+                        </div>
+                      ) : draft.bodyKind === 'binary' ? (
+                        <div className="body-binary">
+                          <div className="body-binary-controls">
+                            <input
+                              type="file"
+                              aria-label={t('bodyBinaryFile')}
+                              disabled={!desktopReady}
+                              onChange={(event) => void handleBinaryFileSelect(event)}
+                            />
+                            {draft.bodyFileName !== null ? (
+                              <button
+                                type="button"
+                                className="outline-button small-button body-binary-clear"
+                                disabled={!desktopReady}
+                                onClick={clearBinaryFile}
+                              >
+                                {t('bodyBinaryClear')}
+                              </button>
+                            ) : null}
+                          </div>
+                          <div className="body-binary-meta" title={draft.bodyFileName ?? undefined}>
+                            {draft.bodyFileName !== null
+                              ? `${t('selectedFileLabel')}: ${draft.bodyFileName} · ${t('size')}: ${formatByteSize(String(base64DecodedByteLength(draft.body)))}`
+                              : t('bodyBinaryEmpty')}
+                          </div>
+                        </div>
+                      ) : draft.bodyKind === 'graphql' ? (
+                        <div className="body-graphql">
+                          <label className="body-graphql-field">
+                            <span>{t('bodyGraphqlQuery')}</span>
+                            <textarea
+                              data-field="body"
+                              aria-label={t('bodyGraphqlQuery')}
+                              className="body-textarea graphql-query"
+                              value={draft.body}
+                              disabled={!desktopReady}
+                              spellCheck={false}
+                              onChange={(event) =>
+                                updateDraft((current) => ({ ...current, body: event.target.value }))
+                              }
+                            />
+                          </label>
+                          <label className="body-graphql-field">
+                            <span>{t('bodyGraphqlVariables')}</span>
+                            <textarea
+                              data-field="graphqlVariables"
+                              aria-label={t('bodyGraphqlVariables')}
+                              className="body-textarea graphql-variables"
+                              value={draft.graphqlVariables}
+                              disabled={!desktopReady}
+                              spellCheck={false}
+                              onChange={(event) => handleGraphqlVariablesChange(event.target.value)}
+                            />
+                          </label>
+                          <label className="body-graphql-field">
+                            <span>{t('bodyGraphqlOperationName')}</span>
+                            <input
+                              type="text"
+                              data-field="graphqlOperationName"
+                              aria-label={t('bodyGraphqlOperationName')}
+                              value={draft.graphqlOperationName ?? ''}
+                              maxLength={MAX_GRAPHQL_OPERATION_NAME_BYTES}
+                              disabled={!desktopReady}
+                              onChange={(event) =>
+                                handleGraphqlOperationNameChange(event.target.value)
+                              }
+                            />
+                          </label>
+                        </div>
+                      ) : draft.bodyKind === 'formData' ? (
+                        <div className="body-multipart">
+                          {draft.multipartFields.map((field, index) => (
+                            <div
+                              className="multipart-row"
+                              key={`${index}-${field.kind}`}
+                              data-multipart-row={index}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={field.enabled}
+                                aria-label={`${t('enabled')} ${index + 1}`}
+                                onChange={(event) =>
+                                  updateMultipartRow(index, { enabled: event.target.checked })
+                                }
+                              />
+                              <input
+                                type="text"
+                                className="multipart-key"
+                                value={field.key}
+                                aria-label={`${t('multipartKey')} ${index + 1}`}
+                                placeholder={t('multipartKey')}
+                                onChange={(event) =>
+                                  handleMultipartKeyChange(index, event.target.value)
+                                }
+                              />
+                              <select
+                                className="multipart-kind"
+                                aria-label={`${t('multipartKind')} ${index + 1}`}
+                                value={field.kind}
+                                onChange={(event) =>
+                                  handleMultipartKindChange(
+                                    index,
+                                    event.target.value as MultipartFieldKind,
+                                  )
+                                }
+                              >
+                                <option value="text">{t('multipartKindText')}</option>
+                                <option value="file">{t('multipartKindFile')}</option>
+                              </select>
+                              {field.kind === 'text' ? (
+                                <input
+                                  type="text"
+                                  className="multipart-value"
+                                  value={field.value}
+                                  aria-label={`${t('multipartValue')} ${index + 1}`}
+                                  placeholder={t('multipartValue')}
+                                  onChange={(event) =>
+                                    handleMultipartTextChange(index, event.target.value)
+                                  }
+                                />
+                              ) : (
+                                <div className="multipart-file">
+                                  <input
+                                    type="file"
+                                    aria-label={`${t('multipartChooseFile')} ${index + 1}`}
+                                    disabled={!desktopReady}
+                                    onChange={(event) =>
+                                      void handleMultipartFileSelect(event, index)
+                                    }
+                                  />
+                                  {field.fileName !== null ? (
+                                    <>
+                                      <span className="multipart-file-meta" title={field.fileName}>
+                                        {`${field.fileName} · ${field.contentType ?? 'application/octet-stream'} · ${formatByteSize(String(base64DecodedByteLength(field.value)))}`}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        className="outline-button small-button multipart-clear-file"
+                                        aria-label={`${t('multipartClearFile')} ${index + 1}`}
+                                        disabled={!desktopReady}
+                                        onClick={() => clearMultipartFile(index)}
+                                      >
+                                        {t('multipartClearFile')}
+                                      </button>
+                                    </>
+                                  ) : (
+                                    <span className="multipart-file-meta">
+                                      {t('multipartNoFile')}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                              <button
+                                type="button"
+                                className="icon-button multipart-remove"
+                                aria-label={`${t('multipartRemove')} ${index + 1}`}
+                                onClick={() => removeMultipartField(index)}
+                              >
+                                <CloseIcon className="icon-sm" />
+                              </button>
+                            </div>
+                          ))}
+                          <div className="body-multipart-actions">
+                            <button
+                              type="button"
+                              className="outline-button small-button multipart-add-text"
+                              disabled={!desktopReady}
+                              onClick={() => addMultipartField('text')}
+                            >
+                              + {t('multipartAddText')}
+                            </button>
+                            <button
+                              type="button"
+                              className="outline-button small-button multipart-add-file"
+                              disabled={!desktopReady}
+                              onClick={() => addMultipartField('file')}
+                            >
+                              + {t('multipartAddFile')}
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
                         <textarea
                           data-field="body"
-                          aria-label={t('bodyGraphqlQuery')}
-                          className="body-textarea graphql-query"
+                          aria-label={t('bodyContent')}
+                          className="body-textarea"
                           value={draft.body}
-                          disabled={!desktopReady}
+                          disabled={!desktopReady || draft.bodyKind === 'none'}
+                          placeholder={t('bodyPlaceholder')}
                           spellCheck={false}
                           onChange={(event) =>
                             updateDraft((current) => ({ ...current, body: event.target.value }))
                           }
                         />
-                      </label>
-                      <label className="body-graphql-field">
-                        <span>{t('bodyGraphqlVariables')}</span>
-                        <textarea
-                          data-field="graphqlVariables"
-                          aria-label={t('bodyGraphqlVariables')}
-                          className="body-textarea graphql-variables"
-                          value={draft.graphqlVariables}
-                          disabled={!desktopReady}
-                          spellCheck={false}
-                          onChange={(event) => handleGraphqlVariablesChange(event.target.value)}
-                        />
-                      </label>
-                      <label className="body-graphql-field">
-                        <span>{t('bodyGraphqlOperationName')}</span>
-                        <input
-                          type="text"
-                          data-field="graphqlOperationName"
-                          aria-label={t('bodyGraphqlOperationName')}
-                          value={draft.graphqlOperationName ?? ''}
-                          maxLength={MAX_GRAPHQL_OPERATION_NAME_BYTES}
-                          disabled={!desktopReady}
-                          onChange={(event) => handleGraphqlOperationNameChange(event.target.value)}
-                        />
-                      </label>
+                      )}
                     </div>
-                  ) : draft.bodyKind === 'formData' ? (
-                    <div className="body-multipart">
-                      {draft.multipartFields.map((field, index) => (
-                        <div
-                          className="multipart-row"
-                          key={`${index}-${field.kind}`}
-                          data-multipart-row={index}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={field.enabled}
-                            aria-label={`${t('enabled')} ${index + 1}`}
-                            onChange={(event) =>
-                              updateMultipartRow(index, { enabled: event.target.checked })
-                            }
-                          />
-                          <input
-                            type="text"
-                            className="multipart-key"
-                            value={field.key}
-                            aria-label={`${t('multipartKey')} ${index + 1}`}
-                            placeholder={t('multipartKey')}
-                            onChange={(event) =>
-                              handleMultipartKeyChange(index, event.target.value)
-                            }
-                          />
-                          <select
-                            className="multipart-kind"
-                            aria-label={`${t('multipartKind')} ${index + 1}`}
-                            value={field.kind}
-                            onChange={(event) =>
-                              handleMultipartKindChange(
-                                index,
-                                event.target.value as MultipartFieldKind,
-                              )
-                            }
-                          >
-                            <option value="text">{t('multipartKindText')}</option>
-                            <option value="file">{t('multipartKindFile')}</option>
-                          </select>
-                          {field.kind === 'text' ? (
-                            <input
-                              type="text"
-                              className="multipart-value"
-                              value={field.value}
-                              aria-label={`${t('multipartValue')} ${index + 1}`}
-                              placeholder={t('multipartValue')}
-                              onChange={(event) =>
-                                handleMultipartTextChange(index, event.target.value)
-                              }
-                            />
-                          ) : (
-                            <div className="multipart-file">
-                              <input
-                                type="file"
-                                aria-label={`${t('multipartChooseFile')} ${index + 1}`}
-                                disabled={!desktopReady}
-                                onChange={(event) => void handleMultipartFileSelect(event, index)}
-                              />
-                              {field.fileName !== null ? (
-                                <>
-                                  <span className="multipart-file-meta" title={field.fileName}>
-                                    {`${field.fileName} · ${field.contentType ?? 'application/octet-stream'} · ${formatByteSize(String(base64DecodedByteLength(field.value)))}`}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    className="outline-button small-button multipart-clear-file"
-                                    aria-label={`${t('multipartClearFile')} ${index + 1}`}
-                                    disabled={!desktopReady}
-                                    onClick={() => clearMultipartFile(index)}
-                                  >
-                                    {t('multipartClearFile')}
-                                  </button>
-                                </>
-                              ) : (
-                                <span className="multipart-file-meta">{t('multipartNoFile')}</span>
-                              )}
-                            </div>
-                          )}
-                          <button
-                            type="button"
-                            className="icon-button multipart-remove"
-                            aria-label={`${t('multipartRemove')} ${index + 1}`}
-                            onClick={() => removeMultipartField(index)}
-                          >
-                            <CloseIcon className="icon-sm" />
-                          </button>
-                        </div>
-                      ))}
-                      <div className="body-multipart-actions">
-                        <button
-                          type="button"
-                          className="outline-button small-button multipart-add-text"
-                          disabled={!desktopReady}
-                          onClick={() => addMultipartField('text')}
-                        >
-                          + {t('multipartAddText')}
-                        </button>
-                        <button
-                          type="button"
-                          className="outline-button small-button multipart-add-file"
-                          disabled={!desktopReady}
-                          onClick={() => addMultipartField('file')}
-                        >
-                          + {t('multipartAddFile')}
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <textarea
-                      data-field="body"
-                      aria-label={t('bodyContent')}
-                      className="body-textarea"
-                      value={draft.body}
-                      disabled={!desktopReady || draft.bodyKind === 'none'}
-                      placeholder={t('bodyPlaceholder')}
-                      spellCheck={false}
-                      onChange={(event) =>
-                        updateDraft((current) => ({ ...current, body: event.target.value }))
-                      }
-                    />
-                  )}
+                  ) : null}
                 </div>
-              ) : null}
-            </div>
-          </div>
-          {/* biome-ignore lint/a11y/useSemanticElements: draggable pane splitter needs child line */}
-          <div
-            className="splitter"
-            role="separator"
-            aria-orientation="horizontal"
-            aria-label={t('paneSplitter')}
-            aria-valuemin={Math.round(MIN_SPLIT_RATIO * 100)}
-            aria-valuemax={Math.round(MAX_SPLIT_RATIO * 100)}
-            aria-valuenow={Math.round(splitRatio * 100)}
-            tabIndex={0}
-            onPointerDown={handleSplitterPointerDown}
-            onKeyDown={handleSplitterKeyDown}
-          >
-            <span className="splitter-line" aria-hidden="true" />
-          </div>
-          <section
-            className="response-pane"
-            aria-label={t('responseTitle')}
-            data-execution-id={execution?.executionId ?? ''}
-            data-execution-phase={execution?.phase ?? 'idle'}
-            data-execution-handshake={execution?.handshake ?? 'idle'}
-            data-execution-events={execution?.eventCount ?? 0}
-            data-execution-sequence={execution?.lastSequence ?? ''}
-            data-example-response-id={exampleResponseView?.exampleId ?? ''}
-            data-response-source={
-              exampleResponseView !== null
-                ? 'example'
-                : historyDetail !== null
-                  ? 'history'
-                  : execution !== null
-                    ? 'execution'
-                    : 'idle'
-            }
-          >
-            <div className="response-heading">
-              <div className="response-tabs" role="tablist" aria-label={t('responseTitle')}>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={responseTab === 'body'}
-                  className={responseTab === 'body' ? 'subtab subtab-active' : 'subtab'}
-                  onClick={() => setResponseTab('body')}
-                >
-                  {t('responseBody')}
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={responseTab === 'headers'}
-                  className={responseTab === 'headers' ? 'subtab subtab-active' : 'subtab'}
-                  onClick={() => setResponseTab('headers')}
-                >
-                  {t('responseHeaders')}
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={responseTab === 'tps'}
-                  className={responseTab === 'tps' ? 'subtab subtab-active' : 'subtab'}
-                  onClick={() => setResponseTab('tps')}
-                >
-                  {t('responseTps')}
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={responseTab === 'cookies'}
-                  className={responseTab === 'cookies' ? 'subtab subtab-active' : 'subtab'}
-                  onClick={() => setResponseTab('cookies')}
-                >
-                  {t('responseCookies')}
-                </button>
               </div>
-              <div className="response-header-right">
-                {summary === null ? (
-                  <span className="response-summary">{t('inactive')}</span>
-                ) : (
-                  <div className="response-summary">
-                    <span
-                      className={`status-chip tone-${summary.tone} status-${summary.phaseClass}`}
+              {/* biome-ignore lint/a11y/useSemanticElements: draggable pane splitter needs child line */}
+              <div
+                className="splitter"
+                role="separator"
+                aria-orientation="horizontal"
+                aria-label={t('paneSplitter')}
+                aria-valuemin={Math.round(MIN_SPLIT_RATIO * 100)}
+                aria-valuemax={Math.round(MAX_SPLIT_RATIO * 100)}
+                aria-valuenow={Math.round(splitRatio * 100)}
+                tabIndex={0}
+                onPointerDown={handleSplitterPointerDown}
+                onKeyDown={handleSplitterKeyDown}
+              >
+                <span className="splitter-line" aria-hidden="true" />
+              </div>
+              <section
+                className="response-pane"
+                aria-label={t('responseTitle')}
+                data-execution-id={execution?.executionId ?? ''}
+                data-execution-phase={execution?.phase ?? 'idle'}
+                data-execution-handshake={execution?.handshake ?? 'idle'}
+                data-execution-events={execution?.eventCount ?? 0}
+                data-execution-sequence={execution?.lastSequence ?? ''}
+                data-example-response-id={exampleResponseView?.exampleId ?? ''}
+                data-response-source={
+                  exampleResponseView !== null
+                    ? 'example'
+                    : historyDetail !== null
+                      ? 'history'
+                      : execution !== null
+                        ? 'execution'
+                        : 'idle'
+                }
+              >
+                <div className="response-heading">
+                  <div className="response-tabs" role="tablist" aria-label={t('responseTitle')}>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={responseTab === 'body'}
+                      className={responseTab === 'body' ? 'subtab subtab-active' : 'subtab'}
+                      onClick={() => setResponseTab('body')}
                     >
-                      {summary.label}
-                    </span>
-                    {summary.httpStatus !== null ? (
-                      <span
-                        className={`http-status-value response-status-code tone-${toneForHttpStatus(summary.httpStatus)}`}
-                      >
-                        <span className="response-status-dot" aria-hidden="true" />
-                        {summary.httpStatus} {httpReason(summary.httpStatus)}
-                      </span>
-                    ) : null}
-                    {summary.durationMs !== null ? (
-                      <span className="response-metric">{summary.durationMs} ms</span>
-                    ) : null}
-                    {summary.bodySizeBytes !== null ? (
-                      <span className="response-metric">
-                        {formatByteSize(summary.bodySizeBytes)}
-                      </span>
-                    ) : null}
-                    {summary.receivedBytes !== null ? (
-                      <span className="response-metric">
-                        {summary.receivedBytes} {t('bytes')}
-                      </span>
-                    ) : null}
+                      {t('responseBody')}
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={responseTab === 'headers'}
+                      className={responseTab === 'headers' ? 'subtab subtab-active' : 'subtab'}
+                      onClick={() => setResponseTab('headers')}
+                    >
+                      {t('responseHeaders')}
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={responseTab === 'tps'}
+                      className={responseTab === 'tps' ? 'subtab subtab-active' : 'subtab'}
+                      onClick={() => setResponseTab('tps')}
+                    >
+                      {t('responseTps')}
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={responseTab === 'cookies'}
+                      className={responseTab === 'cookies' ? 'subtab subtab-active' : 'subtab'}
+                      onClick={() => setResponseTab('cookies')}
+                    >
+                      {t('responseCookies')}
+                    </button>
                   </div>
-                )}
-              </div>
-            </div>
-            <div className="response-content">
-              {renderResponseBodyToolbar()}
-              {responseTab === 'body'
-                ? previewActive
-                  ? renderPreviewBody()
-                  : exampleResponseView !== null
-                    ? renderExampleResponseBody()
-                    : historyDetail !== null
-                      ? renderHistoryBody()
-                      : renderExecutionBody()
-                : responseTab === 'headers'
-                  ? exampleResponseView !== null
-                    ? renderExampleResponseHeaders()
-                    : historyDetail !== null
-                      ? renderHistoryHeaders()
-                      : renderExecutionHeaders()
-                  : responseTab === 'tps'
-                    ? renderThroughput()
-                    : renderCookies()}
-            </div>
-          </section>
+                  <div className="response-header-right">
+                    {summary === null ? (
+                      <span className="response-summary">{t('inactive')}</span>
+                    ) : (
+                      <div className="response-summary">
+                        <span
+                          className={`status-chip tone-${summary.tone} status-${summary.phaseClass}`}
+                        >
+                          {summary.label}
+                        </span>
+                        {summary.httpStatus !== null ? (
+                          <span
+                            className={`http-status-value response-status-code tone-${toneForHttpStatus(summary.httpStatus)}`}
+                          >
+                            <span className="response-status-dot" aria-hidden="true" />
+                            {summary.httpStatus} {httpReason(summary.httpStatus)}
+                          </span>
+                        ) : null}
+                        {summary.durationMs !== null ? (
+                          <span className="response-metric">{summary.durationMs} ms</span>
+                        ) : null}
+                        {summary.bodySizeBytes !== null ? (
+                          <span className="response-metric">
+                            {formatByteSize(summary.bodySizeBytes)}
+                          </span>
+                        ) : null}
+                        {summary.receivedBytes !== null ? (
+                          <span className="response-metric">
+                            {summary.receivedBytes} {t('bytes')}
+                          </span>
+                        ) : null}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="response-content">
+                  {renderResponseBodyToolbar()}
+                  {responseTab === 'body'
+                    ? previewActive
+                      ? renderPreviewBody()
+                      : exampleResponseView !== null
+                        ? renderExampleResponseBody()
+                        : historyDetail !== null
+                          ? renderHistoryBody()
+                          : renderExecutionBody()
+                    : responseTab === 'headers'
+                      ? exampleResponseView !== null
+                        ? renderExampleResponseHeaders()
+                        : historyDetail !== null
+                          ? renderHistoryHeaders()
+                          : renderExecutionHeaders()
+                      : responseTab === 'tps'
+                        ? renderThroughput()
+                        : renderCookies()}
+                </div>
+              </section>
+            </>
+          )}
         </main>
       </div>
 
@@ -6516,6 +6245,9 @@ export function App() {
         onConfirmKeep={handleConflictKeepDraft}
         onConfirmAccept={handleConflictConfirmReload}
         onConfirmKeyDown={handleConflictDialogKeyDown}
+        onTabConfirmKeep={tabConfirm.cancel}
+        onTabConfirmAccept={tabConfirm.accept}
+        onTabConfirmKeyDown={tabConfirm.handleKeyDown}
         onEnvConfirmCancel={handleEnvConfirmCancel}
         onEnvConfirmAccept={handleEnvConfirmAccept}
         onEnvConfirmKeyDown={handleEnvConfirmDialogKeyDown}
@@ -6540,6 +6272,8 @@ export function App() {
         reloadButtonRef={conflictReloadButtonRef}
         keepButtonRef={conflictKeepButtonRef}
         acceptButtonRef={conflictConfirmButtonRef}
+        tabCancelButtonRef={tabConfirm.keepRef}
+        tabAcceptButtonRef={tabConfirm.acceptRef}
         envCancelButtonRef={envConfirmCancelButtonRef}
         envAcceptButtonRef={envConfirmAcceptButtonRef}
         authCancelButtonRef={auth.confirmCancelRef}

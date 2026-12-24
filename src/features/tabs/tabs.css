@@ -1,0 +1,56 @@
+.tab-strip {
+  min-width: 0;
+  overflow: hidden;
+}
+.tab-strip-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--apix-color-border-strong) transparent;
+}
+.tab-strip-scroll .request-tab-group {
+  flex: 0 1 auto;
+  min-width: 96px;
+  max-width: 240px;
+}
+.tab-strip-scroll .request-tab {
+  cursor: pointer;
+  min-width: 0;
+}
+.tab-strip-scroll .request-tab.is-active {
+  cursor: default;
+}
+.tab-strip-scroll .tab-url {
+  max-width: 150px;
+}
+.tab-strip-scroll .tab-new-button {
+  flex: 0 0 auto;
+}
+.tab-strip-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  height: 100%;
+  border-left: var(--apix-border-width-default) solid var(--apix-color-border-subtle);
+}
+.tab-strip-actions .request-auth-controls {
+  margin-left: 0;
+}
+.tab-running-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: var(--apix-radius-circle);
+  background: var(--apix-color-status-warning);
+}
+@media (max-width: 900px) {
+  .tab-strip-scroll .tab-url {
+    max-width: 120px;
+  }
+}

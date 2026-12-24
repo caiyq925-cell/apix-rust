@@ -499,13 +499,15 @@ describe('M0-002 workbench', () => {
           nodes: [
             { kind: 'request', requestId: 'req-1' },
             { kind: 'request', requestId: 'req-2' },
+            { kind: 'request', requestId: 'req-3' },
           ],
-          requestIds: ['req-1', 'req-2'],
+          requestIds: ['req-1', 'req-2', 'req-3'],
         },
       ],
       requests: [
         { id: 'req-1', method: 'GET', url: 'http://127.0.0.1:8787/a', revision: 'rev-a' },
         { id: 'req-2', method: 'POST', url: 'http://127.0.0.1:8787/b', revision: 'rev-b' },
+        { id: 'req-3', method: 'PUT', url: 'http://127.0.0.1:8787/c', revision: 'rev-c' },
       ],
     };
     const defA: RequestDefinition = {
@@ -521,53 +523,62 @@ describe('M0-002 workbench', () => {
       method: 'POST',
       url: 'http://127.0.0.1:8787/b',
     };
-    const slowA = deferred<RequestDefinition>();
+    const defC: RequestDefinition = {
+      ...baseDefinition,
+      id: 'req-3',
+      revision: 'rev-c',
+      method: 'PUT',
+      url: 'http://127.0.0.1:8787/c',
+    };
+    const slowB = deferred<RequestDefinition>();
     vi.mocked(desktopClient.workspaceOpen).mockReset().mockResolvedValue(workspace);
     vi.mocked(desktopClient.requestLoad)
       .mockReset()
       .mockResolvedValueOnce(defA)
-      .mockReturnValueOnce(slowA.promise)
-      .mockResolvedValueOnce(defB);
-    const savedB: RequestDefinition = { ...defB, revision: 'rev-b2' };
-    vi.mocked(desktopClient.requestSave).mockReset().mockResolvedValueOnce(savedB);
+      .mockReturnValueOnce(slowB.promise)
+      .mockResolvedValueOnce(defC);
+    const savedC: RequestDefinition = { ...defC, revision: 'rev-c2' };
+    vi.mocked(desktopClient.requestSave).mockReset().mockResolvedValueOnce(savedC);
 
     await renderLoaded('http://127.0.0.1:8787/a');
-    const requestA = screen.getByRole('button', { name: /http:\/\/127\.0\.0\.1:8787\/a/ });
     const requestB = screen.getByRole('button', { name: /http:\/\/127\.0\.0\.1:8787\/b/ });
+    const requestC = screen.getByRole('button', { name: /http:\/\/127\.0\.0\.1:8787\/c/ });
 
-    fireEvent.click(requestA);
-    await waitFor(() => expect(desktopClient.requestLoad).toHaveBeenCalledTimes(2));
     fireEvent.click(requestB);
+    await waitFor(() => expect(desktopClient.requestLoad).toHaveBeenCalledTimes(2));
+    fireEvent.click(requestC);
     await waitFor(() => expect(desktopClient.requestLoad).toHaveBeenCalledTimes(3));
     await waitFor(() =>
       expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
-        'http://127.0.0.1:8787/b',
+        'http://127.0.0.1:8787/c',
       ),
     );
-    expect((screen.getByLabelText('方法') as HTMLSelectElement).value).toBe('POST');
+    expect((screen.getByLabelText('方法') as HTMLSelectElement).value).toBe('PUT');
 
-    // The stale A response arrives after B was already selected and rendered.
+    // The stale B response arrives after C was already selected and rendered.
     await act(async () => {
-      slowA.resolve(defA);
+      slowB.resolve(defB);
       await Promise.resolve();
     });
     await waitFor(() =>
       expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
-        'http://127.0.0.1:8787/b',
+        'http://127.0.0.1:8787/c',
       ),
     );
-    expect((screen.getByLabelText('方法') as HTMLSelectElement).value).toBe('POST');
+    expect((screen.getByLabelText('方法') as HTMLSelectElement).value).toBe('PUT');
+    expect(document.querySelectorAll('.tab-strip [role="tab"]').length).toBe(2);
+    expect(screen.queryByRole('tab', { name: /8787\/b/ })).toBeNull();
 
     fireEvent.change(screen.getByLabelText('请求 URL'), {
-      target: { value: 'http://127.0.0.1:8787/b-edited' },
+      target: { value: 'http://127.0.0.1:8787/c-edited' },
     });
     fireEvent.click(screen.getByRole('button', { name: '保存' }));
     await waitFor(() =>
       expect(desktopClient.requestSave).toHaveBeenCalledWith({
         draft: expect.objectContaining({
-          id: 'req-2',
-          baseRevision: 'rev-b',
-          url: 'http://127.0.0.1:8787/b-edited',
+          id: 'req-3',
+          baseRevision: 'rev-c',
+          url: 'http://127.0.0.1:8787/c-edited',
         }),
       }),
     );
@@ -1126,15 +1137,17 @@ describe('M0-002 workbench', () => {
       await Promise.resolve();
     });
 
-    // The stale failure belongs to A and must not appear on B.
-    expect(screen.queryByText(/disk full while saving A/)).toBeNull();
-    expect(screen.queryByText(/保存失败/)).toBeNull();
-    expect(screen.queryByText(/stale field issue/)).toBeNull();
+    // The late failure belongs to tab A and names that tab; B stays untouched and unfocused.
+    const toast = screen.getByRole('alert');
+    expect(toast.textContent).toContain('http://127.0.0.1:8787/a-edited');
+    expect(toast.textContent).toContain('disk full while saving A');
+    expect(toast.textContent).not.toContain('stale field issue');
     expect((screen.getByLabelText('请求 URL') as HTMLInputElement).value).toBe(
       'http://127.0.0.1:8787/b',
     );
     expect(screen.getByText('已保存')).toBeTruthy();
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('tab', { name: /a-edited/ }).getAttribute('data-dirty')).toBe('true');
+    expect(screen.getByRole('tab', { name: /8787\/b/ }).getAttribute('data-dirty')).toBe('false');
 
     // The save lock is released after the stale failure settles.
     fireEvent.change(screen.getByLabelText('请求 URL'), {
@@ -2200,8 +2213,10 @@ describe('M0-004 visual migration and unified toast', () => {
     expect(document.querySelector('.app')?.getAttribute('data-theme')).toBe('light');
     fireEvent.change(screen.getByLabelText('语言'), { target: { value: 'en' } });
     fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'zh' } });
+    const loadsBeforeSelect = vi.mocked(desktopClient.requestLoad).mock.calls.length;
     fireEvent.click(screen.getByRole('button', { name: /127\.0\.0\.1:8787\/ok/ }));
-    await waitFor(() => expect(desktopClient.requestLoad).toHaveBeenCalledTimes(2));
+    await flushMicrotasks(4);
+    expect(desktopClient.requestLoad).toHaveBeenCalledTimes(loadsBeforeSelect);
     expect(toastElements()).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: '发送' }));
     await waitFor(() => expect(desktopClient.requestExecute).toHaveBeenCalledTimes(1));
@@ -4137,14 +4152,12 @@ describe('V0.1-005 collection tree', () => {
     await waitFor(() =>
       expect((document.activeElement as HTMLElement).dataset.treeKey).toBe('request:req-1'),
     );
-    // Enter opens the focused request.
+    // Enter activates the focused request; an already-open request stays in its existing tab.
     const loadCallsBefore = vi.mocked(desktopClient.requestLoad).mock.calls.length;
     fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'Enter' });
-    await waitFor(() =>
-      expect(vi.mocked(desktopClient.requestLoad).mock.calls.length).toBeGreaterThan(
-        loadCallsBefore,
-      ),
-    );
+    await flushMicrotasks(4);
+    expect(vi.mocked(desktopClient.requestLoad).mock.calls.length).toBe(loadCallsBefore);
+    expect(document.querySelectorAll('.tab-strip [role="tab"]').length).toBe(1);
     // F2 opens the inline rename input prefilled with the request name; Escape cancels.
     fireEvent.keyDown(treeItem('request:req-1'), { key: 'F2' });
     const renameInput = await screen.findByLabelText('重命名');

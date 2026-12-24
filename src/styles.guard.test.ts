@@ -13,6 +13,7 @@ const featureCssPaths = [
   'src/features/auth/auth.css',
   'src/features/importExport/importExport.css',
   'src/features/collections/collectionSearch.css',
+  'src/features/tabs/tabs.css',
 ];
 const featureCss = featureCssPaths
   .map((file) => readFileSync(resolve(root, file), 'utf8'))
@@ -69,6 +70,20 @@ const featureSources = [
   'src/features/importExport/importExportModel.ts',
   'src/features/importExport/messages.ts',
   'src/features/toast/errorMapping.ts',
+  'src/features/tabs/RequestTabs.tsx',
+  'src/features/tabs/tabModel.ts',
+  'src/features/tabs/tabExecutionModel.ts',
+  'src/features/tabs/tabNotifications.ts',
+  'src/features/tabs/tabWorkspaceSummary.ts',
+  'src/features/tabs/types.ts',
+  'src/features/tabs/useTabConfirm.ts',
+  'src/features/tabs/useTabExecution.ts',
+  'src/features/tabs/useTabSave.ts',
+  'src/features/tabs/useTabsController.ts',
+  'src/features/tabs/useTabSetters.ts',
+  'src/features/tabs/useTabFileOrigin.ts',
+  'src/features/tabs/messages.ts',
+  'src/features/tabs/index.ts',
 ]
   .map((file) => readFileSync(resolve(root, file), 'utf8'))
   .join('\n');

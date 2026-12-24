@@ -29,6 +29,11 @@ export function toastMessageText(
       const code = message.showCode === true ? ` (${message.error.code})` : '';
       return `${prefix}${errorText(message.error)}${code}`;
     }
+    case 'tabError': {
+      const prefix = message.key === undefined ? '' : `${t(message.key)}: `;
+      const code = message.showCode === true ? ` (${message.error.code})` : '';
+      return `${message.title} · ${prefix}${errorText(message.error)}${code}`;
+    }
     case 'historyPage':
       return `${t('historyPagePrefix')} ${message.returned}/${message.total} ${t('bytes')}`;
     case 'exampleLoaded':
@@ -44,6 +49,8 @@ export function toastMessageText(
     case 'variablesDiscardConfirm':
     case 'networkDiscardConfirm':
     case 'importDiscardConfirm':
+    case 'tabCloseConfirm':
+    case 'tabRefreshConfirm':
       return '';
   }
 }

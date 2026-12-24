@@ -1,5 +1,6 @@
 import { authMessages } from './features/auth/messages';
 import { collectionMessages } from './features/collections/messages';
+import { tabMessages } from './features/tabs/messages';
 import { importExportMessages } from './features/importExport/messages';
 import { networkMessages } from './features/network/messages';
 import { variableMessages } from './features/variables/messages';
@@ -11,6 +12,7 @@ export const messages = {
     ...authMessages.zh,
     ...importExportMessages.zh,
     ...collectionMessages.zh,
+    ...tabMessages.zh,
     appName: 'APIX',
     local: '本地模式',
     workspace: '工作区',
@@ -475,6 +477,7 @@ export const messages = {
     ...authMessages.en,
     ...importExportMessages.en,
     ...collectionMessages.en,
+    ...tabMessages.en,
     appName: 'APIX',
     local: 'Local mode',
     workspace: 'Workspace',

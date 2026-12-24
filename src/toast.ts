@@ -6,6 +6,7 @@ export type ToastKey =
   | 'workspace'
   | 'save'
   | 'confirm'
+  | 'tab-confirm'
   | 'field'
   | 'request'
   | 'execute'
@@ -59,7 +60,10 @@ export type ToastMessage =
   | { kind: 'exampleLoaded'; name: string }
   | { kind: 'variablesDiscardConfirm' }
   | { kind: 'networkDiscardConfirm' }
-  | { kind: 'importDiscardConfirm' };
+  | { kind: 'importDiscardConfirm' }
+  | { kind: 'tabCloseConfirm'; title: string; dirty: boolean; running: boolean }
+  | { kind: 'tabRefreshConfirm'; dirtyCount: number; runningCount: number }
+  | { kind: 'tabError'; title: string; key?: MessageKey; error: ApiError; showCode?: boolean };
 
 export interface ToastItem {
   key: ToastKey;
@@ -90,6 +94,7 @@ export function toastLifetime(tone: ToastTone): number | null {
 
 const INTERACTIVE_KEYS: readonly ToastKey[] = [
   'confirm',
+  'tab-confirm',
   'env-confirm',
   'auth-confirm',
   'tree-confirm',

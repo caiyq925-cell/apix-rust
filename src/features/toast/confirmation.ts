@@ -6,6 +6,9 @@ export interface ToastConfirmCallbacks {
   onConfirmKeep: () => void;
   onConfirmAccept: () => void;
   onConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
+  onTabConfirmKeep: () => void;
+  onTabConfirmAccept: () => void;
+  onTabConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
   onEnvConfirmCancel: () => void;
   onEnvConfirmAccept: () => void;
   onEnvConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
@@ -32,6 +35,8 @@ export interface ToastConfirmCallbacks {
 export interface ToastConfirmRefs {
   keepButtonRef: RefObject<HTMLButtonElement | null>;
   acceptButtonRef: RefObject<HTMLButtonElement | null>;
+  tabCancelButtonRef: RefObject<HTMLButtonElement | null>;
+  tabAcceptButtonRef: RefObject<HTMLButtonElement | null>;
   envCancelButtonRef: RefObject<HTMLButtonElement | null>;
   envAcceptButtonRef: RefObject<HTMLButtonElement | null>;
   authCancelButtonRef: RefObject<HTMLButtonElement | null>;
@@ -62,6 +67,7 @@ export interface ToastConfirmation {
 
 const INTERACTIVE_KEYS: ToastKey[] = [
   'confirm',
+  'tab-confirm',
   'env-confirm',
   'auth-confirm',
   'tree-confirm',
@@ -89,6 +95,7 @@ export function resolveToastConfirmation(
   const interactive = isInteractiveToastKey(key);
   const keepRefs: Partial<Record<ToastKey, RefObject<HTMLButtonElement | null>>> = {
     confirm: refs.keepButtonRef,
+    'tab-confirm': refs.tabCancelButtonRef,
     'env-confirm': refs.envCancelButtonRef,
     'auth-confirm': refs.authCancelButtonRef,
     'tree-confirm': refs.treeCancelButtonRef,
@@ -99,6 +106,7 @@ export function resolveToastConfirmation(
   };
   const acceptRefs: Partial<Record<ToastKey, RefObject<HTMLButtonElement | null>>> = {
     confirm: refs.acceptButtonRef,
+    'tab-confirm': refs.tabAcceptButtonRef,
     'env-confirm': refs.envAcceptButtonRef,
     'auth-confirm': refs.authAcceptButtonRef,
     'tree-confirm': refs.treeAcceptButtonRef,
@@ -109,6 +117,7 @@ export function resolveToastConfirmation(
   };
   const keepHandlers: Partial<Record<ToastKey, () => void>> = {
     confirm: callbacks.onConfirmKeep,
+    'tab-confirm': callbacks.onTabConfirmKeep,
     'env-confirm': callbacks.onEnvConfirmCancel,
     'auth-confirm': callbacks.onAuthConfirmCancel,
     'tree-confirm': callbacks.onTreeConfirmCancel,
@@ -119,6 +128,7 @@ export function resolveToastConfirmation(
   };
   const acceptHandlers: Partial<Record<ToastKey, () => void>> = {
     confirm: callbacks.onConfirmAccept,
+    'tab-confirm': callbacks.onTabConfirmAccept,
     'env-confirm': callbacks.onEnvConfirmAccept,
     'auth-confirm': callbacks.onAuthConfirmAccept,
     'tree-confirm': callbacks.onTreeConfirmAccept,
@@ -131,6 +141,7 @@ export function resolveToastConfirmation(
     Record<ToastKey, (event: ReactKeyboardEvent<HTMLDivElement>) => void>
   > = {
     confirm: callbacks.onConfirmKeyDown,
+    'tab-confirm': callbacks.onTabConfirmKeyDown,
     'env-confirm': callbacks.onEnvConfirmKeyDown,
     'auth-confirm': callbacks.onAuthConfirmKeyDown,
     'tree-confirm': callbacks.onTreeConfirmKeyDown,
@@ -146,45 +157,53 @@ export function resolveToastConfirmation(
   const handleKeyDown = keyDownHandlers[key] ?? callbacks.onConfirmKeyDown;
   const messageKind = toast.message.kind;
   const keepLabel =
-    key === 'import-confirm'
-      ? tKey('importKeepDraft', t)
-      : key === 'network-confirm'
-        ? tKey('networkKeepDraft', t)
-        : key === 'variables-confirm'
-          ? tKey('variablesKeepDraft', t)
-          : key === 'tree-confirm'
-            ? tKey('requestDeleteCancel', t)
-            : key === 'auth-confirm'
-              ? tKey('authDeleteCancel', t)
-              : key === 'env-confirm'
-                ? tKey('environmentDeleteCancel', t)
-                : key === 'example-confirm'
-                  ? messageKind === 'exampleLoadConfirm'
-                    ? tKey('exampleLoadCancel', t)
-                    : messageKind === 'exampleResponseConfirm'
-                      ? tKey('exampleResponseOverwriteCancel', t)
-                      : tKey('exampleDeleteCancel', t)
-                  : tKey('conflictKeepDraft', t);
+    key === 'tab-confirm'
+      ? messageKind === 'tabRefreshConfirm'
+        ? tKey('tabRefreshKeep', t)
+        : tKey('tabCloseKeep', t)
+      : key === 'import-confirm'
+        ? tKey('importKeepDraft', t)
+        : key === 'network-confirm'
+          ? tKey('networkKeepDraft', t)
+          : key === 'variables-confirm'
+            ? tKey('variablesKeepDraft', t)
+            : key === 'tree-confirm'
+              ? tKey('requestDeleteCancel', t)
+              : key === 'auth-confirm'
+                ? tKey('authDeleteCancel', t)
+                : key === 'env-confirm'
+                  ? tKey('environmentDeleteCancel', t)
+                  : key === 'example-confirm'
+                    ? messageKind === 'exampleLoadConfirm'
+                      ? tKey('exampleLoadCancel', t)
+                      : messageKind === 'exampleResponseConfirm'
+                        ? tKey('exampleResponseOverwriteCancel', t)
+                        : tKey('exampleDeleteCancel', t)
+                    : tKey('conflictKeepDraft', t);
   const acceptLabel =
-    key === 'import-confirm'
-      ? tKey('importDiscardDraft', t)
-      : key === 'network-confirm'
-        ? tKey('networkDiscardDraft', t)
-        : key === 'variables-confirm'
-          ? tKey('variablesDiscardDraft', t)
-          : key === 'tree-confirm'
-            ? tKey('requestDeleteConfirm', t)
-            : key === 'auth-confirm'
-              ? tKey('authDeleteConfirm', t)
-              : key === 'env-confirm'
-                ? tKey('environmentDeleteConfirm', t)
-                : key === 'example-confirm'
-                  ? messageKind === 'exampleLoadConfirm'
-                    ? tKey('exampleLoadConfirm', t)
-                    : messageKind === 'exampleResponseConfirm'
-                      ? tKey('exampleResponseOverwriteConfirm', t)
-                      : tKey('exampleDeleteConfirm', t)
-                  : tKey('conflictConfirmReload', t);
+    key === 'tab-confirm'
+      ? messageKind === 'tabRefreshConfirm'
+        ? tKey('tabRefreshConfirm', t)
+        : tKey('tabCloseConfirm', t)
+      : key === 'import-confirm'
+        ? tKey('importDiscardDraft', t)
+        : key === 'network-confirm'
+          ? tKey('networkDiscardDraft', t)
+          : key === 'variables-confirm'
+            ? tKey('variablesDiscardDraft', t)
+            : key === 'tree-confirm'
+              ? tKey('requestDeleteConfirm', t)
+              : key === 'auth-confirm'
+                ? tKey('authDeleteConfirm', t)
+                : key === 'env-confirm'
+                  ? tKey('environmentDeleteConfirm', t)
+                  : key === 'example-confirm'
+                    ? messageKind === 'exampleLoadConfirm'
+                      ? tKey('exampleLoadConfirm', t)
+                      : messageKind === 'exampleResponseConfirm'
+                        ? tKey('exampleResponseOverwriteConfirm', t)
+                        : tKey('exampleDeleteConfirm', t)
+                    : tKey('conflictConfirmReload', t);
   const treePromptKey =
     toast.message.kind === 'treeDeleteConfirm' && toast.message.unsaved
       ? 'requestDeleteUnsavedPrompt'
@@ -194,25 +213,35 @@ export function resolveToastConfirmation(
       ? 'environmentDeleteSecretPrompt'
       : 'environmentDeletePrompt';
   const dialogLabel =
-    key === 'import-confirm'
-      ? tKey('importDraftDiscardPrompt', t)
-      : key === 'network-confirm'
-        ? tKey('networkDraftDiscardPrompt', t)
-        : key === 'variables-confirm'
-          ? tKey('variablesDraftDiscardPrompt', t)
-          : key === 'tree-confirm'
-            ? tKey(treePromptKey, t)
-            : key === 'auth-confirm'
-              ? tKey('authDeletePrompt', t)
-              : key === 'env-confirm'
-                ? tKey(envPromptKey, t)
-                : key === 'example-confirm'
-                  ? messageKind === 'exampleLoadConfirm'
-                    ? tKey('exampleLoadPrompt', t)
-                    : messageKind === 'exampleResponseConfirm'
-                      ? tKey('exampleResponseOverwritePrompt', t)
-                      : tKey('exampleDeletePrompt', t)
-                  : tKey('conflictConfirmPrompt', t);
+    key === 'tab-confirm'
+      ? messageKind === 'tabRefreshConfirm'
+        ? tKey('tabRefreshDiscardPrompt', t)
+        : messageKind === 'tabCloseConfirm' && toast.message.kind === 'tabCloseConfirm'
+          ? toast.message.dirty && toast.message.running
+            ? tKey('tabCloseDirtyRunningPrompt', t)
+            : toast.message.running
+              ? tKey('tabCloseRunningPrompt', t)
+              : tKey('tabCloseDirtyPrompt', t)
+          : tKey('tabCloseDirtyPrompt', t)
+      : key === 'import-confirm'
+        ? tKey('importDraftDiscardPrompt', t)
+        : key === 'network-confirm'
+          ? tKey('networkDraftDiscardPrompt', t)
+          : key === 'variables-confirm'
+            ? tKey('variablesDraftDiscardPrompt', t)
+            : key === 'tree-confirm'
+              ? tKey(treePromptKey, t)
+              : key === 'auth-confirm'
+                ? tKey('authDeletePrompt', t)
+                : key === 'env-confirm'
+                  ? tKey(envPromptKey, t)
+                  : key === 'example-confirm'
+                    ? messageKind === 'exampleLoadConfirm'
+                      ? tKey('exampleLoadPrompt', t)
+                      : messageKind === 'exampleResponseConfirm'
+                        ? tKey('exampleResponseOverwritePrompt', t)
+                        : tKey('exampleDeletePrompt', t)
+                    : tKey('conflictConfirmPrompt', t);
   return {
     interactive,
     keepRef,

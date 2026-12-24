@@ -23,6 +23,9 @@ interface ToastsProps {
   onConfirmKeep: () => void;
   onConfirmAccept: () => void;
   onConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
+  onTabConfirmKeep: () => void;
+  onTabConfirmAccept: () => void;
+  onTabConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
   onEnvConfirmCancel: () => void;
   onEnvConfirmAccept: () => void;
   onEnvConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
@@ -47,6 +50,8 @@ interface ToastsProps {
   reloadButtonRef: RefObject<HTMLButtonElement | null>;
   keepButtonRef: RefObject<HTMLButtonElement | null>;
   acceptButtonRef: RefObject<HTMLButtonElement | null>;
+  tabCancelButtonRef: RefObject<HTMLButtonElement | null>;
+  tabAcceptButtonRef: RefObject<HTMLButtonElement | null>;
   envCancelButtonRef: RefObject<HTMLButtonElement | null>;
   envAcceptButtonRef: RefObject<HTMLButtonElement | null>;
   authCancelButtonRef: RefObject<HTMLButtonElement | null>;
@@ -73,6 +78,9 @@ interface ToastCardProps {
   onConfirmKeep: () => void;
   onConfirmAccept: () => void;
   onConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
+  onTabConfirmKeep: () => void;
+  onTabConfirmAccept: () => void;
+  onTabConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
   onEnvConfirmCancel: () => void;
   onEnvConfirmAccept: () => void;
   onEnvConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
@@ -97,6 +105,8 @@ interface ToastCardProps {
   reloadButtonRef: RefObject<HTMLButtonElement | null>;
   keepButtonRef: RefObject<HTMLButtonElement | null>;
   acceptButtonRef: RefObject<HTMLButtonElement | null>;
+  tabCancelButtonRef: RefObject<HTMLButtonElement | null>;
+  tabAcceptButtonRef: RefObject<HTMLButtonElement | null>;
   envCancelButtonRef: RefObject<HTMLButtonElement | null>;
   envAcceptButtonRef: RefObject<HTMLButtonElement | null>;
   authCancelButtonRef: RefObject<HTMLButtonElement | null>;
@@ -233,6 +243,13 @@ function ToastCard(props: ToastCardProps) {
               <p className="toast-message">{t('exampleResponseOverwritePrompt')}</p>
               <p className="toast-field-list">{message.name}</p>
             </>
+          ) : message.kind === 'tabCloseConfirm' || message.kind === 'tabRefreshConfirm' ? (
+            <>
+              <p className="toast-message">{dialogLabel}</p>
+              {message.kind === 'tabCloseConfirm' ? (
+                <p className="toast-field-list">{message.title}</p>
+              ) : null}
+            </>
           ) : message.kind === 'variablesDiscardConfirm' ? (
             <p className="toast-message">{t('variablesDraftDiscardPrompt')}</p>
           ) : message.kind === 'networkDiscardConfirm' ? (
@@ -329,6 +346,9 @@ export function Toasts({
   onConfirmKeep,
   onConfirmAccept,
   onConfirmKeyDown,
+  onTabConfirmKeep,
+  onTabConfirmAccept,
+  onTabConfirmKeyDown,
   onEnvConfirmCancel,
   onEnvConfirmAccept,
   onEnvConfirmKeyDown,
@@ -353,6 +373,8 @@ export function Toasts({
   reloadButtonRef,
   keepButtonRef,
   acceptButtonRef,
+  tabCancelButtonRef,
+  tabAcceptButtonRef,
   envCancelButtonRef,
   envAcceptButtonRef,
   authCancelButtonRef,
@@ -382,6 +404,9 @@ export function Toasts({
           onConfirmKeep={onConfirmKeep}
           onConfirmAccept={onConfirmAccept}
           onConfirmKeyDown={onConfirmKeyDown}
+          onTabConfirmKeep={onTabConfirmKeep}
+          onTabConfirmAccept={onTabConfirmAccept}
+          onTabConfirmKeyDown={onTabConfirmKeyDown}
           onEnvConfirmCancel={onEnvConfirmCancel}
           onEnvConfirmAccept={onEnvConfirmAccept}
           onEnvConfirmKeyDown={onEnvConfirmKeyDown}
@@ -406,6 +431,8 @@ export function Toasts({
           reloadButtonRef={reloadButtonRef}
           keepButtonRef={keepButtonRef}
           acceptButtonRef={acceptButtonRef}
+          tabCancelButtonRef={tabCancelButtonRef}
+          tabAcceptButtonRef={tabAcceptButtonRef}
           envCancelButtonRef={envCancelButtonRef}
           envAcceptButtonRef={envAcceptButtonRef}
           authCancelButtonRef={authCancelButtonRef}

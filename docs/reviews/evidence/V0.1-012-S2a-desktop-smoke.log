@@ -1,0 +1,27 @@
+== V0.1-012 S2a R1 desktop smoke ==
+PASS test server ready on loopback 
+PASS seeded workspace loaded with single first tab [{"label": "GET http://127.0.0.1:8798/ok", "reqId": "req-11111111111111111111111111111111", "selected": true, "dirty": false, "running": false, "rect": [280, 48, 193.33750915527344, 33.60000228881836], "closeRect": [473.3374938964844, 54.79999923706055, 20, 20]}]
+PASS C1 opening panel on tab A shows col-a variables only 变量作用域当前环境Default0 变量管理环境全局集合请求临时集合 · Alpha Collection当前集合 variables.yaml；与 collection.yaml 独立保存。变量已保存保存变量还原变量名变量值+添加变量生效顺序临时 > 环境 > 请求 > 集合 
+shot V0.1-012-S2a-R1-variables-alpha-1280x800-dark-zh.png
+PASS R1 geometry variables panel alpha 1280x800 
+PASS C1 panel open pins col-a across tab switch with draft kept and no confirm 变量作用域当前环境Default0 变量管理环境全局集合请求临时集合 · Alpha Collection当前集合 variables.yaml；与 collection.yaml 独立保存。变量未保存保存变量还原变量名变量值+添加变量生效
+PASS C1 closing panel then reopening on tab B shows col-b variables only 变量作用域当前环境Default0 变量管理环境全局集合请求临时集合 · Beta Collection当前集合 variables.yaml；与 collection.yaml 独立保存。变量已保存保存变量还原变量名变量值+添加变量生效顺序临时 > 环境 > 请求 > 集合 >
+shot V0.1-012-S2a-R1-variables-beta-1280x800-dark-zh.png
+PASS R1 geometry variables panel beta 1280x800 
+PASS C3 running close confirm states cancel-first prompt {"text": "关闭此标签会先取消正在运行的请求，是否继续？http://127.0.0.1:8798/slow?ms=12000保留标签确认关闭标签", "role": "alertdialog", "buttons": ["保留标签", "确认关闭标签"], "activeText": "保留标签", "activeClass": "outline-button small-button toast-confirm-keep"}
+PASS C3 history list shows the cancelled execution ["已取消5ms · 0 字节PUT http://127.0.0.1:8798/slow?ms=12000"]
+shot V0.1-012-S2a-R1-history-cancelled-1280x800-dark-zh.png
+PASS R1 geometry cancelled history item 1280x800 
+PASS regression tab save succeeds PATCH http://127.0.0.1:8798/status/201
+PASS regression tab execute completes with 200 已完成200 OK106 ms40 B
+PASS regression dirty close confirm has title and safe focus {"text": "关闭此标签会丢弃未保存的草稿，是否继续？http://127.0.0.1:8798/status/202保留标签确认关闭标签", "role": "alertdialog", "buttons": ["保留标签", "确认关闭标签"], "activeText": "保留标签", "activeClass": "outline-button small-button toast-confirm-keep"}
+PASS regression Escape restores focus to close button tab-close
+PASS regression dirty close removes tab and falls back ['req-11111111111111111111111111111111', 'req-22222222222222222222222222222222']
+shot V0.1-012-S2a-R1-multitab-restored-1280x800-dark-zh.png
+PASS restart shows single first tab and no tab storage {"tabs": 1, "storage": ["apix.tree.collapsed"]}
+PASS restart does not modify workspace YAML 
+PASS R1 geometry restart tab strip 1280x800 
+PASS consoleErrors empty []
+PASS exceptions empty []
+cleanup done; isolated app-data removed
+SUMMARY passed=20 failed=0 total=20 shots=4 consoleErrors=0 exceptions=0

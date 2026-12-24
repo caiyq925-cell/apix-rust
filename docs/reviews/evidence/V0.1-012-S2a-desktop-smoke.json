@@ -1,0 +1,511 @@
+{
+  "task": "V0.1-012-S2a-R1",
+  "identifier": "dev.apix.desktop.v01012s2ar1smoke",
+  "checks": [
+    {
+      "name": "test server ready on loopback",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "seeded workspace loaded with single first tab",
+      "ok": true,
+      "detail": "[{\"label\": \"GET http://127.0.0.1:8798/ok\", \"reqId\": \"req-11111111111111111111111111111111\", \"selected\": true, \"dirty\": false, \"running\": false, \"rect\": [280, 48, 193.33750915527344, 33.60000228881836], \"closeRect\": [473.3374938964844, 54.79999923706055, 20, 20]}]"
+    },
+    {
+      "name": "C1 opening panel on tab A shows col-a variables only",
+      "ok": true,
+      "detail": "变量作用域当前环境Default0 变量管理环境全局集合请求临时集合 · Alpha Collection当前集合 variables.yaml；与 collection.yaml 独立保存。变量已保存保存变量还原变量名变量值+添加变量生效顺序临时 > 环境 > 请求 > 集合 "
+    },
+    {
+      "name": "R1 geometry variables panel alpha 1280x800",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "C1 panel open pins col-a across tab switch with draft kept and no confirm",
+      "ok": true,
+      "detail": "变量作用域当前环境Default0 变量管理环境全局集合请求临时集合 · Alpha Collection当前集合 variables.yaml；与 collection.yaml 独立保存。变量未保存保存变量还原变量名变量值+添加变量生效"
+    },
+    {
+      "name": "C1 closing panel then reopening on tab B shows col-b variables only",
+      "ok": true,
+      "detail": "变量作用域当前环境Default0 变量管理环境全局集合请求临时集合 · Beta Collection当前集合 variables.yaml；与 collection.yaml 独立保存。变量已保存保存变量还原变量名变量值+添加变量生效顺序临时 > 环境 > 请求 > 集合 >"
+    },
+    {
+      "name": "R1 geometry variables panel beta 1280x800",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "C3 running close confirm states cancel-first prompt",
+      "ok": true,
+      "detail": "{\"text\": \"关闭此标签会先取消正在运行的请求，是否继续？http://127.0.0.1:8798/slow?ms=12000保留标签确认关闭标签\", \"role\": \"alertdialog\", \"buttons\": [\"保留标签\", \"确认关闭标签\"], \"activeText\": \"保留标签\", \"activeClass\": \"outline-button small-button toast-confirm-keep\"}"
+    },
+    {
+      "name": "C3 history list shows the cancelled execution",
+      "ok": true,
+      "detail": "[\"已取消5ms · 0 字节PUT http://127.0.0.1:8798/slow?ms=12000\"]"
+    },
+    {
+      "name": "R1 geometry cancelled history item 1280x800",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "regression tab save succeeds",
+      "ok": true,
+      "detail": "PATCH http://127.0.0.1:8798/status/201"
+    },
+    {
+      "name": "regression tab execute completes with 200",
+      "ok": true,
+      "detail": "已完成200 OK106 ms40 B"
+    },
+    {
+      "name": "regression dirty close confirm has title and safe focus",
+      "ok": true,
+      "detail": "{\"text\": \"关闭此标签会丢弃未保存的草稿，是否继续？http://127.0.0.1:8798/status/202保留标签确认关闭标签\", \"role\": \"alertdialog\", \"buttons\": [\"保留标签\", \"确认关闭标签\"], \"activeText\": \"保留标签\", \"activeClass\": \"outline-button small-button toast-confirm-keep\"}"
+    },
+    {
+      "name": "regression Escape restores focus to close button",
+      "ok": true,
+      "detail": "tab-close"
+    },
+    {
+      "name": "regression dirty close removes tab and falls back",
+      "ok": true,
+      "detail": "['req-11111111111111111111111111111111', 'req-22222222222222222222222222222222']"
+    },
+    {
+      "name": "restart shows single first tab and no tab storage",
+      "ok": true,
+      "detail": "{\"tabs\": 1, \"storage\": [\"apix.tree.collapsed\"]}"
+    },
+    {
+      "name": "restart does not modify workspace YAML",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "R1 geometry restart tab strip 1280x800",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "consoleErrors empty",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "exceptions empty",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "geometry": [
+    {
+      "state": "variables-alpha",
+      "viewport": "1280x800",
+      "theme": "dark",
+      "lang": "zh",
+      "data": {
+        "vw": 1280,
+        "vh": 800,
+        "docOverflow": false,
+        "containerRect": [
+          628,
+          44,
+          640,
+          562
+        ],
+        "entries": [
+          [
+            {
+              "selector": "#variables-panel",
+              "ok": true,
+              "rect": [
+                628,
+                44,
+                640,
+                562
+              ],
+              "hit": "INPUT.kv-value",
+              "hitSelf": true,
+              "withinViewport": true,
+              "withinContainer": true,
+              "overflow": false
+            }
+          ],
+          [
+            {
+              "selector": "#variables-panel [role=tab][aria-selected=true]",
+              "ok": true,
+              "rect": [
+                690.7999877929688,
+                154.40000915527344,
+                48,
+                32
+              ],
+              "hit": "SPAN.",
+              "hitSelf": true,
+              "withinViewport": true,
+              "withinContainer": true,
+              "overflow": false
+            }
+          ],
+          [
+            {
+              "selector": "input[aria-label='变量名 1']",
+              "ok": true,
+              "rect": [
+                669.6000366210938,
+                310,
+                270.3999938964844,
+                31.200000762939453
+              ],
+              "hit": "INPUT.kv-key",
+              "hitSelf": true,
+              "withinViewport": true,
+              "withinContainer": true,
+              "overflow": false
+            }
+          ],
+          [
+            {
+              "selector": "input[aria-label='变量值 1']",
+              "ok": true,
+              "rect": [
+                944,
+                310,
+                270.3999938964844,
+                31.200000762939453
+              ],
+              "hit": "INPUT.kv-value",
+              "hitSelf": true,
+              "withinViewport": true,
+              "withinContainer": true,
+              "overflow": false
+            }
+          ]
+        ]
+      },
+      "ok": true
+    },
+    {
+      "state": "variables-beta",
+      "viewport": "1280x800",
+      "theme": "dark",
+      "lang": "zh",
+      "data": {
+        "vw": 1280,
+        "vh": 800,
+        "docOverflow": false,
+        "containerRect": [
+          628,
+          44,
+          640,
+          562
+        ],
+        "entries": [
+          [
+            {
+              "selector": "#variables-panel",
+              "ok": true,
+              "rect": [
+                628,
+                44,
+                640,
+                562
+              ],
+              "hit": "INPUT.kv-value",
+              "hitSelf": true,
+              "withinViewport": true,
+              "withinContainer": true,
+              "overflow": false
+            }
+          ],
+          [
+            {
+              "selector": "input[aria-label='变量名 1']",
+              "ok": true,
+              "rect": [
+                669.6000366210938,
+                310,
+                270.3999938964844,
+                31.200000762939453
+              ],
+              "hit": "INPUT.kv-key",
+              "hitSelf": true,
+              "withinViewport": true,
+              "withinContainer": true,
+              "overflow": false
+            }
+          ],
+          [
+            {
+              "selector": "input[aria-label='变量值 1']",
+              "ok": true,
+              "rect": [
+                944,
+                310,
+                270.3999938964844,
+                31.200000762939453
+              ],
+              "hit": "INPUT.kv-value",
+              "hitSelf": true,
+              "withinViewport": true,
+              "withinContainer": true,
+              "overflow": false
+            }
+          ]
+        ]
+      },
+      "ok": true
+    },
+    {
+      "state": "history-cancelled",
+      "viewport": "1280x800",
+      "theme": "dark",
+      "lang": "zh",
+      "data": {
+        "vw": 1280,
+        "vh": 800,
+        "docOverflow": false,
+        "containerRect": [
+          48,
+          80,
+          231.1999969482422,
+          668.4000244140625
+        ],
+        "entries": [
+          [
+            {
+              "selector": ".history-item",
+              "ok": true,
+              "rect": [
+                52,
+                84,
+                223.1999969482422,
+                45.60000228881836
+              ],
+              "hit": "SPAN.history-top",
+              "hitSelf": true,
+              "withinViewport": true,
+              "withinContainer": true,
+              "overflow": false
+            }
+          ],
+          [
+            {
+              "selector": ".history-item .history-top",
+              "ok": true,
+              "rect": [
+                60,
+                86,
+                211.1999969482422,
+                23.600000381469727
+              ],
+              "hit": "SPAN.history-meta",
+              "hitSelf": true,
+              "withinViewport": true,
+              "withinContainer": true,
+              "overflow": false
+            }
+          ],
+          [
+            {
+              "selector": ".history-item .history-url",
+              "ok": true,
+              "rect": [
+                60,
+                109.5999984741211,
+                211.1999969482422,
+                18
+              ],
+              "hit": "SPAN.history-url",
+              "hitSelf": true,
+              "withinViewport": true,
+              "withinContainer": true,
+              "overflow": true
+            }
+          ]
+        ]
+      },
+      "ok": true
+    },
+    {
+      "state": "restart-single-tab",
+      "viewport": "1280x800",
+      "theme": "dark",
+      "lang": "zh",
+      "data": {
+        "vw": 1280,
+        "vh": 800,
+        "docOverflow": false,
+        "containerRect": [
+          0,
+          0,
+          1280,
+          800
+        ],
+        "entries": [
+          [
+            {
+              "selector": ".tab-strip",
+              "ok": true,
+              "rect": [
+                280,
+                48,
+                1000,
+                36
+              ],
+              "hit": "DIV.tab-strip-scroll",
+              "hitSelf": true,
+              "withinViewport": true,
+              "withinContainer": true,
+              "overflow": false
+            }
+          ],
+          [
+            {
+              "selector": ".tab-strip-scroll",
+              "ok": true,
+              "rect": [
+                280,
+                48,
+                792,
+                35.20000076293945
+              ],
+              "hit": "DIV.tab-strip-scroll",
+              "hitSelf": true,
+              "withinViewport": true,
+              "withinContainer": true,
+              "overflow": false
+            }
+          ],
+          [
+            {
+              "selector": ".tab-strip [role=\"tab\"]",
+              "ok": true,
+              "rect": [
+                280,
+                48,
+                193.33750915527344,
+                33.60000228881836
+              ],
+              "hit": "SPAN.tab-url",
+              "hitSelf": true,
+              "withinViewport": true,
+              "withinContainer": true,
+              "overflow": false
+            }
+          ],
+          [
+            {
+              "selector": ".tab-strip .tab-close",
+              "ok": true,
+              "rect": [
+                473.3374938964844,
+                54.79999923706055,
+                20,
+                20
+              ],
+              "hit": "path.[object SVGAnimatedString]",
+              "hitSelf": true,
+              "withinViewport": true,
+              "withinContainer": true,
+              "overflow": false
+            }
+          ],
+          [
+            {
+              "selector": ".tab-new-button",
+              "ok": true,
+              "rect": [
+                494.13751220703125,
+                48,
+                32,
+                35.20000076293945
+              ],
+              "hit": "BUTTON.tab-new-button",
+              "hitSelf": true,
+              "withinViewport": true,
+              "withinContainer": true,
+              "overflow": false
+            }
+          ],
+          [
+            {
+              "selector": ".tab-strip-actions .request-auth-controls",
+              "ok": true,
+              "rect": [
+                1072.800048828125,
+                51.60000228881836,
+                207.1999969482422,
+                28
+              ],
+              "hit": "SELECT.",
+              "hitSelf": true,
+              "withinViewport": true,
+              "withinContainer": true,
+              "overflow": false
+            }
+          ]
+        ]
+      },
+      "ok": true
+    }
+  ],
+  "screenshots": [
+    {
+      "name": "V0.1-012-S2a-R1-variables-alpha-1280x800-dark-zh.png",
+      "sha256": "4724a59f06fe079b0b36797a4e137d46071b3a996b5b385772e7a59258d4e248"
+    },
+    {
+      "name": "V0.1-012-S2a-R1-variables-beta-1280x800-dark-zh.png",
+      "sha256": "4317925f8e81de130dd77d028bce17e5225b3868b1f802b098f941c9af9a080c"
+    },
+    {
+      "name": "V0.1-012-S2a-R1-history-cancelled-1280x800-dark-zh.png",
+      "sha256": "e2a758380e0b1df3df70ac254b879b38c7c0da75d82cbfc85aa49a02c6ae3cf9"
+    },
+    {
+      "name": "V0.1-012-S2a-R1-multitab-restored-1280x800-dark-zh.png",
+      "sha256": "c77143ddc8429e8a3088654937a21889931b0664e789b1dc68177b23febe869c"
+    }
+  ],
+  "consoleErrors": [],
+  "exceptions": [],
+  "summary": {
+    "passed": 20,
+    "failed": 0,
+    "total": 20,
+    "shots": 4,
+    "consoleErrors": 0,
+    "exceptions": 0
+  },
+  "build": {
+    "assets": {
+      "main-CXODdMLe.js": {
+        "sha256": "0daede00ced4cb9359b7387826238bdbadee957bd7820daaa45f5f83ca7a2c3e",
+        "bytes": 575351,
+        "mtime": "2026-12-24T19:44:35+0800"
+      },
+      "main-DZq9XBpR.css": {
+        "sha256": "d2da93f89e12fc84dfa16e101d3fafff959064efe19d1ca4acb48ffae94b596f",
+        "bytes": 121229,
+        "mtime": "2026-12-24T19:44:35+0800"
+      }
+    },
+    "exe": {
+      "path": "D:\\Users\\AI\\apix-rust\\target\\debug\\apix-desktop.exe",
+      "sha256": "7b5d8a24de9c33bd60bbdfe2372471836620befa2a48e583b236098b3eea9fec",
+      "bytes": 28767232,
+      "mtime": "2026-12-24T19:48:21+0800"
+    },
+    "latestProductSourceMtime": "2026-12-24T19:29:39+0800",
+    "smokeStartedAt": "2026-12-24T19:51:15+0800",
+    "smokeFinishedAt": "2026-12-24T19:51:26+0800"
+  }
+}

@@ -3,7 +3,7 @@
 > 新接手角色先读 `docs/HANDOFF.md`；该文件包含职责、架构、Git 边界和当前返工交接。
 
 - 最后更新：2026-12-24
-- 当前里程碑：M0 已全部 accepted 并推送；**2026-12-22 永哥确认 D-014–D-063 架构决策**（见 `07-decision-register.md`）；v0.1 已按 D-072 提前推进，**V0.1-001~010 均已 accepted**（V0.1-008 经 R1/R2、V0.1-010 经 R1/R2 返工后通过；最终复核 `docs/reviews/V0.1-010-R2-review.md`）；**已解锁 B06 / V0.1-011 导入导出 MVP 与诊断，提示词 `docs/prompts/V0.1-011-import-export-mvp.md` 已生成待转交**
+- 当前里程碑：M0 已全部 accepted 并推送；**2026-12-22 永哥确认 D-014–D-063 架构决策**（见 `07-decision-register.md`）；v0.1 已按 D-072 提前推进，**V0.1-001~010 均已 accepted**（V0.1-008 经 R1/R2、V0.1-010 经 R1/R2 返工后通过；最终复核 `docs/reviews/V0.1-010-R2-review.md`），**V0.1-008~010 验收基线已合并提交 `ac95c9b`（未 push）**；**已解锁 B06 / V0.1-011 导入导出 MVP 与诊断，提示词 `docs/prompts/V0.1-011-import-export-mvp.md` 已随基线提交待转交**
 - 当前阶段：M0-001/R1、M0-002/R1、M0-003、M0-004 均已通过总监复核并 accepted 且基线全部提交（依次 `f660c88`、`799f681`、`b12909e`、`2795d52`），已推送至 GitHub `caiyq925-cell/apix-rust`（main）；架构扩展决策已确认（D-014–D-063）
 
 > 状态是管理记录，不是完成证据。只有评审记录能证明任务通过。
@@ -128,7 +128,7 @@ M0-001 和 M0-002 必须串行。M0-003 的具体目标在评审前两项后下�
 
 ## 6. 下一次状态更新条件
 
-M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已通过总监复核并 accepted，基线依次 `f660c88`、`799f681`、`b12909e`、`2795d52` 已提交并推送至 GitHub `caiyq925-cell/apix-rust`（main）。v0.1 已按 **D-072** 提前启动并完成 10 个任务（V0.1-001~010，均 accepted）；V0.1-001~004 基线 `11100f5`，V0.1-005 基线 `cedb439`，V0.1-006 基线 `1a08d67`，V0.1-007 基线 `3580b64`，均尚未推送；V0.1-008/V0.1-009/V0.1-010 验收基线尚未提交。**V0.1-010 Auth 扩展与继承（B05）** 已通过 R2 复核 **accepted**（`docs/reviews/V0.1-010-R2-review.md`；R1/R2 返工历史保留）；已解锁 **B06 / V0.1-011 导入导出 MVP 与诊断**，提示词 `docs/prompts/V0.1-011-import-export-mvp.md` 已生成待转交。当前进度见 `docs/HANDOFF.md` §20。视觉基线当前生效为 **05 §14 v3.0 Route A 精密工业极客风**（2026-12-22，取代 §13 Dracula 与旧方案 01 的配色/圆角/阴影/布局定义；实现真相源 `src/tokens.css`）。
+M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已通过总监复核并 accepted，基线依次 `f660c88`、`799f681`、`b12909e`、`2795d52` 已提交并推送至 GitHub `caiyq925-cell/apix-rust`（main）。v0.1 已按 **D-072** 提前启动并完成 10 个任务（V0.1-001~010，均 accepted）；V0.1-001~004 基线 `11100f5`，V0.1-005 基线 `cedb439`，V0.1-006 基线 `1a08d67`，V0.1-007 基线 `3580b64`，V0.1-008~010 合并基线 `ac95c9b`，均尚未推送。**V0.1-010 Auth 扩展与继承（B05）** 已通过 R2 复核 **accepted**（`docs/reviews/V0.1-010-R2-review.md`；R1/R2 返工历史保留）；已解锁 **B06 / V0.1-011 导入导出 MVP 与诊断**，提示词 `docs/prompts/V0.1-011-import-export-mvp.md` 已随基线提交待转交。当前进度见 `docs/HANDOFF.md` §20。视觉基线当前生效为 **05 §14 v3.0 Route A 精密工业极客风**（2026-12-22，取代 §13 Dracula 与旧方案 01 的配色/圆角/阴影/布局定义；实现真相源 `src/tokens.css`）。
 
 ## 7. M0-003 必须承接的 M0-002 遗留项（非阻塞 P2，来自 `M0-002-R1-review.md` 第 5 节）
 
@@ -220,9 +220,9 @@ M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已通过总�
 1. **V0.1-005 集合树** 已完成 R1 返工并复审通过（`docs/reviews/V0.1-005-R1-review.md`），状态 accepted。
 2. **V0.1-006 Saved Example / DebugCase** 已完成 C1–C4 返工并复审通过（`docs/reviews/V0.1-006-R1-review.md`），状态 accepted；验收基线已提交 `1a08d67`（未 push）。
 3. **V0.1-007 请求编辑器补全 + BUG-001 窗口稳定性** 已完成 C1–C5 返工并复审通过（`docs/reviews/V0.1-007-R1-review.md`），状态 accepted；验收基线已提交 `3580b64`（未 push）。
-4. **V0.1-008 变量作用域与动态变量** 已 **accepted**（R2 复核 `docs/reviews/V0.1-008-R2-review.md`；C1/C2 与 §2.4–§2.6 全部关闭；验收基线未提交/未 push）。
-5. **V0.1-009 网络设置与 Cookie Jar** 已 **accepted**（`docs/reviews/V0.1-009-review.md`；P2 观察登记后续小修；验收基线未提交/未 push）。
-6. **B05 / V0.1-010 Auth 扩展与继承** 已 **accepted**（最终复核 `docs/reviews/V0.1-010-R2-review.md`）：R1 关闭契约/后端/执行与前端继承计算；R2 将有效来源、缺失配置与 Header 冲突移入 `.request-pane` 顶部正常文档流状态条，拆分 `RequestAuthControl` + `RequestAuthStatus`，复用 `resolveRequestAuthView`，App 降至 6626 行。独立复跑 Rust **268 passed + 1 ignored**、前端 **18 files / 211 passed**、真实桌面 **66/66 PASS**（phase1 48 + 10 + 8，24 张截图，空 consoleErrors/exceptions），四类状态在 1280×800 与 800×600 的 rect/容器/遮挡断言与截图成立；登记 3 项 P2 观察。验收基线尚未 commit / push。
+4. **V0.1-008 变量作用域与动态变量** 已 **accepted**（R2 复核 `docs/reviews/V0.1-008-R2-review.md`；C1/C2 与 §2.4–§2.6 全部关闭；验收基线已随 `ac95c9b` 提交，未 push）。
+5. **V0.1-009 网络设置与 Cookie Jar** 已 **accepted**（`docs/reviews/V0.1-009-review.md`；P2 观察登记后续小修；验收基线已随 `ac95c9b` 提交，未 push）。
+6. **B05 / V0.1-010 Auth 扩展与继承** 已 **accepted**（最终复核 `docs/reviews/V0.1-010-R2-review.md`）：R1 关闭契约/后端/执行与前端继承计算；R2 将有效来源、缺失配置与 Header 冲突移入 `.request-pane` 顶部正常文档流状态条，拆分 `RequestAuthControl` + `RequestAuthStatus`，复用 `resolveRequestAuthView`，App 降至 6626 行。独立复跑 Rust **268 passed + 1 ignored**、前端 **18 files / 211 passed**、真实桌面 **66/66 PASS**（phase1 48 + 10 + 8，24 张截图，空 consoleErrors/exceptions），四类状态在 1280×800 与 800×600 的 rect/容器/遮挡断言与截图成立；登记 3 项 P2 观察。验收基线已随 `ac95c9b` 提交，未 push。
 7. **B06 / V0.1-011 导入导出 MVP 与诊断** 已解锁，提示词 `docs/prompts/V0.1-011-import-export-mvp.md` 已生成待转交；范围含 cURL 双向、HAR、Postman v2.1、Postman v3 Local View 基础导入、OpenAPI 3.0/3.1 本地基础导入、ImportPlan/MappingReport 与 Query 规范化。
 8. 脚本执行、性能任务分别以 POC-JS-001、POC-PERF-001 为门禁。
 
@@ -256,3 +256,4 @@ M0 四个里程碑（M0-001/R1、M0-002/R1、M0-003、M0-004）均已通过总�
 - 2026-12-24：**V0.1-010 R1 复核继续驳回（changes_required）**（`docs/reviews/V0.1-010-R1-review.md`）：独立复跑 Rust **268 passed + 1 ignored**、前端 **18 files / 208 passed**、真实桌面 **56/56 PASS**（19 张截图、空错误，最终源码同源）；契约/后端/执行/继承逻辑与回归全部通过。剩余 C1（P1）：`.tab-strip` 固定 36px，而 `.request-auth-block` 控件 28px + gap 4px + 有效来源 18px 需约 50px，第二行向下溢出并被 `.request-pane` 覆盖；`folder-draft-source`、`folder-none-source`、`header-conflict` 真实截图只有控件，看不到任何来源/警告。smoke 仅测 textContent，未测 bounding rect/遮挡。生成 `docs/prompts/V0.1-010-R2-review-fixes.md`；V0.1-011 保持未解锁，未 commit/push。
 - 2026-12-24：**V0.1-010 R2 可见性返工自检提交（仍 changes_required 待复审）**（`docs/reviews/V0.1-010-summary.md` §13）：拆分 `RequestAuthControl`（仅标签栏控件）与 `RequestAuthStatus`（`.request-pane` 顶部正常文档流状态条，`<section aria-label="有效认证">`），移除 `.request-auth-block` 溢出结构，Route A Token 与 flex-wrap 防横溢；`authModel::resolveRequestAuthView` 统一来源/缺失/冲突数据源；`App.tsx` 6634→6626，`withTemporaryVariables`/`resolvePathPlaceholders` 外提到 `workbench.ts`。前端 **18 files / 211 passed**（+3，新增状态区结构/动态更新与 helper 直接测试）、Rust **268 passed + 1 ignored**、真实桌面最终源码 **66/66 PASS**（48+10+8，24 张截图，空 consoleErrors/exceptions）：folder/none/missing/conflict 四类状态在 1280×800 与 800×600 中文均通过 bounding rect 在 `.request-pane` 与视口内、`elementFromPoint` 中心命中自身/后代、不在 `.tab-strip` 的几何断言；folder echo 仅 `folder-token-B`、none 无 Authorization、missing/conflict 执行零网络、conflict 保存保持未保存，原生外框/视口跨状态不变。隔离 appdata/scratch/服务/18799 监听/CDP/桌面进程与 Keychain 测试账户已清理。未 commit、未 push，V0.1-011 未解锁。
 - 2026-12-24：**V0.1-010 R2 复核通过（accepted）**（`docs/reviews/V0.1-010-R2-review.md`）：独立复跑 Rust **268 passed + 1 ignored**（fmt/clippy/check/test 全 0）、前端 **18 files / 211 passed**（Biome 94/95、contract、typecheck:m0、build:m0 507.63 kB JS / 105.37 kB CSS、diff-check 全 0）、真实桌面 **66/66 PASS**（24 张截图，空错误）；人工查看四类状态截图，确认状态区位于 `.request-pane` 正常文档流、不在 `.tab-strip`、几何 rect 与 `elementFromPoint` 命中成立、警告清晰可读；最终源码→dist→exe→smoke 时间链同源，独立构建哈希一致。登记 P2 观察（缺失配置长 ID 可读性、`findRequestCollection` 可改用树遍历、空白态状态条常驻）。V0.1-010 转 **accepted**，解锁 **B06 / V0.1-011 导入导出 MVP 与诊断**；提示词 `docs/prompts/V0.1-011-import-export-mvp.md` 已生成待转交，验收基线未 commit / push。
+- 2026-12-24：**V0.1-008~010 验收基线提交为 `ac95c9b`**（277 个文件，未 push）：包含 V0.1-008 变量作用域/动态变量、V0.1-009 网络设置/Cookie Jar、V0.1-010 Auth 扩展与继承的代码、测试、23 项任务评审/总结、全部合成与真实桌面证据、公共复用/许可证/格式/IPC/交接更新，以及 V0.1-011 导入导出 MVP 提示词；受保护原型、TDD/ADR/提案/PRD 草案、发布配置与 `vite.config.ts` 未混入。当前下一步为转交 V0.1-011。

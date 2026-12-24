@@ -6,7 +6,8 @@
 - 验收基线提交：`2795d524036b248b601d545a0a5177fca58d55b4`
 - 基线内容：`feat: establish accepted M0-004 visual and toast baseline`（M0-004，62 个文件：前端视觉/Toast 实现、证据、总结与复核）
 - 上一基线：`b12909e0f28565f85f0fb36c620c36ef885bae27`（`feat: establish accepted M0-003 hardening baseline`）；再上 `799f6812540e7d00f35499fdc8c7b9286b2024a2`（M0-002）、`f660c88f6395f14d2843c358fa85731efc1625e6`（M0-001）
-- 当前真实阶段：**M0 四个里程碑均已 accepted 并推送至 GitHub `caiyq925-cell/apix-rust`（main）**；永哥已确认 D-014–D-073（D-072/D-073 修正 v0.1 启动与格式路线）；**V0.1-001~010 均已 accepted**，其中 V0.1-008~010 成果仍在当前未提交工作树；**B06 / V0.1-011 导入导出 MVP 与诊断已解锁，提示词 `docs/prompts/V0.1-011-import-export-mvp.md` 已生成待转交**。当前状态以本文件 §20 与最新复核记录为准。
+- 最近验收基线提交：`ac95c9b`（`feat: establish accepted V0.1-008 to V0.1-010 baseline`，277 个文件，合并纳入 V0.1-008/009/010 accepted 成果、证据、治理更新与 V0.1-011 提示词；未 push）
+- 当前真实阶段：**M0 四个里程碑均已 accepted 并推送至 GitHub `caiyq925-cell/apix-rust`（main）**；永哥已确认 D-014–D-073（D-072/D-073 修正 v0.1 启动与格式路线）；**V0.1-001~010 均已 accepted**，其中 V0.1-008~010 验收基线已合并提交为 `ac95c9b`（未 push），工作树仅保留其他会话/未归属文件；**B06 / V0.1-011 导入导出 MVP 与诊断已解锁，提示词 `docs/prompts/V0.1-011-import-export-mvp.md` 已生成并提交待转交**。当前状态以本文件 §20 与最新复核记录为准。
 - 文档目的：让另一位 AI 不依赖聊天记录，也能以相同角色和标准继续跟进
 
 > 本文件是当前状态快照。后续实际状态以最新评审、`docs/governance/04-roadmap-and-status.md` 和 Git 状态为准；不得把历史快照当成新完成证据。
@@ -602,7 +603,7 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 
 ## 20. 2026-12-24 V0.1-010 Auth 扩展与继承（R2 复核通过，accepted）
 
-- **状态**：**accepted（2026-12-24 R2 复核通过）**；最终复核 `docs/reviews/V0.1-010-R2-review.md`，R1 复核 `docs/reviews/V0.1-010-R1-review.md` 与初审 `docs/reviews/V0.1-010-review.md` 保留为历史。C1 的契约/后端/执行部分与前端真实可见性均关闭；V0.1-010 验收基线尚未 commit、未 push。
+- **状态**：**accepted（2026-12-24 R2 复核通过）**；最终复核 `docs/reviews/V0.1-010-R2-review.md`，R1 复核 `docs/reviews/V0.1-010-R1-review.md` 与初审 `docs/reviews/V0.1-010-review.md` 保留为历史。C1 的契约/后端/执行部分与前端真实可见性均关闭；V0.1-010 验收基线已随 V0.1-008~010 合并提交为 `ac95c9b`（277 个文件，未 push）。
 - **R1 总监复核**：`docs/reviews/V0.1-010-R1-review.md`。独立复跑 Rust 268+1、前端 18/208、桌面 56/56 成立；C1 的 `parentFolderId` 契约/后端校验/文件夹 `none` 阻断/已保存保护/前端解析均已通过。但 `RequestAuthControl` 两行内容放进固定 36px `.tab-strip`：控件 28px + gap 4px + 状态行 18px 至少需 50px，第二行被下方 `.request-pane` 覆盖。真实截图只有控件，看不到“文件夹 · Folder Auth”“无认证”、缺失配置或 Header 冲突；smoke 仅断言 DOM textContent 未测 bounding rect/遮挡。R2 提示词：`docs/prompts/V0.1-010-R2-review-fixes.md`。
 - **R2 关闭对照（C1 可见性）**：`docs/reviews/V0.1-010-summary.md` §13。
   - **结构/CSS**：`RequestAuthControl.tsx` 只保留标签栏认证三态下拉/配置选择/管理按钮（172→85 行）；新增 `RequestAuthStatus.tsx`（60 行）挂载到 `.request-pane` 顶部、`.request-bar` 之前的正常文档流状态条，使用 `<section aria-live="polite" aria-label="有效认证">`（隐式 region）；`.request-auth-status` 采用 flex-wrap、`min-width: 0`、`overflow-wrap: anywhere` 与 Route A Token，移除 `.request-auth-block` 溢出结构；App 6626（6634→6626），`withTemporaryVariables`/`resolvePathPlaceholders` 提取到 `workbench.ts` 并补直接单测。
@@ -628,4 +629,4 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 - **偏差/说明**：① 发布包与 macOS/Linux 原生桌面未验证（与既有阶段一致）；② 960×600 / 800×600 使用 Win32 `SetWindowPos/GetWindowRect` 原生窗口校准，WebView 视口实测 1280×800 / 960×600 / 800×600；③ `ring` 由既有传递依赖提升为直接 workspace 依赖（无新包/新许可证，`license-inventory.md` 已登记）；④ 旧测试中 2 处请求认证下拉断言按三态规格更新（其余旧测试全部保留）；⑤ 授权码流程按冻结边界采用手动复制 URL + 粘贴回调 URL，无内嵌浏览器/回环回调服务。
 - **R2 总监复核**：`docs/reviews/V0.1-010-R2-review.md`。独立复跑 Rust **268 passed + 1 ignored**（fmt/clippy/check/test 全 0）；前端 Biome format 94 / lint 95、`contract:check`、`typecheck:m0`、Vitest **18 files / 211 passed**、`build:m0` 507.63 kB JS / 105.37 kB CSS、`git diff --check` 全 0；桌面 JSON **66/66 PASS**、24 张截图、空错误，四类状态几何/截图与最终源码时间链一致。人工查看 folder/none/missing/conflict 四张截图均清晰可读。确认 C1 可见性关闭、无新阻断项；登记 3 项 P2 观察（缺失配置显示长规范 ID、`findRequestCollection` 串扫描可优化、状态条空白态常驻）。
 - **清理**：`.box-agent-scratch/v01010r2`、`%APPDATA%\dev.apix.desktop.v01010smoke`、`%LOCALAPPDATA%\dev.apix.desktop.v01010smoke` 已删除；隔离桌面/WebView2、测试服务 18798、零连接监听 18799 与 CDP 9348 已停止；测试 Keychain 账户已通过 UI 删除认证配置清理（`cmdkey /list` 无残留 auth id）；`dev.apix.desktop` 未读写；其他 `.box-agent-scratch/` 目录未触碰。
-- **下一步**：V0.1-010 已 accepted，解锁 **B06 / V0.1-011 导入导出 MVP 与诊断**；提示词 `docs/prompts/V0.1-011-import-export-mvp.md` 已生成，可直接转交开发 AI。V0.1-010 验收基线等待用户明确要求后再选择性提交，不 push。
+- **下一步**：V0.1-010 已 accepted 且验收基线已提交 `ac95c9b`，解锁 **B06 / V0.1-011 导入导出 MVP 与诊断**；提示词 `docs/prompts/V0.1-011-import-export-mvp.md` 已随基线提交，可直接转交开发 AI。当前未 push，等待后续开发与复核。

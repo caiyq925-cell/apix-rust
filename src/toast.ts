@@ -33,7 +33,10 @@ export type ToastKey =
   | 'variables'
   | 'variables-confirm'
   | 'network'
-  | 'network-confirm';
+  | 'network-confirm'
+  | 'import'
+  | 'export'
+  | 'import-confirm';
 
 export type ToastTone = 'success' | 'error' | 'info' | 'warning';
 
@@ -55,7 +58,8 @@ export type ToastMessage =
   | { kind: 'exampleResponseConfirm'; name: string }
   | { kind: 'exampleLoaded'; name: string }
   | { kind: 'variablesDiscardConfirm' }
-  | { kind: 'networkDiscardConfirm' };
+  | { kind: 'networkDiscardConfirm' }
+  | { kind: 'importDiscardConfirm' };
 
 export interface ToastItem {
   key: ToastKey;
@@ -92,6 +96,7 @@ const INTERACTIVE_KEYS: readonly ToastKey[] = [
   'example-confirm',
   'variables-confirm',
   'network-confirm',
+  'import-confirm',
 ];
 
 function isInteractiveToast(toast: ToastItem): boolean {

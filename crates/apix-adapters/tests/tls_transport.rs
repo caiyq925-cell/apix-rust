@@ -103,6 +103,7 @@ fn app_with_transport(
         transport,
         keychain: Arc::new(apix_adapters::keychain::MemoryKeychain::new()),
         dynamic: std::sync::Arc::new(apix_adapters::dynamic::SystemDynamicValues),
+        import_parser: std::sync::Arc::new(apix_adapters::import::UnifiedImportParser),
         lifecycle_guard: None,
     })
 }

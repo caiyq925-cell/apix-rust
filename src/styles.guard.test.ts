@@ -11,6 +11,7 @@ const featureCssPaths = [
   'src/features/examples/examples.css',
   'src/features/network/network.css',
   'src/features/auth/auth.css',
+  'src/features/importExport/importExport.css',
 ];
 const featureCss = featureCssPaths
   .map((file) => readFileSync(resolve(root, file), 'utf8'))
@@ -51,6 +52,14 @@ const featureSources = [
   'src/features/auth/RequestAuthStatus.tsx',
   'src/features/auth/useAuthController.ts',
   'src/features/auth/authModel.ts',
+  'src/features/importExport/ImportExportArea.tsx',
+  'src/features/importExport/ImportExportPanel.tsx',
+  'src/features/importExport/ImportPlanPreview.tsx',
+  'src/features/importExport/ImportExportResult.tsx',
+  'src/features/importExport/useImportExportController.ts',
+  'src/features/importExport/importExportModel.ts',
+  'src/features/importExport/messages.ts',
+  'src/features/toast/errorMapping.ts',
 ]
   .map((file) => readFileSync(resolve(root, file), 'utf8'))
   .join('\n');

@@ -43,6 +43,7 @@ export function toastMessageText(
     case 'exampleResponseConfirm':
     case 'variablesDiscardConfirm':
     case 'networkDiscardConfirm':
+    case 'importDiscardConfirm':
       return '';
   }
 }

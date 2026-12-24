@@ -4,6 +4,7 @@
 @import "./features/examples/examples.css";
 @import "./features/network/network.css";
 @import "./features/auth/auth.css";
+@import "./features/importExport/importExport.css";
 
 * {
   box-sizing: border-box;
@@ -2246,7 +2247,7 @@ h2 {
     display: none;
   }
 }
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   .brand small,
   .topbar-label,
   .local-pill {

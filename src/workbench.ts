@@ -650,6 +650,24 @@ export function readFileAsBase64(file: File): Promise<string> {
   });
 }
 
+export function readFileAsText(file: File): Promise<string> {
+  if (typeof file.text === 'function') {
+    return file.text();
+  }
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('Unable to read file'));
+      }
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('Unable to read file'));
+    reader.readAsText(file);
+  });
+}
+
 export function base64DecodedByteLength(value: string): number {
   if (value === '') return 0;
   try {

@@ -1080,6 +1080,7 @@ async fn cancel_interrupts_in_flight_connection_attempt_and_cleans_up() {
         transport: Arc::new(PendingTransport),
         keychain: Arc::new(apix_adapters::keychain::MemoryKeychain::new()),
         dynamic: std::sync::Arc::new(apix_adapters::dynamic::SystemDynamicValues),
+        import_parser: std::sync::Arc::new(apix_adapters::import::UnifiedImportParser),
         lifecycle_guard: None,
     });
     app.workspace_open().await.unwrap();

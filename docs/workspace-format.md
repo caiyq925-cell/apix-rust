@@ -647,3 +647,42 @@ response:                # 可省略或为 null（仅请求用例）
   - 保存请求/保存 Example/执行均按**有效认证**做 Header 冲突检查：若有效认证注入 `Authorization`（或 API Key Header）而请求存在同名启用 Header（忽略大小写）返回 `INVALID_INPUT` 字段 `headers[i].value` 消息 `Header conflicts with authentication`。删除配置不自动改写引用，引用缺失配置的保存/执行返回 `AUTH_NOT_FOUND`。
   - 未保存新请求（`draft.id = null`）执行时，执行请求以可选 `RequestExecuteParams.parentFolderId` 携带目标文件夹：后端在目标集合内校验为真实文件夹（格式非法、集合不存在/不匹配、文件夹不存在或把请求 ID 当文件夹均返回脱敏 `INVALID_INPUT`，字段 `parentFolderId`，零网络发送），再按“请求 → 父文件夹最近优先 → 集合根”解析有效认证；`parentFolderId = null` 或缺省表示集合根，旧调用保持兼容。文件夹 `none` 阻断集合根认证继续注入。已保存请求（`draft.id ≠ null`）始终按工作区持久化位置解析，外部 `parentFolderId` 不覆盖真实位置。前端新草稿发送同时携带 `pendingPlacement.collectionId` 与 `parentFolderId`（集合根传 `null`），有效来源摘要、缺失配置与 Header 冲突提示复用同一条文件夹链。
 - **测试**：`crates/apix-core/src/domain/tests/auth_ext_tests.rs`（类型/互斥/配置边界/继承矩阵/PKCE/授权 URL/回调/Token 响应/JWT 已知向量）；`crates/apix-adapters/tests/auth_ext_storage.rs`（旧文件字节/新 YAML 严格校验/乐观并发/清理账本/集合与文件夹认证/树移动保留）；`crates/apix-adapters/tests/auth_oauth2_flow.rs`（本地回环 client credentials/授权码+PKCE/refresh/clear/脱敏错误/执行期过期刷新一次/401 不重放）；`crates/apix-adapters/tests/auth_inheritance_execution.rs`（继承矩阵真实回环/未保存新草稿文件夹上下文与非法 placement 零网络/Header 冲突/Example 往返/缺失配置/JWT HS256 与脱敏）；`crates/apix-core/src/contract/tests/scope_contract_tests.rs`（`parentFolderId` 缺省/null/值线形状）；`src-tauri/src/tests/auth_ext_command_tests.rs`；`src/auth.test.tsx`、`src/authPendingFolder.test.tsx` 与 `src/contract/client.test.ts`。
+
+## 18. V0.1-011 导入导出与 `importSource`（formatVersion 1 向后兼容扩展）
+
+- **范围**：cURL 双向、HAR 1.2、Postman v2.1、Postman v3 Local View（基础请求/文件夹/集合变量）与 OpenAPI 3.0/3.1 本地 JSON/YAML 导入；导出仅当前请求 cURL。`formatVersion: 1`、IPC `"2"` 与 SQLite schema 均不变，未新增 `import_jobs` 表、Spec 目录或 `specifications/` 文件。
+- **请求可选来源字段**：`RequestDefinition` / 请求 YAML 增加可选 `importSource`，缺省省略，旧请求文件字节不变：
+  ```yaml
+  formatVersion: 1
+  id: req-...
+  revision: rev-...
+  name: Get user
+  method: GET
+  url: "{{baseUrl}}/users/{id}"
+  query: []
+  headers: []
+  # ...既有字段...
+  importSource:
+    kind: openapi        # curl | har | postmanV21 | postmanV3 | openapi
+    key: "openapi:GET /users/{id}"
+  ```
+  - `kind` + `key` 为稳定来源键：Postman v2.1 优先 item `uid`（否则规范化路径），Postman v3 使用相对资源路径，OpenAPI 使用 `method + path`，HAR 使用来源名 + entry 序号 + method + 规范化 URL 的摘要，cURL 使用规范化请求摘要哈希。
+  - 普通保存/编辑不会丢失既有 `importSource`；无来源键的旧请求不写入该字段、不改写旧字节。`SavedExampleRequest` 与 Example YAML 不新增该字段，旧 Example 往返保持兼容。
+  - 同来源键冲突由应用层在预览与落盘时统一判定：默认 `skip` 跳过并报告；`keepBoth` 新建请求并保留来源键与冲突诊断；不覆盖已有请求。
+- **Query 规范化**：导入时 URL 查询串拆为 `url`（不含查询串，保留 fragment）+ 有序 `query[]`。URL 实际出现的参数保持 `enabled: true`，保留重复 key、空值与顺序；仅定义但未出现在 URL 的可选参数写为 `enabled: false` 并产生 `sourceConflict`，不伪造值。执行与 cURL 导出使用同一投影规则，已拆入 `query[]` 的参数不会再次追加到 URL（旧工作区已有 URL 查询行为不变）。
+- **批量导入落盘**：`import_apply` 仅创建**新集合**：分配稳定 `col-` / `fld-` / `req-` / `rev-` ID，写 `collections/<collectionId>/collection.yaml`（含嵌套 folder 节点）、按需写 `variables.yaml`（仅集合变量非空时）以及 `requests/<requestId>.yaml`，最后将新集合 ID 追加到 `apix.yaml`。既有集合同名时 `skip` 返回 `IMPORT_CONFLICT`（可改名或选择 `keepBoth`），`keepBoth` 创建带 ` (2)` 等后缀的新集合，不自动复用或覆盖既有集合。
+- **导入事务与崩溃恢复**：`.apix/pending-tx.json` 新增 `kind: applyImport` 记录：
+  ```json
+  {
+    "version": 1,
+    "kind": "applyImport",
+    "collectionId": "col-<32hex>",
+    "requestIds": ["req-<32hex>"]
+  }
+  ```
+  写入顺序：journal → 请求 YAML / 可选 `variables.yaml` → `collection.yaml`（集合本身提交点）→ `apix.yaml`（工作区链接提交点）→ 清理 journal。异常同步失败时删除未链接的新集合目录并清理 journal（清理失败保留 journal 待下次恢复）。重开工作区时：
+  1. 新集合目录无有效 `collection.yaml` → 删除整个未提交目录与 journal，不留下孤儿请求或 `.tmp`；
+  2. `collection.yaml` 有效但尚未写入 `apix.yaml` → 将集合 ID 补写进 `apix.yaml` 完成提交；
+  3. `apix.yaml` 已引用且 `collection.yaml` 可读 → 仅清理残留 journal；若引用损坏则移除引用与目录。
+  恢复仍复用 OS 锁、`prepare_workspace()`、原子写与临时文件清理；未涉及旧文件字节不变。
+- **敏感与限制**：导入不得把 Authorization/Cookie/Proxy 凭据等明文秘密写入请求 YAML、集合变量、设置、预览或报告；敏感值在预览/报告仅显示 `[REDACTED]` 或变量占位并附 `unrecognizedAuth`/敏感诊断。OpenAPI/Postman 集合变量中的敏感值会被清空，需通过 Auth 或环境 secret 另行配置。单次导入总量 ≤ 50 MiB、文件数 ≤ 1000、条目数 ≤ 10000；OpenAPI `$ref` 深度 ≤ 32 且只允许文档内 `#/...`；Postman v3 拒绝 YAML anchor/alias、绝对路径/盘符/`..`/反斜杠/NUL；`import_plan_create` 只读不写工作区；内存计划最多 4 个、TTL 30 分钟，工作区切换失效。

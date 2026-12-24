@@ -13,20 +13,30 @@ mod auth_crypto;
 mod auth_inheritance;
 mod auth_validation;
 mod cookie_jar;
+mod curl_export;
 mod dynamic_values;
 mod example_validation;
+mod import_export;
 mod network;
 mod network_rules;
+mod sanitize;
+mod sanitize_xml;
+pub mod url_query;
 mod variables;
 pub use auth::*;
 pub use auth_crypto::*;
 pub use auth_inheritance::*;
 pub use auth_validation::*;
 pub use cookie_jar::*;
+pub use curl_export::*;
 pub use dynamic_values::*;
 pub use example_validation::*;
+pub use import_export::*;
 pub use network::*;
 pub use network_rules::*;
+pub use sanitize::*;
+pub use sanitize_xml::sanitize_xml_payload;
+pub use url_query::*;
 pub use variables::*;
 
 /// Bounded, explicit limits shared by application, adapters, UI and tests.
@@ -98,6 +108,13 @@ pub mod error_codes {
     pub const FOLDER_NOT_FOUND: &str = "FOLDER_NOT_FOUND";
     pub const EXAMPLE_NOT_FOUND: &str = "EXAMPLE_NOT_FOUND";
     pub const AUTH_REFRESH_FAILED: &str = "AUTH_REFRESH_FAILED";
+    pub const IMPORT_INVALID: &str = "IMPORT_INVALID";
+    pub const IMPORT_UNSUPPORTED: &str = "IMPORT_UNSUPPORTED";
+    pub const IMPORT_TOO_LARGE: &str = "IMPORT_TOO_LARGE";
+    pub const IMPORT_PLAN_NOT_FOUND: &str = "IMPORT_PLAN_NOT_FOUND";
+    pub const IMPORT_PLAN_EXPIRED: &str = "IMPORT_PLAN_EXPIRED";
+    pub const IMPORT_CONFLICT: &str = "IMPORT_CONFLICT";
+    pub const EXPORT_INVALID: &str = "EXPORT_INVALID";
 }
 
 /// Fixed OS keychain coordinates. SecretRef is the only persisted representation.
@@ -1370,6 +1387,8 @@ pub struct RequestDefinition {
     /// Optional authentication configuration id; `None` means no authentication.
     pub auth_ref: Option<String>,
     pub network: Option<RequestNetwork>,
+    /// Optional stable import identity; absent for hand-authored requests.
+    pub import_source: Option<ImportSource>,
 }
 
 impl RequestDefinition {
@@ -2743,61 +2762,7 @@ pub fn is_valid_header_value(raw: &str) -> bool {
 /// parsed URL query pairs first (order and duplicates kept), then enabled independent
 /// query rows appended in order. Disabled query rows are ignored for execution.
 pub fn resolve_url(raw_url: &str, query: &[KeyValue]) -> Option<String> {
-    let mut url = Url::parse(raw_url).ok()?;
-    let mut pairs: Vec<(String, String)> = url
-        .query_pairs()
-        .map(|(key, value)| (key.into_owned(), value.into_owned()))
-        .collect();
-    let mut appended = false;
-    for item in query.iter().filter(|item| item.enabled) {
-        pairs.push((item.key.clone(), item.value.clone()));
-        appended = true;
-    }
-    if appended {
-        let mut serializer = url.query_pairs_mut();
-        serializer.clear();
-        serializer.extend_pairs(pairs);
-    }
-    Some(url.to_string())
-}
-
-const SENSITIVE_HEADER_KEYS: &[&str] = &[
-    "authorization",
-    "proxy-authorization",
-    "cookie",
-    "set-cookie",
-    "x-api-key",
-    "api-key",
-    "apikey",
-    "token",
-    "password",
-    "secret",
-];
-
-fn is_sensitive_header_name(name: &str) -> bool {
-    let lower = name.to_ascii_lowercase();
-    SENSITIVE_HEADER_KEYS
-        .iter()
-        .any(|needle| lower == *needle || lower.contains("token") || lower.contains("secret"))
-}
-
-const SENSITIVE_QUERY_NEEDLES: &[&str] = &[
-    "token",
-    "key",
-    "secret",
-    "password",
-    "passwd",
-    "auth",
-    "signature",
-    "sig",
-    "credential",
-];
-
-fn is_sensitive_query_key(key: &str) -> bool {
-    let lower = key.to_ascii_lowercase();
-    SENSITIVE_QUERY_NEEDLES
-        .iter()
-        .any(|needle| lower.contains(needle))
+    url_query::project_url_with_query(raw_url, query)
 }
 
 /// Replaces every occurrence of any non-empty sensitive value with `[REDACTED]`. Longest
@@ -2928,7 +2893,7 @@ pub fn redact_url_with_forced_and_values(
                 };
                 let final_value = if forced
                     || key_contains_secret
-                    || is_sensitive_query_key(&owned_key)
+                    || sanitize::is_sensitive_query_key(&owned_key)
                     || contains_sensitive_value(&owned_value, sensitive_values)
                 {
                     "[REDACTED]".to_owned()

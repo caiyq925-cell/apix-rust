@@ -98,6 +98,12 @@ import { RequestAuthControl } from './features/auth/RequestAuthControl';
 import { RequestAuthStatus } from './features/auth/RequestAuthStatus';
 import { type AuthController, useAuthController } from './features/auth/useAuthController';
 import { EnvironmentVariableEditor } from './features/environment/EnvironmentVariableEditor';
+import { ImportExportArea } from './features/importExport/ImportExportArea';
+import {
+  type ImportExportController,
+  useImportExportController,
+} from './features/importExport/useImportExportController';
+import { importedRequestLocation } from './features/importExport/importExportModel';
 import { NetworkArea } from './features/network/NetworkArea';
 import { NetworkRequestTab } from './features/network/NetworkRequestTab';
 import { applyRequestNetworkOverride } from './features/network/networkModel';
@@ -105,6 +111,7 @@ import {
   type NetworkController,
   useNetworkController,
 } from './features/network/useNetworkController';
+import { apiErrorText } from './features/toast/errorMapping';
 import { useUnresolvedFocus } from './features/variables/useUnresolvedFocus';
 import { useVariablesController } from './features/variables/useVariablesController';
 import { VariablesArea } from './features/variables/VariablesArea';
@@ -133,6 +140,7 @@ import {
   type ResponseView,
   responseContentType,
   type SearchMatch,
+  triggerBlobDownload,
 } from './responseFormat';
 import { Toasts } from './Toasts';
 import {
@@ -178,7 +186,6 @@ import {
   withTemporaryVariables,
 } from './workbench';
 import './styles.css';
-
 export function App() {
   const [language, setLanguage] = useState<Language>('zh');
   const [theme, setTheme] = useState<Theme>('dark');
@@ -312,7 +319,6 @@ export function App() {
   const downloadBusyRef = useRef(false);
   activeRequestIdRef.current = activeRequestId;
   examplePanelOpenRef.current = examplePanelOpen;
-
   const t = (key: MessageKey) => translate(language, key);
   const desktopReady = health.state === 'ready';
   const executionRunning = execution !== null && !isTerminalPhase(execution.phase);
@@ -331,7 +337,6 @@ export function App() {
         : execution !== null
           ? `execution:${execution.executionId ?? execution.runId}:${execution.preview}:${execution.phase}`
           : 'idle';
-
   const pushToast = useCallback((draftToast: ToastDraft) => {
     const nonce = ++toastSeqRef.current;
     const item: ToastItem = {
@@ -341,20 +346,18 @@ export function App() {
     };
     setToasts((previous) => upsertToast(previous, item));
   }, []);
-
   const dismissToastKey = useCallback((key: ToastKey) => {
     setToasts((previous) => dismissToast(previous, key));
   }, []);
-
   const dismissToastKeys = useCallback((keys: ToastKey[]) => {
     setToasts((previous) => dismissToasts(previous, keys));
   }, []);
-
   const focusUnresolvedVariableField = useUnresolvedFocus({
     editorTab,
     setEditorTab,
   });
   const networkRef = useRef<NetworkController | null>(null);
+  const importExportRef = useRef<ImportExportController | null>(null);
   const variables = useVariablesController({
     desktopReady,
     workspace,
@@ -366,9 +369,11 @@ export function App() {
     dismissToastKey,
     onOpenEnvironmentPanel: () => {
       const open = () => {
-        authRef.current?.closePanel();
-        setExamplePanelOpen(false);
-        setEnvironmentPanelOpen(true);
+        importExportRef.current?.leaveForPanel(null, () => {
+          authRef.current?.closePanel();
+          setExamplePanelOpen(false);
+          setEnvironmentPanelOpen(true);
+        });
       };
       const network = networkRef.current;
       if (network?.panelOpen) network.leaveForPanel(null, open);
@@ -376,7 +381,7 @@ export function App() {
     },
     onOpenAuthPanel: () => {
       const open = () => {
-        authRef.current?.openExternal();
+        importExportRef.current?.leaveForPanel(null, () => authRef.current?.openExternal());
       };
       const network = networkRef.current;
       if (network?.panelOpen) network.leaveForPanel(null, open);
@@ -384,26 +389,33 @@ export function App() {
     },
     onOpenExamplePanel: () => {
       const open = () => {
-        setEnvironmentPanelOpen(false);
-        authRef.current?.closePanel();
-        exampleShouldRestoreFocusRef.current = false;
-        setExamplePanelOpen(true);
-        if (activeRequestId !== null) void loadExamplesForRequest(activeRequestId);
+        importExportRef.current?.leaveForPanel(null, () => {
+          setEnvironmentPanelOpen(false);
+          authRef.current?.closePanel();
+          exampleShouldRestoreFocusRef.current = false;
+          setExamplePanelOpen(true);
+          if (activeRequestId !== null) void loadExamplesForRequest(activeRequestId);
+        });
       };
       const network = networkRef.current;
       if (network?.panelOpen) network.leaveForPanel(null, open);
       else open();
     },
     onOpenNetworkPanel: () => {
-      setEnvironmentPanelOpen(false);
-      authRef.current?.closePanel();
-      setExamplePanelOpen(false);
-      networkRef.current?.openPanelDirect();
+      importExportRef.current?.leaveForPanel(null, () => {
+        setEnvironmentPanelOpen(false);
+        authRef.current?.closePanel();
+        setExamplePanelOpen(false);
+        networkRef.current?.openPanelDirect();
+      });
     },
     onBeforeOpenPanel: (trigger, proceed) => {
       const network = networkRef.current;
-      if (network?.panelOpen) network.leaveForPanel(trigger, proceed);
-      else proceed();
+      const leave = () => {
+        if (network?.panelOpen) network.leaveForPanel(trigger, proceed);
+        else proceed();
+      };
+      importExportRef.current?.leaveForPanel(trigger, leave);
     },
     onCloseOtherPanels: () => {
       setEnvironmentPanelOpen(false);
@@ -418,11 +430,13 @@ export function App() {
     pushToast,
     dismissToastKey,
     onBeforeOpen: (trigger, proceed) => {
-      variables.leaveForPanel('network', trigger, () => {
-        setEnvironmentPanelOpen(false);
-        authRef.current?.closePanel();
-        setExamplePanelOpen(false);
-        proceed();
+      importExportRef.current?.leaveForPanel(trigger, () => {
+        variables.leaveForPanel('network', trigger, () => {
+          setEnvironmentPanelOpen(false);
+          authRef.current?.closePanel();
+          setExamplePanelOpen(false);
+          proceed();
+        });
       });
     },
   });
@@ -440,13 +454,11 @@ export function App() {
   }, [desktopReady, editorTab, networkEnsureLoaded]);
   const { clearTemporaryVariables, guardRequestById } = variables;
   const { activeCollectionId, temporaryVariables } = variables;
-
   const applyWorkspaceView = useCallback((view: WorkspaceOpenResponse) => {
     // Direct mutation responses are newer than any in-flight read-only refresh.
     workspaceSeqRef.current += 1;
     setWorkspace(view);
   }, []);
-
   const auth = useAuthController({
     desktopReady,
     workspace,
@@ -459,8 +471,11 @@ export function App() {
         if (currentVariables) currentVariables.leaveForPanel('auth', trigger, proceed);
         else proceed();
       };
-      if (network?.panelOpen) network.leaveForPanel(trigger, leaveVariables);
-      else leaveVariables();
+      const leaveNetwork = () => {
+        if (network?.panelOpen) network.leaveForPanel(trigger, leaveVariables);
+        else leaveVariables();
+      };
+      importExportRef.current?.leaveForPanel(trigger, leaveNetwork);
     },
     onPanelOpening: () => {
       setEnvironmentPanelOpen(false);
@@ -478,7 +493,6 @@ export function App() {
   });
   authRef.current = auth;
   const authLoadList = auth.loadAuthList;
-
   const showTreeError = useCallback(
     (error: unknown, fallbackKey: MessageKey) => {
       const apiError = toApiError(error);
@@ -514,7 +528,6 @@ export function App() {
     },
     [pushToast],
   );
-
   const showExampleError = useCallback(
     (error: unknown, fallbackKey: MessageKey) => {
       const apiError = toApiError(error);
@@ -551,7 +564,6 @@ export function App() {
     },
     [focusUnresolvedVariableField, pushToast],
   );
-
   const ensureExampleDetail = useCallback(
     async (requestId: string, summary: SavedExampleSummary) => {
       if (activeRequestIdRef.current !== requestId || !examplePanelOpenRef.current) return;
@@ -581,7 +593,6 @@ export function App() {
     },
     [],
   );
-
   const loadExamplesForRequest = useCallback(
     async (requestId: string): Promise<SavedExampleListResponse | null> => {
       const seq = ++exampleSeqRef.current;
@@ -602,7 +613,6 @@ export function App() {
     },
     [showExampleError],
   );
-
   const applyExampleListResponse = useCallback(
     (_requestId: string, list: SavedExampleListResponse) => {
       exampleSeqRef.current += 1;
@@ -687,47 +697,7 @@ export function App() {
     })();
   };
 
-  const errorText = (error: ApiError): string => {
-    switch (error.code) {
-      case 'TIMEOUT':
-        return t('timeoutFailed');
-      case 'CONNECT_FAILED':
-      case 'TRANSPORT_ERROR':
-        return t('networkFailed');
-      case 'TLS_ERROR':
-        return t('tlsFailed');
-      case 'WORKSPACE_LOCKED':
-        return t('workspaceLocked');
-      case 'SAVE_CONFLICT':
-        return t('saveConflict');
-      case 'INVALID_INPUT':
-        return t('validationFailed');
-      case 'CANCELLED':
-        return t('cancelledNote');
-      case 'ENVIRONMENT_NOT_FOUND':
-        return t('environmentNotFound');
-      case 'VARIABLE_UNRESOLVED':
-        return error.message.length > 0 ? error.message : t('variableUnresolved');
-      case 'AUTH_NOT_FOUND':
-        return t('authNotFound');
-      case 'KEYCHAIN_UNAVAILABLE':
-        return t('keychainUnavailable');
-      case 'SECRET_NOT_FOUND':
-        return t('secretNotFound');
-      case 'AUTH_REFRESH_FAILED':
-        return t('authRefreshFailed');
-      case 'COLLECTION_NOT_FOUND':
-        return t('collectionNotFound');
-      case 'FOLDER_NOT_FOUND':
-        return t('folderNotFound');
-      case 'REQUEST_NOT_FOUND':
-        return t('requestNotFound');
-      case 'EXAMPLE_NOT_FOUND':
-        return t('exampleNotFound');
-      default:
-        return error.message;
-    }
-  };
+  const errorText = (error: ApiError): string => apiErrorText(error, t);
 
   const historyStatusLabel = (
     status: HistoryItem['status'],
@@ -876,6 +846,38 @@ export function App() {
       guardRequestById(id, trigger, () => loadRequestByIdNow(id, source)),
     [guardRequestById, loadRequestByIdNow],
   );
+  const importExport = useImportExportController({
+    desktopReady,
+    workspaceId: workspace?.workspaceId ?? null,
+    draft,
+    pushToast,
+    dismissToastKey,
+    onBeforeOpen: (trigger, proceed) => {
+      network.leaveForPanel(trigger, () => {
+        variables.leaveForPanel('importExport', trigger, () => {
+          setEnvironmentPanelOpen(false);
+          authRef.current?.closePanel();
+          setExamplePanelOpen(false);
+          proceed();
+        });
+      });
+    },
+    onWorkspaceApplied: applyWorkspaceView,
+    onOpenImportedRequest: (view, collectionId, requestId) => {
+      const location = importedRequestLocation(view, collectionId, requestId);
+      setCollapsedTree((previous) => {
+        const next = new Set(previous);
+        next.delete(location.collectionKey);
+        for (const folderId of location.folderIds) next.delete(treeFolderKey(folderId));
+        return next;
+      });
+      guardRequestById(requestId, null, () => {
+        setSelectedContext({ collectionId, folderId: location.folderId });
+        return loadRequestByIdNow(requestId, 'selection');
+      });
+    },
+  });
+  importExportRef.current = importExport;
 
   const navigateRequest = (
     requestId: string,
@@ -1391,11 +1393,13 @@ export function App() {
   const handleEnvironmentToggle = (openOnly: boolean, trigger: HTMLElement) => {
     const nextOpen = openOnly ? true : !environmentPanelOpen;
     if (nextOpen) {
-      network.leaveForPanel(trigger, () => {
-        variables.leaveForPanel('environment', trigger, () => {
-          authRef.current?.closePanel();
-          setExamplePanelOpen(false);
-          setEnvironmentPanelOpen(true);
+      importExportRef.current?.leaveForPanel(trigger, () => {
+        network.leaveForPanel(trigger, () => {
+          variables.leaveForPanel('environment', trigger, () => {
+            authRef.current?.closePanel();
+            setExamplePanelOpen(false);
+            setEnvironmentPanelOpen(true);
+          });
         });
       });
       return;
@@ -2010,15 +2014,17 @@ export function App() {
       return;
     }
     const exampleTrigger = trigger ?? examplePanelButtonRef.current;
-    network.leaveForPanel(exampleTrigger, () => {
-      variables.leaveForPanel('example', exampleTrigger, () => {
-        setEnvironmentPanelOpen(false);
-        authRef.current?.closePanel();
-        exampleShouldRestoreFocusRef.current = false;
-        setExamplePanelOpen(true);
-        if (activeRequestId !== null) {
-          void loadExamplesForRequest(activeRequestId);
-        }
+    importExportRef.current?.leaveForPanel(exampleTrigger, () => {
+      network.leaveForPanel(exampleTrigger, () => {
+        variables.leaveForPanel('example', exampleTrigger, () => {
+          setEnvironmentPanelOpen(false);
+          authRef.current?.closePanel();
+          exampleShouldRestoreFocusRef.current = false;
+          setExamplePanelOpen(true);
+          if (activeRequestId !== null) {
+            void loadExamplesForRequest(activeRequestId);
+          }
+        });
       });
     });
   };
@@ -2744,18 +2750,6 @@ export function App() {
     if (!Number.isFinite(total)) return 'downloadDisabledReason';
     if (total > MAX_RESPONSE_DOWNLOAD_BYTES) return 'downloadTooLargeReason';
     return null;
-  };
-
-  const triggerBlobDownload = (blob: Blob, fileName: string) => {
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = fileName;
-    anchor.style.display = 'none';
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
   };
 
   const handleDownloadResponse = async () => {
@@ -5287,6 +5281,7 @@ export function App() {
           onRequestVariablesChange={handleRequestVariablesChange}
         />
         <NetworkArea t={t} desktopReady={desktopReady} controller={network} />
+        <ImportExportArea t={t} desktopReady={desktopReady} controller={importExport} />
         <div className="preferences">
           <label className="select-control">
             <span>{t('theme')}</span>
@@ -6604,6 +6599,9 @@ export function App() {
         onNetworkConfirmCancel={network.handleConfirmCancel}
         onNetworkConfirmAccept={network.handleConfirmAccept}
         onNetworkConfirmKeyDown={network.handleConfirmDialogKeyDown}
+        onImportConfirmCancel={importExport.handleConfirmCancel}
+        onImportConfirmAccept={importExport.handleConfirmAccept}
+        onImportConfirmKeyDown={importExport.handleConfirmDialogKeyDown}
         reloadButtonRef={conflictReloadButtonRef}
         keepButtonRef={conflictKeepButtonRef}
         acceptButtonRef={conflictConfirmButtonRef}
@@ -6619,6 +6617,8 @@ export function App() {
         variablesAcceptButtonRef={variables.confirmAcceptButtonRef}
         networkCancelButtonRef={network.confirmCancelButtonRef}
         networkAcceptButtonRef={network.confirmAcceptButtonRef}
+        importCancelButtonRef={importExport.confirmCancelButtonRef}
+        importAcceptButtonRef={importExport.confirmAcceptButtonRef}
         reloadActionVisible={reloadActionVisible}
       />
     </div>

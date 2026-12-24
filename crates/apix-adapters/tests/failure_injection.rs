@@ -254,6 +254,7 @@ fn build_app(
         transport: Arc::new(ReqwestTransport::new().unwrap()),
         keychain: Arc::new(apix_adapters::keychain::MemoryKeychain::new()),
         dynamic: std::sync::Arc::new(apix_adapters::dynamic::SystemDynamicValues),
+        import_parser: std::sync::Arc::new(apix_adapters::import::UnifiedImportParser),
         lifecycle_guard: None,
     })
 }
@@ -463,6 +464,7 @@ async fn real_file_blob_store_create_failure_when_target_path_is_a_directory() {
         transport: Arc::new(ReqwestTransport::new().unwrap()),
         keychain: Arc::new(apix_adapters::keychain::MemoryKeychain::new()),
         dynamic: std::sync::Arc::new(apix_adapters::dynamic::SystemDynamicValues),
+        import_parser: std::sync::Arc::new(apix_adapters::import::UnifiedImportParser),
         lifecycle_guard: None,
     });
     app.workspace_open().await.unwrap();

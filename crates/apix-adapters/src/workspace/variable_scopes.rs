@@ -105,6 +105,21 @@ impl FileWorkspaceRepository {
         file.into_scope(collection_id).map(Some)
     }
 
+    pub(super) fn write_collection_variables_import(
+        &self,
+        collection_id: &str,
+        revision: String,
+        variables: &[KeyValue],
+    ) -> Result<(), AppError> {
+        let file = CollectionVariablesFile {
+            format_version: WORKSPACE_FORMAT_VERSION,
+            collection_id: collection_id.to_owned(),
+            revision,
+            variables: variables.iter().map(Into::into).collect(),
+        };
+        self.write_yaml_checked(&self.collection_variables_path(collection_id), &file)
+    }
+
     pub(super) async fn load_globals_impl(&self) -> Result<PlainVariableScope, AppError> {
         // Read-only path: missing globals.yaml yields empty variables with revision null and
         // never creates or rewrites any file.

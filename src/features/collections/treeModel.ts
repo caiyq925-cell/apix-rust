@@ -80,6 +80,22 @@ export function findFolderAncestorIds(
   return null;
 }
 
+export function findRequestFolderAncestorIds(
+  nodes: CollectionNode[],
+  requestId: string,
+  trail: string[] = [],
+): string[] | null {
+  for (const node of nodes) {
+    if (node.kind === 'folder') {
+      const nested = findRequestFolderAncestorIds(node.children, requestId, [...trail, node.id]);
+      if (nested !== null) return nested;
+    } else if (node.requestId === requestId) {
+      return trail;
+    }
+  }
+  return null;
+}
+
 export function collectDescendantFolderIds(folder: FolderNode, output: Set<string>): void {
   for (const child of folder.children) {
     if (child.kind === 'folder') {

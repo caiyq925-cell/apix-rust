@@ -50,6 +50,10 @@ fn main() {
             "network_certificate_clear",
             "cookie_jar_list",
             "cookie_jar_clear",
+            "import_plan_create",
+            "import_plan_discard",
+            "import_apply",
+            "request_export_curl",
         ]),
     ))
     .expect("unable to build the desktop command permissions");

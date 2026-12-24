@@ -444,3 +444,46 @@ executionReadBody({ executionId, offset: "0", length: "65536" })
   - `RequestExecuteParams` 增加可选 `parentFolderId?: string | null`（Rust `serde(default, skip_serializing_if = "Option::is_none")`，缺省省略序列化为 `null` 语义；`IPC_CONTRACT_VERSION` 保持 `"2"`）。仅用于 `draft.id = null` 的待保存草稿：后端校验该 ID 为目标集合内真实文件夹，非法/不存在/跨集合/把请求当文件夹返回 `INVALID_INPUT`（`fieldErrors[].field = "parentFolderId"`）且零网络发送；`null`/缺省表示集合根。已保存请求忽略外部值，按持久化树位置解析文件夹链。
 - **脱敏与错误**：新增 `AUTH_REFRESH_FAILED` 固定消息不含响应体/token/code/verifier；`auth_list` 只返回布尔状态与非敏感 `expiresAt`；`auth_set_secret` 校验 JWT 签名密钥 32..=4096 字节、public OAuth2 返回 `INVALID_INPUT`；OAuth2 Token 请求复用工作区网络设置（TLS/CA/insecureSkipVerify/proxy/noProxy，不写 Cookie Jar/历史，超时 ≤30s、响应 ≤64 KiB）；OAuth2 access token、refresh token、JWT 签名密钥与生成 JWT 均不进入 YAML/SQLite/Blob/日志/历史/事件/错误/Toast/导出/证据。有效认证 Header 冲突与既有契约一致：`INVALID_INPUT`，`fieldErrors[].field = "headers[i].value"`，`message = "Header conflicts with authentication"`。
 - **前端 UI 契约**：`#auth-panel` 新增 OAuth2/JWT 创建与编辑、状态徽标（client secret/access/refresh/过期时间）、密钥设置/清除（密码框不回显）、授权 URL 复制 + 粘贴回调 URL 完成授权、获取/刷新/清除 Token、JWT 配置与签名密钥管理、`AUTH_REFRESH_FAILED` 本地化；请求标签栏认证控件改为三态（继承上级/无认证/认证配置）+ 配置选择 + 有效认证来源摘要（请求/文件夹/集合/无）+ 缺失配置/Header 冲突提示，旧请求默认显示无认证；集合/文件夹树菜单新增“认证…”对话框（集合 none/config、文件夹 inherit/none/config，缺失配置明确提示，乐观冲突保留选择并可重新加载）；Example 加载恢复原始 `authMode`/`authRef` 并按当前树解析。未保存新草稿的有效来源/缺失配置/Header 冲突按 `pendingPlacement.parentFolderId` 从目标文件夹向上构造最近优先链，与后端执行共用同一继承顺序；文件夹 `none` 显示“无认证”且不提示集合根冲突。发送时 `handleExecute` 固定启动时上下文，新草稿传 `collectionId` 与 `parentFolderId`（集合根传 `null`），已保存请求不携带 placement。新文案中英文成对、字段错误映射覆盖新校验/新错误码、`--apix-*` Token、`styles.guard.test.ts` 守护通过。
+
+## 19. V0.1-011 导入导出契约（IPC `"2"` / `formatVersion: 1` 不变）
+
+新增 4 个 Command 与 DTO；`contract:check` 校验 `src/contract/generated.ts`。未新增事件或 SQLite 表。
+
+### 19.1 Commands
+
+| Command | 输入 `params` | 返回 | 语义 |
+| --- | --- | --- | --- |
+| `import_plan_create` | `{ expectedKind?: "auto"\|"curl"\|"har"\|"postmanV21"\|"postmanV3"\|"openapi", displayName?: string, text?: string, files?: [{ path: string, content: string }] }` | `ImportPlanResponse` | 纯解析生成内存导入计划；**不写工作区任何文件**。`text` 与 `files` 二选一；路径只接受相对路径。 |
+| `import_plan_discard` | `{ planId: string }` | `{ discarded: true }` | 释放内存计划（含已应用缓存）。未知 plan 返回 `IMPORT_PLAN_NOT_FOUND`，过期返回 `IMPORT_PLAN_EXPIRED`。 |
+| `import_apply` | `{ planId, selectedItemIds: string[], collectionName: string, conflictPolicy: "skip"\|"keepBoth", variables?: KeyValue[] }` | `ImportApplyResponse` | 仅创建新集合；先校验选择/名称/变量/请求内容，再持锁原子落盘。同一 plan 成功应用一次，重试幂等返回同一 `collectionId`/请求 ID（忽略重试参数），不重复创建。 |
+| `request_export_curl` | `{ requestId?: string, draft?: RequestDraft }`（二选一） | `{ curl, redactedFields, diagnostics, authNotExported }` | 导出已保存请求或当前草稿 cURL；不解析 Keychain 秘密、不写任意路径。 |
+
+### 19.2 DTO 语义
+
+- `ImportPlanResponse`：`planId, format, version, sourceName, collectionName, collectionNameExists, items[], collectionVariables[], variablesToConfirm[], mappingReport, conflicts[]`。
+  - `ImportPlanItem`：`itemId, sourcePath, folderPath[], name, method, url`（脱敏预览 URL）, `selected, status: MappingCategory, diagnostics[]`。
+  - `MappingCategory`：`complete | partial | unsupported | lostScript | unrecognizedAuth | variableToConfirm | sourceConflict | targetConstraint`。
+  - `ImportMappingReportDto`：`summary` 含上述类别计数（及 `total`），`entries[]` 每项带 `category, sourcePath, message, preserved`。
+  - `conflicts[]`：`itemId, sourcePath, sourceKind, sourceKey, existingRequestId, action`。
+  - `variablesToConfirm[]`：`key, suggestedValue, sourcePath`；`collectionVariables` 为完整可编辑集合变量集合，`import_apply.variables` 可携带确认后的完整行（省略则沿用计划值）。
+- `ImportApplyResponse`：`collectionId, collectionName, created[]`（`itemId, requestId, name, sourcePath`）, `skipped[]`（`itemId, sourcePath, reason, existingRequestId`）, `conflicts[]`, `mappingReport`, `workspace: WorkspaceOpenResponse`, `firstRequestId`。
+- `RequestExportCurlResponse`：`curl`、`redactedFields[]`、`diagnostics[]`（同诊断 DTO）、`authNotExported`；认证配置存在时 `curl` 以 `# AUTH_NOT_EXPORTED` 注释说明且 `redactedFields`/诊断列出，不输出秘密。
+- `RequestDefinition` 新增可选 `importSource?: { kind: ImportFormat, key: string }`；缺省省略保持旧线形状兼容。
+
+### 19.3 错误码
+
+| 错误码 | 场景 | 说明 |
+| --- | --- | --- |
+| `IMPORT_INVALID` | 输入为空/格式畸形、非法路径、重复路径、选择为空或未知、集合/变量/请求校验失败 | 消息与字段错误脱敏，不含来源原文或凭据 |
+| `IMPORT_UNSUPPORTED` | 未识别/不支持格式与版本、Postman v3 YAML anchor/alias、OpenAPI 外部 `$ref` 或不支持特性 | 可继续用其他格式/文件重试 |
+| `IMPORT_TOO_LARGE` | > 50 MiB、> 1000 文件、> 10000 条目/操作、OpenAPI `$ref` 深度 > 32、计划会话满 4 个 | 资源硬上限 |
+| `IMPORT_PLAN_NOT_FOUND` | 未知/已丢弃 `planId` | 非重试 |
+| `IMPORT_PLAN_EXPIRED` | 超过 30 分钟 TTL 或已失效 | 需重新解析预览 |
+| `IMPORT_CONFLICT` | 新集合名称已存在且策略为 `skip`（`details.collectionName`） | 改名或选择 `keepBoth`；来源键冲突按策略 skip/keepBoth 处理 |
+| `EXPORT_INVALID` | 缺少/同时提供 `requestId` 与 `draft`、已保存请求不存在或无效、草稿缺少 method/URL | 不写盘、不泄密 |
+
+### 19.4 限制与安全
+
+- 单次导入总量 ≤ 50 MiB、文件数 ≤ 1000、条目/操作 ≤ 10000；OpenAPI `$ref` 仅文档内 `#/...`、深度 ≤ 32 且环检测；OpenAPI 只支持本地 `.json`/`.yaml` 单文件，不抓取 URL，不解析 `http(s)`/`file` 外部引用。
+- 计划会话最多 4 个、TTL 30 分钟；`workspace_open` 检测工作区 ID 变化后清空全部会话；进程退出自然失效。
+- 预览/报告/导出不包含 Authorization、Proxy-Authorization、Cookie、Set-Cookie、Userinfo、`-u`/`--proxy-user`、Postman auth 秘密、敏感集合变量值或敏感 JSON/form 字段的明文；文件引用（cURL `@path`、Postman file/formdata、v3 examples/scripts）不读取本地文件、不执行脚本。

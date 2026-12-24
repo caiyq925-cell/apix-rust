@@ -76,6 +76,15 @@ import {
   HEALTH_CHECK_COMMAND,
   HISTORY_LIST_COMMAND,
   type HistoryListParams,
+  IMPORT_APPLY_COMMAND,
+  type ImportApplyParams,
+  type ImportApplyResponse,
+  IMPORT_PLAN_CREATE_COMMAND,
+  type ImportPlanCreateParams,
+  IMPORT_PLAN_DISCARD_COMMAND,
+  type ImportPlanDiscardParams,
+  type ImportPlanDiscardResponse,
+  type ImportPlanResponse,
   type HistoryPage,
   IPC_CONTRACT_VERSION,
   NETWORK_CERTIFICATE_CLEAR_COMMAND,
@@ -93,6 +102,9 @@ import {
   type RequestCancelParams,
   REQUEST_DELETE_COMMAND,
   type RequestDeleteParams,
+  REQUEST_EXPORT_CURL_COMMAND,
+  type RequestExportCurlParams,
+  type RequestExportCurlResponse,
   REQUEST_EXECUTE_COMMAND,
   type RequestExecuteParams,
   REQUEST_LOAD_COMMAND,
@@ -269,6 +281,18 @@ export const desktopClient = {
   },
   cookieJarClear(params: CookieJarClearParams): Promise<CookieJarListResponse> {
     return invoke<CookieJarListResponse>(COOKIE_JAR_CLEAR_COMMAND, { params });
+  },
+  importPlanCreate(params: ImportPlanCreateParams): Promise<ImportPlanResponse> {
+    return invoke<ImportPlanResponse>(IMPORT_PLAN_CREATE_COMMAND, { params });
+  },
+  importPlanDiscard(params: ImportPlanDiscardParams): Promise<ImportPlanDiscardResponse> {
+    return invoke<ImportPlanDiscardResponse>(IMPORT_PLAN_DISCARD_COMMAND, { params });
+  },
+  importApply(params: ImportApplyParams): Promise<ImportApplyResponse> {
+    return invoke<ImportApplyResponse>(IMPORT_APPLY_COMMAND, { params });
+  },
+  requestExportCurl(params: RequestExportCurlParams): Promise<RequestExportCurlResponse> {
+    return invoke<RequestExportCurlResponse>(REQUEST_EXPORT_CURL_COMMAND, { params });
   },
 };
 

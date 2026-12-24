@@ -19,7 +19,12 @@ import { useVariablesConfirmation } from './useVariablesConfirmation';
 import { useGlobalsVariables } from './useGlobalsVariables';
 import { useVariableGuards } from './useVariableGuards';
 
-export type ExternalVariablesPanel = 'environment' | 'auth' | 'example' | 'network';
+export type ExternalVariablesPanel =
+  | 'environment'
+  | 'auth'
+  | 'example'
+  | 'network'
+  | 'importExport';
 
 interface Options {
   desktopReady: boolean;

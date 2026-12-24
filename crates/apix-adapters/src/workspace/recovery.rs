@@ -14,6 +14,7 @@ pub(crate) const TX_DELETE_AUTH_CONFIG: &str = "deleteAuthConfig";
 pub(crate) const TX_CREATE_COLLECTION: &str = "createCollection";
 pub(crate) const TX_DELETE_COLLECTION: &str = "deleteCollection";
 pub(crate) const TX_DELETE_REQUEST: &str = "deleteRequest";
+pub(crate) const TX_APPLY_IMPORT: &str = "applyImport";
 pub(crate) const CLEANUP_RECORD_VERSION: u32 = 1;
 
 /// A recovery record is written atomically before a multi-file mutation starts. Its presence
@@ -33,6 +34,8 @@ pub(crate) struct PendingTransaction {
     environment_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     auth_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    request_ids: Option<Vec<String>>,
 }
 
 pub(crate) enum PendingTx {
@@ -66,6 +69,10 @@ pub(crate) enum PendingTx {
         collection_id: String,
         request_id: String,
     },
+    ApplyImport {
+        collection_id: String,
+        request_ids: Vec<String>,
+    },
 }
 
 pub(crate) fn invalid_recovery_record() -> AppError {
@@ -84,6 +91,7 @@ impl PendingTransaction {
             workspace_id: None,
             environment_id: None,
             auth_id: None,
+            request_ids: None,
         }
     }
 
@@ -96,6 +104,7 @@ impl PendingTransaction {
             workspace_id: Some(workspace_id.to_owned()),
             environment_id: None,
             auth_id: None,
+            request_ids: None,
         }
     }
 
@@ -108,6 +117,7 @@ impl PendingTransaction {
             workspace_id: None,
             environment_id: Some(environment_id.to_owned()),
             auth_id: None,
+            request_ids: None,
         }
     }
 
@@ -120,6 +130,7 @@ impl PendingTransaction {
             workspace_id: None,
             environment_id: Some(environment_id.to_owned()),
             auth_id: None,
+            request_ids: None,
         }
     }
 
@@ -132,6 +143,7 @@ impl PendingTransaction {
             workspace_id: None,
             environment_id: None,
             auth_id: Some(auth_id.to_owned()),
+            request_ids: None,
         }
     }
 
@@ -144,6 +156,7 @@ impl PendingTransaction {
             workspace_id: None,
             environment_id: None,
             auth_id: Some(auth_id.to_owned()),
+            request_ids: None,
         }
     }
 
@@ -156,6 +169,7 @@ impl PendingTransaction {
             workspace_id: None,
             environment_id: None,
             auth_id: None,
+            request_ids: None,
         }
     }
 
@@ -168,6 +182,7 @@ impl PendingTransaction {
             workspace_id: None,
             environment_id: None,
             auth_id: None,
+            request_ids: None,
         }
     }
 
@@ -180,6 +195,20 @@ impl PendingTransaction {
             workspace_id: None,
             environment_id: None,
             auth_id: None,
+            request_ids: None,
+        }
+    }
+
+    pub(crate) fn apply_import(collection_id: &str, request_ids: &[String]) -> Self {
+        Self {
+            version: RECOVERY_VERSION,
+            kind: TX_APPLY_IMPORT.to_owned(),
+            request_id: None,
+            collection_id: Some(collection_id.to_owned()),
+            workspace_id: None,
+            environment_id: None,
+            auth_id: None,
+            request_ids: Some(request_ids.to_vec()),
         }
     }
 
@@ -194,6 +223,7 @@ impl PendingTransaction {
                 if self.workspace_id.is_some()
                     || self.environment_id.is_some()
                     || self.auth_id.is_some()
+                    || self.request_ids.is_some()
                     || !is_safe_local_id(&collection_id)
                     || !is_safe_local_id(&request_id)
                     || !request_id.starts_with("req-")
@@ -211,6 +241,7 @@ impl PendingTransaction {
                 if self.collection_id.is_some()
                     || self.environment_id.is_some()
                     || self.auth_id.is_some()
+                    || self.request_ids.is_some()
                     || !is_safe_local_id(&request_id)
                     || !request_id.starts_with("req-")
                     || !is_safe_local_id(&workspace_id)
@@ -229,6 +260,7 @@ impl PendingTransaction {
                     || self.collection_id.is_some()
                     || self.workspace_id.is_some()
                     || self.auth_id.is_some()
+                    || self.request_ids.is_some()
                     || !is_safe_environment_id(&environment_id)
                 {
                     return Err(invalid_recovery_record());
@@ -245,6 +277,7 @@ impl PendingTransaction {
                     || self.collection_id.is_some()
                     || self.workspace_id.is_some()
                     || self.environment_id.is_some()
+                    || self.request_ids.is_some()
                     || !is_safe_auth_id(&auth_id)
                 {
                     return Err(invalid_recovery_record());
@@ -261,6 +294,7 @@ impl PendingTransaction {
                     || self.workspace_id.is_some()
                     || self.environment_id.is_some()
                     || self.auth_id.is_some()
+                    || self.request_ids.is_some()
                     || !is_safe_collection_id(&collection_id)
                 {
                     return Err(invalid_recovery_record());
@@ -277,6 +311,7 @@ impl PendingTransaction {
                 if self.workspace_id.is_some()
                     || self.environment_id.is_some()
                     || self.auth_id.is_some()
+                    || self.request_ids.is_some()
                     || !is_safe_collection_id(&collection_id)
                     || !is_safe_local_id(&request_id)
                     || !request_id.starts_with("req-")
@@ -286,6 +321,27 @@ impl PendingTransaction {
                 Ok(PendingTx::DeleteRequest {
                     collection_id,
                     request_id,
+                })
+            }
+            TX_APPLY_IMPORT => {
+                let collection_id = self.collection_id.ok_or_else(invalid_recovery_record)?;
+                let request_ids = self.request_ids.ok_or_else(invalid_recovery_record)?;
+                let mut seen = std::collections::BTreeSet::new();
+                if self.request_id.is_some()
+                    || self.workspace_id.is_some()
+                    || self.environment_id.is_some()
+                    || self.auth_id.is_some()
+                    || !is_safe_collection_id(&collection_id)
+                    || request_ids.len() > apix_core::domain::limits::MAX_COLLECTION_NODES
+                    || request_ids.iter().any(|id| {
+                        !is_safe_local_id(id) || !id.starts_with("req-") || !seen.insert(id.clone())
+                    })
+                {
+                    return Err(invalid_recovery_record());
+                }
+                Ok(PendingTx::ApplyImport {
+                    collection_id,
+                    request_ids,
                 })
             }
             _ => Err(invalid_recovery_record()),

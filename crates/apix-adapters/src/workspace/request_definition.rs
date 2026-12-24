@@ -33,5 +33,9 @@ pub(super) fn definition_from_file(
         auth_mode: file.auth_mode.map(Into::into),
         auth_ref: file.auth_ref,
         network,
+        import_source: match file.import_source {
+            Some(source) => Some(source.into_domain()?),
+            None => None,
+        },
     })
 }

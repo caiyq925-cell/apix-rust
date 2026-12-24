@@ -1,0 +1,35 @@
+== V0.1-011-R2 desktop smoke ==
+PASS app window ready with isolated title
+PASS import/export toggle present
+PASS import/export panel opens
+PASS cURL XML preview renders one item
+PASS preview shows redaction diagnostics
+PASS preview DOM has no sentinel after input clear
+PASS cURL XML apply creates request
+PASS apply result DOM has no sentinel
+PASS imported body keeps redacted markers and ordinary content
+PASS imported body has no sentinel
+PASS applied request DOM has no sentinel
+PASS download .sh creates file
+PASS downloaded .sh has no sentinel and keeps redacted content
+PASS export cURL has no sentinel
+PASS export cURL keeps redacted CDATA/comment/PI and ordinary content
+PASS export redacted field list contains body password and token
+PASS export diagnostics mention redaction
+PASS export DOM has no sentinel
+PASS workspace YAML files exist after apply
+PASS workspace YAML has no sentinel
+PASS workspace YAML stores redacted body content
+PASS restarted app window ready
+PASS restarted app selects imported request
+PASS restarted body has no sentinel
+PASS restarted body keeps redacted content
+PASS restarted workspace YAML has no sentinel
+PASS restarted app opens panel
+PASS restarted download .sh creates file
+PASS restarted downloaded .sh has no sentinel and keeps redacted content
+PASS restarted export cURL has no sentinel
+PASS restarted export cURL keeps redacted content
+PASS restarted export redacted fields contain body password and token
+PASS restarted export DOM has no sentinel
+SUMMARY passed=33 failed=0 total=33 shots=4 consoleErrors=0 exceptions=0

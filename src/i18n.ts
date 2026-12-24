@@ -1,4 +1,5 @@
 import { authMessages } from './features/auth/messages';
+import { importExportMessages } from './features/importExport/messages';
 import { networkMessages } from './features/network/messages';
 import { variableMessages } from './features/variables/messages';
 
@@ -7,6 +8,7 @@ export const messages = {
     ...variableMessages.zh,
     ...networkMessages.zh,
     ...authMessages.zh,
+    ...importExportMessages.zh,
     appName: 'APIX',
     local: '本地模式',
     workspace: '工作区',
@@ -469,6 +471,7 @@ export const messages = {
     ...variableMessages.en,
     ...networkMessages.en,
     ...authMessages.en,
+    ...importExportMessages.en,
     appName: 'APIX',
     local: 'Local mode',
     workspace: 'Workspace',

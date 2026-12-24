@@ -28,6 +28,7 @@ use crate::ports::{ApplicationDeps, BlobWriter, Clock, EventSink, TransportError
 
 mod auth_ext;
 mod auth_oauth2;
+mod import_export;
 mod network;
 mod network_session;
 mod scopes;
@@ -55,6 +56,8 @@ struct Inner {
     registry: Mutex<Registry>,
     network_session: Mutex<NetworkSession>,
     oauth2_sessions: Mutex<OAuth2SessionStore>,
+    import_sessions: Mutex<import_export::ImportSessions>,
+    import_plan_ttl: std::time::Duration,
 }
 
 #[derive(Default)]
@@ -112,18 +115,34 @@ async fn wait_cancel(mut receiver: watch::Receiver<bool>) {
 
 impl Application {
     pub fn new(deps: ApplicationDeps) -> Self {
+        Self::with_import_plan_ttl(
+            deps,
+            std::time::Duration::from_secs(domain::import_limits::IMPORT_PLAN_TTL_SECONDS),
+        )
+    }
+
+    pub fn with_import_plan_ttl(deps: ApplicationDeps, ttl: std::time::Duration) -> Self {
         Self {
             inner: Arc::new(Inner {
                 deps,
                 registry: Mutex::new(Registry::default()),
                 network_session: Mutex::new(NetworkSession::default()),
                 oauth2_sessions: Mutex::new(OAuth2SessionStore::default()),
+                import_sessions: Mutex::new(import_export::ImportSessions::default()),
+                import_plan_ttl: ttl,
             }),
         }
     }
 
     pub async fn workspace_open(&self) -> Result<WorkspaceView, AppError> {
         let view = self.inner.deps.workspace.open().await?;
+        {
+            let mut import_sessions = self.inner.import_sessions.lock().await;
+            if import_sessions.workspace_id.as_deref() != Some(view.workspace_id.as_str()) {
+                import_sessions.plans.clear();
+                import_sessions.workspace_id = Some(view.workspace_id.clone());
+            }
+        }
         let mut session = self.inner.network_session.lock().await;
         if session
             .workspace_id

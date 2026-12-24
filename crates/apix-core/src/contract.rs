@@ -19,10 +19,12 @@ pub const IPC_CONTRACT_VERSION: &str = "2";
 
 mod auth;
 mod convert;
+mod import_export;
 mod network;
 mod typescript;
 pub use crate::domain::limits::WORKSPACE_FORMAT_VERSION;
 pub use auth::*;
+pub use import_export::*;
 pub use network::*;
 
 pub const HEALTH_CHECK_COMMAND: &str = "health_check";
@@ -349,6 +351,9 @@ pub struct RequestDefinition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub network: Option<RequestNetwork>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub import_source: Option<ImportSourceDto>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -1059,6 +1064,7 @@ impl From<domain::RequestDefinition> for RequestDefinition {
             graphql_operation_name: value.graphql_operation_name,
             variables: value.variables.into_iter().map(Into::into).collect(),
             network: value.network.map(Into::into),
+            import_source: value.import_source.map(Into::into),
         }
     }
 }
@@ -2126,6 +2132,7 @@ mod tests {
             auth_ref: None,
             variables: vec![],
             network: None,
+            import_source: None,
         };
         let definition_dto: RequestDefinition = definition.into();
         assert_eq!(definition_dto.format_version, WORKSPACE_FORMAT_VERSION);
@@ -3138,6 +3145,7 @@ mod tests {
             graphql_operation_name: None,
             variables: vec![],
             network: None,
+            import_source: None,
         };
         assert!(to_value(&unnamed_definition).unwrap().get("name").is_none());
         let named_definition = RequestDefinition {

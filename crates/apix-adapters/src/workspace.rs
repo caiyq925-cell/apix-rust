@@ -22,11 +22,12 @@ use apix_core::domain::{
     validate_saved_example_request_storage, validate_saved_example_response, AppError, AuthConfig,
     AuthConfigCreate, AuthConfigDraft, AuthId, AuthMode, BodyKind, Collection, CollectionNode,
     Environment, EnvironmentDraft, EnvironmentId, EnvironmentList, EnvironmentVariable,
-    EnvironmentVariableKind, FieldIssue, KeyValue, MultipartField, MultipartFieldKind,
-    NetworkScope, NetworkSettings, PlainVariableScope, RequestDefinition, RequestDraft,
-    RequestHooks, RequestId, RequestPlacement, SavedExample, SavedExampleDraft, SavedExampleList,
-    SavedExampleRequest, SavedExampleResponse, SavedExampleSummary, SavedResponseHeader,
-    SecretCleanupRecord, SecretRef, TreeAuthUpdate, WorkspaceView, DEFAULT_ENVIRONMENT_ID,
+    EnvironmentVariableKind, ExistingImportSource, FieldIssue, ImportApplyWriteResult,
+    ImportFormat, ImportSource, KeyValue, MultipartField, MultipartFieldKind, NetworkScope,
+    NetworkSettings, PlainVariableScope, RequestDefinition, RequestDraft, RequestHooks, RequestId,
+    RequestPlacement, SavedExample, SavedExampleDraft, SavedExampleList, SavedExampleRequest,
+    SavedExampleResponse, SavedExampleSummary, SavedResponseHeader, SecretCleanupRecord, SecretRef,
+    TreeAuthUpdate, WorkspaceView, DEFAULT_ENVIRONMENT_ID,
 };
 use apix_core::ports::{IdGenerator, WorkspaceRepository};
 use async_trait::async_trait;
@@ -48,6 +49,8 @@ mod network;
 #[path = "workspace/request_definition.rs"]
 mod request_definition;
 use request_definition::definition_from_file;
+#[path = "workspace/import.rs"]
+mod import;
 #[path = "workspace/recovery.rs"]
 mod recovery;
 #[path = "workspace/variable_scopes.rs"]
@@ -154,14 +157,12 @@ impl WorkspaceFile {
         }
     }
 }
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 enum EnvironmentVariableKindFile {
     Plain,
     Secret,
 }
-
 /// Stored environment variable row. Legacy files omit `valueKind`/`secretRef` and default to
 /// plain. Secret rows serialize `{key, enabled, valueKind: secret, secretRef}` and never `value`.
 #[derive(Debug, Serialize, Deserialize)]
@@ -176,7 +177,6 @@ struct EnvironmentVariableFile {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     secret_ref: Option<String>,
 }
-
 impl EnvironmentVariableFile {
     fn into_variable(self) -> Result<EnvironmentVariable, AppError> {
         let kind = self
@@ -217,7 +217,6 @@ impl EnvironmentVariableFile {
             }
         }
     }
-
     fn from_variable(variable: &EnvironmentVariable) -> Self {
         match variable.value_kind {
             EnvironmentVariableKind::Plain => Self {
@@ -237,7 +236,6 @@ impl EnvironmentVariableFile {
         }
     }
 }
-
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct EnvironmentFile {
@@ -248,7 +246,6 @@ struct EnvironmentFile {
     #[serde(default)]
     variables: Vec<EnvironmentVariableFile>,
 }
-
 impl EnvironmentFile {
     fn into_environment(self) -> Result<Environment, AppError> {
         if self.format_version != WORKSPACE_FORMAT_VERSION {
@@ -283,7 +280,6 @@ impl EnvironmentFile {
             variables,
         })
     }
-
     fn from_environment(environment: &Environment) -> Self {
         Self {
             format_version: WORKSPACE_FORMAT_VERSION,
@@ -298,7 +294,6 @@ impl EnvironmentFile {
         }
     }
 }
-
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct SecretCleanupFile {
@@ -308,7 +303,6 @@ struct SecretCleanupFile {
     #[serde(default)]
     accounts: Vec<String>,
 }
-
 /// Legacy-shaped collection file kept for existing recovery tests. Production reads go through
 /// `read_collection_structure`, which accepts both legacy `requestIds` and the new `nodes` shape.
 #[derive(Debug, Serialize, Deserialize)]
@@ -319,7 +313,6 @@ struct CollectionFile {
     name: String,
     request_ids: Vec<String>,
 }
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 enum AuthModeFile {
@@ -327,7 +320,6 @@ enum AuthModeFile {
     None,
     Config,
 }
-
 impl From<AuthMode> for AuthModeFile {
     fn from(value: AuthMode) -> Self {
         match value {
@@ -337,7 +329,6 @@ impl From<AuthMode> for AuthModeFile {
         }
     }
 }
-
 impl From<AuthModeFile> for AuthMode {
     fn from(value: AuthModeFile) -> Self {
         match value {
@@ -347,7 +338,6 @@ impl From<AuthModeFile> for AuthMode {
         }
     }
 }
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(
     tag = "kind",
@@ -369,7 +359,6 @@ enum CollectionNodeFile {
         request_id: String,
     },
 }
-
 impl From<CollectionNode> for CollectionNodeFile {
     fn from(value: CollectionNode) -> Self {
         match value {
@@ -390,7 +379,6 @@ impl From<CollectionNode> for CollectionNodeFile {
         }
     }
 }
-
 impl From<CollectionNodeFile> for CollectionNode {
     fn from(value: CollectionNodeFile) -> Self {
         match value {
@@ -411,7 +399,6 @@ impl From<CollectionNodeFile> for CollectionNode {
         }
     }
 }
-
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct CollectionFileRead {
@@ -429,7 +416,6 @@ struct CollectionFileRead {
     #[serde(default)]
     auth_ref: Option<String>,
 }
-
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct CollectionFileWrite<'a> {
@@ -443,7 +429,6 @@ struct CollectionFileWrite<'a> {
     auth_ref: Option<&'a str>,
     nodes: &'a [CollectionNodeFile],
 }
-
 #[derive(Debug, Clone)]
 struct ParsedCollection {
     id: String,
@@ -454,13 +439,11 @@ struct ParsedCollection {
     auth_ref: Option<String>,
     nodes: Vec<CollectionNode>,
 }
-
 impl ParsedCollection {
     fn request_ids(&self) -> Vec<String> {
         collection_request_ids(&self.nodes)
     }
 }
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct KeyValueFile {
@@ -468,7 +451,6 @@ struct KeyValueFile {
     value: String,
     enabled: bool,
 }
-
 impl From<&KeyValue> for KeyValueFile {
     fn from(value: &KeyValue) -> Self {
         Self {
@@ -478,7 +460,6 @@ impl From<&KeyValue> for KeyValueFile {
         }
     }
 }
-
 impl From<KeyValueFile> for KeyValue {
     fn from(value: KeyValueFile) -> Self {
         Self {
@@ -488,7 +469,6 @@ impl From<KeyValueFile> for KeyValue {
         }
     }
 }
-
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 enum BodyKindFile {
@@ -502,7 +482,6 @@ enum BodyKindFile {
     Graphql,
     FormData,
 }
-
 impl From<BodyKind> for BodyKindFile {
     fn from(value: BodyKind) -> Self {
         match value {
@@ -517,7 +496,6 @@ impl From<BodyKind> for BodyKindFile {
         }
     }
 }
-
 impl From<BodyKindFile> for BodyKind {
     fn from(value: BodyKindFile) -> Self {
         match value {
@@ -532,14 +510,12 @@ impl From<BodyKindFile> for BodyKind {
         }
     }
 }
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 enum MultipartFieldKindFile {
     Text,
     File,
 }
-
 impl From<MultipartFieldKind> for MultipartFieldKindFile {
     fn from(value: MultipartFieldKind) -> Self {
         match value {
@@ -548,7 +524,6 @@ impl From<MultipartFieldKind> for MultipartFieldKindFile {
         }
     }
 }
-
 impl From<MultipartFieldKindFile> for MultipartFieldKind {
     fn from(value: MultipartFieldKindFile) -> Self {
         match value {
@@ -557,7 +532,6 @@ impl From<MultipartFieldKindFile> for MultipartFieldKind {
         }
     }
 }
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct MultipartFieldFile {
@@ -570,7 +544,6 @@ struct MultipartFieldFile {
     content_type: Option<String>,
     enabled: bool,
 }
-
 impl From<&MultipartField> for MultipartFieldFile {
     fn from(value: &MultipartField) -> Self {
         Self {
@@ -583,7 +556,6 @@ impl From<&MultipartField> for MultipartFieldFile {
         }
     }
 }
-
 impl From<MultipartFieldFile> for MultipartField {
     fn from(value: MultipartFieldFile) -> Self {
         Self {
@@ -596,7 +568,29 @@ impl From<MultipartFieldFile> for MultipartField {
         }
     }
 }
-
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ImportSourceFile {
+    kind: String,
+    key: String,
+}
+impl ImportSourceFile {
+    fn into_domain(self) -> Result<ImportSource, AppError> {
+        let kind = ImportFormat::parse_str(&self.kind)
+            .ok_or_else(|| AppError::storage("Stored import source kind is invalid"))?;
+        let source = ImportSource::new(kind, self.key);
+        if !source.is_valid() {
+            return Err(AppError::storage("Stored import source key is invalid"));
+        }
+        Ok(source)
+    }
+    fn from_domain(value: &ImportSource) -> Self {
+        Self {
+            kind: value.kind.as_str().to_owned(),
+            key: value.key.clone(),
+        }
+    }
+}
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct RequestFile {
@@ -635,8 +629,9 @@ struct RequestFile {
     auth_ref: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     network: Option<network::RequestNetworkFile>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    import_source: Option<ImportSourceFile>,
 }
-
 impl RequestFile {
     fn into_definition(self) -> Result<RequestDefinition, AppError> {
         if self.format_version != WORKSPACE_FORMAT_VERSION {
@@ -713,9 +708,12 @@ impl RequestFile {
             auth_mode: self.auth_mode.map(Into::into),
             auth_ref: self.auth_ref,
             network: network::request_network_from_file(self.network)?,
+            import_source: match self.import_source {
+                Some(source) => Some(source.into_domain()?),
+                None => None,
+            },
         })
     }
-
     fn from_draft(id: String, revision: String, draft: &RequestDraft) -> Self {
         Self {
             format_version: WORKSPACE_FORMAT_VERSION,
@@ -741,10 +739,10 @@ impl RequestFile {
             auth_mode: draft.auth_mode.map(Into::into),
             auth_ref: draft.auth_ref.clone(),
             network: network::request_network_file_from_domain(draft.network.as_ref()),
+            import_source: None,
         }
     }
 }
-
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct SavedExampleRequestFile {
@@ -776,7 +774,6 @@ struct SavedExampleRequestFile {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     network: Option<network::RequestNetworkFile>,
 }
-
 impl SavedExampleRequestFile {
     fn from_domain(request: &SavedExampleRequest) -> Self {
         Self {
@@ -801,7 +798,6 @@ impl SavedExampleRequestFile {
             network: network::request_network_file_from_domain(request.network.as_ref()),
         }
     }
-
     fn into_domain(self) -> Result<SavedExampleRequest, AppError> {
         let network = network::request_network_from_file(self.network)?;
         Ok(SavedExampleRequest {
@@ -827,14 +823,12 @@ impl SavedExampleRequestFile {
         })
     }
 }
-
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct SavedResponseHeaderFile {
     key: String,
     value: String,
 }
-
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct SavedExampleResponseFile {
@@ -846,7 +840,6 @@ struct SavedExampleResponseFile {
     body_bytes: String,
     duration_ms: Option<String>,
 }
-
 fn parse_canonical_decimal_u64(raw: &str) -> Option<u64> {
     if raw.is_empty() || !raw.bytes().all(|byte| byte.is_ascii_digit()) {
         return None;
@@ -856,7 +849,6 @@ fn parse_canonical_decimal_u64(raw: &str) -> Option<u64> {
     }
     raw.parse::<u64>().ok()
 }
-
 impl SavedExampleResponseFile {
     fn from_domain(response: &SavedExampleResponse) -> Self {
         Self {
@@ -876,7 +868,6 @@ impl SavedExampleResponseFile {
             duration_ms: response.duration_ms.map(|value| value.to_string()),
         }
     }
-
     fn into_domain(self) -> Result<SavedExampleResponse, AppError> {
         let body_bytes = parse_canonical_decimal_u64(&self.body_bytes)
             .ok_or_else(|| AppError::storage("Saved example response bodyBytes is invalid"))?;
@@ -904,7 +895,6 @@ impl SavedExampleResponseFile {
         })
     }
 }
-
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct SavedExampleFile {
@@ -918,7 +908,6 @@ struct SavedExampleFile {
     #[serde(default)]
     response: Option<SavedExampleResponseFile>,
 }
-
 impl SavedExampleFile {
     #[allow(clippy::too_many_arguments)]
     fn from_parts(
@@ -941,7 +930,6 @@ impl SavedExampleFile {
             response: response.map(SavedExampleResponseFile::from_domain),
         }
     }
-
     fn into_domain(
         self,
         expected_request_id: &str,
@@ -1004,7 +992,6 @@ impl SavedExampleFile {
         })
     }
 }
-
 pub struct FileWorkspaceRepository {
     root: PathBuf,
     ids: Arc<dyn IdGenerator>,
@@ -1013,7 +1000,6 @@ pub struct FileWorkspaceRepository {
     #[cfg(test)]
     fail_yaml_writes: Mutex<Option<usize>>,
 }
-
 /// Guard holding the in-process mutex and the cross-process OS lock on
 /// `<workspace_root>/.apix/workspace.lock`. Dropping it releases the OS lock; process exit or
 /// crash releases it automatically because the OS closes the file handle.
@@ -1021,7 +1007,6 @@ pub struct WorkspaceLockGuard<'a> {
     _process: std::sync::MutexGuard<'a, ()>,
     _file: fs::File,
 }
-
 impl FileWorkspaceRepository {
     pub fn new(root: PathBuf, ids: Arc<dyn IdGenerator>) -> Self {
         Self {
@@ -1033,23 +1018,19 @@ impl FileWorkspaceRepository {
             fail_yaml_writes: Mutex::new(None),
         }
     }
-
     pub fn with_lock_timeout(mut self, timeout: Duration) -> Self {
         self.lock_timeout = timeout;
         self
     }
-
     pub fn lock_timeout(&self) -> Duration {
         self.lock_timeout
     }
-
     #[cfg(test)]
     fn fail_yaml_writes_after(&self, allowed: usize) {
         if let Ok(mut remaining) = self.fail_yaml_writes.lock() {
             *remaining = Some(allowed);
         }
     }
-
     /// Acquires the workspace write lock: first serializes with other tasks in this process,
     /// then takes the OS-level exclusive lock with the configured timeout. If `.apix/` cannot
     /// be created or the lock file cannot be locked, this returns `STORAGE_ERROR`; it never
@@ -1065,7 +1046,6 @@ impl FileWorkspaceRepository {
             _file: file,
         })
     }
-
     fn acquire_os_lock(&self) -> Result<fs::File, AppError> {
         let state_dir = self.root.join(".apix");
         fs::create_dir_all(&state_dir)
@@ -1096,15 +1076,12 @@ impl FileWorkspaceRepository {
             }
         }
     }
-
     fn state_dir(&self) -> PathBuf {
         self.root.join(".apix")
     }
-
     fn journal_path(&self) -> PathBuf {
         self.state_dir().join(RECOVERY_RECORD_FILE)
     }
-
     fn read_journal(&self) -> Result<Option<PendingTx>, AppError> {
         let raw = match fs::read_to_string(self.journal_path()) {
             Ok(raw) => raw,
@@ -1119,7 +1096,6 @@ impl FileWorkspaceRepository {
             serde_json::from_str(&raw).map_err(|_| invalid_recovery_record())?;
         Ok(Some(record.validate()?))
     }
-
     fn write_journal(&self, record: &PendingTransaction) -> Result<(), AppError> {
         let bytes = serde_json::to_vec_pretty(record)
             .map_err(|_| AppError::storage("Failed to encode workspace recovery record"))?;
@@ -1334,6 +1310,10 @@ impl FileWorkspaceRepository {
                 collection_id,
                 request_id,
             } => self.recover_delete_request(&collection_id, &request_id),
+            PendingTx::ApplyImport {
+                collection_id,
+                request_ids,
+            } => self.recover_apply_import(&collection_id, &request_ids),
         }
     }
 
@@ -2393,7 +2373,12 @@ impl WorkspaceRepository for FileWorkspaceRepository {
                     return Err(AppError::conflict(&existing.revision));
                 }
                 let revision = self.ids.next_id("rev");
-                let file = RequestFile::from_draft(request_id.clone(), revision.clone(), &draft);
+                let mut file =
+                    RequestFile::from_draft(request_id.clone(), revision.clone(), &draft);
+                file.import_source = existing
+                    .import_source
+                    .as_ref()
+                    .map(ImportSourceFile::from_domain);
                 self.write_yaml_checked(&self.request_path(&collection_id, &request_id), &file)?;
                 definition_from_file(request_id, revision, file)
             }
@@ -3607,6 +3592,21 @@ impl WorkspaceRepository for FileWorkspaceRepository {
 
     async fn load_network(&self) -> Result<NetworkScope, AppError> {
         self.load_network_impl().await
+    }
+
+    async fn existing_import_sources(&self) -> Result<Vec<ExistingImportSource>, AppError> {
+        self.existing_import_sources_impl().await
+    }
+
+    async fn existing_collection_names(&self) -> Result<Vec<String>, AppError> {
+        self.existing_collection_names_impl().await
+    }
+
+    async fn apply_import(
+        &self,
+        write: apix_core::domain::ImportApplyWrite,
+    ) -> Result<ImportApplyWriteResult, AppError> {
+        self.apply_import_impl(write)
     }
 
     async fn update_network(

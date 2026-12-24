@@ -41,6 +41,9 @@ interface ToastsProps {
   onNetworkConfirmCancel: () => void;
   onNetworkConfirmAccept: () => void;
   onNetworkConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
+  onImportConfirmCancel: () => void;
+  onImportConfirmAccept: () => void;
+  onImportConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
   reloadButtonRef: RefObject<HTMLButtonElement | null>;
   keepButtonRef: RefObject<HTMLButtonElement | null>;
   acceptButtonRef: RefObject<HTMLButtonElement | null>;
@@ -56,6 +59,8 @@ interface ToastsProps {
   variablesAcceptButtonRef: RefObject<HTMLButtonElement | null>;
   networkCancelButtonRef: RefObject<HTMLButtonElement | null>;
   networkAcceptButtonRef: RefObject<HTMLButtonElement | null>;
+  importCancelButtonRef: RefObject<HTMLButtonElement | null>;
+  importAcceptButtonRef: RefObject<HTMLButtonElement | null>;
   reloadActionVisible: boolean;
 }
 
@@ -86,6 +91,9 @@ interface ToastCardProps {
   onNetworkConfirmCancel: () => void;
   onNetworkConfirmAccept: () => void;
   onNetworkConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
+  onImportConfirmCancel: () => void;
+  onImportConfirmAccept: () => void;
+  onImportConfirmKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
   reloadButtonRef: RefObject<HTMLButtonElement | null>;
   keepButtonRef: RefObject<HTMLButtonElement | null>;
   acceptButtonRef: RefObject<HTMLButtonElement | null>;
@@ -101,6 +109,8 @@ interface ToastCardProps {
   variablesAcceptButtonRef: RefObject<HTMLButtonElement | null>;
   networkCancelButtonRef: RefObject<HTMLButtonElement | null>;
   networkAcceptButtonRef: RefObject<HTMLButtonElement | null>;
+  importCancelButtonRef: RefObject<HTMLButtonElement | null>;
+  importAcceptButtonRef: RefObject<HTMLButtonElement | null>;
   reloadActionVisible: boolean;
 }
 
@@ -227,6 +237,8 @@ function ToastCard(props: ToastCardProps) {
             <p className="toast-message">{t('variablesDraftDiscardPrompt')}</p>
           ) : message.kind === 'networkDiscardConfirm' ? (
             <p className="toast-message">{t('networkDraftDiscardPrompt')}</p>
+          ) : message.kind === 'importDiscardConfirm' ? (
+            <p className="toast-message">{t('importDraftDiscardPrompt')}</p>
           ) : (
             <p className="toast-message">{toastMessageText(message, t, errorText)}</p>
           )}
@@ -335,6 +347,9 @@ export function Toasts({
   onNetworkConfirmCancel,
   onNetworkConfirmAccept,
   onNetworkConfirmKeyDown,
+  onImportConfirmCancel,
+  onImportConfirmAccept,
+  onImportConfirmKeyDown,
   reloadButtonRef,
   keepButtonRef,
   acceptButtonRef,
@@ -350,6 +365,8 @@ export function Toasts({
   variablesAcceptButtonRef,
   networkCancelButtonRef,
   networkAcceptButtonRef,
+  importCancelButtonRef,
+  importAcceptButtonRef,
   reloadActionVisible,
 }: ToastsProps) {
   return (
@@ -383,6 +400,9 @@ export function Toasts({
           onNetworkConfirmCancel={onNetworkConfirmCancel}
           onNetworkConfirmAccept={onNetworkConfirmAccept}
           onNetworkConfirmKeyDown={onNetworkConfirmKeyDown}
+          onImportConfirmCancel={onImportConfirmCancel}
+          onImportConfirmAccept={onImportConfirmAccept}
+          onImportConfirmKeyDown={onImportConfirmKeyDown}
           reloadButtonRef={reloadButtonRef}
           keepButtonRef={keepButtonRef}
           acceptButtonRef={acceptButtonRef}
@@ -398,6 +418,8 @@ export function Toasts({
           variablesAcceptButtonRef={variablesAcceptButtonRef}
           networkCancelButtonRef={networkCancelButtonRef}
           networkAcceptButtonRef={networkAcceptButtonRef}
+          importCancelButtonRef={importCancelButtonRef}
+          importAcceptButtonRef={importAcceptButtonRef}
           reloadActionVisible={reloadActionVisible}
         />
       ))}

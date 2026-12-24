@@ -6,8 +6,9 @@ use futures_util::stream::BoxStream;
 use crate::domain::{
     AppError, AuthConfig, AuthConfigCreate, AuthConfigDraft, AuthId, BodySlice, Collection,
     CookieJar, DynamicValueProvider, Environment, EnvironmentDraft, EnvironmentId, EnvironmentList,
-    EnvironmentVariable, ExecutionEvent, ExecutionId, ExecutionRecord, HistoryPage, KeyValue,
-    KeychainPort, NetworkScope, NetworkSettings, PlainVariableScope, RequestDefinition,
+    EnvironmentVariable, ExecutionEvent, ExecutionId, ExecutionRecord, ExistingImportSource,
+    HistoryPage, ImportApplyWrite, ImportApplyWriteResult, ImportPlanInput, KeyValue, KeychainPort,
+    NetworkScope, NetworkSettings, ParsedImport, PlainVariableScope, RequestDefinition,
     RequestDraft, RequestId, RequestPlacement, SavedExample, SavedExampleDraft, SavedExampleList,
     SecretCleanupRecord, Timestamp, TreeAuthUpdate, WorkspaceView,
 };
@@ -138,6 +139,20 @@ pub trait WorkspaceRepository: Send + Sync {
         settings: NetworkSettings,
         base_revision: Option<String>,
     ) -> Result<NetworkScope, AppError>;
+    /// Read-only list of persisted import sources used for conflict preview/apply.
+    async fn existing_import_sources(&self) -> Result<Vec<ExistingImportSource>, AppError>;
+    /// Read-only list of existing collection names (does not initialize the workspace).
+    async fn existing_collection_names(&self) -> Result<Vec<String>, AppError>;
+    /// Atomically creates a new collection, optional variables file and requests.
+    async fn apply_import(
+        &self,
+        write: ImportApplyWrite,
+    ) -> Result<ImportApplyWriteResult, AppError>;
+}
+
+/// Parses untrusted import text/file sets into domain plans without touching files or network.
+pub trait ImportParser: Send + Sync {
+    fn parse(&self, input: &ImportPlanInput) -> Result<ParsedImport, AppError>;
 }
 
 #[async_trait]
@@ -259,6 +274,7 @@ pub struct ApplicationDeps {
     pub transport: std::sync::Arc<dyn HttpTransport>,
     pub keychain: std::sync::Arc<dyn KeychainPort>,
     pub dynamic: std::sync::Arc<dyn DynamicValueProvider>,
+    pub import_parser: std::sync::Arc<dyn ImportParser>,
     pub lifecycle_guard: Option<std::sync::Arc<dyn LifecycleGuard>>,
 }
 

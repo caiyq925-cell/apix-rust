@@ -7,10 +7,24 @@
 - 基线内容：`feat: establish accepted M0-004 visual and toast baseline`（M0-004，62 个文件：前端视觉/Toast 实现、证据、总结与复核）
 - 上一基线：`b12909e0f28565f85f0fb36c620c36ef885bae27`（`feat: establish accepted M0-003 hardening baseline`）；再上 `799f6812540e7d00f35499fdc8c7b9286b2024a2`（M0-002）、`f660c88f6395f14d2843c358fa85731efc1625e6`（M0-001）
 - 最近验收基线提交：`ac95c9b`（`feat: establish accepted V0.1-008 to V0.1-010 baseline`，277 个文件，合并纳入 V0.1-008/009/010 accepted 成果、证据、治理更新与 V0.1-011 提示词；未 push）
-- 当前真实阶段：**M0 四个里程碑均已 accepted 并推送至 GitHub `caiyq925-cell/apix-rust`（main）**；永哥已确认 D-014–D-073（D-072/D-073 修正 v0.1 启动与格式路线）；**V0.1-001~010 均已 accepted**，其中 V0.1-008~010 验收基线已合并提交为 `ac95c9b`（未 push），工作树仅保留其他会话/未归属文件；**B06 / V0.1-011 导入导出 MVP 与诊断已解锁，提示词 `docs/prompts/V0.1-011-import-export-mvp.md` 已生成并提交待转交**。当前状态以本文件 §20 与最新复核记录为准。
+- 当前真实阶段：**M0 四个里程碑均已 accepted 并推送至 GitHub `caiyq925-cell/apix-rust`（main）**；永哥已确认 D-014–D-073（D-072/D-073 修正 v0.1 启动与格式路线）；**V0.1-001~011 均已 accepted**，其中 V0.1-008~010 验收基线已合并提交为 `ac95c9b`（未 push），V0.1-011 验收基线已 accepted 但尚未 commit/push；**V0.1-012 工作台效率增强已解锁，待按执行协议拆 S1/S2 并生成任务提示词**。工作树保留 V0.1-011 验收成果及其他会话/未归属文件。当前状态以本文件 §21 与最新复核记录为准。
 - 文档目的：让另一位 AI 不依赖聊天记录，也能以相同角色和标准继续跟进
 
 > 本文件是当前状态快照。后续实际状态以最新评审、`docs/governance/04-roadmap-and-status.md` 和 Git 状态为准；不得把历史快照当成新完成证据。
+
+---
+
+## 0. 新 AI 当前接手入口（2026-12-24 执行协议生效）
+
+新 AI 先只读本节、执行协议和当前任务，不要从头通读数百行历史章节：
+
+1. **必读协议**：`docs/governance/08-task-execution-playbook.md`、`docs/governance/03-delivery-governance.md` §10、`docs/engineering/standards.md` §2.4–§2.7、§3.5。
+2. **任务模板**：后续新任务统一由 `docs/prompts/_TEMPLATE.md` 生成；交接给新 AI 的协议采用提示词为 `docs/prompts/AI-HANDOFF-EXECUTION-PROTOCOL.md`。
+3. **当前工作**：V0.1-011 已完成 R2 并复审 **accepted**（`docs/reviews/V0.1-011-R2-review.md`）；C1-A～C1-F 全部关闭，V0.1-012 已解锁但尚未生成/下发子批次提示词。
+4. **当前验证节奏**：V0.1-012 起按执行协议拆 `S1/S2/...`，首次子批次先提交一页预检并等待确认；后续按 V1/V2/V3/Rx 分级验证。
+5. **当前下一步**：等待 V0.1-012 的具体子批次提示词；未收到提示词前不写产品代码、不 commit、不 push。
+
+历史章节（§1～§21）保留用于追溯，除非当前任务引用，否则不是新 AI 首次接手的必读材料。当前事实仍以最新复核记录、本节、`docs/governance/04-roadmap-and-status.md` 和 Git 状态为准。
 
 ---
 
@@ -434,7 +448,12 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 | V0.1-010 R1 复核 | `docs/reviews/V0.1-010-R1-review.md`（驳回继续返工，changes_required；执行/契约/继承逻辑已关闭，有效来源与警告真实界面不可见） |
 | V0.1-010-R2 返工复核 | `docs/reviews/V0.1-010-R2-review.md`（通过，accepted；C1 可见性、几何/截图与最终源码同源全部关闭） |
 | V0.1-010 桌面证据 | `docs/reviews/evidence/V0.1-010-desktop-smoke.{json,log}`、`V0.1-010-{rust,frontend}-gates.log`、`V0.1-010-phase{1,2,3}-result.json` 与 24 张 `V0.1-010-*.png`（R2 最终源码同源，含几何 rect/遮挡断言） |
-| V0.1-011 提示词（B06，待转交） | `docs/prompts/V0.1-011-import-export-mvp.md`（导入导出 MVP 与诊断：cURL 双向、HAR、Postman v2.1/v3 Local View、OpenAPI 3.0/3.1 本地基础导入、ImportPlan/MappingReport、Query 规范化） |
+| V0.1-011 提示词（B06，已转交/自检提交） | `docs/prompts/V0.1-011-import-export-mvp.md`（导入导出 MVP 与诊断：cURL 双向、HAR、Postman v2.1/v3 Local View、OpenAPI 3.0/3.1 本地基础导入、ImportPlan/MappingReport、Query 规范化） |
+| V0.1-011 初审复核 | `docs/reviews/V0.1-011-review.md`（驳回返工，changes_required；C1 P1 脱敏边界：常见 API Key Header、OpenAPI server/query literal、GraphQL variables、非法 JSON/无 mime fallback、cURL 导出未脱敏） |
+| V0.1-011-R1 返工提示词 | `docs/prompts/V0.1-011-R1-review-fixes.md`（统一脱敏 helper、C1-A～C1-F sentinel 回归与同源证据） |
+| V0.1-011 R1 复核 | `docs/reviews/V0.1-011-R1-review.md`（驳回继续返工，changes_required；C1-A/B/C/D/F 关闭，唯一剩余 C1-E XML CDATA/注释/处理指令脱敏绕过） |
+| V0.1-011-R2 返工提示词 | `docs/prompts/V0.1-011-R2-review-fixes.md`（XML CDATA/不透明段脱敏、公开入口 sentinel 回归与最终同源证据） |
+| V0.1-011 R2 复核 | `docs/reviews/V0.1-011-R2-review.md`（通过，accepted；C1-E XML 不透明段关闭，V0.1-012 解锁） |
 | V0.1-007 桌面证据 | `docs/reviews/evidence/V0.1-007-desktop-smoke.json`、`V0.1-007-{rust,frontend}-gates.log` 与 17 张 `V0.1-007-*.png`（返工后最终源码同源） |
 | 视觉唯一基线（当前 §14 v3.0 Route A） | `docs/governance/05-visual-style-baseline.md`（§14 生效；§1–§13 历史）；实现真相源 `src/tokens.css`；静态守护 `src/styles.guard.test.ts` |
 | 通知与反馈设计（统一 Toast，已在 M0-004 实现） | `docs/governance/06-notification-toast-design.md`（D-013） |
@@ -630,3 +649,35 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 - **R2 总监复核**：`docs/reviews/V0.1-010-R2-review.md`。独立复跑 Rust **268 passed + 1 ignored**（fmt/clippy/check/test 全 0）；前端 Biome format 94 / lint 95、`contract:check`、`typecheck:m0`、Vitest **18 files / 211 passed**、`build:m0` 507.63 kB JS / 105.37 kB CSS、`git diff --check` 全 0；桌面 JSON **66/66 PASS**、24 张截图、空错误，四类状态几何/截图与最终源码时间链一致。人工查看 folder/none/missing/conflict 四张截图均清晰可读。确认 C1 可见性关闭、无新阻断项；登记 3 项 P2 观察（缺失配置显示长规范 ID、`findRequestCollection` 串扫描可优化、状态条空白态常驻）。
 - **清理**：`.box-agent-scratch/v01010r2`、`%APPDATA%\dev.apix.desktop.v01010smoke`、`%LOCALAPPDATA%\dev.apix.desktop.v01010smoke` 已删除；隔离桌面/WebView2、测试服务 18798、零连接监听 18799 与 CDP 9348 已停止；测试 Keychain 账户已通过 UI 删除认证配置清理（`cmdkey /list` 无残留 auth id）；`dev.apix.desktop` 未读写；其他 `.box-agent-scratch/` 目录未触碰。
 - **下一步**：V0.1-010 已 accepted 且验收基线已提交 `ac95c9b`，解锁 **B06 / V0.1-011 导入导出 MVP 与诊断**；提示词 `docs/prompts/V0.1-011-import-export-mvp.md` 已随基线提交，可直接转交开发 AI。当前未 push，等待后续开发与复核。
+
+
+---
+
+## 21. 2026-12-24 V0.1-011 导入导出 MVP 与诊断（B06，R2 复核通过，accepted）
+
+- **状态**：**accepted（2026-12-24 R2 复核通过）**；最终复核 `docs/reviews/V0.1-011-R2-review.md`，初审/R1/R2 历史记录保留。V0.1-011 验收基线尚未 commit、未 push；V0.1-012 不再被本任务阻断。
+- **R2 复核结论**：独立复跑 Rust **342 passed + 1 ignored**、前端 **19 files / 221 passed**、构建三资产/隔离 exe 哈希一致、真实样本计数保持、最终源码桌面 **33/33 PASS**（4 张 R2 截图、空错误；R1 55/55 与 28 张基线证据保留）。独立探针确认 CDATA form/JSON、注释、PI、DOCTYPE/ENTITY 敏感内容全部脱敏或省略，普通 `user=a`/`Ada` 保留，草稿与导出均无 sentinel；C1-E 关闭，P2 仅记录脱敏标记重复扫描多一个 `]` 与普通字段 `key` 过度脱敏。
+- **R1 复核结论**：独立复跑 Rust **337 passed + 1 ignored**、前端 **19 files / 221 passed**、真实样本与最终源码桌面 **55/55 PASS**（28 张截图、空错误）成立；C1-A（常见 API Key Header）、C1-B/C（OpenAPI server/参数/请求体）、C1-D（GraphQL variables）、C1-F（cURL 导出）与初审原始复现均关闭。但 C1-E 仍有合法 XML 不透明段绕过：`<root><![CDATA[password=CDATA-SECRET&user=a]]></root>` 及 CDATA JSON/注释/处理指令被 `sanitize_xml_inner` 原样复制，进入 draft/导出；因此继续 `changes_required`。P2 观察：普通字段 `key` 被过度脱敏。
+- **初审结论**：独立复跑 Rust **320 passed + 1 ignored**、前端 **19 files / 221 passed**、真实桌面 **49/49 PASS**、真实本地样本计数均成立；主体导入管线、Query 规范化、事务恢复与 UI 通过。但 **C1（P1）**：脱敏边界存在多条可复现绕过路径——`X-Goog-Api-Key` 等常见 API Key Header 未识别；OpenAPI `servers[0].url` userinfo/敏感 query 与 query 参数 literal 原样进入变量/请求；Postman v2.1/v3 GraphQL variables 未脱敏；非法 JSON/无 mime HAR raw fallback 保留密码；`request_export_curl` 的 JSON/raw/XML/GraphQL variables 导出未脱敏。违反提示词“密钥/密码不得写入请求 YAML/预览/报告/导出”和 D-005 默认脱敏要求。详细复现与关闭标准见 `docs/reviews/V0.1-011-review.md`。
+- **代码基线**：`69a0dcd`（main，V0.1-008~010 合并基线 `ac95c9b` 的交接记录提交）+ 当前未提交工作树；保留其他会话并发文件与受保护路径（`vite.config.ts`、`design-demos/`、`output/`、`src/design-*`、`.workbuddy/`、`src-tauri/tauri.v01001release.conf.json`、`docs/adr|tdd|design-system|proposals/` 等）。
+- **交付内容**：
+  - **后端**：`formatVersion: 1` / IPC `"2"` 不变；新增 `domain/url_query.rs`（Query 规范化/投影/脱敏/模板）、`domain/import_export.rs`（格式/ImportSource/六类 MappingReport/约束/上限/冲突分区/稳定哈希）、`domain/curl_export.rs`（shell 安全 cURL 导出）、`application/import_export.rs`（内存计划会话最多 4 个、TTL 30 分钟、工作区切换失效、已应用缓存驱逐/幂等重试、变量补全与确认、校验、导出；新集合不覆盖），`apix-adapters/src/import/`（cURL/HAR 1.2/Postman v2.1/Postman v3 Local View/OpenAPI 3.0/3.1 本地 JSON/YAML 适配器，零 FS/网络/Keychain 访问，内部 `$ref` 深度 ≤32/环检测，外部 ref 拒绝，YAML anchor 拒绝，敏感凭据/字段不落盘），`workspace/import.rs` 与 `recovery.rs`（新集合 `collection.yaml` + 按需 `variables.yaml` + 请求文件原子写、`applyImport` journal 回滚/前滚、OS 锁与 `prepare_workspace`、只读预览不写盘）；`RequestDefinition`/请求 YAML 可选 `importSource`（旧字节不变，普通保存保留）；4 个 Command（`import_plan_create`/`import_plan_discard`/`import_apply`/`request_export_curl`）+ DTO + 错误码 `IMPORT_INVALID/IMPORT_UNSUPPORTED/IMPORT_TOO_LARGE/IMPORT_PLAN_NOT_FOUND/IMPORT_PLAN_EXPIRED/IMPORT_CONFLICT/EXPORT_INVALID`；无 SQLite schema/`import_jobs` 变化、无新依赖。
+  - **前端**：新增 `src/features/importExport/`（模型、控制器、`ImportExportArea`/`ImportExportPanel`/`ImportPlanPreview`/`ImportExportResult`、i18n、Route A CSS、共享错误映射 `toast/errorMapping.ts`）与 `src/importExport.test.tsx`；顶栏“导入 / 导出”入口打开 `#import-export-panel`，支持粘贴 cURL、单文件（HAR/Postman v2.1/OpenAPI）与 v3 目录（`webkitdirectory`），格式自动/手动选择，预览汇总/逐项勾选/诊断筛选展开/可编辑待确认变量/集合名/`skip`/`keepBoth`，应用结果与工作区刷新/首个请求定位，导出复制 cURL/下载 `.sh` 与脱敏/未导出提示；统一 Toast 确认 `import-confirm`、面板互斥、Escape/焦点归还、中英文；`App.tsx` 6626 持平，`styles.css` 顶栏媒体断点调整为 1024px 避免 960 English 横溢，`styles.guard.test.ts` 纳入新 CSS/组件。
+- **门禁**：Rust **320 passed + 1 ignored**（`fmt --check`、`clippy -D warnings`、`check`、`test --workspace --offline` 全 0，日志 `docs/reviews/evidence/V0.1-011-rust-gates.log`）；前端 **19 files / 221 passed**（Biome format 104 / lint 105、`contract:check`、`typecheck:m0`、`test`、`build:m0` 543.03 kB JS / 115.99 kB CSS、`git diff --check` 全 0，日志 `docs/reviews/evidence/V0.1-011-frontend-gates.log`）；真实样本只读回归日志 `V0.1-011-real-samples.log`（Postman v2.1 13 items/16 scripts；v3 665 文件/318 请求/24 源冲突/44 disabled query 行/1 缺 URL unsupported；OpenAPI 3.0/3.1 各 274 operations、20 待确认变量、0 源冲突；仅记录哈希/计数/耗时）。
+- **真实桌面（Windows 11 + WebView2，最终源码）**：隔离标识符 `dev.apix.desktop.v01011smoke`，最终源码→`dist-m0`→debug exe；`docs/reviews/evidence/V0.1-011-desktop-smoke.json` **49/49 checks PASS**，`consoleErrors=[]`、`exceptions=[]`，**23 张截图**；覆盖无效 cURL 错误保留输入、cURL 预览/脱敏/应用/重启打开/回环发送、导出复制/下载 `.sh`/脱敏、HAR 多 entry、Postman v2.1 folder/query/script/auth、v3 目录与 query 源冲突、OpenAPI 3.0/3.1 本地文件、集合名冲突 `keepBoth` 后缀与来源冲突 `keepBoth`/`skip`、模拟崩溃 `pending-tx.json` 重启清理恢复、三尺寸（1280×800/960×600/800×600）×暗/亮×中/英矩阵 12/12 无横溢与本地化、BUG-001 原生 outer/client/inner 稳定；exe SHA-256 `4db2585a...9c47`，构建 11:37:05、smoke 11:39:13，时间链见 JSON。
+- **偏差/说明**：OpenAPI 真实样本无 `servers` → `baseUrl` 默认 `http://localhost` 且必须确认；真实 v3 样本 1 个请求缺 URL 按 unsupported 报告不伪造；Postman collection/folder auth 继承仅报告不自动建 Auth；导出仅当前请求 cURL，认证占位不读 Keychain；顶栏断点 900→1024；应用缓存满时驱逐最旧已应用计划保证活跃预览 ≤4；macOS/Linux、安装包、远程 URL/SSRF、v3 Example/Mock/Dataset/ProjectSettings 与长尾格式按冻结边界未做。
+- **清理**：`.box-agent-scratch/v01011/`、隔离 appdata（Roaming/Local）、测试下载/临时文件、隔离桌面/WebView2、测试服务 18820、CDP 9348 已清理/停止；未创建测试 Keychain 凭据；`dev.apix.desktop` 未读写；其他 `.box-agent-scratch/` 未触碰；证据保留于 `docs/reviews/evidence/`。
+- **R1 关闭对照（C1-A～C1-F，详见 summary §13）**：
+  - **公共 helper**：新增 `domain/sanitize.rs`（敏感名识别、JSON/GraphQL/raw/XML/form 统一 fail-closed 脱敏、通用赋值扫描、行级 sanitizer）与 `domain/sanitize_xml.rs`；`url_query::sanitize_server_url` 复用同一规则；`domain.rs` 移除旧 header 规则；五适配器与 `curl_export` 全部调用 domain helper，无适配器内重复规则；旧 `url_query` 公共 helper 路径兼容 re-export。
+  - **修复**：C1-A 压缩名 header 规则覆盖 `X-Goog-Api-Key`/`Ocp-Apim-Subscription-Key`/`X-Subscription-Key`/`X-Auth-Key`/`X-Functions-Key`/`Api-Key`/`Api_Key`/`X-Api-Token`，普通 `Accept`/`Content-Type`/`X-Request-ID` 保持；C1-B/C OpenAPI server URL userinfo/query 与 server variable default、query/path/header literal、requestBody JSON/urlencoded/multipart/XML/text/fallback 全量脱敏；C1-D Postman v2.1/v3 GraphQL variables 递归脱敏、非法/非 object 清空 `{}` 报告；C1-E 非法 JSON/无 mime form/XML/raw fallback 在草稿构建前脱敏并报告；C1-F cURL 导出 JSON/raw/XML/GraphQL variables/form/multipart/query/header 默认脱敏、已脱敏字段入 `redactedFields`、不修改传入 draft。
+  - **回归**：新增 `domain/sanitize_tests.rs` 9 项、`url_query` server URL 单测 1 项、`tests/import_security.rs` 7 项公开 API sentinel 测试（断言不出现在 draft 序列化、MappingReport/诊断、ImportPlanResponse 预览、apply 后请求/变量 YAML、CurlExport/导出 DTO、错误消息；不打印 sentinel 值）。
+  - **门禁（R1 最终源码）**：Rust **337 passed + 1 ignored**（fmt/clippy/check/test 全 0，`V0.1-011-rust-gates.log`）；前端 **19 files / 221 passed**（Biome format 104/lint 105、contract、typecheck:m0、build:m0 543.03 kB JS / 115.99 kB CSS、diff-check 全 0，`V0.1-011-frontend-gates.log`）；真实样本只读计数不减少（`V0.1-011-real-samples.log` 刷新）。
+  - **真实桌面（最终源码重建）**：`dev.apix.desktop.v01011smoke`，dist 13:06:38 → exe 13:08:52（SHA-256 `10b0398367fde48c9bd3947181b2653f8558d70eea20db257a5de493ddb44194`）→ smoke 13:09:49；`V0.1-011-desktop-smoke.json` **55/55 PASS**、`consoleErrors=[]`、`exceptions=[]`、**28 张截图**（新增 5 张 C1 sentinel/导出/GraphQL/OpenAPI server 截图）；真实端到端覆盖 cURL/Postman/OpenAPI sentinel 预览→apply→重启→发送/导出无泄露、DOM/请求 YAML/变量 YAML 无 sentinel、崩溃恢复、冲突 `skip`/`keepBoth`、三尺寸×明暗×中英 12/12、BUG-001 稳定；证据 JSON/日志无 sentinel。
+  - **体量/清理**：新增 `sanitize.rs` 644、`sanitize_xml.rs` 258、`sanitize_tests.rs` 186、`import_security.rs` 741（≤800/1200）；`App.tsx` 6626、`workspace.rs` 6267 持平，`domain.rs` 5119→5103；无新增依赖/表/Command/DTO/UI 变化；R1 scratch、遗留 `tauri-r1-build.log`、隔离 appdata/下载/进程/CDP 已清理，未创建 Keychain 凭据。
+- **R2 关闭对照（C1-E XML 不透明段，详见 summary §14）**：
+  - **修复**：`sanitize_xml.rs` 的 `sanitize_xml_inner(raw, depth)` 不再复制 `CDATA`/注释/处理指令/`DOCTYPE`/`ENTITY`；CDATA 按形态走 `sanitize_json_payload`、递归 XML（`MAX_XML_DEPTH=8`，超限替换 `[REDACTED]` 并诊断）或 `sanitize_text_assignments`，脱敏后保留 CDATA 包裹与普通内容；注释/PI 内部走同一扫描并保留脱敏包裹或原样普通声明；DOCTYPE/ENTITY 整段省略并按字段名/实体名报告（不回显值）；敏感外层元素 `<password><![CDATA[...]]></password>` 仍整体替换 `[REDACTED]` 并保留闭合标签；`curl_export` 当前草稿/已保存请求继续共用同一 sanitizer 且不修改 draft。
+  - **回归**：`sanitize_tests.rs` +3（共 12）、`import_security.rs` +2（共 9）覆盖 cURL/HAR/Postman v2.1/v3/OpenAPI 公开入口 CDATA/注释/PI/DOCTYPE/敏感外层与当前草稿/已保存导出，公共管线逐个断言所有创建请求导出与 YAML/报告/预览/错误零 sentinel。
+  - **门禁（R2 最终源码）**：Rust **342 passed + 1 ignored**（旧 337+1 保留，fmt/clippy/check/test 全 0，`V0.1-011-rust-gates.log`）；前端 **19 files / 221 passed**（format/lint/contract/typecheck:m0/build:m0/diff-check 全 0，`V0.1-011-frontend-gates.log`）；真实样本只读计数保持（v2.1 13/16、v3 318 请求/24 冲突/44 disabled query、OpenAPI 3.0/3.1 各 274 ops）。
+  - **真实桌面（最终源码，按 §3.5 不重复 12 张视觉矩阵）**：`dev.apix.desktop.v01011smoke`，dist 13:57:13 → exe 13:58:49（SHA-256 `02590e36274525c4898a52b1a7d1dd2491248b8f7f1928ff1a90729f37952312`）→ smoke 14:03:59；`V0.1-011-desktop-smoke.json` **33/33 PASS**、`consoleErrors=[]`、`exceptions=[]`、**4 张 R2 截图**（预览/导入正文/导出/重启后导出，均无 sentinel，下载 `.sh` 无 sentinel），工作区 YAML 6 文件无 sentinel；原生 outer 1294×837 / client 1280×799。
+  - **体量/清理**：`sanitize_xml.rs` 258→446、`sanitize_tests.rs` 186→315、`import_security.rs` 741→1044；无新增生产文件/依赖/表/Command/DTO/UI 改动；R2 scratch/下载、隔离 appdata/进程/CDP 已清理，未创建 Keychain 凭据。
+- **下一步**：V0.1-011 已 accepted，解锁 **V0.1-012 工作台效率增强**；按执行协议拆 `S1/S2/...` 并以 `docs/prompts/_TEMPLATE.md` 生成子批次提示词，首次开发先提交一页预检等待确认。V0.1-011 验收基线等待用户明确要求后再选择性提交，不 push。

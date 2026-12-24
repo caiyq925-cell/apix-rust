@@ -1,0 +1,21 @@
+== V0.1-011-R1 real local samples readonly regression 2026-12-24T13:07:08+08:00 ==
+Only hashes/counts/timings; no sample content copied or printed.
+sample postman-demo/APIX Postman Lab.postman_collection.json size=15137 sha256=3b048ac1fb04fafac5c47da9f9b104c0823969b8283aacde0661ff87c06bc683
+sample apifox-import-demo/openapi-3.0.json size=1101242 sha256=d00bedad9c197c199d8876929af9b8a073d531c849823bdca8801b6d8589d3d2
+sample apifox-import-demo/openapi-3.1.json size=1105022 sha256=f9fcdc8f10114cf1923e1d4806dea6d0cd916c1bb57877fe1ac607357e9cea14
+sample-tree postman-demo/apifox-postman-v3 files=665 request_yaml=318 example_yaml=300 definition_yaml=47 aggregate_sha256=a3b6d4560bf5d509a5af708b0ce05cdc3208a5160f2d0e7d2d67f89d9c842082
+--- cargo test -p apix-adapters --test import_real_samples --offline -- --nocapture ---
+   Compiling apix-adapters v0.1.0 (D:\Users\AI\apix-rust\crates\apix-adapters)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.64s
+     Running tests\import_real_samples.rs (target\debug\deps\import_real_samples-c04cc4872c370ecb.exe)
+
+running 1 test
+real postman-v2.1: items=13 folders=13 scripts=16 elapsed_ms=8
+real postman-v3: requests=318 without_draft=1 source_conflicts=24 disabled_query_rows=44 elapsed_ms=468
+real openapi-3.0: operations=274 variables_to_confirm=20 source_conflicts=0 elapsed_ms=474
+real openapi-3.1: operations=274 variables_to_confirm=20 source_conflicts=0 elapsed_ms=445
+test real_samples_are_read_only_and_report_expected_counts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.47s
+
+EXIT 0

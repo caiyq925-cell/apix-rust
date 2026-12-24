@@ -1,0 +1,9 @@
+== V0.1-011-R2 final-source Tauri debug build 2026-12-24T13:57:58+08:00 ==
+--- pnpm exec tauri build --debug --no-bundle --config {identifier=dev.apix.desktop.v01011smoke, frontendDist=../dist-m0} ---
+        Info Looking up installed tauri packages to check mismatched versions...
+   Compiling apix-adapters v0.1.0 (D:\Users\AI\apix-rust\crates\apix-adapters)
+   Compiling apix-desktop v0.1.0 (D:\Users\AI\apix-rust\src-tauri)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 48.65s
+       Built application at: D:\Users\AI\apix-rust\target\debug\apix-desktop.exe
+EXIT 0: tauri build
+== overall exit 0 ==

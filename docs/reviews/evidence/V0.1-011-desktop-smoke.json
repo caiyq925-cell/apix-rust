@@ -1,0 +1,227 @@
+{
+  "task": "V0.1-011-R2",
+  "identifier": "dev.apix.desktop.v01011smoke",
+  "checks": [
+    {
+      "name": "app window ready with isolated title",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "import/export toggle present",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "import/export panel opens",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "cURL XML preview renders one item",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "preview shows redaction diagnostics",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "preview DOM has no sentinel after input clear",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "cURL XML apply creates request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "apply result DOM has no sentinel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "imported body keeps redacted markers and ordinary content",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "imported body has no sentinel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "applied request DOM has no sentinel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "download .sh creates file",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "downloaded .sh has no sentinel and keeps redacted content",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "export cURL has no sentinel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "export cURL keeps redacted CDATA/comment/PI and ordinary content",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "export redacted field list contains body password and token",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "export diagnostics mention redaction",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "export DOM has no sentinel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "workspace YAML files exist after apply",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "workspace YAML has no sentinel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "workspace YAML stores redacted body content",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "restarted app window ready",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "restarted app selects imported request",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "restarted body has no sentinel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "restarted body keeps redacted content",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "restarted workspace YAML has no sentinel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "restarted app opens panel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "restarted download .sh creates file",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "restarted downloaded .sh has no sentinel and keeps redacted content",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "restarted export cURL has no sentinel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "restarted export cURL keeps redacted content",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "restarted export redacted fields contain body password and token",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "restarted export DOM has no sentinel",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "geometry": {
+    "phase1": {
+      "title": "APIX · Workbench",
+      "outer": [
+        1294,
+        837
+      ],
+      "client": [
+        1280,
+        799
+      ]
+    },
+    "phase2": {
+      "title": "APIX · Workbench",
+      "outer": [
+        1294,
+        837
+      ],
+      "client": [
+        1280,
+        799
+      ]
+    }
+  },
+  "screenshots": [
+    "V0.1-011-r2-cdata-preview-1280x800-dark-zh.png",
+    "V0.1-011-r2-cdata-applied-1280x800-dark-zh.png",
+    "V0.1-011-r2-cdata-export-1280x800-dark-zh.png",
+    "V0.1-011-r2-cdata-restart-export-1280x800-dark-zh.png"
+  ],
+  "consoleErrors": [],
+  "exceptions": [],
+  "summary": {
+    "passed": 33,
+    "failed": 0,
+    "total": 33,
+    "shots": 4,
+    "exe": "D:\\Users\\AI\\apix-rust\\target\\debug\\apix-desktop.exe",
+    "exeMtime": "2026-12-24T13:58:49",
+    "exeSha256": "02590e36274525c4898a52b1a7d1dd2491248b8f7f1928ff1a90729f37952312",
+    "distAssets": [
+      {
+        "name": "main-CZZiH4Aa.css",
+        "sha256": "5477eef271195044815170901d9b6af53708e03d4f2f900f21a16500de7ded88",
+        "mtime": "2026-12-24T13:57:13"
+      },
+      {
+        "name": "main-DWXfiy5N.js",
+        "sha256": "eb8a84f74dbb5c4b0c2f211c0575bf961b57c343275215df561d1e1308055778",
+        "mtime": "2026-12-24T13:57:13"
+      }
+    ],
+    "workspaceYamlFiles": 6,
+    "startedAt": "2026-12-24T14:03:46",
+    "finishedAt": "2026-12-24T14:03:59"
+  }
+}

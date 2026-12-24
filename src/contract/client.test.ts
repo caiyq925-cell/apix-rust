@@ -28,7 +28,13 @@ import type {
   ExecutionEvent,
   HealthResponse,
   HistoryPage,
+  ImportApplyParams,
+  ImportApplyResponse,
+  ImportPlanCreateParams,
+  ImportPlanResponse,
   RequestDefinition,
+  RequestExportCurlParams,
+  RequestExportCurlResponse,
   RequestDraft,
   SavedExample,
   SavedExampleDraft,
@@ -973,5 +979,100 @@ describe('typed desktop client contract', () => {
       expect(await method({ authId })).toEqual(authList);
       expect(invokeMock).toHaveBeenLastCalledWith(command, { params: { authId } });
     }
+  });
+
+  it('maps V0.1-011 import preview/apply/discard and cURL export commands', async () => {
+    const summary = {
+      total: 1,
+      complete: 1,
+      partial: 0,
+      unsupported: 0,
+      lostScript: 0,
+      unrecognizedAuth: 0,
+      variableToConfirm: 0,
+      sourceConflict: 0,
+      targetConstraint: 0,
+    };
+    const plan: ImportPlanResponse = {
+      planId: 'imp-1',
+      format: 'curl',
+      version: 'curl',
+      sourceName: 'Pasted input',
+      collectionName: 'cURL Import',
+      collectionNameExists: false,
+      items: [
+        {
+          itemId: 'item-1',
+          sourcePath: 'curl',
+          folderPath: [],
+          name: 'GET /ok',
+          method: 'GET',
+          url: 'https://example.test/ok',
+          selected: true,
+          status: 'complete',
+          diagnostics: [],
+        },
+      ],
+      collectionVariables: [],
+      variablesToConfirm: [],
+      mappingReport: { summary, entries: [] },
+      conflicts: [],
+    };
+    const createParams: ImportPlanCreateParams = {
+      expectedKind: 'auto',
+      displayName: 'Lab',
+      text: "curl 'https://example.test/ok'",
+      files: [],
+    };
+    invokeMock.mockResolvedValueOnce(plan);
+    expect(await desktopClient.importPlanCreate(createParams)).toEqual(plan);
+    expect(invokeMock).toHaveBeenLastCalledWith('import_plan_create', { params: createParams });
+
+    invokeMock.mockResolvedValueOnce({ discarded: true });
+    expect(await desktopClient.importPlanDiscard({ planId: 'imp-1' })).toEqual({ discarded: true });
+    expect(invokeMock).toHaveBeenLastCalledWith('import_plan_discard', {
+      params: { planId: 'imp-1' },
+    });
+
+    const workspace: WorkspaceOpenResponse = {
+      workspaceId: 'ws-1',
+      workspaceName: 'Local Workspace',
+      formatVersion: 1,
+      collections: [],
+      requests: [],
+    };
+    const applied: ImportApplyResponse = {
+      collectionId: 'col-1',
+      collectionName: 'Lab',
+      created: [{ itemId: 'item-1', requestId: 'req-1', name: 'GET /ok', sourcePath: 'curl' }],
+      skipped: [],
+      conflicts: [],
+      mappingReport: { summary, entries: [] },
+      workspace,
+      firstRequestId: 'req-1',
+    };
+    const applyParams: ImportApplyParams = {
+      planId: 'imp-1',
+      selectedItemIds: ['item-1'],
+      collectionName: 'Lab',
+      conflictPolicy: 'skip',
+      variables: [{ key: 'baseUrl', value: 'https://example.test', enabled: true }],
+    };
+    invokeMock.mockResolvedValueOnce(applied);
+    expect(await desktopClient.importApply(applyParams)).toEqual(applied);
+    expect(invokeMock).toHaveBeenLastCalledWith('import_apply', { params: applyParams });
+
+    const exported: RequestExportCurlResponse = {
+      curl: "curl -X 'GET' 'https://example.test/ok'",
+      redactedFields: [],
+      diagnostics: [],
+      authNotExported: false,
+    };
+    const exportParams: RequestExportCurlParams = { draft };
+    invokeMock.mockResolvedValueOnce(exported);
+    expect(await desktopClient.requestExportCurl(exportParams)).toEqual(exported);
+    expect(invokeMock).toHaveBeenLastCalledWith('request_export_curl', {
+      params: exportParams,
+    });
   });
 });

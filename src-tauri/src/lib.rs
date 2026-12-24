@@ -23,11 +23,13 @@ use tauri::{Manager, State};
 mod auth_commands;
 mod core_commands;
 mod example_commands;
+mod import_commands;
 mod network;
 mod variables;
 use auth_commands::*;
 use core_commands::*;
 use example_commands::*;
+use import_commands::*;
 use network::*;
 use variables::*;
 
@@ -319,7 +321,11 @@ pub fn run() {
             network_certificate_set,
             network_certificate_clear,
             cookie_jar_list,
-            cookie_jar_clear
+            cookie_jar_clear,
+            import_plan_create,
+            import_plan_discard,
+            import_apply,
+            request_export_curl
         ])
         .run(tauri::generate_context!())
         .expect("APIX desktop failed to start");
@@ -339,7 +345,7 @@ mod tests {
     use apix_core::{contract, domain};
     use tempfile::TempDir;
 
-    const ALL_COMMAND_CONSTANTS: [&str; 49] = [
+    const ALL_COMMAND_CONSTANTS: [&str; 53] = [
         contract::HEALTH_CHECK_COMMAND,
         contract::WORKSPACE_OPEN_COMMAND,
         contract::REQUEST_LOAD_COMMAND,
@@ -389,6 +395,10 @@ mod tests {
         contract::NETWORK_CERTIFICATE_CLEAR_COMMAND,
         contract::COOKIE_JAR_LIST_COMMAND,
         contract::COOKIE_JAR_CLEAR_COMMAND,
+        contract::IMPORT_PLAN_CREATE_COMMAND,
+        contract::IMPORT_PLAN_DISCARD_COMMAND,
+        contract::IMPORT_APPLY_COMMAND,
+        contract::REQUEST_EXPORT_CURL_COMMAND,
     ];
 
     struct CollectSink {
@@ -632,10 +642,26 @@ mod tests {
             apix_core::contract::COOKIE_JAR_CLEAR_COMMAND,
             stringify!(cookie_jar_clear)
         );
-        assert_eq!(ALL_COMMAND_CONSTANTS.len(), 49);
+        assert_eq!(
+            apix_core::contract::IMPORT_PLAN_CREATE_COMMAND,
+            stringify!(import_plan_create)
+        );
+        assert_eq!(
+            apix_core::contract::IMPORT_PLAN_DISCARD_COMMAND,
+            stringify!(import_plan_discard)
+        );
+        assert_eq!(
+            apix_core::contract::IMPORT_APPLY_COMMAND,
+            stringify!(import_apply)
+        );
+        assert_eq!(
+            apix_core::contract::REQUEST_EXPORT_CURL_COMMAND,
+            stringify!(request_export_curl)
+        );
+        assert_eq!(ALL_COMMAND_CONSTANTS.len(), 53);
         assert_eq!(
             std::collections::BTreeSet::from(ALL_COMMAND_CONSTANTS).len(),
-            49
+            53
         );
     }
 
@@ -1917,6 +1943,7 @@ mod tests {
 
     mod auth_command_tests;
     mod auth_ext_command_tests;
+    mod import_command_tests;
     mod network_command_tests;
     mod variable_command_tests;
 

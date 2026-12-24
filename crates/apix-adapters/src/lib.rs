@@ -5,6 +5,7 @@ pub mod cleanup;
 pub mod dynamic;
 pub mod http;
 pub mod ids;
+pub mod import;
 pub mod keychain;
 pub mod sqlite;
 pub mod workspace;
@@ -69,6 +70,7 @@ pub fn compose_with_report_and_keychain(
         transport,
         keychain,
         dynamic: Arc::new(SystemDynamicValues),
+        import_parser: Arc::new(crate::import::UnifiedImportParser),
         lifecycle_guard,
     });
     Ok(ComposedApplication {

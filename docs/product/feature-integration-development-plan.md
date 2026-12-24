@@ -21,23 +21,23 @@
 
 | 统计范围 | 总数 | 已验收 | 开发中 | 未开始 | 已验收完成率 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 全项目：M0 4 + v0.1 已验收 10 + 后续主计划 26 | **40** | **14** | **0** | **26** | **35.0%** |
-| v0.1 发布范围：V0.1-001..012 | **12** | **10** | **0** | **2** | **83.3%** |
-| 主融合计划：Wave 1–5，B01–B31 | **31** | **5**（V0.1-006/007/008/009/010） | **0** | **26** | **16.1%** |
+| 全项目：M0 4 + v0.1 12 + 后续主计划 24 | **40** | **15** | **0** | **25** | **37.5%** |
+| v0.1 发布范围：V0.1-001..012 | **12** | **11** | **0** | **1** | **91.7%** |
+| 主融合计划：Wave 1–5，B01–B31 | **31** | **6**（V0.1-006..011） | **0** | **25** | **19.4%** |
 
-- 当前待转交任务：**V0.1-011 导入导出 MVP 与诊断（B06）**，提示词 `docs/prompts/V0.1-011-import-export-mvp.md` 已生成并随验收基线 `ac95c9b` 提交。V0.1-010 已通过 R2 复核 accepted（`docs/reviews/V0.1-010-R2-review.md`；Rust 268+1、前端 18/211、桌面 66/66）；V0.1-008~010 合并基线 `ac95c9b` 已提交、未 push；V0.1-011 尚未转交/开发。
-- 当前已验收能力：M0 基础（存储/HTTP/安全/视觉/Toast）+ V0.1-001 请求编辑器、V0.1-002 环境变量、V0.1-003 Auth/Keychain、V0.1-004 敏感变量、V0.1-005 集合树（含 R1 返工）、V0.1-006 Saved Example / DebugCase（含 R1 返工）、V0.1-007 请求编辑器补全 + BUG-001 窗口稳定性（含 R1 返工）、V0.1-008 变量作用域与动态变量（含 R1/R2 返工）、V0.1-009 网络设置与 Cookie Jar、V0.1-010 Auth 扩展与继承（含 R1/R2 返工）。
+- 当前任务：**V0.1-012 工作台效率增强（B07）** 已解锁，待按 `docs/governance/08-task-execution-playbook.md` 拆 `S1/S2/...` 并以 `docs/prompts/_TEMPLATE.md` 生成子批次提示词；首次子批次先提交一页预检等待确认。V0.1-011 已通过 R2 复核 accepted（`docs/reviews/V0.1-011-R2-review.md`）；V0.1-011 验收基线尚未 commit/push；V0.1-012 尚未开始开发。
+- 当前已验收能力：M0 基础（存储/HTTP/安全/视觉/Toast）+ V0.1-001 请求编辑器、V0.1-002 环境变量、V0.1-003 Auth/Keychain、V0.1-004 敏感变量、V0.1-005 集合树（含 R1 返工）、V0.1-006 Saved Example / DebugCase（含 R1 返工）、V0.1-007 请求编辑器补全 + BUG-001 窗口稳定性（含 R1 返工）、V0.1-008 变量作用域与动态变量（含 R1/R2 返工）、V0.1-009 网络设置与 Cookie Jar、V0.1-010 Auth 扩展与继承（含 R1/R2 返工）、V0.1-011 导入导出 MVP 与诊断（含 R1/R2 返工）。
 
 ### 0.3 Wave 进度
 
 | 波次 | 版本 | 任务范围 | 任务数 | 已验收 | 开发中 | 未开始 | 状态 |
 | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
-| Wave 1 | v0.1 | B01–B07 / V0.1-006–012 | 7 | 5 | 0 | 2 | V0.1-010 accepted；V0.1-011（B06）提示词待转交 |
+| Wave 1 | v0.1 | B01–B07 / V0.1-006–012 | 7 | 6 | 0 | 1 | V0.1-011 accepted；V0.1-012（B07）待按 S1/S2 拆批生成提示词 |
 | Wave 2 | v0.2 | B08–B13 / V0.2-001–006 | 6 | 0 | 0 | 6 | 未开始，等 Wave 1 |
 | Wave 3 | v0.2 | B14–B21 / V0.2-007–014 | 8 | 0 | 0 | 8 | 未开始，含 JS/性能 PoC 门禁 |
 | Wave 4 | v0.3 | B22–B27 / V0.3-001–006 | 6 | 0 | 0 | 6 | 未开始 |
 | Wave 5 | v0.3 | B28–B31 / V0.3-007–010 | 4 | 0 | 0 | 4 | 未开始，含安全门禁 G2 |
-| **主计划合计** | — | **B01–B31** | **31** | **5** | **0** | **26** | **V0.1-010 accepted；下一批 V0.1-011 待转交** |
+| **主计划合计** | — | **B01–B31** | **31** | **6** | **0** | **25** | **V0.1-011 accepted；V0.1-012 待拆批生成提示词** |
 | Wave 6 | 服务端 | 云同步/云 Mock/云 Monitor/云 Performance/Shared Vault/API Catalog/SSO-RBAC 等 10 个产品线 Epic | 10 Epic | 0 | 0 | 10 | 独立立项，不阻塞桌面主计划 |
 
 ### 0.4 Apifox + Postman 融合度模型
@@ -62,8 +62,8 @@
 
 ### 0.5 当前下一步
 
-1. **V0.1-011 导入导出 MVP 与诊断**（B06）已解锁，提示词 `docs/prompts/V0.1-011-import-export-mvp.md` 已生成，等待转交开发 AI；范围含 cURL 双向、HAR、Postman v2.1、Postman v3 Local View 基础导入、OpenAPI 3.0/3.1 本地基础导入、ImportPlan/MappingReport 与 Query 规范化。
-2. V0.1-011 accepted 后按 V0.1-012 多标签与搜索收口 Wave 1。
+1. **V0.1-012 工作台效率增强**（B07）已解锁：按执行协议拆 `S1/S2/...`，并以 `_TEMPLATE.md` 生成子批次提示词；首次子批次先提交一页预检等待确认。
+2. V0.1-012 收口后完成 Wave 1 并按 Gate A 进入 v0.2 资产层。
 3. Wave 1 完成并通过 Gate A 后，才进入 Wave 2 的 v0.2 资产层。
 
 ### 0.6 BUG-001：主窗口/内容视口尺寸跳动（已随 V0.1-007 关闭）
@@ -180,7 +180,7 @@ APIX 本地优先内核
 
 **目标**：继续使用 `formatVersion: 1`，把 APIX 做成能承担日常 HTTP API 调试的本地工作台。
 
-**入口门禁 G1（已通过）**：V0.1-005~010 均已通过复核并 accepted；B01–B05 已交付，当前解锁 B06 / V0.1-011。
+**入口门禁 G1（已通过）**：V0.1-005~011 均已通过复核并 accepted；B01–B06 已交付；B07 / V0.1-012 已解锁，待按 S1/S2 拆批生成提示词。
 
 | 批次 | 建议任务 | 吸收来源 | 核心交付 | 依赖 |
 | --- | --- | --- | --- | --- |
@@ -189,7 +189,7 @@ APIX 本地优先内核
 | B03 | **V0.1-008 变量作用域与动态变量** | Postman Collection/Env/Globals + Apifox 优先级 | 集合/全局/请求/临时作用域、enabled、优先级、`{{$guid}}`/时间戳/随机值、未解析定位 | V0.1-007 accepted；R2 复核 accepted |
 | B04 | **V0.1-009 网络设置与 Cookie Jar** | Postman Settings + Apifox Proxy | 超时、重试、重定向策略、TLS/CA/mTLS 设置、Cookie Jar、域名白名单、Cookie 查看/清除 | V0.1-008 accepted；总监复核 accepted |
 | B05 | **V0.1-010 Auth 扩展与继承** | Postman 14 项 Auth + Apifox Auth 继承 | OAuth2（授权码+PKCE/Client Credentials/Refresh）、JWT Bearer、认证配置复用、集合/目录/请求继承；其余认证分批 | V0.1-003/V0.1-008；R2 复核 accepted |
-| B06 | **V0.1-011 导入导出 MVP 与诊断** | Postman v2.1/v3 + Apifox + OpenAPI | cURL 双向、HAR、Postman v2.1、Postman v3 Local View、OpenAPI 3.0/3.1 基础导入；ImportPlan/MappingReport；Query 参数规范化 | V0.1-006/V0.1-008；提示词 `docs/prompts/V0.1-011-import-export-mvp.md` 已生成待转交 |
+| B06 | **V0.1-011 导入导出 MVP 与诊断** | Postman v2.1/v3 + Apifox + OpenAPI | cURL 双向、HAR、Postman v2.1、Postman v3 Local View、OpenAPI 3.0/3.1 基础导入；ImportPlan/MappingReport；Query 参数规范化 | V0.1-006/V0.1-008；R2 复核 accepted |
 | B07 | **V0.1-012 工作台效率增强** | Postman tabs/search | 多标签、独立草稿/revision/执行上下文、集合搜索/过滤；拖拽排序单独评估，不与标签重构混做 | V0.1-011 |
 
 ### 5.1 B01 / V0.1-006 明确边界
@@ -246,8 +246,8 @@ G1  V0.1-005 总监复核（当前工作树）
 → B03 V0.1-008 变量作用域（已 accepted）
 → B04 V0.1-009 网络与 Cookie（已 accepted）
 → B05 V0.1-010 Auth 扩展（已 accepted）
-→ B06 V0.1-011 导入导出 MVP（提示词已生成，待转交）
-→ B07 V0.1-012 多标签与搜索
+→ B06 V0.1-011 导入导出 MVP（已 accepted）
+→ B07 V0.1-012 多标签与搜索（已解锁，待按 S1/S2 拆批生成提示词）
 ```
 
 ## 6. Wave 2：v0.2 API 资产层（B08–B13）
@@ -470,7 +470,7 @@ import_jobs        导入计划、执行、诊断、回滚
 ```text
 1. V0.1-005 集合树已 accepted（R1 复核通过）
 2. V0.1-006 Saved Example / DebugCase 已 accepted（R1 复核通过）
-3. V0.1-010 Auth 扩展与继承已 accepted；V0.1-011 导入导出 MVP 提示词已生成待转交，开发通过复核前不进入 V0.1-012
+3. V0.1-011 导入导出 MVP 与诊断已 accepted；V0.1-012 工作台效率增强已解锁，按执行协议拆 S1/S2，首次子批次先预检确认后开发
 4. v0.1 收口并过 Gate A 后，进入 V0.2-001 v2/Endpoint 迁移
 5. Wave 2 资产层完成后再启动 Runner/Dataset/Mock/CLI/Performance
 6. 脚本与性能任务必须分别等待 POC-JS-001 与 POC-PERF-001 结论
@@ -479,3 +479,10 @@ import_jobs        导入计划、执行、诊断、回滚
 ```
 
 后续每次只生成当前批次的 `docs/prompts/<TASK-ID>-*.md`，不得提前下发多个未解锁批次。
+
+### 12.1 后续拆批与推进方式（2026-12-24 生效）
+
+- 从 V0.1-012 及后续尚未启动的任务起，父任务按 `docs/governance/08-task-execution-playbook.md` 拆为 `S1/S2/...` 子批次；每个子批次只交付一个可独立验收的用户结果并单独复核。
+- 新提示词统一使用 `docs/prompts/_TEMPLATE.md`。首次开发先提交预检与 5～10 行风险矩阵，确认后实现；R1/R2 只修阻断与直接回归。
+- 提交与返工按 V1/V2/V3/Rx 分级验证：最终源码真实性、安全 sentinel、真实可见性和必要桌面证据不降级，完整三尺寸×明暗×中英矩阵只在父任务最终验收或布局/主题/i18n 变化时执行。
+- V0.1-011 已 accepted；V0.1-012 起正式启用 `S1/S2` 拆批、首次预检与 `V1/V2/V3/Rx` 分级验证。

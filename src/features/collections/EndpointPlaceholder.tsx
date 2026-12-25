@@ -4,6 +4,7 @@ import type { ApiError, AuthConfig, EndpointLoadResponse } from '../../contract/
 import type { MessageKey } from '../../i18n';
 import { toApiError } from '../../workbench';
 import { endpointAuthSummary } from './endpointPlaceholderModel';
+import { EndpointResponseMapPanel } from './EndpointResponseMapPanel';
 
 interface Props {
   collectionId: string;
@@ -125,6 +126,7 @@ export function EndpointPlaceholder({ collectionId, endpointId, t, authConfigs }
           </dd>
         </div>
       </dl>
+      <EndpointResponseMapPanel collectionId={collectionId} endpointId={endpointId} t={t} />
     </section>
   );
 }

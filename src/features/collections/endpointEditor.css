@@ -429,3 +429,45 @@
   flex-direction: column;
   gap: var(--apix-space-300);
 }
+.datamodel-tree-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-100);
+  padding: var(--apix-space-100) 0 var(--apix-space-200);
+}
+.datamodel-tree-heading,
+.datamodel-tree-empty {
+  color: var(--apix-color-text-muted);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+  padding: 0 var(--apix-space-300);
+}
+.datamodel-tree-row {
+  width: 100%;
+  text-align: left;
+}
+.datamodel-placeholder {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--apix-space-400);
+  background: var(--apix-color-bg-surface);
+}
+.datamodel-placeholder-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--apix-space-200);
+}
+.datamodel-schema-json {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--apix-font-family-mono);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+}
+.endpoint-response-map {
+  margin-top: var(--apix-space-300);
+}

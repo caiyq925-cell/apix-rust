@@ -8,6 +8,8 @@ use apix_core::domain::{
 
 mod backup;
 mod datamodel_files;
+mod datamodel_ipc;
+mod datamodel_port;
 mod datamodel_schema;
 mod datamodel_store;
 mod endpoint_files;
@@ -19,6 +21,8 @@ mod loader;
 mod migration;
 pub(super) mod request_files;
 pub use backup::{BackupManifest, BackupManifestFile};
+pub use datamodel_ipc::{schema_from_ipc, schema_to_ipc};
+pub use datamodel_port::V2DataModelWorkspacePort;
 pub use endpoint_port::V2EndpointWorkspacePort;
 pub use files::WorkspaceFileV2;
 pub use journal::{

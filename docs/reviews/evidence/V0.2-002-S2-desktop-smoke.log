@@ -1,0 +1,10 @@
+PASS viewport 1280x800 dark zh
+PASS datamodel list visible :: ["User","UserRef"]
+PASS datamodel list geometry
+PASS screenshot datamodel list
+PASS datamodel detail shows name schema and cross-collection $ref
+PASS screenshot datamodel detail
+PASS endpoint readonly shows status codes and body $ref :: status 200, 404; bodyRef dm-f207fbdaea7548f198eec1e447e5a354
+PASS screenshot endpoint response
+PASS no console errors or exceptions
+TOTALS 9 / 9

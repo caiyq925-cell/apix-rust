@@ -62,6 +62,9 @@ vi.mock('./contract/client', () => ({
     endpointFolderUpdate: vi.fn(),
     endpointFolderDelete: vi.fn(),
     endpointFolderLoad: vi.fn(),
+    datamodelList: vi.fn(),
+    datamodelLoad: vi.fn(),
+    responseMapLoad: vi.fn(),
   },
   createEventChannel: vi.fn(),
 }));
@@ -526,6 +529,14 @@ function resetMocks() {
   mocked.exampleLoad.mockReset();
   mocked.exampleSave.mockReset();
   mocked.exampleDelete.mockReset();
+  mocked.datamodelList.mockReset().mockResolvedValue({ collectionId: COL, datamodels: [] });
+  mocked.responseMapLoad.mockReset().mockRejectedValue({
+    code: 'RESPONSE_MAP_NOT_FOUND',
+    message: 'Endpoint response map was not found',
+    retryable: false,
+    fieldErrors: [],
+    details: null,
+  });
   mocked.endpointList.mockReset().mockImplementation(async () => ({
     collectionId: COL,
     treeRevision: currentTree().revision,

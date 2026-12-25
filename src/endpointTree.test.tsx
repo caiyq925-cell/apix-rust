@@ -53,6 +53,9 @@ vi.mock('./contract/client', () => ({
     endpointDelete: vi.fn(),
     endpointFolderCreate: vi.fn(),
     endpointFolderUpdate: vi.fn(),
+    datamodelList: vi.fn(),
+    datamodelLoad: vi.fn(),
+    responseMapLoad: vi.fn(),
   },
   createEventChannel: vi.fn(),
 }));
@@ -325,6 +328,16 @@ function resetMocks(workspace: WorkspaceOpenResponse) {
   vi.mocked(desktopClient.endpointList)
     .mockReset()
     .mockResolvedValue({ collectionId: COL, treeRevision: REV, endpoints: [] });
+  vi.mocked(desktopClient.datamodelList)
+    .mockReset()
+    .mockResolvedValue({ collectionId: COL, datamodels: [] });
+  vi.mocked(desktopClient.responseMapLoad).mockReset().mockRejectedValue({
+    code: 'RESPONSE_MAP_NOT_FOUND',
+    message: 'Endpoint response map was not found',
+    retryable: false,
+    fieldErrors: [],
+    details: null,
+  });
   Object.defineProperty(window, '__TAURI_INTERNALS__', {
     configurable: true,
     value: {},

@@ -20,6 +20,12 @@ export { RequestAuthTabSlot } from './RequestAuthTabSlot';
 export { EndpointTreeMenu } from './EndpointTreeMenu';
 export { EndpointTreeNodes } from './EndpointTreeNodes';
 export { EndpointTreeSection } from './EndpointTreeSection';
+export { CollectionAssetSections } from './CollectionAssetSections';
+export { AssetReadOnlyStage } from './AssetReadOnlyStage';
+export { DataModelPlaceholder } from './DataModelPlaceholder';
+export { DataModelTreeSection } from './DataModelTreeSection';
+export { useDataModelTabs } from './useDataModelTabs';
+export { useAssetTabs } from './useAssetTabs';
 export { endpointAuthSummary } from './endpointPlaceholderModel';
 export {
   cloneEndpoint,

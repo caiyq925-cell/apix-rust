@@ -494,3 +494,23 @@ executionReadBody({ executionId, offset: "0", length: "65536" })
 - `generate-contract` 新增导出数值常量 `WORKSPACE_FORMAT_VERSION_V2 = 2`（`WORKSPACE_FORMAT_VERSION = 1` 仍为既有 v1 写入版本）；前端 `src/contract/client.ts` 同步重新导出。
 - 新增错误码 `WORKSPACE_READ_ONLY`（`retryable=false`，固定消息 `Workspace formatVersion 1 is read-only; migrate to formatVersion 2 before writing`）与 `MIGRATION_CONFLICT`（`retryable=false`，固定消息 `Workspace migration plan has conflicts`）；均不进入 `generated.ts` 常量。
 - 技术细节见 `docs/workspace-format.md` §19；六步迁移编排/备份/原子替换/回滚与 Command 接入归 S1b 及后续批次。
+
+## 21. V0.2-001 S1b 迁移编排（无 IPC 变化）
+
+- 六步迁移编排/崩溃恢复/离线回滚为纯 Rust 入口 `apix_adapters::workspace::v2::{migrate_workspace_v1_to_v2, resume_migration, rollback_migration}`，未接入 Tauri Command；`IPC_CONTRACT_VERSION` 保持 `"2"`，Command 数量/参数/DTO/事件/错误结构均不变。
+- `ensure_writable()` 对 `formatVersion: 2` 工作区返回 `Ok`；单文件 v2 写入留 S2。技术细节见 `docs/workspace-format.md` §20。
+
+## 22. V0.2-001 S3 Endpoint Command 接线与只读树展示（IPC `"2"` / 新增可选字段）
+
+- `IPC_CONTRACT_VERSION` 保持 `"2"`；`workspace_open` 响应新增可选字段 `endpointTrees?: EndpointTreeSummary[]`：仅 `formatVersion: 2` 工作区返回（无端点树时为 `[]`），v1 响应通过 `skip_serializing_if = "Option::is_none"` 完全省略该键；`formatVersion` 字段既有不变。
+- 新增 7 个 Command（`stringify!`/`generate_handler!`/`build.rs` AppManifest/`permissions/workspace.toml` 同步，`src/contract/client.ts` 对应方法）：`endpoint_list`、`endpoint_load`、`endpoint_create`、`endpoint_update`、`endpoint_delete`、`endpoint_folder_create`、`endpoint_folder_update`；全部经 `Application` 的 `EndpointWorkspacePort`（适配器实现见 `crates/apix-adapters/src/workspace/v2/endpoint_port.rs`）调用 S2 `V2Workspace` endpoint store，Command 不直接打开 `V2Workspace`。
+- DTO（`crates/apix-core/src/contract/endpoint*.rs` 与生成 `src/contract/generated.ts`）：`EndpointTreeSummary`/`EndpointTreeNodeSummary`、`EndpointListParams`/`EndpointListResponse`（含 `collectionId`/`treeRevision`/`endpoints`）、`EndpointSummary`、`EndpointLoadParams`/`EndpointLoadResponse`（`endpoint` + `effective`）、`EndpointDto`/`EndpointDraftDto`/`EndpointOperationDto`/`EndpointHttpExtensionDto`/`EndpointAuthEnvelopeDto`/`EndpointScriptsDto`/`EndpointExecutionDto`/`EndpointMetadataDto`/`EndpointUpdatedBy`/`ProtocolType`）、`EndpointCreateParams`/`EndpointUpdateParams`/`EndpointDeleteParams`/`EndpointFolderCreateParams`/`EndpointFolderUpdateParams`、`EndpointFolderDto`/`EndpointNodeDto`、三态覆盖 `EndpointVariablesOverride`/`EndpointScriptSlotOverride`/`EndpointScriptsOverride`/`EndpointNetworkOverride`/`EndpointTimeoutOverride`（`{mode:"inherit"}`/`{mode:"clear"}`/`{mode:"set", value}`）、`EffectiveEndpointDto`/`EffectiveEndpointAuthDto`/`EffectiveEndpointAuthSource`。`timeoutMs` 仍为 `DecimalU64` 十进制字符串；未知字段由 Rust 严格拒绝。
+- 错误码：`ENDPOINT_NOT_FOUND`、`ENDPOINT_FOLDER_NOT_FOUND` 进入生成常量 `ENDPOINT_NOT_FOUND_ERROR_CODE` / `ENDPOINT_FOLDER_NOT_FOUND_ERROR_CODE`（`src/contract/generated.ts`）；`SAVE_CONFLICT`（`details.currentRevision`）、`WORKSPACE_READ_ONLY`、`WORKSPACE_LOCKED`、`STORAGE_ERROR`、`INVALID_INPUT` 沿用既有形状。
+- 前端：侧栏在 `endpointTrees` 存在时渲染 Folder + Endpoint 混合树行（`endpoint-folder:<id>` / `endpoint:<id>` 键），点击端点复用既有 `RequestTabs` 打开只读标签并渲染 `EndpointPlaceholder`（name/method/path/protocol/有效 auth 摘要，右上角“v2 端点”，无编辑控件）；auth 摘要复用 `authModel.resolveEffectiveAuth`，入参由 Endpoint `operation.auth` 与 `EffectiveEndpoint.auth` 拼接；v1 工作区因 `endpointTrees === undefined` 不渲染任何端点节点。步骤与证据见 `docs/reviews/V0.2-001-S3-summary.md` 与 `docs/reviews/evidence/V0.2-001-S3-*`。
+
+## 23. V0.2-002 S2 DataModel / ResponseMap Command 与只读展示（IPC `"2"`）
+
+- `IPC_CONTRACT_VERSION` 保持 `"2"`；`workspace_open` 形状不变。新增 9 个 Command（`stringify!`/`generate_handler!`/`build.rs`/`permissions/workspace.toml`/`src/contract/client.ts` 同步）：`datamodel_list`、`datamodel_load`、`datamodel_create`、`datamodel_update`、`datamodel_delete`、`response_map_load`、`response_map_create`、`response_map_update`、`response_map_delete`。全部经 `Application` 的 `DataModelWorkspacePort`（适配器 `crates/apix-adapters/src/workspace/v2/datamodel_port.rs`）调用 S1 `V2Workspace` store。
+- 参数：`datamodel_list({ collectionId })`；`datamodel_load({ datamodelId })` 按工作区定位、允许跨集合；`datamodel_create({ collectionId, draft })`；`datamodel_update({ datamodel, baseRevision })`；`datamodel_delete({ datamodelId, baseRevision })`；ResponseMap 命令均带 `collectionId`，load/create/delete 另带 `endpointId`。Schema 线上形状为 JSON Schema 对象（与 §22 落盘一致），由 S1 `schema_from_value`/`schema_to_value` 转换，不暴露内部 tagged enum。
+- 错误码：`DATAMODEL_NOT_FOUND`、`RESPONSE_MAP_NOT_FOUND` 进入生成常量；`SAVE_CONFLICT`（`details.currentRevision`）、`WORKSPACE_READ_ONLY`、`STORAGE_ERROR`、`INVALID_INPUT`、`WORKSPACE_LOCKED` 沿用既有形状。v1：`datamodel_list` 返回空列表，写命令 `WORKSPACE_READ_ONLY`。
+- 前端本批只读：v2 集合下列出 DataModel，点击打开只读详情（name、schema 对象、examples、`$ref` 目标 id）；Endpoint 只读占位展示已绑定 ResponseMap 的状态码与 body `$ref`。不改 Endpoint 编辑器，不提供前端写入口。

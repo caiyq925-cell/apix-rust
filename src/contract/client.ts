@@ -61,6 +61,29 @@ import {
   ENDPOINT_LIST_COMMAND,
   ENDPOINT_LOAD_COMMAND,
   ENDPOINT_UPDATE_COMMAND,
+  DATAMODEL_LIST_COMMAND,
+  DATAMODEL_LOAD_COMMAND,
+  DATAMODEL_CREATE_COMMAND,
+  DATAMODEL_UPDATE_COMMAND,
+  DATAMODEL_DELETE_COMMAND,
+  RESPONSE_MAP_LOAD_COMMAND,
+  RESPONSE_MAP_CREATE_COMMAND,
+  RESPONSE_MAP_UPDATE_COMMAND,
+  RESPONSE_MAP_DELETE_COMMAND,
+  type DataModelCreateParams,
+  type DataModelDeleteParams,
+  type DataModelDeleteResponse,
+  type DataModelDto,
+  type DataModelListParams,
+  type DataModelListResponse,
+  type DataModelLoadParams,
+  type DataModelUpdateParams,
+  type EndpointResponseMapDto,
+  type ResponseMapCreateParams,
+  type ResponseMapDeleteParams,
+  type ResponseMapDeleteResponse,
+  type ResponseMapLoadParams,
+  type ResponseMapUpdateParams,
   type EndpointCreateParams,
   type EndpointDeleteParams,
   type EndpointDto,
@@ -344,6 +367,33 @@ export const desktopClient = {
   },
   endpointFolderLoad(params: EndpointFolderLoadParams): Promise<EndpointFolderDto> {
     return invoke<EndpointFolderDto>(ENDPOINT_FOLDER_LOAD_COMMAND, { params });
+  },
+  datamodelList(params: DataModelListParams): Promise<DataModelListResponse> {
+    return invoke<DataModelListResponse>(DATAMODEL_LIST_COMMAND, { params });
+  },
+  datamodelLoad(params: DataModelLoadParams): Promise<DataModelDto> {
+    return invoke<DataModelDto>(DATAMODEL_LOAD_COMMAND, { params });
+  },
+  datamodelCreate(params: DataModelCreateParams): Promise<DataModelDto> {
+    return invoke<DataModelDto>(DATAMODEL_CREATE_COMMAND, { params });
+  },
+  datamodelUpdate(params: DataModelUpdateParams): Promise<DataModelDto> {
+    return invoke<DataModelDto>(DATAMODEL_UPDATE_COMMAND, { params });
+  },
+  datamodelDelete(params: DataModelDeleteParams): Promise<DataModelDeleteResponse> {
+    return invoke<DataModelDeleteResponse>(DATAMODEL_DELETE_COMMAND, { params });
+  },
+  responseMapLoad(params: ResponseMapLoadParams): Promise<EndpointResponseMapDto> {
+    return invoke<EndpointResponseMapDto>(RESPONSE_MAP_LOAD_COMMAND, { params });
+  },
+  responseMapCreate(params: ResponseMapCreateParams): Promise<EndpointResponseMapDto> {
+    return invoke<EndpointResponseMapDto>(RESPONSE_MAP_CREATE_COMMAND, { params });
+  },
+  responseMapUpdate(params: ResponseMapUpdateParams): Promise<EndpointResponseMapDto> {
+    return invoke<EndpointResponseMapDto>(RESPONSE_MAP_UPDATE_COMMAND, { params });
+  },
+  responseMapDelete(params: ResponseMapDeleteParams): Promise<ResponseMapDeleteResponse> {
+    return invoke<ResponseMapDeleteResponse>(RESPONSE_MAP_DELETE_COMMAND, { params });
   },
 };
 

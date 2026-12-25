@@ -1,0 +1,108 @@
+{
+  "task": "V0.2-002 S2",
+  "title": "DataModel/ResponseMap commands and read-only UI (real desktop smoke)",
+  "date": "2026-12-25",
+  "identifier": "dev.apix.desktop.v02002s2smoke",
+  "build": {
+    "distM0Js": "main-C0HTA3Dl.js",
+    "distM0JsSha256": "b2e1090e83d8bef2163c7120d4e77a94368001b4c772bda1d6e5054fa55a865a",
+    "distM0Css": "main-BrJj00-z.css",
+    "distM0CssSha256": "852041527c9517c7eb1983c870c133c83e94a5be3248d7c59b344db84eaa6a46",
+    "exeSha256": "25cf5050845e1fc6d2d769d52f942eb7d8feaaf835765112c42b53d439d794a2"
+  },
+  "knownToast": "environment_list/auth_list remain v1-only on this v2 fixture; pre-existing B08 boundary",
+  "viewport": {
+    "w": 1280,
+    "h": 800,
+    "dpr": 1.25,
+    "theme": "dark",
+    "lang": "zh-CN"
+  },
+  "checks": [
+    {
+      "name": "viewport 1280x800 dark zh",
+      "ok": true,
+      "detail": {
+        "w": 1280,
+        "h": 800,
+        "dpr": 1.25,
+        "theme": "dark",
+        "lang": "zh-CN"
+      }
+    },
+    {
+      "name": "datamodel list visible",
+      "ok": true,
+      "detail": [
+        "User",
+        "UserRef"
+      ]
+    },
+    {
+      "name": "datamodel list geometry",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "width": 215.1999969482422,
+        "height": 18,
+        "inViewport": true,
+        "hit": true,
+        "text": "User"
+      }
+    },
+    {
+      "name": "screenshot datamodel list",
+      "ok": true,
+      "detail": "V0.2-002-S2-datamodel-list-1280x800-dark-zh.png"
+    },
+    {
+      "name": "datamodel detail shows name schema and cross-collection $ref",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "readonly": "true",
+        "controls": 0,
+        "name": "UserRef",
+        "schema": "{\n  \"$ref\": \"dm-f207fbdaea7548f198eec1e447e5a354\"\n}",
+        "refs": "dm-f207fbdaea7548f198eec1e447e5a354",
+        "examples": "无",
+        "inViewport": true,
+        "hit": true
+      }
+    },
+    {
+      "name": "screenshot datamodel detail",
+      "ok": true,
+      "detail": "V0.2-002-S2-datamodel-detail-1280x800-dark-zh.png"
+    },
+    {
+      "name": "endpoint readonly shows status codes and body $ref",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "readonly": "true",
+        "controls": 0,
+        "status": "200, 404",
+        "bodyRef": "dm-f207fbdaea7548f198eec1e447e5a354",
+        "inViewport": true
+      }
+    },
+    {
+      "name": "screenshot endpoint response",
+      "ok": true,
+      "detail": "V0.2-002-S2-endpoint-response-1280x800-dark-zh.png"
+    },
+    {
+      "name": "no console errors or exceptions",
+      "ok": true,
+      "detail": {
+        "consoleErrors": 0,
+        "exceptions": 0
+      }
+    }
+  ],
+  "passed": 9,
+  "total": 9,
+  "consoleErrors": 0,
+  "exceptions": 0
+}

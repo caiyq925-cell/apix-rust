@@ -86,14 +86,14 @@ import {
   CollectionSearchResults,
   CollectionSidebarActions,
   CollectionTreeMenu,
-  EndpointTabPanel,
-  EndpointTreeSection,
+  AssetReadOnlyStage,
+  CollectionAssetSections,
   RequestAuthTabSlot,
   handleCollectionTreeKeyDown,
   type RequestSearchEntry,
   useCollectionSearch,
   useEndpointEditorSessions,
-  useEndpointTabs,
+  useAssetTabs,
 } from './features/collections';
 import {
   RequestTabs,
@@ -175,7 +175,6 @@ import {
   defaultResponseExampleName,
   draftFromDefinition,
   draftFromExample,
-  type ExecutionState,
   exampleCopyName,
   exampleResponseFromExecution,
   isTerminalPhase,
@@ -190,6 +189,7 @@ import {
   toApiError,
   withTemporaryVariables,
 } from './workbench';
+import { historyStatusLabel, phaseLabel } from './workbenchLabels';
 import './styles.css';
 export function App() {
   const [language, setLanguage] = useState<Language>('zh');
@@ -347,7 +347,14 @@ export function App() {
       if (info.closedTabId !== '') focusTabSoon(nextActiveId);
     },
   });
-  const { activeEndpointTab, openEndpoint, closeEndpointTabs } = useEndpointTabs(tabs);
+  const {
+    activeEndpointTab,
+    openEndpoint,
+    closeEndpointTabs,
+    activeDataModelTab,
+    openDataModel,
+    readOnlyAssetTab,
+  } = useAssetTabs(tabs);
   const activeTab = tabs.activeTab;
   const draft = activeTab.draft;
   const activeRequestId = activeTab.requestId;
@@ -666,41 +673,6 @@ export function App() {
   );
 
   const errorText = (error: ApiError): string => apiErrorText(error, t);
-
-  const historyStatusLabel = (
-    status: HistoryItem['status'],
-    errorCode: HistoryItem['errorCode'] = null,
-  ): string => {
-    if (errorCode === 'TLS_ERROR') {
-      return t('tlsFailedShort');
-    }
-    switch (status) {
-      case 'success':
-        return t('historyStatusSuccess');
-      case 'httpError':
-        return t('historyStatusHttpError');
-      case 'transportFailed':
-        return t('historyStatusTransportFailed');
-      case 'cancelled':
-        return t('historyStatusCancelled');
-    }
-  };
-
-  const phaseLabel = (phase: ExecutionState['phase']): string => {
-    switch (phase) {
-      case 'starting':
-      case 'running':
-        return t('statusRunning');
-      case 'cancelling':
-        return t('statusCancelling');
-      case 'completed':
-        return t('statusCompleted');
-      case 'failed':
-        return t('statusFailed');
-      case 'cancelled':
-        return t('statusCancelled');
-    }
-  };
 
   const loadHistory = useCallback(
     async (cursor: string | null, append: boolean): Promise<boolean> => {
@@ -4566,7 +4538,7 @@ export function App() {
                 ? renderFolderNode(node, collection, null, 2)
                 : renderRequestNode(node.requestId, collection, null, 2),
             )}
-            <EndpointTreeSection
+            <CollectionAssetSections
               collectionId={collection.id}
               workspace={workspace}
               collapsed={collapsedTree}
@@ -4582,6 +4554,7 @@ export function App() {
               onFocusKey={setTreeFocusedKey}
               itemRefs={treeItemRefs}
               onOpenEndpoint={openEndpoint}
+              onOpenDataModel={openDataModel}
               onWorkspaceChange={applyWorkspaceView}
               onEndpointDeleted={closeEndpointTabs}
               pushToast={pushToast}
@@ -4614,7 +4587,7 @@ export function App() {
       ? {
           phaseClass: historyDetail.item.status,
           tone: chipToneForHistory(historyDetail.item.status, historyDetail.item.httpStatus),
-          label: historyStatusLabel(historyDetail.item.status, historyDetail.item.errorCode),
+          label: historyStatusLabel(t, historyDetail.item.status, historyDetail.item.errorCode),
           httpStatus: historyDetail.item.httpStatus,
           durationMs: historyDetail.item.durationMs,
           bodySizeBytes: historyDetail.item.bodySizeBytes,
@@ -4627,7 +4600,7 @@ export function App() {
             label:
               execution.phase === 'failed' && execution.error?.code === 'TLS_ERROR'
                 ? t('tlsFailedShort')
-                : phaseLabel(execution.phase),
+                : phaseLabel(t, execution.phase),
             httpStatus: execution.httpStatus,
             durationMs: execution.durationMs,
             bodySizeBytes: execution.bodySizeBytes,
@@ -5053,7 +5026,7 @@ export function App() {
                       <span
                         className={`status-chip tone-${chipToneForHistory(item.status, item.httpStatus)} status-${item.status}`}
                       >
-                        {historyStatusLabel(item.status, item.errorCode)}
+                        {historyStatusLabel(t, item.status, item.errorCode)}
                       </span>
                       <span className="history-meta">
                         {item.httpStatus !== null ? `HTTP ${item.httpStatus} · ` : ''}
@@ -5110,7 +5083,7 @@ export function App() {
                 }}
                 authControl={
                   <RequestAuthTabSlot
-                    hidden={activeEndpointTab !== null}
+                    hidden={readOnlyAssetTab}
                     draft={draft}
                     desktopReady={desktopReady}
                     auth={auth}
@@ -5119,10 +5092,11 @@ export function App() {
                   />
                 }
               />
-              {activeEndpointTab !== null ? (
-                <EndpointTabPanel
+              {readOnlyAssetTab ? (
+                <AssetReadOnlyStage
                   tabId={activeTab.id}
                   endpointTab={activeEndpointTab}
+                  datamodelTab={activeDataModelTab}
                   controller={endpointEditor}
                   desktopReady={desktopReady}
                   auth={auth}
@@ -5132,7 +5106,7 @@ export function App() {
               {auth.panelOpen ? (
                 <AuthPanel t={t} desktopReady={desktopReady} controller={auth} />
               ) : null}
-              {activeEndpointTab === null && examplePanelOpen ? (
+              {!readOnlyAssetTab && examplePanelOpen ? (
                 <div
                   id="example-panel"
                   ref={examplePanelRef}
@@ -5308,7 +5282,7 @@ export function App() {
                   )}
                 </div>
               ) : null}
-              {activeEndpointTab === null ? (
+              {!readOnlyAssetTab ? (
                 <>
                   <div
                     className={

@@ -73,8 +73,10 @@ export function EndpointTabPanel({ tabId, endpointTab, controller, desktopReady,
         />
       ) : (
         <EndpointPlaceholder
+          tabId={tabId}
           collectionId={collectionId}
           endpointId={endpointId}
+          desktopReady={desktopReady}
           t={t}
           authConfigs={auth.configs}
         />

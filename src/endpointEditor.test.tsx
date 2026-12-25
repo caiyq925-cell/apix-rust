@@ -2,6 +2,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { desktopClient } from './contract/client';
+import { resetResponseMapEditorSessionsForTests } from './features/collections/responseMapEditorSessions';
+import { resetResponseMapWorkspaceBusForTests } from './features/collections/responseMapWorkspaceBus';
 import {
   type AuthConfig,
   type AuthListResponse,
@@ -657,6 +659,8 @@ describe('V0.2-001 S4 endpoint editor', () => {
   beforeEach(() => resetMocks());
   afterEach(() => {
     cleanup();
+    resetResponseMapEditorSessionsForTests();
+    resetResponseMapWorkspaceBusForTests();
     Reflect.deleteProperty(window, '__TAURI_INTERNALS__');
   });
 
@@ -819,7 +823,11 @@ describe('V0.2-001 S4 endpoint editor', () => {
     await waitFor(() => expect(screen.getByText('v2 端点')).toBeTruthy());
     const placeholder = document.querySelector<HTMLElement>('.endpoint-placeholder');
     expect(placeholder?.dataset.readonly).toBe('true');
-    expect(placeholder?.querySelectorAll('input, textarea, select, button').length).toBe(0);
+    expect(
+      placeholder
+        ?.querySelector('.endpoint-placeholder-fields')
+        ?.querySelectorAll('input, textarea, select, button').length,
+    ).toBe(0);
     expect(document.querySelector('.endpoint-editor')).toBeNull();
     expect(screen.getByRole('button', { name: '编辑端点' })).toBeTruthy();
     expect(screen.queryByLabelText('请求认证')).toBeNull();
@@ -830,6 +838,8 @@ describe('V0.2-001 S4 endpoint tree menus', () => {
   beforeEach(() => resetMocks());
   afterEach(() => {
     cleanup();
+    resetResponseMapEditorSessionsForTests();
+    resetResponseMapWorkspaceBusForTests();
     Reflect.deleteProperty(window, '__TAURI_INTERNALS__');
   });
 
@@ -1018,6 +1028,8 @@ describe('V0.2-001 S4 endpoint/request tab isolation', () => {
   beforeEach(() => resetMocks());
   afterEach(() => {
     cleanup();
+    resetResponseMapEditorSessionsForTests();
+    resetResponseMapWorkspaceBusForTests();
     Reflect.deleteProperty(window, '__TAURI_INTERNALS__');
   });
 
@@ -1053,6 +1065,7 @@ describe('V0.2-001 S4 endpoint/request tab isolation', () => {
     expect(
       document
         .querySelector<HTMLElement>('.endpoint-placeholder')
+        ?.querySelector('.endpoint-placeholder-fields')
         ?.querySelectorAll('input, textarea, select, button').length,
     ).toBe(0);
 

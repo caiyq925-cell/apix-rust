@@ -1,0 +1,69 @@
+/* V0.2-002 S4 ResponseMap create/edit (Route A tokens only). */
+.response-map-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-300);
+}
+.response-map-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--apix-space-200);
+  flex-wrap: wrap;
+}
+.response-map-entry {
+  margin: 0;
+  padding: var(--apix-space-300);
+  border: var(--apix-border-width-default) solid var(--apix-color-border-subtle);
+  border-radius: var(--apix-radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-200);
+  min-width: 0;
+}
+.response-map-entry legend {
+  color: var(--apix-color-text-secondary);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+  padding: 0 var(--apix-space-100);
+}
+.response-map-editor-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-100);
+}
+.response-map-editor-field span {
+  color: var(--apix-color-text-secondary);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+}
+.response-map-editor-field input,
+.response-map-editor-field textarea {
+  width: 100%;
+  min-width: 0;
+  color: var(--apix-color-text-primary);
+  background: var(--apix-color-bg-code);
+  border: var(--apix-border-width-default) solid var(--apix-color-border-default);
+  border-radius: var(--apix-radius-sm);
+  padding: var(--apix-space-200);
+  font-family: var(--apix-font-family-mono);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+}
+.response-map-editor-field textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+.response-map-conflict-region {
+  position: fixed;
+  right: var(--apix-space-400);
+  bottom: calc(var(--apix-size-statusbar) + var(--apix-space-300));
+  z-index: 1001;
+  width: min(360px, calc(100vw - var(--apix-space-700)));
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-200);
+}
+.response-map-conflict-toast {
+  pointer-events: auto;
+}

@@ -4,6 +4,8 @@ import { App } from './App';
 import { desktopClient } from './contract/client';
 import { resetDataModelEditorSessionsForTests } from './features/collections/datamodelEditorSessions';
 import { resetDataModelWorkspaceBusForTests } from './features/collections/datamodelWorkspaceBus';
+import { resetResponseMapEditorSessionsForTests } from './features/collections/responseMapEditorSessions';
+import { resetResponseMapWorkspaceBusForTests } from './features/collections/responseMapWorkspaceBus';
 import {
   type AuthListResponse,
   type DataModelDto,
@@ -288,6 +290,8 @@ describe('V0.2-002 S2 DataModel read-only UI', () => {
     cleanup();
     resetDataModelEditorSessionsForTests();
     resetDataModelWorkspaceBusForTests();
+    resetResponseMapEditorSessionsForTests();
+    resetResponseMapWorkspaceBusForTests();
     Reflect.deleteProperty(window, '__TAURI_INTERNALS__');
   });
 
@@ -325,12 +329,15 @@ describe('V0.2-002 S2 DataModel read-only UI', () => {
   it('shows bound response status codes and body $ref in the endpoint read-only panel', async () => {
     resetMocks(v2Workspace);
     await renderApp();
+    await waitFor(() => expect(screen.getByTitle('GET /users/{id} · Get user')).toBeTruthy());
     fireEvent.click(screen.getByTitle('GET /users/{id} · Get user'));
-    await waitFor(() =>
-      expect(desktopClient.responseMapLoad).toHaveBeenCalledWith({
-        collectionId: COL,
-        endpointId: EP_GET,
-      }),
+    await waitFor(
+      () =>
+        expect(desktopClient.responseMapLoad).toHaveBeenCalledWith({
+          collectionId: COL,
+          endpointId: EP_GET,
+        }),
+      { timeout: 5000 },
     );
     const placeholder = document.querySelector<HTMLElement>('.endpoint-placeholder');
     await waitFor(() =>
@@ -344,6 +351,11 @@ describe('V0.2-002 S2 DataModel read-only UI', () => {
     expect(placeholder?.querySelector('[data-field="response-body-ref"]')?.textContent).toContain(
       DM_USER,
     );
-    expect(placeholder?.querySelectorAll('input, textarea, select, button').length).toBe(0);
+    expect(
+      placeholder
+        ?.querySelector('.endpoint-placeholder-fields')
+        ?.querySelectorAll('input, textarea, select, button').length,
+    ).toBe(0);
+    expect(placeholder?.querySelector('.endpoint-response-map')).not.toBeNull();
   });
 });

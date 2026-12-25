@@ -2,6 +2,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { desktopClient } from './contract/client';
+import { resetResponseMapEditorSessionsForTests } from './features/collections/responseMapEditorSessions';
+import { resetResponseMapWorkspaceBusForTests } from './features/collections/responseMapWorkspaceBus';
 import {
   type AuthListResponse,
   type EndpointLoadResponse,
@@ -357,6 +359,8 @@ describe('V0.2-001 S3 endpoint tree display', () => {
 
   afterEach(() => {
     cleanup();
+    resetResponseMapEditorSessionsForTests();
+    resetResponseMapWorkspaceBusForTests();
     Reflect.deleteProperty(window, '__TAURI_INTERNALS__');
   });
 
@@ -402,7 +406,11 @@ describe('V0.2-001 S3 endpoint tree display', () => {
     expect(placeholder?.textContent).toContain('http');
     expect(placeholder?.textContent).toContain('Bearer Auth');
     expect(placeholder?.textContent).toContain(AUTH_ID);
-    expect(placeholder?.querySelectorAll('input, textarea, select, button').length).toBe(0);
+    expect(
+      placeholder
+        ?.querySelector('.endpoint-placeholder-fields')
+        ?.querySelectorAll('input, textarea, select, button').length,
+    ).toBe(0);
 
     // The request editor is replaced by the read-only placeholder.
     expect(screen.queryByLabelText('请求 URL')).toBeNull();

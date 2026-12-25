@@ -6,6 +6,7 @@ import { DataModelTreeSection } from './DataModelTreeSection';
 import { EndpointTreeSection } from './EndpointTreeSection';
 import type { EndpointTabRef } from './endpointTreeModel';
 import { registerDataModelToast } from './datamodelWorkspaceBus';
+import { registerResponseMapToast } from './responseMapWorkspaceBus';
 
 interface Props {
   collectionId: string;
@@ -32,6 +33,7 @@ interface Props {
 /** Endpoint tree plus DataModel list and create entry for one collection. */
 export function CollectionAssetSections(props: Props) {
   useEffect(() => registerDataModelToast(props.pushToast), [props.pushToast]);
+  useEffect(() => registerResponseMapToast(props.pushToast), [props.pushToast]);
   return (
     <>
       <EndpointTreeSection

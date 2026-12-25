@@ -1,0 +1,16 @@
+PASS viewport 1280x800 dark zh
+PASS create button visible
+PASS create persisted yaml
+PASS created status visible
+PASS screenshot create
+PASS edit save persisted
+PASS saved body $ref visible
+PASS screenshot edit save
+PASS conflict keeps draft
+PASS conflict toast visible
+PASS screenshot conflict
+PASS cancel reload keeps draft
+PASS confirm reload restores saved status
+PASS no console errors or exceptions
+PASS restart still shows saved status and $ref
+TOTALS 15 / 15

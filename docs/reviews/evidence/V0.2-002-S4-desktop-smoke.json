@@ -1,0 +1,156 @@
+{
+  "task": "V0.2-002 S4",
+  "title": "ResponseMap create/edit/save/conflict (real desktop smoke)",
+  "date": "2026-12-25",
+  "identifier": "dev.apix.desktop.v02002s4smoke",
+  "build": {
+    "distM0Js": "main-CHYTU8YF.js",
+    "distM0JsSha256": "fe95067d1578359d66f86ec06c938558207857eadf8ea6a552aa2975498f4b9e",
+    "distM0Css": "main-Cuv_YFbV.css",
+    "distM0CssSha256": "5adfe1e1edfd8e8b8938e0d13fd7c6b27dbb7bbe939b3c33ef48ba19b08c5731",
+    "exeSha256": "14bb3054f868348860a1302ac711f8eea4090190562b08720332e37a98896de6"
+  },
+  "viewport": {
+    "w": 1280,
+    "h": 800,
+    "dpr": 1.25,
+    "theme": "dark",
+    "lang": "zh-CN"
+  },
+  "checks": [
+    {
+      "name": "viewport 1280x800 dark zh",
+      "ok": true,
+      "detail": {
+        "w": 1280,
+        "h": 800,
+        "dpr": 1.25,
+        "theme": "dark",
+        "lang": "zh-CN"
+      }
+    },
+    {
+      "name": "create button visible",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "width": 101.5999984741211,
+        "height": 28,
+        "inViewport": true,
+        "hit": true,
+        "text": "新建多状态响应"
+      }
+    },
+    {
+      "name": "create persisted yaml",
+      "ok": true,
+      "detail": {
+        "file": "C:\\Users\\baozi\\AppData\\Roaming\\dev.apix.desktop.v02002s4smoke\\workspace\\collections\\col-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\responses\\ep-0123456789abcdef0123456789abcdef.yaml",
+        "hasStatus": true
+      }
+    },
+    {
+      "name": "created status visible",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "width": 450.8000183105469,
+        "height": 20,
+        "inViewport": true,
+        "hit": true,
+        "text": "200"
+      }
+    },
+    {
+      "name": "screenshot create",
+      "ok": true,
+      "detail": "V0.2-002-S4-create-1280x800-dark-zh.png"
+    },
+    {
+      "name": "edit save persisted",
+      "ok": true,
+      "detail": {
+        "has201": true,
+        "hasRef": true,
+        "yaml": "formatVersion: 2\nendpointId: ep-0123456789abcdef0123456789abcdef\nrevision: rev-06b62b17b08d4d8fab6f78d6f34fa3f2\nresponses:\n- statusCode:\n  - 200\n  - 201\n  bodySchema:\n    $ref: dm-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+      }
+    },
+    {
+      "name": "saved body $ref visible",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "width": 450.8000183105469,
+        "height": 20,
+        "inViewport": true,
+        "hit": true,
+        "text": "dm-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "name": "screenshot edit save",
+      "ok": true,
+      "detail": "V0.2-002-S4-edit-save-1280x800-dark-zh.png"
+    },
+    {
+      "name": "conflict keeps draft",
+      "ok": true,
+      "detail": {
+        "draftKept": "418"
+      }
+    },
+    {
+      "name": "conflict toast visible",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "width": 360,
+        "height": 101.5999984741211,
+        "inViewport": true,
+        "hit": true,
+        "text": "保存冲突：多状态响应已被其他变更修改，当前草稿未保存。重新加载最新版本"
+      }
+    },
+    {
+      "name": "screenshot conflict",
+      "ok": true,
+      "detail": "V0.2-002-S4-conflict-1280x800-dark-zh.png"
+    },
+    {
+      "name": "cancel reload keeps draft",
+      "ok": true,
+      "detail": {
+        "draftAfterKeep": "418"
+      }
+    },
+    {
+      "name": "confirm reload restores saved status",
+      "ok": true,
+      "detail": {
+        "status": "200, 201"
+      }
+    },
+    {
+      "name": "no console errors or exceptions",
+      "ok": true,
+      "detail": {
+        "consoleErrors": 0,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "restart still shows saved status and $ref",
+      "ok": true,
+      "detail": {
+        "status": "200, 201",
+        "ref": "dm-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "screenshot": "V0.2-002-S4-restart-1280x800-dark-zh.png"
+      }
+    }
+  ],
+  "passed": 15,
+  "total": 15,
+  "consoleErrors": 0,
+  "exceptions": 0,
+  "responseYaml": "C:\\Users\\baozi\\AppData\\Roaming\\dev.apix.desktop.v02002s4smoke\\workspace\\collections\\col-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\responses\\ep-0123456789abcdef0123456789abcdef.yaml"
+}

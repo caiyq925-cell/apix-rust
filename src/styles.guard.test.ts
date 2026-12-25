@@ -16,7 +16,10 @@ const featureCssPaths = [
   'src/features/collections/endpointEditor.css',
   'src/features/tabs/tabs.css',
 ];
-const nestedCssPaths = ['src/features/collections/datamodelEditor.css'];
+const nestedCssPaths = [
+  'src/features/collections/datamodelEditor.css',
+  'src/features/collections/responseMapEditor.css',
+];
 const featureCss = [...featureCssPaths, ...nestedCssPaths]
   .map((file) => readFileSync(resolve(root, file), 'utf8'))
   .join('\n');

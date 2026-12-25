@@ -7,8 +7,10 @@ import { endpointAuthSummary } from './endpointPlaceholderModel';
 import { EndpointResponseMapPanel } from './EndpointResponseMapPanel';
 
 interface Props {
+  tabId: string;
   collectionId: string;
   endpointId: string;
+  desktopReady: boolean;
   t: (key: MessageKey) => string;
   authConfigs: AuthConfig[];
 }
@@ -28,8 +30,15 @@ function authSourceLabel(
   return t('endpointAuthNone');
 }
 
-/** Read-only placeholder panel opened from the sidebar endpoint tree (no editing controls). */
-export function EndpointPlaceholder({ collectionId, endpointId, t, authConfigs }: Props) {
+/** Endpoint field summary; ResponseMap write controls live in the response section. */
+export function EndpointPlaceholder({
+  tabId,
+  collectionId,
+  endpointId,
+  desktopReady,
+  t,
+  authConfigs,
+}: Props) {
   const [state, setState] = useState<LoadState>({ status: 'loading' });
 
   useEffect(() => {
@@ -126,7 +135,13 @@ export function EndpointPlaceholder({ collectionId, endpointId, t, authConfigs }
           </dd>
         </div>
       </dl>
-      <EndpointResponseMapPanel collectionId={collectionId} endpointId={endpointId} t={t} />
+      <EndpointResponseMapPanel
+        tabId={tabId}
+        collectionId={collectionId}
+        endpointId={endpointId}
+        desktopReady={desktopReady}
+        t={t}
+      />
     </section>
   );
 }

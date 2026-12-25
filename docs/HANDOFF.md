@@ -756,3 +756,13 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 - **独立验证**：MSVC fmt/clippy/check/test 全 0，Rust **410 passed + 2 ignored**；前端 format/lint/contract/typecheck/test/build/diff-check 全 0，**32 files / 321 passed**。无 UI 变化，不做桌面证据。
 - **非阻塞观察（P2）**：预检文件曾缺确认痕迹；`$ref` 展开深度与 schema 深度共用上限 16；ResponseMap 部分 CRUD 测试未逐项点名。
 - **下一步**：S2 已 accepted，基线 `ab849cb`。S3 已解锁。不 push。
+
+---
+
+## 26. 2026-12-25 V0.2-002 S2 DataModel / ResponseMap Command 与只读展示（B09，复审通过，accepted）
+
+- **状态**：**accepted（2026-12-25 总监复核通过）**；复核 `docs/reviews/V0.2-002-S2-review.md`、开发总结 `docs/reviews/V0.2-002-S2-summary.md`；验收基线 `ab849cb2162e0d42836e23367295e7c8fbed550e`（`ab849cb`，未 push）。父任务 V0.2-002 仍 `in_development`。
+- **唯一用户结果**：v2 工作区可通过 9 个 Tauri Command 调用 S1 DataModel 与 ResponseMap CRUD；前端在集合内列出 DataModel 并打开只读详情；Endpoint 只读区可见已绑定多状态响应。
+- **独立验证**：MSVC fmt/clippy/check/test 全 0，Rust **412 passed + 2 ignored**；前端 **35 files / 328 passed**；桌面 `V0.2-002-S2-desktop-smoke.json` **9/9 PASS**，3 张截图。
+- **非阻塞观察（P2）**：缺 gate log（已独立重跑）；examples 只展示 label；未绑定空态缺少专项断言；list 失败显示空态；B08 既有 v1-only Toast。
+- **下一步**：S3 已解锁，提示词 `docs/prompts/V0.2-002-S3-datamodel-editor.md`。首次开发先提交一页预检并等待确认。不 push。

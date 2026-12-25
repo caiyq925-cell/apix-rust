@@ -7,7 +7,7 @@
 - 基线内容：`feat: establish accepted M0-004 visual and toast baseline`（M0-004，62 个文件：前端视觉/Toast 实现、证据、总结与复核）
 - 上一基线：`b12909e0f28565f85f0fb36c620c36ef885bae27`（`feat: establish accepted M0-003 hardening baseline`）；再上 `799f6812540e7d00f35499fdc8c7b9286b2024a2`（M0-002）、`f660c88f6395f14d2843c358fa85731efc1625e6`（M0-001）
 - 最近验收基线提交：`14c349f`（`feat: establish accepted V0.1-012 S2b workspace-refresh keyboard V3 baseline`，56 个文件，含 V0.1-012 S2b 刷新安全收口/完整标签键盘/12 矩阵 V3 的代码、测试、评审与证据；未 push）；上一基线 `2726c92`（V0.1-012 S2a）、`371f95a`（V0.1-012 S1）、`dd77591`（V0.1-011）、`ac95c9b`（V0.1-008~010）
-- 当前真实阶段：Wave 1（B01–B07）全部验收完成并推送；V0.1-011 基线 `dd77591`、V0.1-012 S1 基线 `371f95a`、S2a 基线 `2726c92`、S2b 基线 `14c349f` 均已推送 GitHub。**V0.2 已启动：V0.2-001 请求模型 v2 与 Endpoint 层（B08）S1a 复审 accepted，基线 `930b08c`（28 个文件，未 push**；Rust 366+1/前端 27/295）；S1b 已解锁，提示词 `docs/prompts/V0.2-001-S1b-migration-orchestrator.md` 待转交。工作树仅保留其他会话/受保护文件。当前状态以本文件 §0 与最新复核记录为准。
+- 当前真实阶段：Wave 1 完成并推送；**V0.2-001 请求模型 v2 与 Endpoint 层（B08）S1a 基线 `930b08c`、S1b 基线 `4374e23`（均未 push）**；S1 整体完成（Rust 376+2/前端 27/295）。S2（Endpoint/Operation 层）已解锁。工作树仅保留其他会话/受保护文件。当前状态以本文件 §0 与最新复核记录为准。
 - 文档目的：让另一位 AI 不依赖聊天记录，也能以相同角色和标准继续跟进
 
 > 本文件是当前状态快照。后续实际状态以最新评审、`docs/governance/04-roadmap-and-status.md` 和 Git 状态为准；不得把历史快照当成新完成证据。
@@ -20,9 +20,9 @@
 
 1. **必读协议**：`docs/governance/08-task-execution-playbook.md`、`docs/governance/03-delivery-governance.md` §10、`docs/engineering/standards.md` §2.4–§2.7、§3.5。
 2. **任务模板**：后续新任务统一由 `docs/prompts/_TEMPLATE.md` 生成；交接给新 AI 的协议采用提示词为 `docs/prompts/AI-HANDOFF-EXECUTION-PROTOCOL.md`。
-3. **当前工作**：V0.1-001~012 全部 accepted，Wave 1 完成。**V0.2-001 请求模型 v2 与 Endpoint 层（B08）** S1a/S1b 进行中：**S1a 已复审 accepted，基线 `930b08c`（28 个文件，未 push）**（v2 域模型/严格文件模型与校验、纯 v1→v2 映射、v2 加载器 v1 只读兼容与写守卫、WORKSPACE_FORMAT_VERSION_V2=2 常量；Rust 366+1/前端 27/295/门禁全 0；总结 `docs/reviews/V0.2-001-S1a-summary.md`）。**S1b 已解锁**（六步迁移编排/备份/journal/原子替换/回滚），提示词 `docs/prompts/V0.2-001-S1b-migration-orchestrator.md` 待转交。
+3. **当前工作**：V0.1-001~012 全部 accepted，Wave 1 完成。**V0.2-001 请求模型 v2 与 Endpoint 层（B08）** S1a/S1b 全部 accepted：S1a 基线 `930b08c`（v2 域模型/文件模型/映射/只读兼容/写守卫）、S1b 基线 `4374e23`（六步迁移/备份/journal/原子替换/回滚）；Rust 376+2 / 前端 27/295。**S2（Endpoint/Operation 层）已解锁**。
 4. **当前验证节奏**：V0.1-012 起按执行协议拆 `S1/S2/...`，首次子批次先提交一页预检并等待确认；后续按 V1/V2/V3/Rx 分级验证。
-5. **当前下一步**：把 **`docs/prompts/V0.2-001-S1b-migration-orchestrator.md`** 转交开发 AI（按提示词直接实现，六步迁移编排、备份/journal/原子替换/回滚）。S1b 通过后提交 S1b 基线并解锁 V0.2-001 S2（Endpoint/Operation 层）。当前不主动 push S1a/S1b 基线。
+5. **当前下一步**：把 **V0.2-001 S2（Endpoint/Operation 层）** 提示词转交开发 AI，首次先提交预检并等待确认。不主动 commit/push；当前 V0.2-001 全部基线尚未推送。
 
 历史章节（§1～§24）保留用于追溯，除非当前任务引用，否则不是新 AI 首次接手的必读材料。当前事实仍以最新复核记录、本节、`docs/governance/04-roadmap-and-status.md` 和 Git 状态为准。
 

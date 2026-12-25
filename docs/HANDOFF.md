@@ -6,8 +6,8 @@
 - 验收基线提交：`2795d524036b248b601d545a0a5177fca58d55b4`
 - 基线内容：`feat: establish accepted M0-004 visual and toast baseline`（M0-004，62 个文件：前端视觉/Toast 实现、证据、总结与复核）
 - 上一基线：`b12909e0f28565f85f0fb36c620c36ef885bae27`（`feat: establish accepted M0-003 hardening baseline`）；再上 `799f6812540e7d00f35499fdc8c7b9286b2024a2`（M0-002）、`f660c88f6395f14d2843c358fa85731efc1625e6`（M0-001）
-- 最近验收基线提交：`488a387`（`feat: establish accepted V0.2-002 S3 datamodel editor baseline`，含 DataModel 前端创建/编辑/删除、冲突 Toast、测试、总结、复核与桌面证据；未 push）；上一基线 `ab849cb`（V0.2-002 S2）、`9c4c167`（V0.2-002 S1）、`70e7d21`（V0.2-001 S4）
-- 当前真实阶段：Wave 1 完成并推送；**V0.2-001 B08 全部 accepted（未 push）**。**V0.2-002 S1/S2/S3 已 accepted**（基线 `9c4c167` / `ab849cb` / `488a387`，未 push）。**S4 已解锁**，提示词 `docs/prompts/V0.2-002-S4-response-map-editor.md` 待转交。Rust 412+2/前端 37 files/338 passed。
+- 最近验收基线提交：`575ec81`（`feat: establish accepted V0.2-002 S4 response map editor baseline`，含 ResponseMap 前端创建/编辑/删除、冲突 Toast、测试、总结、复核与桌面证据；未 push）；上一基线 `488a387`（V0.2-002 S3）、`ab849cb`（V0.2-002 S2）、`9c4c167`（V0.2-002 S1）、`70e7d21`（V0.2-001 S4）
+- 当前真实阶段：Wave 1 完成并推送；**V0.2-001 B08 全部 accepted（未 push）**。**V0.2-002 S1/S2/S3/S4 已 accepted**（基线 `9c4c167` / `ab849cb` / `488a387` / `575ec81`，未 push）。**S5 已解锁**，提示词 `docs/prompts/V0.2-002-S5-response-validation.md` 待转交。Rust 412+2/前端 39 files/349 passed。
 - 文档目的：让另一位 AI 不依赖聊天记录，也能以相同角色和标准继续跟进
 
 > 本文件是当前状态快照。后续实际状态以最新评审、`docs/governance/04-roadmap-and-status.md` 和 Git 状态为准；不得把历史快照当成新完成证据。
@@ -20,9 +20,9 @@
 
 1. **必读协议**：`docs/governance/08-task-execution-playbook.md`、`docs/governance/03-delivery-governance.md` §10、`docs/engineering/standards.md` §2.4–§2.7、§3.5。
 2. **任务模板**：后续新任务统一由 `docs/prompts/_TEMPLATE.md` 生成；交接给新 AI 的协议采用提示词为 `docs/prompts/AI-HANDOFF-EXECUTION-PROTOCOL.md`。
-3. **当前工作**：V0.1-001~012 全部 accepted，Wave 1 完成。**V0.2-001 B08 全部 accepted**（S1a–S4）。**V0.2-002 S1/S2/S3 accepted**（基线 `9c4c167` / `ab849cb` / `488a387`）。**S4 已解锁**（Endpoint 多状态响应前端创建/编辑/删除）。父任务 B09 仍 `in_development`。
+3. **当前工作**：V0.1-001~012 全部 accepted，Wave 1 完成。**V0.2-001 B08 全部 accepted**（S1a–S4）。**V0.2-002 S1/S2/S3/S4 accepted**（基线 `9c4c167` / `ab849cb` / `488a387` / `575ec81`）。**S5 已解锁**（响应 payload 对照多状态 Schema 校验）。父任务 B09 仍 `in_development`。
 4. **当前验证节奏**：V0.1-012 起按执行协议拆 `S1/S2/...`，首次子批次先提交一页预检并等待确认；后续按 V1/V2/V3/Rx 分级验证。
-5. **当前下一步**：把 **V0.2-002 S4（ResponseMap 前端写入口）** 提示词转交开发 AI，首次先提交预检并等待确认。不主动 commit/push。
+5. **当前下一步**：把 **V0.2-002 S5（响应校验）** 提示词转交开发 AI，首次先提交预检并等待确认。不主动 commit/push。不进入父任务 V3。
 
 ---
 
@@ -775,4 +775,15 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 - **唯一用户结果**：v2 工作区可在前端创建、编辑并保存 DataModel（name、JSON Schema 对象、examples、`$ref`），删除经确认后生效；保存冲突走 DataModel 内 `SAVE_CONFLICT` 两步确认 Toast。
 - **独立验证**：MSVC fmt/clippy/check/test 全 0，Rust **412 passed + 2 ignored**；前端 **37 files / 338 passed**。总监另在隔离桌面 `dev.apix.desktop.s3review` 亲手点击：创建 → 保存 → 冲突取消/确认重载 → 删除 → 重启后仍列出已保存模型。
 - **非阻塞观察（P2）**：引用删除 `STORAGE_ERROR` 与 v1 无写入口仍主要靠 jsdom；`$ref` 成功用例未真正跨集合；`DataModelPlaceholder` 仍导出；B08 既有 v1-only Toast。
-- **下一步**：S4 已解锁，提示词 `docs/prompts/V0.2-002-S4-response-map-editor.md`。首次开发先提交一页预检并等待确认。不 push。
+- **下一步**：S4 已 accepted，基线 `575ec81`。S5 已解锁，提示词 `docs/prompts/V0.2-002-S5-response-validation.md`。首次开发先提交一页预检并等待确认。不 push。
+
+---
+
+## 28. 2026-12-25 V0.2-002 S4 Endpoint 多状态响应前端创建、编辑与删除（B09，复审通过，accepted）
+
+- **状态**：**accepted（2026-12-25 总监复核通过）**；复核 `docs/reviews/V0.2-002-S4-review.md`、开发总结 `docs/reviews/V0.2-002-S4-summary.md`；验收基线 `575ec81871f2df126952c5d9699ef2321616e35d`（`575ec81`，未 push）。父任务 V0.2-002 仍 `in_development`。
+- **唯一用户结果**：v2 Endpoint 可在只读占位的 ResponseMap 区创建、编辑并保存多状态响应（状态码、headers/body Schema、examples），删除经确认后生效；保存冲突走 ResponseMap 内 `SAVE_CONFLICT` 两步确认 Toast。Endpoint 字段保持只读。
+- **独立验证**：MSVC fmt/clippy/check/test 全 0，Rust **412 passed + 2 ignored**；前端 **39 files / 349 passed**。总监另在隔离桌面 `dev.apix.desktop.s4review` 亲手点击：创建 → 保存 → 冲突取消/确认重载 → 删除 → 重启后仍显示 `200, 201` 与 `$ref`。
+- **偏差**：空 headers/body 提交 `{ "type": "null" }`，因为冻结的 S2 `schema_from_ipc` 不接受 JSON `null`；界面仍按无契约显示为空。未改 Command/IPC。
+- **非阻塞观察（P2）**：B08 既有 v1-only Toast；1280×800 下 body Schema 文本区需滚动。
+- **下一步**：S5 已解锁，提示词 `docs/prompts/V0.2-002-S5-response-validation.md`。首次开发先提交一页预检并等待确认。不 push。

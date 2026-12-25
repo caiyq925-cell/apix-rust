@@ -2,11 +2,13 @@
 //! S1a intentionally has no migration orchestration (scan/backup/atomic replace/rollback).
 
 use apix_core::domain::{
-    AppError, AuthConfig, CollectionV2, Environment, PlainVariableScope, RequestDefinitionV2,
-    SavedExampleV2,
+    AppError, AuthConfig, CollectionV2, Endpoint, EndpointTreeV2, Environment, PlainVariableScope,
+    RequestDefinitionV2, SavedExampleV2,
 };
 
 mod backup;
+mod endpoint_files;
+mod endpoint_store;
 pub(super) mod files;
 mod journal;
 mod loader;
@@ -32,6 +34,29 @@ pub fn parse_request_file_v2(raw: &str) -> Result<RequestDefinitionV2, AppError>
 /// Serializes a v2 request envelope with optional fields omitted canonically.
 pub fn serialize_request_file_v2(request: &RequestDefinitionV2) -> Result<String, AppError> {
     request_files::RequestFileV2::from_domain(request).to_yaml()
+}
+
+/// Strict v2 endpoint file parsing (`collections/<id>/endpoints/<endpointId>.yaml`).
+pub fn parse_endpoint_file_v2(raw: &str) -> Result<Endpoint, AppError> {
+    endpoint_files::EndpointFileV2::parse(raw)?.into_domain()
+}
+
+/// Serializes a v2 endpoint file with optional fields omitted canonically.
+pub fn serialize_endpoint_file_v2(endpoint: &Endpoint) -> Result<String, AppError> {
+    endpoint_files::EndpointFileV2::from_domain(endpoint).to_yaml()
+}
+
+/// Strict v2 endpoint tree parsing (`collections/<id>/endpoints.yaml`).
+pub fn parse_endpoint_tree_file_v2(
+    raw: &str,
+    expected_collection_id: &str,
+) -> Result<EndpointTreeV2, AppError> {
+    endpoint_files::EndpointTreeFileV2::parse(raw)?.into_domain(expected_collection_id)
+}
+
+/// Serializes a v2 endpoint tree file with optional fields omitted canonically.
+pub fn serialize_endpoint_tree_file_v2(tree: &EndpointTreeV2) -> Result<String, AppError> {
+    endpoint_files::EndpointTreeFileV2::from_domain(tree).to_yaml()
 }
 
 /// Strict v2 saved example parsing (request snapshot is the shared content body).

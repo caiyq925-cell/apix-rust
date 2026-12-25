@@ -20,7 +20,9 @@ use apix_adapters::workspace::v2::{
 };
 use apix_adapters::workspace::FileWorkspaceRepository;
 use apix_core::domain::{
-    is_safe_revision, sha256_hex, AuthMode, CollectionNode, ImportFormat, RequestProxyMode,
+    is_safe_endpoint_id, is_safe_revision, sha256_hex, AuthMode, BodyKind, CollectionNode,
+    EndpointDraft, EndpointMetadataV2, ExecutionV2, HttpExtensionV2, ImportFormat, KeyValue,
+    ProtocolExtensionV2, ProtocolType, RequestContentV2, RequestProxyMode, ScriptsV2,
 };
 use tempfile::TempDir;
 
@@ -858,6 +860,81 @@ fn held_os_lock_in_another_process_blocks_migration_until_released() {
         assert_eq!(value["formatVersion"].as_u64(), Some(2), "{path}");
     }
     assert!(backup_dir(&root, &report.migration_id)
+        .join(BACKUP_MANIFEST_FILE)
+        .is_file());
+}
+
+#[test]
+fn migrated_workspace_accepts_endpoint_creation_and_keeps_request_ids() {
+    let temp = TempDir::new().unwrap();
+    let root = temp.path();
+    write_v1_fixture(root);
+    let before = workspace_files(root);
+
+    let operation = RequestContentV2 {
+        protocol: ProtocolType::Http,
+        auth: None,
+        variables: vec![],
+        scripts: ScriptsV2::default(),
+        execution: ExecutionV2::default(),
+        extension: ProtocolExtensionV2::Http(HttpExtensionV2 {
+            method: "GET".into(),
+            url: "{{base}}/ping".into(),
+            query: vec![],
+            headers: vec![],
+            body_kind: BodyKind::None,
+            body: String::new(),
+            form_fields: vec![],
+            path_params: vec![],
+            multipart_fields: vec![],
+            body_file_name: None,
+            graphql_variables: String::new(),
+            graphql_operation_name: None,
+        }),
+    };
+    let make_draft = |operation: RequestContentV2| EndpointDraft {
+        name: "Ping".into(),
+        protocol: ProtocolType::Http,
+        path: "/ping".into(),
+        params: vec![KeyValue::enabled("id", "1")],
+        operation,
+        description: None,
+        tags: vec!["migrated".into()],
+        metadata: EndpointMetadataV2::default(),
+    };
+
+    let v1_workspace = V2Workspace::open(root).unwrap();
+    assert!(v1_workspace.is_read_only());
+    let v1_error = v1_workspace
+        .create_endpoint(COL_NODES, None, None, make_draft(operation.clone()), None)
+        .unwrap_err();
+    assert_eq!(v1_error.code, "WORKSPACE_READ_ONLY");
+    assert_eq!(
+        v1_error.message,
+        "Workspace formatVersion 1 is read-only; migrate to formatVersion 2 before writing"
+    );
+    assert!(!root.join(".apix").exists());
+    assert!(workspace_files(root) == before);
+
+    let report = migrate_workspace_v1_to_v2(root).unwrap();
+    let workspace = V2Workspace::open(root).unwrap();
+    assert_eq!(workspace.format_version(), 2);
+    assert!(workspace.load_endpoint_tree(COL_LEGACY).unwrap().is_none());
+    assert!(workspace.load_endpoint_tree(COL_NODES).unwrap().is_none());
+    assert_eq!(workspace.load_request(LEGACY_REQ).unwrap().id.0, LEGACY_REQ);
+    assert_eq!(workspace.load_request(RICH_REQ).unwrap().id.0, RICH_REQ);
+
+    let created = workspace
+        .create_endpoint(COL_NODES, None, None, make_draft(operation), None)
+        .unwrap();
+    assert!(is_safe_endpoint_id(&created.id.0));
+    assert!(is_safe_revision(&created.revision));
+    assert_eq!(workspace.load_request(RICH_REQ).unwrap().id.0, RICH_REQ);
+
+    let reopened = V2Workspace::open(root).unwrap();
+    assert_eq!(reopened.list_endpoints(COL_NODES).unwrap(), vec![created]);
+    assert!(reopened.load_request(LEGACY_REQ).unwrap().id.0 == LEGACY_REQ);
+    assert!(backup_dir(root, &report.migration_id)
         .join(BACKUP_MANIFEST_FILE)
         .is_file());
 }

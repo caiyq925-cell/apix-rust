@@ -8,9 +8,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use apix_core::domain::{
-    collection_request_ids, error_codes, is_safe_example_id, is_safe_local_id,
-    migrate_request_v1_to_v2, migrate_saved_example_v1_to_v2, tree_contains_request, AppError,
-    FieldIssue, RequestDefinitionV2, SavedExampleV2, WorkspaceView,
+    collection_request_ids, endpoint_tree_endpoint_ids, endpoint_tree_folder_ids, error_codes,
+    is_safe_example_id, is_safe_local_id, migrate_request_v1_to_v2, migrate_saved_example_v1_to_v2,
+    tree_contains_request, AppError, CollectionNode, CollectionV2, FieldIssue, RequestDefinitionV2,
+    SavedExampleV2, WorkspaceView,
 };
 use apix_core::ports::IdGenerator;
 use serde::Deserialize;
@@ -74,6 +75,10 @@ impl V2Workspace {
 
     pub fn is_read_only(&self) -> bool {
         self.format_version == 1
+    }
+
+    pub(super) fn root_path(&self) -> &Path {
+        &self.root
     }
 
     /// Shared write guard for every v2 write path: formatVersion 1 workspaces are read-only and
@@ -231,12 +236,14 @@ fn open_v2(root: PathBuf) -> Result<V2Workspace, AppError> {
     let mut collections = Vec::with_capacity(workspace.collections.len());
     let mut requests = Vec::new();
     let mut seen_requests = BTreeSet::new();
+    let mut seen_endpoints = BTreeSet::new();
     for collection_id in &workspace.collections {
         let collection_dir = root.join("collections").join(collection_id);
         let raw = fs::read_to_string(collection_dir.join("collection.yaml"))
             .map_err(|_| AppError::storage("Failed to read collection file"))?;
         let collection = CollectionFileV2::parse(&raw)?.into_domain(collection_id)?;
         validate_collection_variables_file(&root, collection_id)?;
+        validate_endpoint_files(&root, collection_id, &collection, &mut seen_endpoints)?;
         for request_id in collection_request_ids(&collection.nodes) {
             if !seen_requests.insert(request_id.clone()) {
                 return Err(AppError::storage(
@@ -312,6 +319,69 @@ fn validate_optional_scope_files(root: &Path) -> Result<(), AppError> {
         let raw = fs::read_to_string(&network_path)
             .map_err(|_| AppError::storage("Failed to read network file"))?;
         network::parse_network_file_v2(&raw)?;
+    }
+    Ok(())
+}
+
+fn legacy_folder_ids(nodes: &[CollectionNode]) -> BTreeSet<String> {
+    let mut ids = BTreeSet::new();
+    fn visit(nodes: &[CollectionNode], ids: &mut BTreeSet<String>) {
+        for node in nodes {
+            if let CollectionNode::Folder { id, children, .. } = node {
+                ids.insert(id.clone());
+                visit(children, ids);
+            }
+        }
+    }
+    visit(nodes, &mut ids);
+    ids
+}
+
+/// Validates `collections/<id>/endpoints.yaml` and every referenced endpoint file. Unreferenced
+/// endpoint files are tolerated as orphans and skipped.
+fn validate_endpoint_files(
+    root: &Path,
+    collection_id: &str,
+    collection: &CollectionV2,
+    seen_endpoints: &mut BTreeSet<String>,
+) -> Result<(), AppError> {
+    let tree_path = root
+        .join("collections")
+        .join(collection_id)
+        .join("endpoints.yaml");
+    if !tree_path.is_file() {
+        return Ok(());
+    }
+    let raw = fs::read_to_string(&tree_path)
+        .map_err(|_| AppError::storage("Failed to read endpoint tree file"))?;
+    let tree = super::parse_endpoint_tree_file_v2(&raw, collection_id)?;
+    let legacy_ids = legacy_folder_ids(&collection.nodes);
+    for folder_id in endpoint_tree_folder_ids(&tree) {
+        if legacy_ids.contains(&folder_id) {
+            return Err(AppError::storage(
+                "An endpoint folder id conflicts with a collection folder id",
+            ));
+        }
+    }
+    for endpoint_id in endpoint_tree_endpoint_ids(&tree) {
+        if !seen_endpoints.insert(endpoint_id.clone()) {
+            return Err(AppError::storage(
+                "An endpoint id appears in more than one collection",
+            ));
+        }
+        let path = root
+            .join("collections")
+            .join(collection_id)
+            .join("endpoints")
+            .join(format!("{endpoint_id}.yaml"));
+        let raw = fs::read_to_string(path)
+            .map_err(|_| AppError::storage("Collection references an unreadable endpoint"))?;
+        let endpoint = super::parse_endpoint_file_v2(&raw)?;
+        if endpoint.id.0 != endpoint_id {
+            return Err(AppError::storage(
+                "Endpoint file id does not match its filename",
+            ));
+        }
     }
     Ok(())
 }

@@ -749,3 +749,46 @@ response:                # 可省略或为 null（仅请求用例）
   - 其他版本（0、3+）返回 `UNSUPPORTED_FORMAT`；缺失 `apix.yaml`/损坏返回 `STORAGE_ERROR`。
   - 写守卫：`ensure_writable()` 对 v1 返回 `WORKSPACE_READ_ONLY`（`retryable=false`，固定消息 `Workspace formatVersion 1 is read-only; migrate to formatVersion 2 before writing`，不携带路径/文件名）；`save_request_skeleton` 等写路径在 S1a 仅保留骨架（v1 命中守卫在上述目录/锁/临时文件创建前拒绝，v2 为 `unreachable!`，真实写入在 S1b 激活）。
 - **实现位置与测试**：`crates/apix-core/src/domain/{workspace_v2.rs,workspace_migration.rs,limits.rs,hash.rs}`；`crates/apix-adapters/src/workspace/{lock.rs,v2/{mod.rs,files.rs,request_files.rs,loader.rs}}`；测试 `crates/apix-core/src/domain/tests/workspace_v2_tests.rs`、`crates/apix-adapters/src/workspace/v2/tests.rs`、`crates/apix-adapters/tests/workspace_v2_compat.rs`（全部临时目录，不触碰真实 `apix.yaml`）。
+
+## 20. V0.2-001 S1b：六步迁移编排、迁移日志恢复与离线回滚
+
+- **入口（纯 Rust，不接 Tauri Command）**：`apix_adapters::workspace::v2::{migrate_workspace_v1_to_v2(root), resume_migration(root), rollback_migration(root, migrationId)}`；同时导出 `MigrationReport`/`MigrationPlan`/`MigrationAssets`/`MigrationFilePlan`、`BackupManifest`/`BackupManifestFile`、`MigrationJournal`/`MigrationJournalPhase`/`JournalFileEntry`、`MigrationResumeOutcome` 与路径常量。IPC 契约版本仍为 `"2"`，Command/权限/UI/SQLite 均不变；`ensure_writable()` 对 v2 返回 `Ok`，单文件 v2 写入留 S2。
+- **六步硬门禁**（全程持有 `.apix/workspace.lock` 排他锁，锁超时返回 `WORKSPACE_LOCKED` 且不写文件；开始前清理本应用 `.<name>.<32hex>.tmp` 残留）：
+  1. **扫描 v1 工作区**：复用既有 v1 严格读取器读取 `apix.yaml`、集合（`nodes` 与旧 `requestIds` 两种形状）、请求、Example、环境、Auth、Globals、集合变量与 `network.yaml`；同时执行跨集合重复请求校验；任何损坏/悬空/非法 v1 资产统一返回 `MIGRATION_CONFLICT`（`retryable=false`，固定消息 `Workspace migration plan has conflicts`），不创建备份/staging/journal。
+  2. **计划与资产统计**：生成确定性 `MigrationPlan`（源/目标版本、集合/文件夹/请求/Example/环境/Auth/Globals/集合变量/网络/文件计数，逐文件 kind、稳定 ID、源/目标字节数与 SHA-256）；逐文件使用 S1a 纯映射（请求信封、Example `RequestContentV2`、旧集合 `requestIds→nodes` 与 `rev-<32hex>` 生成）并不虚构 metadata 字段。
+  3. **校验目标模型与冲突**：把每个目标 YAML 用 v2 严格解析器重新解析并与映射后的域模型逐项相等校验（`WorkspaceFileV2`、`CollectionV2`、`RequestDefinitionV2`、`SavedExampleV2`、`Environment`、`AuthConfig`、`PlainVariableScope`、`NetworkScope`）；失败返回 `MIGRATION_CONFLICT` 且零字节改动。
+  4. **哈希备份**：复制全部扫描到的 v1 文件到 `backups/v1-<migrationId>/`（`migrationId` 为 32 位小写十六进制），写入 `manifest.json`：
+     ```json
+     {
+       "version": 1,
+       "migrationId": "<32hex>",
+       "workspaceId": "ws-...",
+       "sourceFormatVersion": 1,
+       "files": [{ "path": "apix.yaml", "bytes": 123, "sha256": "<64hex>" }]
+     }
+     ```
+     每个备份文件回读比对字节与 SHA-256，manifest 回读重解析并逐项比对；任一步失败删除本次备份并返回 `STORAGE_ERROR`。备份路径只由校验后的 migrationId 推导，manifest 路径必须为安全相对路径、唯一且包含 `apix.yaml`。
+  5. **临时区写出**：在 `.apix/migration/<migrationId>/staging/` 写出完整 v2 树；任一步写失败清理 staging 与本次 backup，原 v1 不变。
+  6. **v2 重载校验**：用 `V2Workspace::open(staging)` 以 v2 加载器完整重载 staging（覆盖全部 v2 文件与引用校验），并核对工作区 ID、集合顺序与请求顺序与计划一致；失败清理 staging 与本次 backup，返回 `MIGRATION_CONFLICT`/`STORAGE_ERROR`，原 v1 不变。
+  7. **原子替换**：写 `.apix/migration/journal.json`（`phase: applying`，含 `migrationId`、`workspaceId`、推导的 `backupDir`/`stagingDir`、`commitFile: apix.yaml`、`commitSha256` 与每文件目标 SHA-256）→ 按排序逐文件 `atomic_write`+rename（`.<name>.<32hex>.tmp`）→ **最后写根 `apix.yaml` 作为提交点** → 回读校验全部目标哈希 → journal 更新 `phase: committed` → 删除 staging 与 journal，**保留 `backups/v1-<migrationId>/`**。替换失败时立即从已校验备份恢复 v1（恢复成功清理 journal/staging，保留备份；恢复失败保留 journal 供下次 `resume_migration` 重试）。
+- **崩溃恢复（`resume_migration(root)`）**：持锁清理陈旧 `.tmp` 后读取严格校验的 journal。提交点判定：`phase == committed` 或根 `apix.yaml` 字节 SHA-256 等于 `commitSha256`。提交点前从校验通过的备份逐文件原子恢复 v1 并回读校验哈希，随后清 journal/staging，返回 `RolledBack`；提交点后不改根文件，仅清 journal/staging，返回 `CleanedCommitted`；无 journal 返回 `NothingToResume`。journal 损坏/未知字段/路径非法或备份缺失/篡改返回 `STORAGE_ERROR` 且不修改根文件；备份始终保留。
+- **离线回滚（`rollback_migration(root, migrationId)`）**：持锁校验 migrationId（非法 `INVALID_INPUT` 字段 `migrationId`；存在其他 migrationId 的 journal 时返回 `STORAGE_ERROR` 不写文件）；先验证 manifest 与全部备份文件字节/SHA-256，再逐文件原子恢复到根并回读校验（删除 journal 记录中不属于备份的迁移新增文件，本批迁移不新增路径），清 journal/staging，保留备份可供重复离线回滚；不访问网络/Keychain。
+- **错误口径**：扫描/目标冲突 `MIGRATION_CONFLICT`（`retryable=false`）；备份/恢复/校验/IO/journal 损坏 `STORAGE_ERROR`（固定脱敏消息，不含路径）；锁超时 `WORKSPACE_LOCKED`（既有固定消息）；非法 migrationId `INVALID_INPUT`。所有失败路径不留下半 v1/半 v2 可读工作区。
+- **实现位置与测试**：`crates/apix-adapters/src/workspace/v2/{migration.rs,journal.rs,backup.rs}`；集成测试 `crates/apix-adapters/tests/workspace_v2_migration.rs`（六步正例与 plan/manifest/根哈希、冲突零改动、staging/backup 故障注入、备份篡改/缺失、崩溃前/后 `resume`、离线 `rollback`、真实子进程持锁；全部临时目录）。
+
+## 21. V0.2-001 S2：Endpoint/Operation 域模型、文件持久化与继承链
+
+- **入口（纯 Rust，不接 Tauri Command）**：`apix_core::domain` 新增 `Endpoint`/`EndpointId`/`EndpointDraft`/`EndpointFolder`/`EndpointNodeV2`/`EndpointTreeV2`/`Override<T>`/`ScriptSlots`/`EndpointMetadataV2`、`is_safe_endpoint_id`、`validate_endpoint_v2`、`validate_endpoint_tree_v2` 与继承解析 `resolve_endpoint_effective`/`resolve_endpoint_in_tree`；`V2Workspace` 新增 `load_endpoint_tree`/`load_endpoint`/`list_endpoints`/`create_endpoint`/`update_endpoint`/`delete_endpoint`/`create_endpoint_folder`/`update_endpoint_folder`/`resolve_endpoint_effective`；导出 `parse_endpoint_file_v2`/`serialize_endpoint_file_v2`/`parse_endpoint_tree_file_v2`/`serialize_endpoint_tree_file_v2`。IPC 契约版本 `"2"`、Command/权限/UI/SQLite/依赖均不变。
+- **文件布局**：`collections/<id>/endpoints/<endpointId>.yaml`（单个 Endpoint，`formatVersion: 2`）与 `collections/<id>/endpoints.yaml`（集合级 Folder+Endpoint 混合树，`formatVersion: 2`、`collectionId`、`revision`、`nodes`）。旧 `collections/<id>/collection.yaml` 的 `nodes` 保持只承载 `req-` 请求节点，v1 读写路径与 v1→v2 映射器不改。
+- **Endpoint 模型与校验**（文件 `deny_unknown_fields`，可选字段省略）：`id`（`ep-<32hex>`）、`revision`（`rev-<32hex>`）、`name`（trim 后 1–128 字节无控制字符）、`protocol`（必须等于 `operation.protocol`）、`path`（≤8192 字节且无 NUL）、`params`（≤64 行，key 为合法 path 参数名，value ≤2048 字节）、`description`（≤4096 字节无 NUL，可选）、`tags`（≤32 个、≤64 字节、无首尾空白/控制字符、不可重复，可选）、`metadata`（`source/operationKey(≤256)/createdAt/updatedAt(RFC 3339)/updatedBy`，可选；`metadata.tags` 非空拒绝，tags 仅用顶层字段）、`operation`（内嵌 `RequestContentV2` 信封体，复用 S1a 校验，字段错误前缀 `operation.`）。
+- **混合树与覆盖三态**：`nodes` 支持 `kind: folder`（`id: fld-<32hex>`、`name`、`authMode: inherit|none|config` + `authRef`、`variables`、`scripts`、`network`、`timeoutMs`、`children` 递归）与 `kind: endpoint`（`endpointId: ep-...`）。`variables/scripts/network/timeoutMs` 使用 `Override<T>` 三态：**键省略 = inherit；显式 `null` = clear（阻断外层）；有值 = set**；`scripts` 支持整块 `null` 及 `preRequest/postResponse` 槽位级三态。约束：节点数 ≤5000、Folder 深度 ≤8、folder id 与 endpoint id 在树内唯一、endpoint id 跨集合唯一、folder id 不与同集合旧 `nodes` 中的 folder id 冲突。
+- **继承合并（Endpoint → 父 Folder → 祖 Folder → Collection → 全局缺省）**：
+  - **auth**：Endpoint `operation.auth` 缺失/空对象/`mode: inherit` 沿父 Folder（`inherit` 继续）向上，遇到 `mode: none` 阻断返回无认证，遇到 `mode: config` 取 `authRef`（来源标记 Endpoint/Folder/Collection/None）；Folder/Collection 全为 inherit 时落到 Collection 根配置；Collection 禁止 `inherit`。
+  - **variables**：按层近→远收集（Endpoint `operation.variables` → Folder 链 `variables` → `collections/<id>/variables.yaml` → `globals.yaml`），同一 key 由近层覆盖远层、未遮蔽的远层行保留、同层重复 key 保留；任一 Folder 的 `variables: null` 阻断后立即停止，不再回退到祖 Folder、Collection 或 Globals（Endpoint 自身行仍保留）。
+  - **scripts**：`preRequest` 与 `postResponse` 独立解析，最近的非 inherit 值生效；`Clear` 清空该槽位并阻断外层；Endpoint 的 `Some(text)` 生效、`None` 视为继承；`scripts: null` 同时清空两槽位并阻断外层。
+  - **timeoutMs**：Endpoint `operation.execution.timeoutMs` 非默认值 30000 时优先；等于默认 30000 视为未覆盖，沿 Folder 链取最近值；遇到 `Clear` 阻断并回落到默认 30000；全局缺省 30000。
+  - **network**：Endpoint `operation.execution.network` 与各 Folder 的 `network` 按 `RequestNetwork` 字段级稀疏覆盖（最近层 `Some` 字段优先）；Folder `network: null` 阻断外层 RequestNetwork 覆盖；结果与工作区 `network.yaml` 的 `NetworkSettings` 通过既有 `apply_request_network` 合成最终网络设置。
+- **稳定 ID 与乐观锁**：新建 Endpoint 通过 `UuidGenerator.next_id("ep")` 生成 `ep-<32hex>`（uuid v4），新建/修改 revision 生成 `rev-<32hex>`；`endpoints.yaml` 的 `revision` 为树级乐观锁，`create_*`/`update_*`/`delete_*` 先校验 `baseTreeRevision`（创建时 `None` 表示树文件不存在）再递增，冲突返回 `SAVE_CONFLICT`（`details.currentRevision`，树不存在为 `"null"`）且不改文件；更新 Endpoint 额外校验 `baseEndpointRevision`，不匹配返回 `SAVE_CONFLICT`（`currentRevision` 为当前 endpoint revision）。写入持 `.apix/workspace.lock`，先原子写 `endpoints/<id>.yaml`，再原子写 `endpoints.yaml` 作为提交点；创建时树写失败删除本次新建 endpoint 文件，更新时树写失败尽力恢复旧 endpoint 字节；删除先写树再尽力删除 endpoint 文件，残留文件作为孤儿被加载器跳过。`ensure_writable()` 对 v1 返回 `WORKSPACE_READ_ONLY` 且不创建任何目录/锁/文件。
+- **加载与迁移兼容**：`V2Workspace::open` 对 v2 工作区在 `endpoints.yaml` 存在时严格校验树、每个被引用 endpoint 文件存在且 `id` 与文件名一致、endpoint id 不跨集合重复、folder id 不与旧 `nodes` 冲突；未引用的 `endpoints/` 文件按孤儿跳过；v1 工作区不读取 endpoint 文件。S1b 六步迁移仍只产出请求资产，不生成 endpoint；staging 重载经扩展后的 `V2Workspace::open` 校验；旧 `req-` 请求 ID 在迁移前后保持不变，迁移后的 v2 工作区可直接创建/加载 endpoint。
+- **错误口径**：存储文件非法/损坏/ID 不符/悬空引用 `STORAGE_ERROR`（含字段路径）；`formatVersion` 非 2 `UNSUPPORTED_FORMAT`；找不到 Endpoint/Folder `ENDPOINT_NOT_FOUND`/`ENDPOINT_FOLDER_NOT_FOUND`（纯 Rust 错误码，不进入 IPC 契约）；乐观锁冲突 `SAVE_CONFLICT`；输入/模型校验失败 `INVALID_INPUT`；锁超时 `WORKSPACE_LOCKED`。
+- **实现位置与测试**：`crates/apix-core/src/domain/{endpoint.rs,endpoint/inheritance.rs,endpoint/tests.rs}`（经 `workspace_v2.rs` 挂载导出，`domain.rs`/`workspace.rs`/`workspace_migration.rs` 零改动）；`crates/apix-adapters/src/workspace/v2/{endpoint_files.rs,endpoint_store.rs,loader.rs,mod.rs,request_files.rs}`；集成测试 `crates/apix-adapters/tests/workspace_v2_endpoints.rs`（文件往返、三态、CRUD 回路与乐观锁、继承终值、孤儿/悬空/冲突校验）与 `workspace_v2_migration.rs` 新增迁移兼容回归；全部临时目录。

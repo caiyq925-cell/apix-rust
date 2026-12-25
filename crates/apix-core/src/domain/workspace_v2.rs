@@ -1,6 +1,10 @@
 //! Workspace formatVersion 2 domain model: request envelope, protocol extension, collection and
 //! saved example models plus pure validation. No filesystem or IPC dependencies.
 
+#[path = "endpoint.rs"]
+mod endpoint;
+pub use endpoint::*;
+
 use std::collections::BTreeSet;
 
 use super::*;

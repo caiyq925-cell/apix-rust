@@ -77,18 +77,18 @@ pub(super) struct ScriptsFileV2 {
 }
 
 impl ScriptsFileV2 {
-    fn is_empty(&self) -> bool {
+    pub(super) fn is_empty(&self) -> bool {
         self.pre_request.is_none() && self.post_response.is_none()
     }
 
-    fn from_domain(scripts: &ScriptsV2) -> Self {
+    pub(super) fn from_domain(scripts: &ScriptsV2) -> Self {
         Self {
             pre_request: scripts.pre_request.clone(),
             post_response: scripts.post_response.clone(),
         }
     }
 
-    fn into_domain(self) -> ScriptsV2 {
+    pub(super) fn into_domain(self) -> ScriptsV2 {
         ScriptsV2 {
             pre_request: self.pre_request,
             post_response: self.post_response,
@@ -167,7 +167,7 @@ pub(super) struct MetadataFileV2 {
 }
 
 impl MetadataFileV2 {
-    fn is_empty(&self) -> bool {
+    pub(super) fn is_empty(&self) -> bool {
         self.tags.is_empty()
             && self.source.is_none()
             && self.operation_key.is_none()
@@ -176,7 +176,7 @@ impl MetadataFileV2 {
             && self.updated_by.is_none()
     }
 
-    fn from_domain(metadata: &MetadataV2) -> Self {
+    pub(super) fn from_domain(metadata: &MetadataV2) -> Self {
         Self {
             tags: metadata.tags.clone(),
             source: metadata.source.as_ref().map(ImportSourceFile::from_domain),
@@ -187,7 +187,7 @@ impl MetadataFileV2 {
         }
     }
 
-    fn into_domain(self) -> Result<MetadataV2, AppError> {
+    pub(super) fn into_domain(self) -> Result<MetadataV2, AppError> {
         Ok(MetadataV2 {
             tags: self.tags,
             source: match self.source {
@@ -331,14 +331,14 @@ impl ProtocolExtensionFileV2 {
 }
 
 impl AuthEnvelopeFileV2 {
-    fn from_domain(auth: &apix_core::domain::AuthEnvelopeV2) -> Self {
+    pub(super) fn from_domain(auth: &apix_core::domain::AuthEnvelopeV2) -> Self {
         Self {
             mode: auth.mode.map(Into::into),
             reference: auth.reference.clone(),
         }
     }
 
-    fn into_domain(self) -> apix_core::domain::AuthEnvelopeV2 {
+    pub(super) fn into_domain(self) -> apix_core::domain::AuthEnvelopeV2 {
         apix_core::domain::AuthEnvelopeV2 {
             mode: self.mode.map(Into::into),
             reference: self.reference,
@@ -376,11 +376,11 @@ pub(super) struct RequestContentFileV2 {
 }
 
 impl RequestContentFileV2 {
-    fn from_domain(content: &RequestContentV2) -> Self {
+    pub(super) fn from_domain(content: &RequestContentV2) -> Self {
         content_from_domain(content)
     }
 
-    fn into_domain(self) -> Result<RequestContentV2, AppError> {
+    pub(super) fn into_domain(self) -> Result<RequestContentV2, AppError> {
         Ok(RequestContentV2 {
             protocol: self.protocol.into(),
             auth: self.auth.map(AuthEnvelopeFileV2::into_domain),

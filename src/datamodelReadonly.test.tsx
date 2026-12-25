@@ -2,6 +2,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { desktopClient } from './contract/client';
+import { resetDataModelEditorSessionsForTests } from './features/collections/datamodelEditorSessions';
+import { resetDataModelWorkspaceBusForTests } from './features/collections/datamodelWorkspaceBus';
 import {
   type AuthListResponse,
   type DataModelDto,
@@ -52,6 +54,9 @@ vi.mock('./contract/client', () => ({
     endpointLoad: vi.fn(),
     datamodelList: vi.fn(),
     datamodelLoad: vi.fn(),
+    datamodelCreate: vi.fn(),
+    datamodelUpdate: vi.fn(),
+    datamodelDelete: vi.fn(),
     responseMapLoad: vi.fn(),
   },
   createEventChannel: vi.fn(),
@@ -281,32 +286,39 @@ describe('V0.2-002 S2 DataModel read-only UI', () => {
 
   afterEach(() => {
     cleanup();
+    resetDataModelEditorSessionsForTests();
+    resetDataModelWorkspaceBusForTests();
     Reflect.deleteProperty(window, '__TAURI_INTERNALS__');
   });
 
-  it('keeps v1 workspaces free of DataModel rows', async () => {
+  it('keeps v1 workspaces free of DataModel rows and write entry', async () => {
     await renderApp();
     expect(document.querySelector('[data-datamodel-id]')).toBeNull();
     expect(screen.queryByText('数据模型')).toBeNull();
+    expect(screen.queryByLabelText('新建数据模型')).toBeNull();
   });
 
-  it('lists DataModels and opens a read-only detail with schema and $ref targets', async () => {
+  it('lists DataModels and opens an editor with schema and $ref targets', async () => {
     resetMocks(v2Workspace);
     await renderApp();
     await waitFor(() => expect(screen.getByText('User')).toBeTruthy());
     expect(screen.getByText('UserRef')).toBeTruthy();
+    expect(screen.getByLabelText('新建数据模型')).toBeTruthy();
 
     fireEvent.click(screen.getByTitle('UserRef'));
     await waitFor(() =>
       expect(desktopClient.datamodelLoad).toHaveBeenCalledWith({ datamodelId: DM_REF }),
     );
-    const detail = document.querySelector<HTMLElement>('.datamodel-placeholder');
-    expect(detail).not.toBeNull();
-    expect(detail?.dataset.readonly).toBe('true');
-    expect(detail?.querySelector('[data-field="name"]')?.textContent).toBe('UserRef');
-    expect(detail?.querySelector('[data-field="schema"]')?.textContent).toContain('$ref');
-    expect(detail?.querySelector('[data-field="refs"]')?.textContent).toContain(DM_USER);
-    expect(detail?.querySelectorAll('input, textarea, select, button').length).toBe(0);
+    const editor = document.querySelector<HTMLElement>('.datamodel-editor');
+    expect(editor).not.toBeNull();
+    await waitFor(() =>
+      expect(screen.getByLabelText('JSON Schema')).toHaveProperty(
+        'value',
+        expect.stringContaining('$ref'),
+      ),
+    );
+    expect((screen.getByLabelText('名称') as HTMLInputElement).value).toBe('UserRef');
+    expect(editor?.querySelector('[data-field="refs"]')?.textContent).toContain(DM_USER);
     expect(screen.queryByLabelText('请求 URL')).toBeNull();
   });
 

@@ -23,6 +23,7 @@ export { EndpointTreeSection } from './EndpointTreeSection';
 export { CollectionAssetSections } from './CollectionAssetSections';
 export { AssetReadOnlyStage } from './AssetReadOnlyStage';
 export { DataModelPlaceholder } from './DataModelPlaceholder';
+export { DataModelEditor } from './DataModelEditor';
 export { DataModelTreeSection } from './DataModelTreeSection';
 export { useDataModelTabs } from './useDataModelTabs';
 export { useAssetTabs } from './useAssetTabs';

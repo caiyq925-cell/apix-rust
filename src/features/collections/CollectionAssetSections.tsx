@@ -1,10 +1,11 @@
-import type { RefObject } from 'react';
+import { type RefObject, useEffect } from 'react';
 import type { WorkspaceOpenResponse } from '../../contract/generated';
 import type { MessageKey } from '../../i18n';
 import type { ToastDraft } from '../../toast';
 import { DataModelTreeSection } from './DataModelTreeSection';
 import { EndpointTreeSection } from './EndpointTreeSection';
 import type { EndpointTabRef } from './endpointTreeModel';
+import { registerDataModelToast } from './datamodelWorkspaceBus';
 
 interface Props {
   collectionId: string;
@@ -28,8 +29,9 @@ interface Props {
   pushToast: (toast: ToastDraft) => void;
 }
 
-/** Endpoint tree plus read-only DataModel list for one collection. */
+/** Endpoint tree plus DataModel list and create entry for one collection. */
 export function CollectionAssetSections(props: Props) {
+  useEffect(() => registerDataModelToast(props.pushToast), [props.pushToast]);
   return (
     <>
       <EndpointTreeSection
@@ -52,6 +54,7 @@ export function CollectionAssetSections(props: Props) {
       <DataModelTreeSection
         collectionId={props.collectionId}
         workspace={props.workspace}
+        desktopReady={props.desktopReady}
         t={props.t}
         onOpenDataModel={props.onOpenDataModel}
       />

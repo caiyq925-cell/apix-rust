@@ -1,0 +1,109 @@
+/* V0.2-002 S3 DataModel create/edit (Route A tokens only). */
+.datamodel-tree-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--apix-space-200);
+  padding: 0 var(--apix-space-200) 0 0;
+}
+.datamodel-tree-create {
+  flex: 0 0 auto;
+}
+.datamodel-editor {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--apix-color-bg-surface);
+}
+.datamodel-editor-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--apix-space-300);
+  padding: var(--apix-space-200) var(--apix-space-400);
+  border-bottom: var(--apix-border-width-default) solid var(--apix-color-border-subtle);
+  background: var(--apix-color-bg-panel);
+}
+.datamodel-editor-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--apix-space-200);
+  min-width: 0;
+}
+.datamodel-editor-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.datamodel-editor-revision {
+  color: var(--apix-color-text-muted);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+  font-family: var(--apix-font-family-mono);
+}
+.datamodel-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--apix-space-200);
+  flex: 0 0 auto;
+}
+.datamodel-editor-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--apix-space-400);
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-300);
+}
+.datamodel-editor-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-100);
+}
+.datamodel-editor-field span {
+  color: var(--apix-color-text-secondary);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+}
+.datamodel-editor-field input,
+.datamodel-editor-field textarea {
+  width: 100%;
+  min-width: 0;
+  color: var(--apix-color-text-primary);
+  background: var(--apix-color-bg-code);
+  border: var(--apix-border-width-default) solid var(--apix-color-border-default);
+  border-radius: var(--apix-radius-sm);
+  padding: var(--apix-space-200);
+  font-family: var(--apix-font-family-mono);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+}
+.datamodel-editor-field textarea {
+  min-height: 160px;
+  resize: vertical;
+}
+.datamodel-editor-refs {
+  color: var(--apix-color-text-secondary);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+}
+.datamodel-conflict-region {
+  position: fixed;
+  right: var(--apix-space-400);
+  bottom: calc(var(--apix-size-statusbar) + var(--apix-space-300));
+  z-index: 1001;
+  width: min(360px, calc(100vw - var(--apix-space-700)));
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-200);
+}
+.datamodel-conflict-toast {
+  pointer-events: auto;
+}

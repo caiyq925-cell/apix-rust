@@ -1,6 +1,6 @@
 import type { MessageKey } from '../../i18n';
 import type { AuthController } from '../auth/useAuthController';
-import { DataModelPlaceholder } from './DataModelPlaceholder';
+import { DataModelEditor } from './DataModelEditor';
 import { EndpointTabPanel } from './EndpointTabPanel';
 import type { DataModelTabRef } from './useDataModelTabs';
 import type { EndpointTabRef } from './endpointTreeModel';
@@ -16,7 +16,7 @@ interface Props {
   t: (key: MessageKey) => string;
 }
 
-/** Endpoint editor/placeholder or read-only DataModel detail for the active asset tab. */
+/** Endpoint editor/placeholder or DataModel editor for the active asset tab. */
 export function AssetReadOnlyStage({
   tabId,
   endpointTab,
@@ -39,7 +39,15 @@ export function AssetReadOnlyStage({
     );
   }
   if (datamodelTab !== null) {
-    return <DataModelPlaceholder datamodelId={datamodelTab.datamodelId} t={t} />;
+    return (
+      <DataModelEditor
+        tabId={tabId}
+        collectionId={datamodelTab.collectionId}
+        datamodelId={datamodelTab.datamodelId}
+        desktopReady={desktopReady}
+        t={t}
+      />
+    );
   }
   return null;
 }

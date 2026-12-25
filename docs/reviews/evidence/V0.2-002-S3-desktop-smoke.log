@@ -1,0 +1,16 @@
+PASS viewport 1280x800 dark zh
+PASS create button visible
+PASS create persisted yaml
+PASS created list row visible
+PASS screenshot create
+PASS edit save persisted
+PASS editor visible after save
+PASS screenshot edit save
+PASS conflict keeps draft
+PASS conflict toast visible
+PASS screenshot conflict
+PASS cancel reload keeps draft
+PASS confirm reload restores saved name
+PASS no console errors or exceptions
+PASS restart still lists AccountSaved
+TOTALS 15 / 15

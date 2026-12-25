@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TabsController } from '../tabs';
+import { dropDataModelSessionsExcept } from './datamodelEditorSessions';
+import { registerDataModelTabs } from './datamodelWorkspaceBus';
 
 export interface DataModelTabRef {
   collectionId: string;
@@ -7,7 +9,7 @@ export interface DataModelTabRef {
   name: string;
 }
 
-/** Maps blank request tabs to DataModel read-only detail targets. */
+/** Maps blank request tabs to DataModel editor targets. */
 export function useDataModelTabs(tabs: TabsController) {
   const [datamodelTabs, setDatamodelTabs] = useState<Record<string, DataModelTabRef>>({});
   const datamodelTabsRef = useRef(datamodelTabs);
@@ -19,6 +21,7 @@ export function useDataModelTabs(tabs: TabsController) {
     const alive = new Set(tabs.tabs.filter((tab) => !tab.closing).map((tab) => tab.id));
     const current = datamodelTabsRef.current;
     const keys = Object.keys(current);
+    dropDataModelSessionsExcept(alive);
     if (keys.every((key) => alive.has(key))) return;
     const next = { ...current };
     for (const key of keys) {
@@ -55,5 +58,43 @@ export function useDataModelTabs(tabs: TabsController) {
     [],
   );
 
-  return { datamodelTabs, activeDataModelTab, openDataModel };
+  const closeDataModelTabs = useCallback((collectionId: string, datamodelId: string) => {
+    const controller = tabsRef.current;
+    const matches = Object.entries(datamodelTabsRef.current).filter(
+      ([, entry]) => entry.collectionId === collectionId && entry.datamodelId === datamodelId,
+    );
+    if (matches.length === 0) return;
+    for (const [tabId] of matches) controller.closeTabNow(tabId);
+    const next = { ...datamodelTabsRef.current };
+    for (const [tabId] of matches) delete next[tabId];
+    datamodelTabsRef.current = next;
+    setDatamodelTabs(next);
+  }, []);
+
+  const renameDataModelTab = useCallback((datamodelId: string, name: string, dirty: boolean) => {
+    const controller = tabsRef.current;
+    const matches = Object.entries(datamodelTabsRef.current).filter(
+      ([, entry]) => entry.datamodelId === datamodelId,
+    );
+    if (matches.length === 0) return;
+    const next = { ...datamodelTabsRef.current };
+    for (const [tabId, entry] of matches) {
+      next[tabId] = { ...entry, name };
+      controller.updateTab(tabId, (tab) => {
+        if (tab.dirty === dirty && tab.draft.name === name) return tab;
+        return { ...tab, dirty, draft: { ...tab.draft, name } };
+      });
+    }
+    datamodelTabsRef.current = next;
+    setDatamodelTabs(next);
+  }, []);
+
+  useEffect(() => {
+    return registerDataModelTabs({
+      closeDataModel: closeDataModelTabs,
+      renameDataModelTab,
+    });
+  }, [closeDataModelTabs, renameDataModelTab]);
+
+  return { datamodelTabs, activeDataModelTab, openDataModel, closeDataModelTabs };
 }

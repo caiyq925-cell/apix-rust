@@ -1,4 +1,5 @@
 /* V0.2-001 S4 endpoint editor, mode bar and endpoint tree menus (Route A tokens only). */
+@import "./datamodelEditor.css";
 .endpoint-tab-panel {
   flex: 1 1 auto;
   min-width: 0;

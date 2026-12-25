@@ -1,0 +1,149 @@
+{
+  "task": "V0.2-002 S3",
+  "title": "DataModel create/edit/save/conflict (real desktop smoke)",
+  "date": "2026-12-25",
+  "identifier": "dev.apix.desktop.v02002s3smoke",
+  "build": {
+    "distM0Js": "main-DSeTaZOn.js",
+    "distM0JsSha256": "b3ddb68ccb2f687bcbfbc257b157da6085175dbb918c13910a26448a4dbd0057",
+    "distM0Css": "main-CTMokCnC.css",
+    "distM0CssSha256": "43c1f9c5945af2b2144f90438e83c0b40879cf57679d182135d3123779b476bb",
+    "exeSha256": "4dc3c409bb4507730c6521b6f2383e3ced3cd24e1a6379294b8e6649af7cece9"
+  },
+  "viewport": {
+    "w": 1280,
+    "h": 800,
+    "dpr": 1.25,
+    "theme": "dark",
+    "lang": "zh-CN"
+  },
+  "checks": [
+    {
+      "name": "viewport 1280x800 dark zh",
+      "ok": true,
+      "detail": {
+        "w": 1280,
+        "h": 800,
+        "dpr": 1.25,
+        "theme": "dark",
+        "lang": "zh-CN"
+      }
+    },
+    {
+      "name": "create button visible",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "width": 24,
+        "height": 24,
+        "inViewport": true,
+        "hit": true,
+        "text": ""
+      }
+    },
+    {
+      "name": "create persisted yaml",
+      "ok": true,
+      "detail": {
+        "file": "C:\\Users\\baozi\\AppData\\Roaming\\dev.apix.desktop.v02002s3smoke\\workspace\\collections\\col-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\datamodels\\dm-de94e8d577bf4023a7a1d77539ac5b6d.yaml",
+        "hasName": true
+      }
+    },
+    {
+      "name": "created list row visible",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "width": 215.1999969482422,
+        "height": 18,
+        "inViewport": true,
+        "hit": true,
+        "text": "Account"
+      }
+    },
+    {
+      "name": "screenshot create",
+      "ok": true,
+      "detail": "V0.2-002-S3-create-1280x800-dark-zh.png"
+    },
+    {
+      "name": "edit save persisted",
+      "ok": true,
+      "detail": {
+        "hasName": true
+      }
+    },
+    {
+      "name": "editor visible after save",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "width": 1000,
+        "height": 690,
+        "inViewport": true,
+        "hit": true,
+        "text": "AccountSaved数据模型rev-0ba2e7bc24734e74b92178f05268d956已保存保存删除名称描述JSON Schema{\n  \"p"
+      }
+    },
+    {
+      "name": "screenshot edit save",
+      "ok": true,
+      "detail": "V0.2-002-S3-edit-save-1280x800-dark-zh.png"
+    },
+    {
+      "name": "conflict keeps draft",
+      "ok": true,
+      "detail": {
+        "draftKept": "DraftKeep"
+      }
+    },
+    {
+      "name": "conflict toast visible",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "width": 360,
+        "height": 101.5999984741211,
+        "inViewport": true,
+        "hit": true,
+        "text": "保存冲突：数据模型已被其他变更修改，当前草稿未保存。重新加载最新版本"
+      }
+    },
+    {
+      "name": "screenshot conflict",
+      "ok": true,
+      "detail": "V0.2-002-S3-conflict-1280x800-dark-zh.png"
+    },
+    {
+      "name": "cancel reload keeps draft",
+      "ok": true,
+      "detail": {
+        "draftAfterKeep": "DraftKeep"
+      }
+    },
+    {
+      "name": "confirm reload restores saved name",
+      "ok": true,
+      "detail": {
+        "name": "AccountSaved"
+      }
+    },
+    {
+      "name": "no console errors or exceptions",
+      "ok": true,
+      "detail": {
+        "consoleErrors": 0,
+        "exceptions": 0
+      }
+    },
+    {
+      "name": "restart still lists AccountSaved",
+      "ok": true,
+      "detail": "V0.2-002-S3-restart-1280x800-dark-zh.png"
+    }
+  ],
+  "passed": 15,
+  "total": 15,
+  "consoleErrors": 0,
+  "exceptions": 0
+}

@@ -6,12 +6,15 @@ use apix_core::contract::{
     ApiError, AuthClearSecretParams, AuthCreateParams, AuthDeleteParams, AuthSetSecretParams,
     AuthUpdateParams, BodySlice, CancelResponse, CollectionCreateParams, CollectionDeleteParams,
     CollectionUpdateParams, CollectionVariablesLoadParams, CollectionVariablesUpdateParams,
-    EnvironmentClearSecretParams, EnvironmentCreateParams, EnvironmentDeleteParams,
-    EnvironmentListResponse, EnvironmentSetActiveParams, EnvironmentSetSecretParams,
-    EnvironmentUpdateParams, ExampleDeleteParams, ExampleListParams, ExampleLoadParams,
-    ExampleSaveParams, ExecuteResponse, ExecutionEvent as ExecutionEventDto, FolderCreateParams,
-    FolderDeleteParams, FolderUpdateParams, GlobalsUpdateParams, HealthResponse, HistoryListParams,
-    HistoryPage, PlainVariableScope, ReadBodyParams, RequestCancelParams, RequestDeleteParams,
+    EndpointCreateParams, EndpointDeleteParams, EndpointDto, EndpointFolderCreateParams,
+    EndpointFolderUpdateParams, EndpointListParams, EndpointListResponse, EndpointLoadParams,
+    EndpointLoadResponse, EndpointTreeSummary, EndpointUpdateParams, EnvironmentClearSecretParams,
+    EnvironmentCreateParams, EnvironmentDeleteParams, EnvironmentListResponse,
+    EnvironmentSetActiveParams, EnvironmentSetSecretParams, EnvironmentUpdateParams,
+    ExampleDeleteParams, ExampleListParams, ExampleLoadParams, ExampleSaveParams, ExecuteResponse,
+    ExecutionEvent as ExecutionEventDto, FolderCreateParams, FolderDeleteParams,
+    FolderUpdateParams, GlobalsUpdateParams, HealthResponse, HistoryListParams, HistoryPage,
+    PlainVariableScope, ReadBodyParams, RequestCancelParams, RequestDeleteParams,
     RequestExecuteParams, RequestLoadParams, RequestSaveParams, SavedExample,
     SavedExampleListResponse, TreeMoveParams, TreeNodeKind, WorkspaceOpenResponse,
 };
@@ -22,12 +25,14 @@ use tauri::{Manager, State};
 
 mod auth_commands;
 mod core_commands;
+mod endpoint_commands;
 mod example_commands;
 mod import_commands;
 mod network;
 mod variables;
 use auth_commands::*;
 use core_commands::*;
+use endpoint_commands::*;
 use example_commands::*;
 use import_commands::*;
 use network::*;
@@ -308,6 +313,13 @@ pub fn run() {
             folder_delete,
             tree_move,
             request_delete,
+            endpoint_list,
+            endpoint_load,
+            endpoint_create,
+            endpoint_update,
+            endpoint_delete,
+            endpoint_folder_create,
+            endpoint_folder_update,
             example_list,
             example_load,
             example_save,
@@ -345,7 +357,7 @@ mod tests {
     use apix_core::{contract, domain};
     use tempfile::TempDir;
 
-    const ALL_COMMAND_CONSTANTS: [&str; 53] = [
+    const ALL_COMMAND_CONSTANTS: [&str; 60] = [
         contract::HEALTH_CHECK_COMMAND,
         contract::WORKSPACE_OPEN_COMMAND,
         contract::REQUEST_LOAD_COMMAND,
@@ -399,6 +411,13 @@ mod tests {
         contract::IMPORT_PLAN_DISCARD_COMMAND,
         contract::IMPORT_APPLY_COMMAND,
         contract::REQUEST_EXPORT_CURL_COMMAND,
+        contract::ENDPOINT_LIST_COMMAND,
+        contract::ENDPOINT_LOAD_COMMAND,
+        contract::ENDPOINT_CREATE_COMMAND,
+        contract::ENDPOINT_UPDATE_COMMAND,
+        contract::ENDPOINT_DELETE_COMMAND,
+        contract::ENDPOINT_FOLDER_CREATE_COMMAND,
+        contract::ENDPOINT_FOLDER_UPDATE_COMMAND,
     ];
 
     struct CollectSink {
@@ -658,10 +677,38 @@ mod tests {
             apix_core::contract::REQUEST_EXPORT_CURL_COMMAND,
             stringify!(request_export_curl)
         );
-        assert_eq!(ALL_COMMAND_CONSTANTS.len(), 53);
+        assert_eq!(
+            apix_core::contract::ENDPOINT_LIST_COMMAND,
+            stringify!(endpoint_list)
+        );
+        assert_eq!(
+            apix_core::contract::ENDPOINT_LOAD_COMMAND,
+            stringify!(endpoint_load)
+        );
+        assert_eq!(
+            apix_core::contract::ENDPOINT_CREATE_COMMAND,
+            stringify!(endpoint_create)
+        );
+        assert_eq!(
+            apix_core::contract::ENDPOINT_UPDATE_COMMAND,
+            stringify!(endpoint_update)
+        );
+        assert_eq!(
+            apix_core::contract::ENDPOINT_DELETE_COMMAND,
+            stringify!(endpoint_delete)
+        );
+        assert_eq!(
+            apix_core::contract::ENDPOINT_FOLDER_CREATE_COMMAND,
+            stringify!(endpoint_folder_create)
+        );
+        assert_eq!(
+            apix_core::contract::ENDPOINT_FOLDER_UPDATE_COMMAND,
+            stringify!(endpoint_folder_update)
+        );
+        assert_eq!(ALL_COMMAND_CONSTANTS.len(), 60);
         assert_eq!(
             std::collections::BTreeSet::from(ALL_COMMAND_CONSTANTS).len(),
-            53
+            60
         );
     }
 
@@ -1943,6 +1990,7 @@ mod tests {
 
     mod auth_command_tests;
     mod auth_ext_command_tests;
+    mod endpoint_command_tests;
     mod import_command_tests;
     mod network_command_tests;
     mod variable_command_tests;

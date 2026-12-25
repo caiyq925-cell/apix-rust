@@ -52,6 +52,24 @@ import {
   ENVIRONMENT_SET_ACTIVE_COMMAND,
   ENVIRONMENT_SET_SECRET_COMMAND,
   ENVIRONMENT_UPDATE_COMMAND,
+  ENDPOINT_CREATE_COMMAND,
+  ENDPOINT_DELETE_COMMAND,
+  ENDPOINT_FOLDER_CREATE_COMMAND,
+  ENDPOINT_FOLDER_UPDATE_COMMAND,
+  ENDPOINT_LIST_COMMAND,
+  ENDPOINT_LOAD_COMMAND,
+  ENDPOINT_UPDATE_COMMAND,
+  type EndpointCreateParams,
+  type EndpointDeleteParams,
+  type EndpointDto,
+  type EndpointFolderCreateParams,
+  type EndpointFolderUpdateParams,
+  type EndpointListParams,
+  type EndpointListResponse,
+  type EndpointLoadParams,
+  type EndpointLoadResponse,
+  type EndpointTreeSummary,
+  type EndpointUpdateParams,
   EXAMPLE_DELETE_COMMAND,
   EXAMPLE_LIST_COMMAND,
   EXAMPLE_LOAD_COMMAND,
@@ -294,6 +312,27 @@ export const desktopClient = {
   },
   requestExportCurl(params: RequestExportCurlParams): Promise<RequestExportCurlResponse> {
     return invoke<RequestExportCurlResponse>(REQUEST_EXPORT_CURL_COMMAND, { params });
+  },
+  endpointList(params: EndpointListParams): Promise<EndpointListResponse> {
+    return invoke<EndpointListResponse>(ENDPOINT_LIST_COMMAND, { params });
+  },
+  endpointLoad(params: EndpointLoadParams): Promise<EndpointLoadResponse> {
+    return invoke<EndpointLoadResponse>(ENDPOINT_LOAD_COMMAND, { params });
+  },
+  endpointCreate(params: EndpointCreateParams): Promise<EndpointDto> {
+    return invoke<EndpointDto>(ENDPOINT_CREATE_COMMAND, { params });
+  },
+  endpointUpdate(params: EndpointUpdateParams): Promise<EndpointDto> {
+    return invoke<EndpointDto>(ENDPOINT_UPDATE_COMMAND, { params });
+  },
+  endpointDelete(params: EndpointDeleteParams): Promise<EndpointTreeSummary> {
+    return invoke<EndpointTreeSummary>(ENDPOINT_DELETE_COMMAND, { params });
+  },
+  endpointFolderCreate(params: EndpointFolderCreateParams): Promise<EndpointTreeSummary> {
+    return invoke<EndpointTreeSummary>(ENDPOINT_FOLDER_CREATE_COMMAND, { params });
+  },
+  endpointFolderUpdate(params: EndpointFolderUpdateParams): Promise<EndpointTreeSummary> {
+    return invoke<EndpointTreeSummary>(ENDPOINT_FOLDER_UPDATE_COMMAND, { params });
   },
 };
 

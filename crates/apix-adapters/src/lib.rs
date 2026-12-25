@@ -25,6 +25,7 @@ use crate::http::ReqwestTransport;
 use crate::ids::UuidGenerator;
 use crate::keychain::KeyringKeychain;
 use crate::sqlite::SqliteHistoryRepository;
+use crate::workspace::v2::V2EndpointWorkspacePort;
 use crate::workspace::FileWorkspaceRepository;
 
 /// Application service plus the structured report of the startup cleanup pass.
@@ -48,6 +49,7 @@ pub fn compose_with_report_and_keychain(
 ) -> Result<ComposedApplication, AppError> {
     let ids = Arc::new(UuidGenerator);
     let state_root = workspace_root.join(".apix");
+    let endpoint_port = Arc::new(V2EndpointWorkspacePort::new(workspace_root.clone()));
     let workspace = Arc::new(FileWorkspaceRepository::new(
         workspace_root.clone(),
         ids.clone(),
@@ -72,7 +74,8 @@ pub fn compose_with_report_and_keychain(
         dynamic: Arc::new(SystemDynamicValues),
         import_parser: Arc::new(crate::import::UnifiedImportParser),
         lifecycle_guard,
-    });
+    })
+    .with_endpoint_port(endpoint_port);
     Ok(ComposedApplication {
         application,
         startup_report: cleanup.report,

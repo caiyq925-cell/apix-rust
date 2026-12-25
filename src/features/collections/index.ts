@@ -11,6 +11,21 @@ export {
 export { CollectionSearchBar } from './CollectionSearchBar';
 export { CollectionSearchResults } from './CollectionSearchResults';
 export { CollectionSidebarActions } from './CollectionSidebarActions';
+export { CollectionTreeMenu, type CollectionTreeMenuActions } from './CollectionTreeMenu';
+export { EndpointPlaceholder } from './EndpointPlaceholder';
+export { EndpointTreeNodes } from './EndpointTreeNodes';
+export { endpointAuthSummary } from './endpointPlaceholderModel';
+export {
+  type EndpointTabRef,
+  EndpointTreeStructureError,
+  findEndpointInTrees,
+  findEndpointTreeFolder,
+  firstEndpointChildKey,
+  flattenEndpointTree,
+  treeEndpointFolderKey,
+  treeEndpointKey,
+  validateEndpointTreeIds,
+} from './endpointTreeModel';
 export {
   type CollectionSearchState,
   useCollectionSearch,
@@ -23,6 +38,7 @@ export {
 } from './treeKeyboard';
 export {
   collectRequestSearchEntries,
+  moveDialogOptions,
   type RequestSearchEntry,
   requestNameOf,
   requestRowText,

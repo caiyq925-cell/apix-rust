@@ -51,10 +51,18 @@ pub(crate) async fn request_cancel(
 pub(crate) async fn workspace_open_inner(
     app: &Application,
 ) -> Result<WorkspaceOpenResponse, ApiError> {
-    app.workspace_open()
-        .await
-        .map(Into::into)
-        .map_err(Into::into)
+    let mut response: WorkspaceOpenResponse = app.workspace_open().await?.into();
+    if response.format_version == domain::limits::WORKSPACE_FORMAT_VERSION_V2 {
+        let mut trees = Vec::new();
+        for tree in app.workspace_endpoint_trees()? {
+            let endpoints = app.endpoint_list(&tree.collection_id)?;
+            trees.push(apix_core::contract::endpoint_tree_summary(
+                &tree, &endpoints,
+            ));
+        }
+        response.endpoint_trees = Some(trees);
+    }
+    Ok(response)
 }
 
 pub(crate) async fn request_load_inner(

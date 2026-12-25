@@ -1,0 +1,362 @@
+{
+  "task": "V0.2-001 S3",
+  "title": "Tauri endpoint commands + endpoint tree and read-only placeholder (real desktop smoke)",
+  "date": "2026-12-25",
+  "platform": "Windows 11 + WebView2 (msedgewebview2 159.0.4402.78)",
+  "identifier": "dev.apix.desktop.v02001s3smoke",
+  "tempConfig": ".box-agent-scratch/v02001s3/tauri.smoke.conf.json (identifier + frontendDist ../dist-m0 + beforeBuildCommand empty; removed after smoke)",
+  "build": {
+    "distM0Js": "main-CCcaz2xA.js",
+    "distM0JsSha256": "5cf5e3743768b63fa0f3bde206ac621689214f63acb6f398c46083e5f3bf32b5",
+    "distM0Css": "main-omDzxQz0.css",
+    "distM0CssSha256": "716c13b06e3a10a02d678c220c09b02bbe025b7cda84f3d0f2ec9890b6676a0b",
+    "exe": "target/debug/apix-desktop.exe",
+    "exeSha256": "86833c67cd45963432ab7fa04c1d3e5e6d426060d21aca31d640d9e1df09994d"
+  },
+  "fixture": {
+    "source": "v1 workspace migrated by S1b migrate_workspace_v1_to_v2, then endpoint folder/endpoints created via S2 V2Workspace endpoint store; curated copy without legacy request for v2 smoke",
+    "v2YamlHashesBefore": {
+      "./collections/col-default/endpoints/ep-a7f086f13843474a8bd42c259dcd55dc.yaml": "136903e852d409f4691af261e86f079cbc1fcc19e6f39690fe6b14bb8c7348aa",
+      "./authConfigs/auth-0123456789abcdef0123456789abcdef.yaml": "359d041a3d76f34d074822b36ef6b91b3d436535cb86259602c9974787cc3a37",
+      "./apix.yaml": "6266d44e8cd7c6891fa866e848e780bded76180cf2beb6536b88e524404bbdcc",
+      "./collections/col-default/collection.yaml": "759df95642454a223a2f8d340376bc8fc5b6f8214128b084ca43c28c39c6da16",
+      "./environments/env-default.yaml": "80a4ddaf6830bfc4531e6921a1bb7401e4e374014f07522489600c72c1194dbe",
+      "./collections/col-default/endpoints.yaml": "b607b7baf21b14b53b73a8100fffd1fba7603bd67bee2a021edb18f82d000f0b",
+      "./collections/col-default/endpoints/ep-77c8257dfde542999d46be5220817aca.yaml": "be2f45804319850b385b76a6b40abde4d6758d17ac64bfd4b3c53185f0d99ed4",
+      "./globals.yaml": "d49c843f97373ff98a00cd1e631348b419c7d72f7e169b51ac983f25e817e132",
+      "./collections/col-default/endpoints/ep-3855104e1ff5431387e0c75f2be2376c.yaml": "de221a166c1295a725e3226933511182e467f6270d28884957b8ef7ef6dbd50e"
+    },
+    "v2YamlHashesAfter": {
+      "./collections/col-default/endpoints/ep-a7f086f13843474a8bd42c259dcd55dc.yaml": "136903e852d409f4691af261e86f079cbc1fcc19e6f39690fe6b14bb8c7348aa",
+      "./authConfigs/auth-0123456789abcdef0123456789abcdef.yaml": "359d041a3d76f34d074822b36ef6b91b3d436535cb86259602c9974787cc3a37",
+      "./apix.yaml": "6266d44e8cd7c6891fa866e848e780bded76180cf2beb6536b88e524404bbdcc",
+      "./collections/col-default/collection.yaml": "759df95642454a223a2f8d340376bc8fc5b6f8214128b084ca43c28c39c6da16",
+      "./environments/env-default.yaml": "80a4ddaf6830bfc4531e6921a1bb7401e4e374014f07522489600c72c1194dbe",
+      "./collections/col-default/endpoints.yaml": "b607b7baf21b14b53b73a8100fffd1fba7603bd67bee2a021edb18f82d000f0b",
+      "./collections/col-default/endpoints/ep-77c8257dfde542999d46be5220817aca.yaml": "be2f45804319850b385b76a6b40abde4d6758d17ac64bfd4b3c53185f0d99ed4",
+      "./globals.yaml": "d49c843f97373ff98a00cd1e631348b419c7d72f7e169b51ac983f25e817e132",
+      "./collections/col-default/endpoints/ep-3855104e1ff5431387e0c75f2be2376c.yaml": "de221a166c1295a725e3226933511182e467f6270d28884957b8ef7ef6dbd50e"
+    },
+    "persistenceHashesIdentical": true
+  },
+  "phases": {
+    "v1Sidebar": {
+      "checks": [
+        {
+          "name": "v1: no endpoint rows rendered",
+          "ok": true,
+          "detail": "rows=0"
+        },
+        {
+          "name": "v1: no placeholder rendered",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "v1: no v2 endpoint badge",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "v1: legacy request visible in sidebar",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "v1: request editor shows legacy URL",
+          "ok": true,
+          "detail": "http://127.0.0.1:8787/legacy"
+        },
+        {
+          "name": "v1: no horizontal overflow",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "viewport 1280x800",
+          "ok": true,
+          "detail": "{\"w\":1280,\"h\":800,\"dpr\":1.0000000149011612}"
+        }
+      ],
+      "consoleErrors": [],
+      "exceptions": [],
+      "failedRequests": [],
+      "info": {
+        "rows": 0,
+        "placeholder": false,
+        "sidebarText": "集合\n1\n新建\n搜索请求\n方法过滤\n全部方法\nGET\nPOST\nPUT\nPATCH\nDELETE\nHEAD\nOPTIONS\nAPI\nGET\nLegacy request\nYAML · formatVersion 1",
+        "urlValue": "http://127.0.0.1:8787/legacy",
+        "viewport": {
+          "w": 1280,
+          "h": 800,
+          "dpr": 1.0000000149011612
+        },
+        "overflowX": false,
+        "badge": false
+      }
+    },
+    "v2EndpointTreeAndPlaceholder": {
+      "checks": [
+        {
+          "name": "v2: three endpoint rows rendered",
+          "ok": true,
+          "detail": "count=3"
+        },
+        {
+          "name": "v2: folder Users rendered",
+          "ok": true,
+          "detail": "Users"
+        },
+        {
+          "name": "v2: sidebar has Get user / Create user / Health",
+          "ok": true,
+          "detail": "集合 | 0 | 新建 | 搜索请求 | 方法过滤 | 全部方法 | GET | POST | PUT | PATCH | DELETE | HEAD | OPTIONS | API | Users | GET | Get user | /users/{id} | POST | Create user | /users | GET | Health | /health | 暂无请求 | YAML · formatVersion 2"
+        },
+        {
+          "name": "v2: sidebar has endpoint paths",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "v2: endpoint rows have geometry inside viewport",
+          "ok": true,
+          "detail": "[{\"id\":\"ep-3855104e1ff5431387e0c75f2be2376c\",\"text\":\"GETGet user/users/{id}\",\"top\":260.8000183105469,\"left\":74,\"width\":203.1999969482422,\"height\":28,\"hitInside\":true},{\"id\":\"ep-a7f086f13843474a8bd42c259dcd55dc\",\"text\":\"POSTCreate user/users\",\"top\":288.8000183105469,\"left\":74,\"width\":203.1999969482422,\"height\":28,\"hitInside\":true},{\"id\":\"ep-77c8257dfde542999d46be5220817aca\",\"text\":\"GETHealth/health\",\"top\":316.8000183105469,\"left\":62,\"width\":215.1999969482422,\"height\":28,\"hitInside\":true}]"
+        },
+        {
+          "name": "v2: endpoint row hit testing passes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "v2: no horizontal overflow",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "placeholder: readonly attribute",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "placeholder: v2 端点 badge",
+          "ok": true,
+          "detail": "v2 端点"
+        },
+        {
+          "name": "placeholder: name field",
+          "ok": true,
+          "detail": "Get user"
+        },
+        {
+          "name": "placeholder: method field",
+          "ok": true,
+          "detail": "GET"
+        },
+        {
+          "name": "placeholder: path field",
+          "ok": true,
+          "detail": "/users/{id}"
+        },
+        {
+          "name": "placeholder: protocol field",
+          "ok": true,
+          "detail": "http"
+        },
+        {
+          "name": "placeholder: auth summary has folder source and auth id",
+          "ok": true,
+          "detail": "文件夹 · auth-0123456789abcdef0123456789abcdef"
+        },
+        {
+          "name": "placeholder: auth source folder",
+          "ok": true,
+          "detail": "folder"
+        },
+        {
+          "name": "placeholder: no editable controls",
+          "ok": true,
+          "detail": "controls=0"
+        },
+        {
+          "name": "placeholder: request editor not rendered",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "placeholder: tab strip shows endpoint tab",
+          "ok": true,
+          "detail": "GET 请求 | GET Get user"
+        },
+        {
+          "name": "placeholder: visible rect and hit testing",
+          "ok": true,
+          "detail": "{\"top\":84,\"left\":280,\"width\":1000,\"height\":690}"
+        },
+        {
+          "name": "placeholder: no horizontal overflow",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "health endpoint: no-auth summary",
+          "ok": true,
+          "detail": "无认证"
+        }
+      ],
+      "consoleErrors": [],
+      "exceptions": [],
+      "failedRequests": [],
+      "placeholder": {
+        "name": "Get user",
+        "method": "GET",
+        "path": "/users/{id}",
+        "protocol": "http",
+        "auth": "文件夹 · auth-0123456789abcdef0123456789abcdef",
+        "authSource": "folder",
+        "badge": "v2 端点",
+        "readonly": "true",
+        "controls": 0,
+        "rect": {
+          "top": 84,
+          "left": 280,
+          "width": 1000,
+          "height": 690
+        },
+        "hitInside": true
+      },
+      "startupLegacyCommandToasts": [
+        "环境加载失败: Workspace formatVersion is not supported",
+        "认证配置加载失败: Workspace formatVersion is not supported"
+      ],
+      "note": "Existing v1-only legacy commands (environment_list/auth_list) return UNSUPPORTED_FORMAT on formatVersion 2 workspaces; both toasts were closed via the toast close button before screenshots. Not part of the S3 command surface."
+    },
+    "restartPersistence": {
+      "checks": [
+        {
+          "name": "v2: three endpoint rows rendered",
+          "ok": true,
+          "detail": "count=3"
+        },
+        {
+          "name": "v2: folder Users rendered",
+          "ok": true,
+          "detail": "Users"
+        },
+        {
+          "name": "v2: sidebar has Get user / Create user / Health",
+          "ok": true,
+          "detail": "集合 | 0 | 新建 | 搜索请求 | 方法过滤 | 全部方法 | GET | POST | PUT | PATCH | DELETE | HEAD | OPTIONS | API | Users | GET | Get user | /users/{id} | POST | Create user | /users | GET | Health | /health | 暂无请求 | YAML · formatVersion 2"
+        },
+        {
+          "name": "v2: sidebar has endpoint paths",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "v2: endpoint rows have geometry inside viewport",
+          "ok": true,
+          "detail": "[{\"id\":\"ep-3855104e1ff5431387e0c75f2be2376c\",\"text\":\"GETGet user/users/{id}\",\"top\":260.8000183105469,\"left\":74,\"width\":203.1999969482422,\"height\":28,\"hitInside\":true},{\"id\":\"ep-a7f086f13843474a8bd42c259dcd55dc\",\"text\":\"POSTCreate user/users\",\"top\":288.8000183105469,\"left\":74,\"width\":203.1999969482422,\"height\":28,\"hitInside\":true},{\"id\":\"ep-77c8257dfde542999d46be5220817aca\",\"text\":\"GETHealth/health\",\"top\":316.8000183105469,\"left\":62,\"width\":215.1999969482422,\"height\":28,\"hitInside\":true}]"
+        },
+        {
+          "name": "v2: endpoint row hit testing passes",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "v2: no horizontal overflow",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "placeholder: readonly attribute",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "placeholder: v2 端点 badge",
+          "ok": true,
+          "detail": "v2 端点"
+        },
+        {
+          "name": "placeholder: name field",
+          "ok": true,
+          "detail": "Get user"
+        },
+        {
+          "name": "placeholder: method field",
+          "ok": true,
+          "detail": "GET"
+        },
+        {
+          "name": "placeholder: path field",
+          "ok": true,
+          "detail": "/users/{id}"
+        },
+        {
+          "name": "placeholder: protocol field",
+          "ok": true,
+          "detail": "http"
+        },
+        {
+          "name": "placeholder: auth summary has folder source and auth id",
+          "ok": true,
+          "detail": "文件夹 · auth-0123456789abcdef0123456789abcdef"
+        },
+        {
+          "name": "placeholder: auth source folder",
+          "ok": true,
+          "detail": "folder"
+        },
+        {
+          "name": "placeholder: no editable controls",
+          "ok": true,
+          "detail": "controls=0"
+        },
+        {
+          "name": "placeholder: request editor not rendered",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "placeholder: tab strip shows endpoint tab",
+          "ok": true,
+          "detail": "GET 请求 | GET Get user"
+        },
+        {
+          "name": "placeholder: visible rect and hit testing",
+          "ok": true,
+          "detail": "{\"top\":84,\"left\":280,\"width\":1000,\"height\":690}"
+        },
+        {
+          "name": "placeholder: no horizontal overflow",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "health endpoint: no-auth summary",
+          "ok": true,
+          "detail": "无认证"
+        }
+      ],
+      "consoleErrors": [],
+      "exceptions": [],
+      "failedRequests": [],
+      "startupLegacyCommandToasts": [
+        "环境加载失败: Workspace formatVersion is not supported",
+        "认证配置加载失败: Workspace formatVersion is not supported"
+      ]
+    }
+  },
+  "screenshots": [
+    "docs/reviews/evidence/V0.2-001-S3-v1-sidebar-1280x800-dark-zh.png",
+    "docs/reviews/evidence/V0.2-001-S3-v2-endpoint-tree-1280x800-dark-zh.png",
+    "docs/reviews/evidence/V0.2-001-S3-v2-endpoint-placeholder-1280x800-dark-zh.png",
+    "docs/reviews/evidence/V0.2-001-S3-v2-restart-persisted-1280x800-dark-zh.png"
+  ],
+  "totals": {
+    "checksPassed": 49,
+    "checksFailed": 0,
+    "consoleErrors": 0,
+    "exceptions": 0
+  }
+}

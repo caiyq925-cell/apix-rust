@@ -8,6 +8,7 @@ use apix_core::domain::{
 
 mod backup;
 mod endpoint_files;
+mod endpoint_port;
 mod endpoint_store;
 pub(super) mod files;
 mod journal;
@@ -15,6 +16,7 @@ mod loader;
 mod migration;
 pub(super) mod request_files;
 pub use backup::{BackupManifest, BackupManifestFile};
+pub use endpoint_port::V2EndpointWorkspacePort;
 pub use files::WorkspaceFileV2;
 pub use journal::{
     resume_migration, rollback_migration, JournalFileEntry, MigrationJournal,

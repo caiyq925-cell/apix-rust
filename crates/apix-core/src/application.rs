@@ -13,7 +13,8 @@ use crate::domain::limits;
 use crate::domain::{
     self, error_codes, AppError, AuthConfig, AuthConfigCreate, AuthConfigDraft, AuthConfigList,
     AuthConfigView, AuthId, BodySlice, CancelOutcomeKind, CancelResult, CookieJar,
-    DeterministicDynamicValues, Environment, EnvironmentDraft, EnvironmentId, EnvironmentList,
+    DeterministicDynamicValues, EffectiveEndpoint, Endpoint, EndpointDraft, EndpointFolder,
+    EndpointTreeV2, Environment, EnvironmentDraft, EnvironmentId, EnvironmentList,
     EnvironmentListView, EnvironmentVariable, EnvironmentVariableKind, EnvironmentVariableView,
     EnvironmentView, ExecutionEvent, ExecutionEventKind, ExecutionId, ExecutionRecord,
     ExecutionStatus, FieldIssue, HistoryPage, KeyValue, NetworkCertificateStatus, NetworkLoad,
@@ -46,6 +47,59 @@ pub fn health(clock: &impl Clock) -> Health {
     }
 }
 
+/// Port used by [`Application`] to reach the formatVersion 2 endpoint workspace adapter.
+/// Implemented by `apix-adapters` and attached during composition so Tauri commands stay thin
+/// and future CLI/MCP hosts reuse the same use cases.
+pub trait EndpointWorkspacePort: Send + Sync {
+    /// Returns the v2 workspace view when the workspace root is formatVersion 2; `None` lets
+    /// `Application::workspace_open` fall back to the v1 repository (fresh seeding, v1 and
+    /// unsupported-version error semantics stay unchanged).
+    fn workspace_view(&self) -> Result<Option<WorkspaceView>, AppError>;
+    fn endpoint_trees(&self) -> Result<Vec<EndpointTreeV2>, AppError>;
+    fn endpoint_tree(&self, collection_id: &str) -> Result<Option<EndpointTreeV2>, AppError>;
+    fn endpoint_list(&self, collection_id: &str) -> Result<Vec<Endpoint>, AppError>;
+    fn endpoint_load(
+        &self,
+        collection_id: &str,
+        endpoint_id: &str,
+    ) -> Result<(Endpoint, EffectiveEndpoint), AppError>;
+    fn endpoint_create(
+        &self,
+        collection_id: &str,
+        parent_folder_id: Option<&str>,
+        index: Option<usize>,
+        draft: EndpointDraft,
+        base_tree_revision: Option<&str>,
+    ) -> Result<Endpoint, AppError>;
+    fn endpoint_update(
+        &self,
+        collection_id: &str,
+        endpoint: &Endpoint,
+        base_endpoint_revision: &str,
+        base_tree_revision: &str,
+    ) -> Result<Endpoint, AppError>;
+    fn endpoint_delete(
+        &self,
+        collection_id: &str,
+        endpoint_id: &str,
+        base_tree_revision: &str,
+    ) -> Result<(), AppError>;
+    fn endpoint_folder_create(
+        &self,
+        collection_id: &str,
+        parent_folder_id: Option<&str>,
+        index: Option<usize>,
+        name: &str,
+        base_tree_revision: Option<&str>,
+    ) -> Result<EndpointFolder, AppError>;
+    fn endpoint_folder_update(
+        &self,
+        collection_id: &str,
+        folder: &EndpointFolder,
+        base_tree_revision: &str,
+    ) -> Result<EndpointFolder, AppError>;
+}
+
 #[derive(Clone)]
 pub struct Application {
     inner: Arc<Inner>,
@@ -58,6 +112,7 @@ struct Inner {
     oauth2_sessions: Mutex<OAuth2SessionStore>,
     import_sessions: Mutex<import_export::ImportSessions>,
     import_plan_ttl: std::time::Duration,
+    endpoint_port: Option<Arc<dyn EndpointWorkspacePort>>,
 }
 
 #[derive(Default)]
@@ -130,12 +185,124 @@ impl Application {
                 oauth2_sessions: Mutex::new(OAuth2SessionStore::default()),
                 import_sessions: Mutex::new(import_export::ImportSessions::default()),
                 import_plan_ttl: ttl,
+                endpoint_port: None,
             }),
         }
     }
 
+    /// Attaches the v2 endpoint workspace port. Must be called before the application is cloned.
+    pub fn with_endpoint_port(mut self, port: Arc<dyn EndpointWorkspacePort>) -> Self {
+        Arc::get_mut(&mut self.inner)
+            .expect("endpoint port must be attached before cloning Application")
+            .endpoint_port = Some(port);
+        self
+    }
+
+    fn endpoint_port(&self) -> Result<&Arc<dyn EndpointWorkspacePort>, AppError> {
+        self.inner
+            .endpoint_port
+            .as_ref()
+            .ok_or_else(|| AppError::storage("V2 endpoint workspace is not available"))
+    }
+
+    pub fn workspace_endpoint_trees(&self) -> Result<Vec<EndpointTreeV2>, AppError> {
+        self.endpoint_port()?.endpoint_trees()
+    }
+
+    pub fn endpoint_tree(&self, collection_id: &str) -> Result<Option<EndpointTreeV2>, AppError> {
+        self.endpoint_port()?.endpoint_tree(collection_id)
+    }
+
+    pub fn endpoint_list(&self, collection_id: &str) -> Result<Vec<Endpoint>, AppError> {
+        self.endpoint_port()?.endpoint_list(collection_id)
+    }
+
+    pub fn endpoint_load(
+        &self,
+        collection_id: &str,
+        endpoint_id: &str,
+    ) -> Result<(Endpoint, EffectiveEndpoint), AppError> {
+        self.endpoint_port()?
+            .endpoint_load(collection_id, endpoint_id)
+    }
+
+    pub fn endpoint_create(
+        &self,
+        collection_id: &str,
+        parent_folder_id: Option<&str>,
+        index: Option<usize>,
+        draft: EndpointDraft,
+        base_tree_revision: Option<&str>,
+    ) -> Result<Endpoint, AppError> {
+        self.endpoint_port()?.endpoint_create(
+            collection_id,
+            parent_folder_id,
+            index,
+            draft,
+            base_tree_revision,
+        )
+    }
+
+    pub fn endpoint_update(
+        &self,
+        collection_id: &str,
+        endpoint: &Endpoint,
+        base_endpoint_revision: &str,
+        base_tree_revision: &str,
+    ) -> Result<Endpoint, AppError> {
+        self.endpoint_port()?.endpoint_update(
+            collection_id,
+            endpoint,
+            base_endpoint_revision,
+            base_tree_revision,
+        )
+    }
+
+    pub fn endpoint_delete(
+        &self,
+        collection_id: &str,
+        endpoint_id: &str,
+        base_tree_revision: &str,
+    ) -> Result<(), AppError> {
+        self.endpoint_port()?
+            .endpoint_delete(collection_id, endpoint_id, base_tree_revision)
+    }
+
+    pub fn endpoint_folder_create(
+        &self,
+        collection_id: &str,
+        parent_folder_id: Option<&str>,
+        index: Option<usize>,
+        name: &str,
+        base_tree_revision: Option<&str>,
+    ) -> Result<EndpointFolder, AppError> {
+        self.endpoint_port()?.endpoint_folder_create(
+            collection_id,
+            parent_folder_id,
+            index,
+            name,
+            base_tree_revision,
+        )
+    }
+
+    pub fn endpoint_folder_update(
+        &self,
+        collection_id: &str,
+        folder: &EndpointFolder,
+        base_tree_revision: &str,
+    ) -> Result<EndpointFolder, AppError> {
+        self.endpoint_port()?
+            .endpoint_folder_update(collection_id, folder, base_tree_revision)
+    }
+
     pub async fn workspace_open(&self) -> Result<WorkspaceView, AppError> {
-        let view = self.inner.deps.workspace.open().await?;
+        let view = match self.inner.endpoint_port.as_ref() {
+            Some(port) => match port.workspace_view()? {
+                Some(view) => view,
+                None => self.inner.deps.workspace.open().await?,
+            },
+            None => self.inner.deps.workspace.open().await?,
+        };
         {
             let mut import_sessions = self.inner.import_sessions.lock().await;
             if import_sessions.workspace_id.as_deref() != Some(view.workspace_id.as_str()) {

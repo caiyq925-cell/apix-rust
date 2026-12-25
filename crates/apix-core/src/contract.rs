@@ -19,11 +19,18 @@ pub const IPC_CONTRACT_VERSION: &str = "2";
 
 mod auth;
 mod convert;
+mod endpoint;
+mod endpoint_convert;
+mod endpoint_tree;
+mod endpoint_tree_convert;
 mod import_export;
 mod network;
 mod typescript;
 pub use crate::domain::limits::{WORKSPACE_FORMAT_VERSION, WORKSPACE_FORMAT_VERSION_V2};
 pub use auth::*;
+pub use endpoint::*;
+pub use endpoint_tree::*;
+pub use endpoint_tree_convert::*;
 pub use import_export::*;
 pub use network::*;
 
@@ -424,6 +431,9 @@ pub struct WorkspaceOpenResponse {
     pub format_version: u32,
     pub collections: Vec<CollectionSummary>,
     pub requests: Vec<RequestSummary>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub endpoint_trees: Option<Vec<EndpointTreeSummary>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS, Default)]
@@ -1309,6 +1319,7 @@ impl From<domain::WorkspaceView> for WorkspaceOpenResponse {
             format_version: value.format_version,
             collections: value.collections.into_iter().map(Into::into).collect(),
             requests: value.requests.into_iter().map(Into::into).collect(),
+            endpoint_trees: None,
         }
     }
 }
@@ -1871,6 +1882,7 @@ mod tests {
             format_version: 1,
             collections: vec![],
             requests: vec![],
+            endpoint_trees: None,
         };
         assert_eq!(to_value(&workspace).unwrap()["formatVersion"], 1);
     }

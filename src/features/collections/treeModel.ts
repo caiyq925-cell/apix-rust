@@ -1,8 +1,21 @@
-import type { CollectionNode, CollectionSummary, RequestSummary } from '../../contract/generated';
+import type {
+  CollectionNode,
+  CollectionSummary,
+  EndpointTreeSummary,
+  RequestSummary,
+} from '../../contract/generated';
+import { flattenEndpointTree } from './endpointTreeModel';
+
+export interface VisibleEndpointItem {
+  endpointId: string;
+  name: string;
+  method: string;
+  path: string;
+}
 
 export interface VisibleTreeItem {
   key: string;
-  kind: 'collection' | 'folder' | 'request';
+  kind: 'collection' | 'folder' | 'request' | 'endpoint-folder' | 'endpoint';
   id: string;
   collectionId: string;
   parentKey: string | null;
@@ -10,6 +23,7 @@ export interface VisibleTreeItem {
   level: number;
   name: string;
   request?: RequestSummary;
+  endpoint?: VisibleEndpointItem;
 }
 
 export type FolderNode = Extract<CollectionNode, { kind: 'folder' }>;
@@ -200,6 +214,7 @@ export function flattenVisibleTree(
   collections: CollectionSummary[],
   requests: RequestSummary[],
   collapsed: Set<string>,
+  endpointTrees: EndpointTreeSummary[] = [],
 ): VisibleTreeItem[] {
   const output: VisibleTreeItem[] = [];
   const requestMap = new Map<string, RequestSummary>();
@@ -258,6 +273,10 @@ export function flattenVisibleTree(
     });
     if (!collapsed.has(key)) {
       walk(collection.nodes, collection.id, key, null, 2, requestMap);
+      const endpointTree = endpointTrees.find((tree) => tree.collectionId === collection.id);
+      if (endpointTree !== undefined) {
+        output.push(...flattenEndpointTree(endpointTree, collection.id, key, 2, collapsed));
+      }
     }
   }
   return output;
@@ -273,4 +292,30 @@ export function collectRequestIdsFromTree(nodes: CollectionNode[]): string[] {
   };
   walk(nodes);
   return output;
+}
+
+/** Move-dialog folder targets for a collection (root plus all folders except the moved subtree). */
+export function moveDialogOptions(
+  workspace: { collections: CollectionSummary[] } | null,
+  dialog: { collectionId: string; nodeKind: 'folder' | 'request'; nodeId: string },
+  rootLabel: string,
+): { id: string; label: string }[] {
+  const options: { id: string; label: string }[] = [{ id: '', label: rootLabel }];
+  if (workspace === null) return options;
+  const collection = workspace.collections.find((item) => item.id === dialog.collectionId);
+  if (collection === undefined) return options;
+  const excluded = new Set<string>();
+  if (dialog.nodeKind === 'folder') {
+    const folder = findFolderInNodes(collection.nodes, dialog.nodeId);
+    if (folder !== null) {
+      excluded.add(folder.id);
+      collectDescendantFolderIds(folder, excluded);
+    }
+  }
+  const all: { id: string; label: string }[] = [];
+  collectFolderPaths(collection.nodes, '', all);
+  for (const option of all) {
+    if (!excluded.has(option.id)) options.push(option);
+  }
+  return options;
 }

@@ -1,5 +1,11 @@
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
-import type { CollectionNode, CollectionSummary, RequestSummary } from '../../contract/generated';
+import type {
+  CollectionNode,
+  CollectionSummary,
+  EndpointTreeSummary,
+  RequestSummary,
+} from '../../contract/generated';
+import { firstEndpointChildKey } from './endpointTreeModel';
 import {
   findFolderInNodes,
   type VisibleTreeItem,
@@ -18,6 +24,7 @@ export type TreeKeyboardRenameTarget = {
 export interface TreeKeyboardContext {
   collections: CollectionSummary[];
   requests: RequestSummary[];
+  endpointTrees?: EndpointTreeSummary[];
   visibleItems: VisibleTreeItem[];
   collapsed: Set<string>;
   focusedKey: string | null;
@@ -31,6 +38,7 @@ export interface TreeKeyboardContext {
     folderId: string | null,
     trigger: HTMLElement | null,
   ) => void;
+  openEndpoint?: (item: VisibleTreeItem, trigger: HTMLElement | null) => void;
   selectContext: (
     collectionId: string,
     folderId: string | null,
@@ -44,10 +52,15 @@ export interface TreeKeyboardContext {
 export function firstVisibleChildKey(
   collections: CollectionSummary[],
   item: VisibleTreeItem,
+  endpointTrees: EndpointTreeSummary[] = [],
 ): string | null {
   const collection = collections.find((entry) => entry.id === item.collectionId);
   if (collection === undefined) return null;
-  if (item.kind === 'request') return null;
+  if (item.kind === 'request' || item.kind === 'endpoint') return null;
+  if (item.kind === 'endpoint-folder') {
+    const tree = endpointTrees.find((entry) => entry.collectionId === item.collectionId);
+    return tree === undefined ? null : firstEndpointChildKey(tree, item.id);
+  }
   let child: CollectionNode | undefined = collection.nodes[0];
   if (item.kind === 'folder') {
     const folder = findFolderInNodes(collection.nodes, item.id);
@@ -98,15 +111,23 @@ export function handleCollectionTreeKeyDown(
       context.focusKey(context.visibleItems[context.visibleItems.length - 1].key);
       break;
     case 'ArrowRight': {
-      if (current.kind === 'request') break;
+      if (current.kind === 'request' || current.kind === 'endpoint') break;
       event.preventDefault();
       if (context.collapsed.has(current.key)) context.toggleKey(current.key);
-      const childKey = firstVisibleChildKey(context.collections, current);
+      const childKey = firstVisibleChildKey(
+        context.collections,
+        current,
+        context.endpointTrees ?? [],
+      );
       if (childKey !== null) context.focusKey(childKey);
       break;
     }
     case 'ArrowLeft': {
-      if (current.kind !== 'request' && !context.collapsed.has(current.key)) {
+      if (
+        current.kind !== 'request' &&
+        current.kind !== 'endpoint' &&
+        !context.collapsed.has(current.key)
+      ) {
         event.preventDefault();
         context.toggleKey(current.key);
         break;
@@ -121,6 +142,8 @@ export function handleCollectionTreeKeyDown(
       event.preventDefault();
       if (current.kind === 'request') {
         context.openRequest(current.id, current.collectionId, current.parentFolderId, itemElement);
+      } else if (current.kind === 'endpoint') {
+        context.openEndpoint?.(current, itemElement);
       } else {
         context.selectContext(
           current.collectionId,
@@ -133,6 +156,7 @@ export function handleCollectionTreeKeyDown(
     }
     case 'F2': {
       if (context.renameActive) break;
+      if (current.kind === 'endpoint' || current.kind === 'endpoint-folder') break;
       event.preventDefault();
       const summary = context.requests.find((request) => request.id === current.id);
       context.beginRename({

@@ -66,8 +66,6 @@ import {
 } from './contract/generated';
 import { formatByteSize, httpReason } from './displayFormat';
 import {
-  collectDescendantFolderIds,
-  collectFolderPaths,
   collectRequestIdsFromTree,
   type FolderNode,
   findFolderAncestorIds,
@@ -75,6 +73,7 @@ import {
   flattenVisibleTree,
   loadCollapsedTree,
   locateNode,
+  moveDialogOptions,
   requestFullTitle,
   requestRowText,
   TREE_COLLAPSED_STORAGE_KEY,
@@ -86,6 +85,10 @@ import {
   CollectionSearchBar,
   CollectionSearchResults,
   CollectionSidebarActions,
+  CollectionTreeMenu,
+  type EndpointTabRef,
+  EndpointPlaceholder,
+  EndpointTreeNodes,
   handleCollectionTreeKeyDown,
   type RequestSearchEntry,
   useCollectionSearch,
@@ -210,6 +213,7 @@ export function App() {
   const environmentSecretBusyRef = useRef(false);
   const [collapsedTree, setCollapsedTree] = useState<Set<string>>(loadCollapsedTree);
   const [selectedContext, setSelectedContext] = useState<TreeSelection | null>(null);
+  const [endpointTabs, setEndpointTabs] = useState<Record<string, EndpointTabRef>>({});
   const [treeMenu, setTreeMenu] = useState<TreeMenuState | null>(null);
   const [renameTarget, setRenameTarget] = useState<RenameTarget | null>(null);
   const [renameValue, setRenameValue] = useState('');
@@ -341,11 +345,18 @@ export function App() {
     onReloadError: (error) => reportTabLoadError(error, 'reload', pushToast),
     onTabClosed: (nextActiveId, info) => {
       if (info.closedTabId !== '') focusTabSoon(nextActiveId);
+      setEndpointTabs((current) => {
+        if (current[info.closedTabId] === undefined) return current;
+        const next = { ...current };
+        delete next[info.closedTabId];
+        return next;
+      });
     },
   });
   const activeTab = tabs.activeTab;
   const draft = activeTab.draft;
   const activeRequestId = activeTab.requestId;
+  const activeEndpointTab = endpointTabs[activeTab.id] ?? null;
   const dirty = activeTab.dirty;
   const saving = activeTab.saving;
   const editorTab = activeTab.editorTab;
@@ -818,6 +829,22 @@ export function App() {
     });
   };
 
+  const openEndpoint = (collectionId: string, endpointId: string, name: string, method: string) => {
+    setTreeMenu(null);
+    const existing = Object.entries(endpointTabs).find(
+      ([, entry]) => entry.collectionId === collectionId && entry.endpointId === endpointId,
+    );
+    if (existing !== undefined) {
+      tabs.activateTab(existing[0]);
+      return;
+    }
+    const tabId = tabs.newBlankTab(null);
+    tabs.updateTab(tabId, (tab) => ({
+      ...tab,
+      draft: { ...tab.draft, method, url: '', name },
+    }));
+    setEndpointTabs((current) => ({ ...current, [tabId]: { collectionId, endpointId } }));
+  };
   const openSearchEntry = (entry: RequestSearchEntry, trigger: HTMLElement | null) => {
     const context: TreeSelection = {
       collectionId: entry.collectionId,
@@ -4128,7 +4155,12 @@ export function App() {
 
   const visibleTreeItems = useMemo(
     () =>
-      flattenVisibleTree(workspace?.collections ?? [], workspace?.requests ?? [], collapsedTree),
+      flattenVisibleTree(
+        workspace?.collections ?? [],
+        workspace?.requests ?? [],
+        collapsedTree,
+        workspace?.endpointTrees ?? [],
+      ),
     [workspace, collapsedTree],
   );
   const collectionSearch = useCollectionSearch(
@@ -4149,6 +4181,7 @@ export function App() {
     handleCollectionTreeKeyDown(event, {
       collections: workspace?.collections ?? [],
       requests: workspace?.requests ?? [],
+      endpointTrees: workspace?.endpointTrees ?? [],
       visibleItems: visibleTreeItems,
       collapsed: collapsedTree,
       focusedKey: treeFocusedKey,
@@ -4158,6 +4191,15 @@ export function App() {
       toggleKey: toggleTreeKey,
       openRequest: (requestId, collectionId, folderId, trigger) =>
         navigateRequest(requestId, { collectionId, folderId }, trigger),
+      openEndpoint: (item) => {
+        if (item.endpoint === undefined) return;
+        openEndpoint(
+          item.collectionId,
+          item.endpoint.endpointId,
+          item.endpoint.name,
+          item.endpoint.method,
+        );
+      },
       selectContext: (collectionId, folderId, trigger, key) =>
         selectTreeContext({ collectionId, folderId }, trigger, key),
       beginRename: (target) => beginRename(target),
@@ -4179,105 +4221,32 @@ export function App() {
     });
   };
 
-  const renderTreeMenu = (menu: TreeMenuState) => {
-    const collection = workspace?.collections.find((item) => item.id === menu.collectionId) ?? null;
-    const nodeKind = menu.kind === 'folder' ? 'folder' : 'request';
-    const location =
-      menu.kind === 'collection' || collection === null
-        ? null
-        : locateNode(collection, nodeKind, menu.id);
-    const canMoveUp = location !== null && location.index > 0;
-    const canMoveDown = location !== null && location.index < location.siblingCount - 1;
-    const menuKey =
-      menu.kind === 'collection'
-        ? treeCollectionKey(menu.id)
-        : menu.kind === 'folder'
-          ? treeFolderKey(menu.id)
-          : treeRequestKey(menu.id);
-    const closeMenu = () => {
-      setTreeMenu(null);
-      setPendingTreeFocusKey(menuKey);
-    };
-    const actionItem = (key: MessageKey, action: () => void, disabled = false, danger = false) => (
-      <button
-        type="button"
-        role="menuitem"
-        className={danger ? 'tree-menu-item is-danger' : 'tree-menu-item'}
-        disabled={disabled}
-        onClick={(event) => {
-          event.stopPropagation();
-          if (disabled) return;
-          action();
-        }}
-      >
-        {t(key)}
-      </button>
-    );
-    return (
-      <div
-        className="tree-menu"
-        role="menu"
-        aria-label={t('treeActions')}
-        onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            event.preventDefault();
-            event.stopPropagation();
-            closeMenu();
-          }
-        }}
-      >
-        {menu.kind === 'collection' ? (
-          <>
-            {actionItem('treeRename', () => startRenameFromMenu(menu))}
-            {actionItem('treeNewFolder', () => beginNewFolder(menu.collectionId, null))}
-            {actionItem('treeNewRequest', () => {
-              setTreeMenu(null);
-              handleNewRequest({ collectionId: menu.collectionId, folderId: null });
-            })}
-            {actionItem('treeAuthMenu', () => {
-              setTreeMenu(null);
-              auth.openNodeAuth({
-                kind: 'collection',
-                id: menu.collectionId,
-                collectionId: menu.collectionId,
-                name: collection?.name ?? menu.name,
-              });
-            })}
-            {actionItem('treeDelete', () => void handleTreeDelete(menu), false, true)}
-          </>
-        ) : (
-          <>
-            {actionItem('treeRename', () => startRenameFromMenu(menu))}
-            {actionItem('treeMoveUp', () => void handleTreeMoveStep(menu, 'up'), !canMoveUp)}
-            {actionItem('treeMoveDown', () => void handleTreeMoveStep(menu, 'down'), !canMoveDown)}
-            {actionItem('treeMoveInto', () => beginMoveDialog(menu))}
-            {menu.kind === 'folder'
-              ? actionItem('treeAuthMenu', () => {
-                  setTreeMenu(null);
-                  auth.openNodeAuth({
-                    kind: 'folder',
-                    id: menu.id,
-                    collectionId: menu.collectionId,
-                    name: menu.name,
-                  });
-                })
-              : null}
-            {menu.kind === 'folder'
-              ? actionItem('treeNewSubfolder', () => beginNewFolder(menu.collectionId, menu.id))
-              : null}
-            {menu.kind === 'folder'
-              ? actionItem('treeNewRequest', () => {
-                  setTreeMenu(null);
-                  handleNewRequest({ collectionId: menu.collectionId, folderId: menu.id });
-                })
-              : null}
-            {actionItem('treeDelete', () => void handleTreeDelete(menu), false, true)}
-          </>
-        )}
-      </div>
-    );
-  };
+  const renderTreeMenu = (menu: TreeMenuState) => (
+    <CollectionTreeMenu
+      menu={menu}
+      workspace={workspace}
+      t={t}
+      actions={{
+        onClose: (menuKey) => {
+          setTreeMenu(null);
+          setPendingTreeFocusKey(menuKey);
+        },
+        onRename: startRenameFromMenu,
+        onNewFolder: beginNewFolder,
+        onNewRequest: (collectionId, folderId) => {
+          setTreeMenu(null);
+          handleNewRequest({ collectionId, folderId });
+        },
+        onOpenNodeAuth: (kind, id, collectionId, name) => {
+          setTreeMenu(null);
+          auth.openNodeAuth({ kind, id, collectionId, name });
+        },
+        onMoveStep: (target, direction) => void handleTreeMoveStep(target, direction),
+        onMoveInto: beginMoveDialog,
+        onDelete: (target) => void handleTreeDelete(target),
+      }}
+    />
+  );
 
   const renderRenameRow = (targetKey: string) => (
     <form className="tree-rename-form" onSubmit={submitRename}>
@@ -4617,31 +4586,39 @@ export function App() {
                 ? renderFolderNode(node, collection, null, 2)
                 : renderRequestNode(node.requestId, collection, null, 2),
             )}
+            <EndpointTreeNodes
+              nodes={
+                workspace?.endpointTrees?.find((tree) => tree.collectionId === collection.id)
+                  ?.nodes ?? []
+              }
+              collectionId={collection.id}
+              level={2}
+              collapsed={collapsedTree}
+              focusedKey={treeFocusedKey}
+              firstVisibleKey={visibleTreeItems[0]?.key ?? null}
+              activeEndpointId={
+                activeEndpointTab?.collectionId === collection.id
+                  ? activeEndpointTab.endpointId
+                  : null
+              }
+              t={t}
+              onToggle={(targetKey) => {
+                setTreeMenu(null);
+                toggleTreeKey(targetKey);
+              }}
+              onFocusKey={setTreeFocusedKey}
+              registerRef={(targetKey, element) => {
+                if (element !== null) treeItemRefs.current.set(targetKey, element);
+                else treeItemRefs.current.delete(targetKey);
+              }}
+              onOpenEndpoint={(collectionId, endpoint) =>
+                openEndpoint(collectionId, endpoint.endpointId, endpoint.name, endpoint.method)
+              }
+            />
           </div>
         ) : null}
       </div>
     );
-  };
-
-  const moveDialogOptions = (dialog: Extract<TreeDialogState, { kind: 'move' }>) => {
-    const options: { id: string; label: string }[] = [{ id: '', label: t('treeMoveRoot') }];
-    if (workspace === null) return options;
-    const collection = workspace.collections.find((item) => item.id === dialog.collectionId);
-    if (collection === undefined) return options;
-    const excluded = new Set<string>();
-    if (dialog.nodeKind === 'folder') {
-      const folder = findFolderInNodes(collection.nodes, dialog.nodeId);
-      if (folder !== null) {
-        excluded.add(folder.id);
-        collectDescendantFolderIds(folder, excluded);
-      }
-    }
-    const all: { id: string; label: string }[] = [];
-    collectFolderPaths(collection.nodes, '', all);
-    for (const option of all) {
-      if (!excluded.has(option.id)) options.push(option);
-    }
-    return options;
   };
 
   const activeExamples =
@@ -5173,10 +5150,18 @@ export function App() {
                   />
                 }
               />
-              {auth.panelOpen ? (
+              {activeEndpointTab !== null ? (
+                <EndpointPlaceholder
+                  collectionId={activeEndpointTab.collectionId}
+                  endpointId={activeEndpointTab.endpointId}
+                  t={t}
+                  authConfigs={auth.configs}
+                />
+              ) : null}
+              {activeEndpointTab === null && auth.panelOpen ? (
                 <AuthPanel t={t} desktopReady={desktopReady} controller={auth} />
               ) : null}
-              {examplePanelOpen ? (
+              {activeEndpointTab === null && examplePanelOpen ? (
                 <div
                   id="example-panel"
                   ref={examplePanelRef}
@@ -5352,613 +5337,628 @@ export function App() {
                   )}
                 </div>
               ) : null}
-              <div
-                className={
-                  editorTab === 'body' &&
-                  (draft.bodyKind === 'formUrlEncoded' ||
-                    draft.bodyKind === 'formData' ||
-                    draft.bodyKind === 'graphql')
-                    ? 'request-pane request-pane-form'
-                    : 'request-pane'
-                }
-              >
-                <RequestAuthStatus
-                  t={t}
-                  draft={draft}
-                  configs={auth.configs}
-                  workspace={workspace}
-                  activeCollectionId={activeCollectionId}
-                  pendingPlacement={pendingPlacement}
-                />
-                <div className="request-bar">
-                  <div className="omnibar">
-                    <label className="field-method">
-                      <span className="sr-only">{t('method')}</span>
-                      <select
-                        className={`method-select method-${draft.method.toLowerCase()}`}
-                        aria-label={t('method')}
-                        value={draft.method}
-                        disabled={!desktopReady}
-                        onChange={(event) =>
-                          updateDraft((current) => ({ ...current, method: event.target.value }))
-                        }
-                      >
-                        <option value="GET">GET</option>
-                        <option value="POST">POST</option>
-                        <option value="PUT">PUT</option>
-                        <option value="DELETE">DELETE</option>
-                        <option value="PATCH">PATCH</option>
-                        <option value="HEAD">HEAD</option>
-                        <option value="OPTIONS">OPTIONS</option>
-                      </select>
-                    </label>
-                    <span className="omnibar-divider" aria-hidden="true" />
-                    <label className="field-url">
-                      <span className="sr-only">{t('url')}</span>
-                      <input
-                        type="text"
-                        data-field="url"
-                        aria-label={t('url')}
-                        value={draft.url}
-                        disabled={!desktopReady}
-                        placeholder={t('urlPlaceholder')}
-                        onChange={(event) =>
-                          updateDraft((current) => ({ ...current, url: event.target.value }))
-                        }
-                      />
-                    </label>
-                  </div>
-                  <span className={dirty ? 'dirty-badge is-dirty' : 'dirty-badge'}>
-                    {dirty ? <span className="dirty-dot" aria-hidden="true" /> : null}
-                    {dirty ? t('dirty') : t('saved')}
-                  </span>
-                  <button
-                    type="button"
-                    className="ghost-button save-button"
-                    aria-label={t('save')}
-                    disabled={!desktopReady || !dirty || saving}
-                    onClick={() => void handleSave()}
+              {activeEndpointTab === null ? (
+                <>
+                  <div
+                    className={
+                      editorTab === 'body' &&
+                      (draft.bodyKind === 'formUrlEncoded' ||
+                        draft.bodyKind === 'formData' ||
+                        draft.bodyKind === 'graphql')
+                        ? 'request-pane request-pane-form'
+                        : 'request-pane'
+                    }
                   >
-                    <SaveIcon className="icon-md" />
-                    <span>{saving ? t('saving') : t('save')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    ref={examplePanelButtonRef}
-                    className="outline-button small-button example-toggle-button"
-                    disabled={!desktopReady || activeRequestId === null}
-                    aria-expanded={examplePanelOpen}
-                    aria-controls="example-panel"
-                    aria-label={t('examples')}
-                    title={activeRequestId === null ? t('examplesNeedSave') : t('examples')}
-                    onClick={(event) => toggleExamplePanel(event.currentTarget)}
-                  >
-                    {t('examples')}
-                    {exampleCount !== null ? ` (${exampleCount})` : ''}
-                  </button>
-                  {executionRunning ? (
-                    <button
-                      type="button"
-                      className="send-button cancel-button"
-                      disabled={
-                        execution?.phase === 'cancelling' ||
-                        execution?.cancelRequested === true ||
-                        execution?.cancelInFlight === true
-                      }
-                      onClick={handleCancel}
-                    >
-                      {execution?.phase === 'cancelling' ? t('cancelling') : t('cancel')}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="send-button"
-                      disabled={
-                        !desktopReady || workspaceLoading || !canAcceptNewExecution(execution)
-                      }
-                      onClick={() => void handleExecute()}
-                    >
-                      {t('send')}
-                    </button>
-                  )}
-                </div>
-                <div className="subtabs-row">
-                  <div className="subtabs" role="tablist" aria-label={t('requestTitle')}>
-                    {(['params', 'headers', 'body', 'network'] as const).map((tab) => (
+                    <RequestAuthStatus
+                      t={t}
+                      draft={draft}
+                      configs={auth.configs}
+                      workspace={workspace}
+                      activeCollectionId={activeCollectionId}
+                      pendingPlacement={pendingPlacement}
+                    />
+                    <div className="request-bar">
+                      <div className="omnibar">
+                        <label className="field-method">
+                          <span className="sr-only">{t('method')}</span>
+                          <select
+                            className={`method-select method-${draft.method.toLowerCase()}`}
+                            aria-label={t('method')}
+                            value={draft.method}
+                            disabled={!desktopReady}
+                            onChange={(event) =>
+                              updateDraft((current) => ({ ...current, method: event.target.value }))
+                            }
+                          >
+                            <option value="GET">GET</option>
+                            <option value="POST">POST</option>
+                            <option value="PUT">PUT</option>
+                            <option value="DELETE">DELETE</option>
+                            <option value="PATCH">PATCH</option>
+                            <option value="HEAD">HEAD</option>
+                            <option value="OPTIONS">OPTIONS</option>
+                          </select>
+                        </label>
+                        <span className="omnibar-divider" aria-hidden="true" />
+                        <label className="field-url">
+                          <span className="sr-only">{t('url')}</span>
+                          <input
+                            type="text"
+                            data-field="url"
+                            aria-label={t('url')}
+                            value={draft.url}
+                            disabled={!desktopReady}
+                            placeholder={t('urlPlaceholder')}
+                            onChange={(event) =>
+                              updateDraft((current) => ({ ...current, url: event.target.value }))
+                            }
+                          />
+                        </label>
+                      </div>
+                      <span className={dirty ? 'dirty-badge is-dirty' : 'dirty-badge'}>
+                        {dirty ? <span className="dirty-dot" aria-hidden="true" /> : null}
+                        {dirty ? t('dirty') : t('saved')}
+                      </span>
                       <button
                         type="button"
-                        key={tab}
-                        role="tab"
-                        aria-selected={editorTab === tab}
-                        className={editorTab === tab ? 'subtab subtab-active' : 'subtab'}
-                        onClick={() => setEditorTab(tab)}
+                        className="ghost-button save-button"
+                        aria-label={t('save')}
+                        disabled={!desktopReady || !dirty || saving}
+                        onClick={() => void handleSave()}
                       >
-                        {tab === 'params'
-                          ? t('params')
-                          : tab === 'headers'
-                            ? t('headers')
-                            : tab === 'body'
-                              ? t('body')
-                              : t('networkTab')}
+                        <SaveIcon className="icon-md" />
+                        <span>{saving ? t('saving') : t('save')}</span>
                       </button>
-                    ))}
-                  </div>
-                  <label className="timeout-control">
-                    <span>{t('timeout')}</span>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      className="timeout-input"
-                      aria-label={t('timeout')}
-                      value={draft.timeoutMs}
-                      disabled={!desktopReady}
-                      onChange={(event) =>
-                        updateDraft((current) => ({
-                          ...current,
-                          timeoutMs: normalizeTimeoutInput(event.target.value),
-                        }))
-                      }
-                    />
-                  </label>
-                </div>
-                <div className="editor-area">
-                  {editorTab === 'network' ? (
-                    <NetworkRequestTab
-                      t={t}
-                      network={draft.network}
-                      globalSettings={network.loaded ? network.savedSettings : null}
-                      disabled={!desktopReady}
-                      onChange={handleRequestNetworkChange}
-                    />
-                  ) : null}
-                  {editorTab === 'params' ? (
-                    <div className="params-editor">
-                      <div className="editor-section">
-                        <div className="editor-section-heading">{t('queryParamsSection')}</div>
-                        <KeyValueEditor
-                          rows={draft.query}
-                          onChange={(rows) =>
-                            updateDraft((current) => ({ ...current, query: rows }))
-                          }
-                          kind="query"
-                          nameLabel={t('paramName')}
-                          valueLabel={t('paramValue')}
-                          addLabel={t('addParam')}
-                          removeLabel={t('removeRow')}
-                          enabledLabel={t('enabled')}
-                        />
-                      </div>
-                      <div className="editor-section">
-                        <div className="editor-section-heading path-params-heading">
-                          <span>{t('pathParamsSection')}</span>
-                          {detected.length > 0 ? (
-                            <span className="detected-path-params" title={detected.join(', ')}>
-                              {t('detectedPathParams')}: {detected.join(', ')}
-                            </span>
-                          ) : null}
-                          {missing.length > 0 ? (
-                            <>
-                              <span className="path-param-missing-hint">
-                                {t('pathParamMissingHint')}: {missing.join(', ')}
-                              </span>
-                              <button
-                                type="button"
-                                className="outline-button small-button add-missing-path-params"
-                                onClick={addMissingPathParams}
-                              >
-                                {t('addMissingPathParams')}
-                              </button>
-                            </>
-                          ) : null}
-                        </div>
-                        <KeyValueEditor
-                          rows={draft.pathParams}
-                          onChange={handlePathParamRowsChange}
-                          kind="pathParams"
-                          nameLabel={t('pathParamName')}
-                          valueLabel={t('pathParamValue')}
-                          addLabel={t('addPathParam')}
-                          removeLabel={t('removeRow')}
-                          enabledLabel={t('enabled')}
-                        />
-                      </div>
-                    </div>
-                  ) : null}
-                  {editorTab === 'headers' ? (
-                    <div className="headers-editor">
-                      <div className="editor-section-heading headers-heading-row">
-                        <span>{t('headers')}</span>
+                      <button
+                        type="button"
+                        ref={examplePanelButtonRef}
+                        className="outline-button small-button example-toggle-button"
+                        disabled={!desktopReady || activeRequestId === null}
+                        aria-expanded={examplePanelOpen}
+                        aria-controls="example-panel"
+                        aria-label={t('examples')}
+                        title={activeRequestId === null ? t('examplesNeedSave') : t('examples')}
+                        onClick={(event) => toggleExamplePanel(event.currentTarget)}
+                      >
+                        {t('examples')}
+                        {exampleCount !== null ? ` (${exampleCount})` : ''}
+                      </button>
+                      {executionRunning ? (
                         <button
                           type="button"
-                          ref={bulkHeadersTriggerRef}
-                          className="outline-button small-button bulk-headers-button"
-                          aria-label={t('bulkHeadersEdit')}
-                          title={t('bulkHeadersEdit')}
-                          disabled={!desktopReady}
-                          onClick={openBulkHeaders}
+                          className="send-button cancel-button"
+                          disabled={
+                            execution?.phase === 'cancelling' ||
+                            execution?.cancelRequested === true ||
+                            execution?.cancelInFlight === true
+                          }
+                          onClick={handleCancel}
                         >
-                          {t('bulkHeadersEdit')}
+                          {execution?.phase === 'cancelling' ? t('cancelling') : t('cancel')}
                         </button>
-                      </div>
-                      <KeyValueEditor
-                        rows={draft.headers}
-                        onChange={(rows) =>
-                          updateDraft((current) => ({ ...current, headers: rows }))
-                        }
-                        kind="headers"
-                        nameLabel={t('headerName')}
-                        valueLabel={t('headerValue')}
-                        addLabel={t('addHeader')}
-                        removeLabel={t('removeRow')}
-                        enabledLabel={t('enabled')}
-                      />
+                      ) : (
+                        <button
+                          type="button"
+                          className="send-button"
+                          disabled={
+                            !desktopReady || workspaceLoading || !canAcceptNewExecution(execution)
+                          }
+                          onClick={() => void handleExecute()}
+                        >
+                          {t('send')}
+                        </button>
+                      )}
                     </div>
-                  ) : null}
-                  {editorTab === 'body' ? (
-                    <div className="body-editor">
-                      <label className="body-kind-control">
-                        <span>{t('bodyType')}</span>
-                        <select
-                          aria-label={t('bodyType')}
-                          value={draft.bodyKind}
+                    <div className="subtabs-row">
+                      <div className="subtabs" role="tablist" aria-label={t('requestTitle')}>
+                        {(['params', 'headers', 'body', 'network'] as const).map((tab) => (
+                          <button
+                            type="button"
+                            key={tab}
+                            role="tab"
+                            aria-selected={editorTab === tab}
+                            className={editorTab === tab ? 'subtab subtab-active' : 'subtab'}
+                            onClick={() => setEditorTab(tab)}
+                          >
+                            {tab === 'params'
+                              ? t('params')
+                              : tab === 'headers'
+                                ? t('headers')
+                                : tab === 'body'
+                                  ? t('body')
+                                  : t('networkTab')}
+                          </button>
+                        ))}
+                      </div>
+                      <label className="timeout-control">
+                        <span>{t('timeout')}</span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          className="timeout-input"
+                          aria-label={t('timeout')}
+                          value={draft.timeoutMs}
                           disabled={!desktopReady}
                           onChange={(event) =>
-                            handleBodyKindChange(event.target.value as RequestDraft['bodyKind'])
+                            updateDraft((current) => ({
+                              ...current,
+                              timeoutMs: normalizeTimeoutInput(event.target.value),
+                            }))
                           }
-                        >
-                          <option value="none">{t('bodyNone')}</option>
-                          <option value="json">{t('bodyJson')}</option>
-                          <option value="raw">{t('bodyRaw')}</option>
-                          <option value="xml">{t('bodyXml')}</option>
-                          <option value="graphql">{t('bodyGraphql')}</option>
-                          <option value="formData">{t('bodyFormData')}</option>
-                          <option value="formUrlEncoded">{t('bodyForm')}</option>
-                          <option value="binary">{t('bodyBinary')}</option>
-                        </select>
+                        />
                       </label>
-                      {draft.bodyKind === 'formUrlEncoded' ? (
-                        <div className="body-form-fields">
+                    </div>
+                    <div className="editor-area">
+                      {editorTab === 'network' ? (
+                        <NetworkRequestTab
+                          t={t}
+                          network={draft.network}
+                          globalSettings={network.loaded ? network.savedSettings : null}
+                          disabled={!desktopReady}
+                          onChange={handleRequestNetworkChange}
+                        />
+                      ) : null}
+                      {editorTab === 'params' ? (
+                        <div className="params-editor">
+                          <div className="editor-section">
+                            <div className="editor-section-heading">{t('queryParamsSection')}</div>
+                            <KeyValueEditor
+                              rows={draft.query}
+                              onChange={(rows) =>
+                                updateDraft((current) => ({ ...current, query: rows }))
+                              }
+                              kind="query"
+                              nameLabel={t('paramName')}
+                              valueLabel={t('paramValue')}
+                              addLabel={t('addParam')}
+                              removeLabel={t('removeRow')}
+                              enabledLabel={t('enabled')}
+                            />
+                          </div>
+                          <div className="editor-section">
+                            <div className="editor-section-heading path-params-heading">
+                              <span>{t('pathParamsSection')}</span>
+                              {detected.length > 0 ? (
+                                <span className="detected-path-params" title={detected.join(', ')}>
+                                  {t('detectedPathParams')}: {detected.join(', ')}
+                                </span>
+                              ) : null}
+                              {missing.length > 0 ? (
+                                <>
+                                  <span className="path-param-missing-hint">
+                                    {t('pathParamMissingHint')}: {missing.join(', ')}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    className="outline-button small-button add-missing-path-params"
+                                    onClick={addMissingPathParams}
+                                  >
+                                    {t('addMissingPathParams')}
+                                  </button>
+                                </>
+                              ) : null}
+                            </div>
+                            <KeyValueEditor
+                              rows={draft.pathParams}
+                              onChange={handlePathParamRowsChange}
+                              kind="pathParams"
+                              nameLabel={t('pathParamName')}
+                              valueLabel={t('pathParamValue')}
+                              addLabel={t('addPathParam')}
+                              removeLabel={t('removeRow')}
+                              enabledLabel={t('enabled')}
+                            />
+                          </div>
+                        </div>
+                      ) : null}
+                      {editorTab === 'headers' ? (
+                        <div className="headers-editor">
+                          <div className="editor-section-heading headers-heading-row">
+                            <span>{t('headers')}</span>
+                            <button
+                              type="button"
+                              ref={bulkHeadersTriggerRef}
+                              className="outline-button small-button bulk-headers-button"
+                              aria-label={t('bulkHeadersEdit')}
+                              title={t('bulkHeadersEdit')}
+                              disabled={!desktopReady}
+                              onClick={openBulkHeaders}
+                            >
+                              {t('bulkHeadersEdit')}
+                            </button>
+                          </div>
                           <KeyValueEditor
-                            rows={draft.formFields}
+                            rows={draft.headers}
                             onChange={(rows) =>
-                              updateDraft((current) => ({ ...current, formFields: rows }))
+                              updateDraft((current) => ({ ...current, headers: rows }))
                             }
-                            kind="formFields"
-                            nameLabel={t('formFieldName')}
-                            valueLabel={t('formFieldValue')}
-                            addLabel={t('addFormField')}
+                            kind="headers"
+                            nameLabel={t('headerName')}
+                            valueLabel={t('headerValue')}
+                            addLabel={t('addHeader')}
                             removeLabel={t('removeRow')}
                             enabledLabel={t('enabled')}
                           />
                         </div>
-                      ) : draft.bodyKind === 'binary' ? (
-                        <div className="body-binary">
-                          <div className="body-binary-controls">
-                            <input
-                              type="file"
-                              aria-label={t('bodyBinaryFile')}
+                      ) : null}
+                      {editorTab === 'body' ? (
+                        <div className="body-editor">
+                          <label className="body-kind-control">
+                            <span>{t('bodyType')}</span>
+                            <select
+                              aria-label={t('bodyType')}
+                              value={draft.bodyKind}
                               disabled={!desktopReady}
-                              onChange={(event) => void handleBinaryFileSelect(event)}
-                            />
-                            {draft.bodyFileName !== null ? (
-                              <button
-                                type="button"
-                                className="outline-button small-button body-binary-clear"
-                                disabled={!desktopReady}
-                                onClick={clearBinaryFile}
+                              onChange={(event) =>
+                                handleBodyKindChange(event.target.value as RequestDraft['bodyKind'])
+                              }
+                            >
+                              <option value="none">{t('bodyNone')}</option>
+                              <option value="json">{t('bodyJson')}</option>
+                              <option value="raw">{t('bodyRaw')}</option>
+                              <option value="xml">{t('bodyXml')}</option>
+                              <option value="graphql">{t('bodyGraphql')}</option>
+                              <option value="formData">{t('bodyFormData')}</option>
+                              <option value="formUrlEncoded">{t('bodyForm')}</option>
+                              <option value="binary">{t('bodyBinary')}</option>
+                            </select>
+                          </label>
+                          {draft.bodyKind === 'formUrlEncoded' ? (
+                            <div className="body-form-fields">
+                              <KeyValueEditor
+                                rows={draft.formFields}
+                                onChange={(rows) =>
+                                  updateDraft((current) => ({ ...current, formFields: rows }))
+                                }
+                                kind="formFields"
+                                nameLabel={t('formFieldName')}
+                                valueLabel={t('formFieldValue')}
+                                addLabel={t('addFormField')}
+                                removeLabel={t('removeRow')}
+                                enabledLabel={t('enabled')}
+                              />
+                            </div>
+                          ) : draft.bodyKind === 'binary' ? (
+                            <div className="body-binary">
+                              <div className="body-binary-controls">
+                                <input
+                                  type="file"
+                                  aria-label={t('bodyBinaryFile')}
+                                  disabled={!desktopReady}
+                                  onChange={(event) => void handleBinaryFileSelect(event)}
+                                />
+                                {draft.bodyFileName !== null ? (
+                                  <button
+                                    type="button"
+                                    className="outline-button small-button body-binary-clear"
+                                    disabled={!desktopReady}
+                                    onClick={clearBinaryFile}
+                                  >
+                                    {t('bodyBinaryClear')}
+                                  </button>
+                                ) : null}
+                              </div>
+                              <div
+                                className="body-binary-meta"
+                                title={draft.bodyFileName ?? undefined}
                               >
-                                {t('bodyBinaryClear')}
-                              </button>
-                            ) : null}
-                          </div>
-                          <div className="body-binary-meta" title={draft.bodyFileName ?? undefined}>
-                            {draft.bodyFileName !== null
-                              ? `${t('selectedFileLabel')}: ${draft.bodyFileName} · ${t('size')}: ${formatByteSize(String(base64DecodedByteLength(draft.body)))}`
-                              : t('bodyBinaryEmpty')}
-                          </div>
-                        </div>
-                      ) : draft.bodyKind === 'graphql' ? (
-                        <div className="body-graphql">
-                          <label className="body-graphql-field">
-                            <span>{t('bodyGraphqlQuery')}</span>
+                                {draft.bodyFileName !== null
+                                  ? `${t('selectedFileLabel')}: ${draft.bodyFileName} · ${t('size')}: ${formatByteSize(String(base64DecodedByteLength(draft.body)))}`
+                                  : t('bodyBinaryEmpty')}
+                              </div>
+                            </div>
+                          ) : draft.bodyKind === 'graphql' ? (
+                            <div className="body-graphql">
+                              <label className="body-graphql-field">
+                                <span>{t('bodyGraphqlQuery')}</span>
+                                <textarea
+                                  data-field="body"
+                                  aria-label={t('bodyGraphqlQuery')}
+                                  className="body-textarea graphql-query"
+                                  value={draft.body}
+                                  disabled={!desktopReady}
+                                  spellCheck={false}
+                                  onChange={(event) =>
+                                    updateDraft((current) => ({
+                                      ...current,
+                                      body: event.target.value,
+                                    }))
+                                  }
+                                />
+                              </label>
+                              <label className="body-graphql-field">
+                                <span>{t('bodyGraphqlVariables')}</span>
+                                <textarea
+                                  data-field="graphqlVariables"
+                                  aria-label={t('bodyGraphqlVariables')}
+                                  className="body-textarea graphql-variables"
+                                  value={draft.graphqlVariables}
+                                  disabled={!desktopReady}
+                                  spellCheck={false}
+                                  onChange={(event) =>
+                                    handleGraphqlVariablesChange(event.target.value)
+                                  }
+                                />
+                              </label>
+                              <label className="body-graphql-field">
+                                <span>{t('bodyGraphqlOperationName')}</span>
+                                <input
+                                  type="text"
+                                  data-field="graphqlOperationName"
+                                  aria-label={t('bodyGraphqlOperationName')}
+                                  value={draft.graphqlOperationName ?? ''}
+                                  maxLength={MAX_GRAPHQL_OPERATION_NAME_BYTES}
+                                  disabled={!desktopReady}
+                                  onChange={(event) =>
+                                    handleGraphqlOperationNameChange(event.target.value)
+                                  }
+                                />
+                              </label>
+                            </div>
+                          ) : draft.bodyKind === 'formData' ? (
+                            <div className="body-multipart">
+                              {draft.multipartFields.map((field, index) => (
+                                <div
+                                  className="multipart-row"
+                                  key={`${index}-${field.kind}`}
+                                  data-multipart-row={index}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={field.enabled}
+                                    aria-label={`${t('enabled')} ${index + 1}`}
+                                    onChange={(event) =>
+                                      updateMultipartRow(index, { enabled: event.target.checked })
+                                    }
+                                  />
+                                  <input
+                                    type="text"
+                                    className="multipart-key"
+                                    value={field.key}
+                                    aria-label={`${t('multipartKey')} ${index + 1}`}
+                                    placeholder={t('multipartKey')}
+                                    onChange={(event) =>
+                                      handleMultipartKeyChange(index, event.target.value)
+                                    }
+                                  />
+                                  <select
+                                    className="multipart-kind"
+                                    aria-label={`${t('multipartKind')} ${index + 1}`}
+                                    value={field.kind}
+                                    onChange={(event) =>
+                                      handleMultipartKindChange(
+                                        index,
+                                        event.target.value as MultipartFieldKind,
+                                      )
+                                    }
+                                  >
+                                    <option value="text">{t('multipartKindText')}</option>
+                                    <option value="file">{t('multipartKindFile')}</option>
+                                  </select>
+                                  {field.kind === 'text' ? (
+                                    <input
+                                      type="text"
+                                      className="multipart-value"
+                                      value={field.value}
+                                      aria-label={`${t('multipartValue')} ${index + 1}`}
+                                      placeholder={t('multipartValue')}
+                                      onChange={(event) =>
+                                        handleMultipartTextChange(index, event.target.value)
+                                      }
+                                    />
+                                  ) : (
+                                    <div className="multipart-file">
+                                      <input
+                                        type="file"
+                                        aria-label={`${t('multipartChooseFile')} ${index + 1}`}
+                                        disabled={!desktopReady}
+                                        onChange={(event) =>
+                                          void handleMultipartFileSelect(event, index)
+                                        }
+                                      />
+                                      {field.fileName !== null ? (
+                                        <>
+                                          <span
+                                            className="multipart-file-meta"
+                                            title={field.fileName}
+                                          >
+                                            {`${field.fileName} · ${field.contentType ?? 'application/octet-stream'} · ${formatByteSize(String(base64DecodedByteLength(field.value)))}`}
+                                          </span>
+                                          <button
+                                            type="button"
+                                            className="outline-button small-button multipart-clear-file"
+                                            aria-label={`${t('multipartClearFile')} ${index + 1}`}
+                                            disabled={!desktopReady}
+                                            onClick={() => clearMultipartFile(index)}
+                                          >
+                                            {t('multipartClearFile')}
+                                          </button>
+                                        </>
+                                      ) : (
+                                        <span className="multipart-file-meta">
+                                          {t('multipartNoFile')}
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
+                                  <button
+                                    type="button"
+                                    className="icon-button multipart-remove"
+                                    aria-label={`${t('multipartRemove')} ${index + 1}`}
+                                    onClick={() => removeMultipartField(index)}
+                                  >
+                                    <CloseIcon className="icon-sm" />
+                                  </button>
+                                </div>
+                              ))}
+                              <div className="body-multipart-actions">
+                                <button
+                                  type="button"
+                                  className="outline-button small-button multipart-add-text"
+                                  disabled={!desktopReady}
+                                  onClick={() => addMultipartField('text')}
+                                >
+                                  + {t('multipartAddText')}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="outline-button small-button multipart-add-file"
+                                  disabled={!desktopReady}
+                                  onClick={() => addMultipartField('file')}
+                                >
+                                  + {t('multipartAddFile')}
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
                             <textarea
                               data-field="body"
-                              aria-label={t('bodyGraphqlQuery')}
-                              className="body-textarea graphql-query"
+                              aria-label={t('bodyContent')}
+                              className="body-textarea"
                               value={draft.body}
-                              disabled={!desktopReady}
+                              disabled={!desktopReady || draft.bodyKind === 'none'}
+                              placeholder={t('bodyPlaceholder')}
                               spellCheck={false}
                               onChange={(event) =>
                                 updateDraft((current) => ({ ...current, body: event.target.value }))
                               }
                             />
-                          </label>
-                          <label className="body-graphql-field">
-                            <span>{t('bodyGraphqlVariables')}</span>
-                            <textarea
-                              data-field="graphqlVariables"
-                              aria-label={t('bodyGraphqlVariables')}
-                              className="body-textarea graphql-variables"
-                              value={draft.graphqlVariables}
-                              disabled={!desktopReady}
-                              spellCheck={false}
-                              onChange={(event) => handleGraphqlVariablesChange(event.target.value)}
-                            />
-                          </label>
-                          <label className="body-graphql-field">
-                            <span>{t('bodyGraphqlOperationName')}</span>
-                            <input
-                              type="text"
-                              data-field="graphqlOperationName"
-                              aria-label={t('bodyGraphqlOperationName')}
-                              value={draft.graphqlOperationName ?? ''}
-                              maxLength={MAX_GRAPHQL_OPERATION_NAME_BYTES}
-                              disabled={!desktopReady}
-                              onChange={(event) =>
-                                handleGraphqlOperationNameChange(event.target.value)
-                              }
-                            />
-                          </label>
+                          )}
                         </div>
-                      ) : draft.bodyKind === 'formData' ? (
-                        <div className="body-multipart">
-                          {draft.multipartFields.map((field, index) => (
-                            <div
-                              className="multipart-row"
-                              key={`${index}-${field.kind}`}
-                              data-multipart-row={index}
-                            >
-                              <input
-                                type="checkbox"
-                                checked={field.enabled}
-                                aria-label={`${t('enabled')} ${index + 1}`}
-                                onChange={(event) =>
-                                  updateMultipartRow(index, { enabled: event.target.checked })
-                                }
-                              />
-                              <input
-                                type="text"
-                                className="multipart-key"
-                                value={field.key}
-                                aria-label={`${t('multipartKey')} ${index + 1}`}
-                                placeholder={t('multipartKey')}
-                                onChange={(event) =>
-                                  handleMultipartKeyChange(index, event.target.value)
-                                }
-                              />
-                              <select
-                                className="multipart-kind"
-                                aria-label={`${t('multipartKind')} ${index + 1}`}
-                                value={field.kind}
-                                onChange={(event) =>
-                                  handleMultipartKindChange(
-                                    index,
-                                    event.target.value as MultipartFieldKind,
-                                  )
-                                }
-                              >
-                                <option value="text">{t('multipartKindText')}</option>
-                                <option value="file">{t('multipartKindFile')}</option>
-                              </select>
-                              {field.kind === 'text' ? (
-                                <input
-                                  type="text"
-                                  className="multipart-value"
-                                  value={field.value}
-                                  aria-label={`${t('multipartValue')} ${index + 1}`}
-                                  placeholder={t('multipartValue')}
-                                  onChange={(event) =>
-                                    handleMultipartTextChange(index, event.target.value)
-                                  }
-                                />
-                              ) : (
-                                <div className="multipart-file">
-                                  <input
-                                    type="file"
-                                    aria-label={`${t('multipartChooseFile')} ${index + 1}`}
-                                    disabled={!desktopReady}
-                                    onChange={(event) =>
-                                      void handleMultipartFileSelect(event, index)
-                                    }
-                                  />
-                                  {field.fileName !== null ? (
-                                    <>
-                                      <span className="multipart-file-meta" title={field.fileName}>
-                                        {`${field.fileName} · ${field.contentType ?? 'application/octet-stream'} · ${formatByteSize(String(base64DecodedByteLength(field.value)))}`}
-                                      </span>
-                                      <button
-                                        type="button"
-                                        className="outline-button small-button multipart-clear-file"
-                                        aria-label={`${t('multipartClearFile')} ${index + 1}`}
-                                        disabled={!desktopReady}
-                                        onClick={() => clearMultipartFile(index)}
-                                      >
-                                        {t('multipartClearFile')}
-                                      </button>
-                                    </>
-                                  ) : (
-                                    <span className="multipart-file-meta">
-                                      {t('multipartNoFile')}
-                                    </span>
-                                  )}
-                                </div>
-                              )}
-                              <button
-                                type="button"
-                                className="icon-button multipart-remove"
-                                aria-label={`${t('multipartRemove')} ${index + 1}`}
-                                onClick={() => removeMultipartField(index)}
-                              >
-                                <CloseIcon className="icon-sm" />
-                              </button>
-                            </div>
-                          ))}
-                          <div className="body-multipart-actions">
-                            <button
-                              type="button"
-                              className="outline-button small-button multipart-add-text"
-                              disabled={!desktopReady}
-                              onClick={() => addMultipartField('text')}
-                            >
-                              + {t('multipartAddText')}
-                            </button>
-                            <button
-                              type="button"
-                              className="outline-button small-button multipart-add-file"
-                              disabled={!desktopReady}
-                              onClick={() => addMultipartField('file')}
-                            >
-                              + {t('multipartAddFile')}
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <textarea
-                          data-field="body"
-                          aria-label={t('bodyContent')}
-                          className="body-textarea"
-                          value={draft.body}
-                          disabled={!desktopReady || draft.bodyKind === 'none'}
-                          placeholder={t('bodyPlaceholder')}
-                          spellCheck={false}
-                          onChange={(event) =>
-                            updateDraft((current) => ({ ...current, body: event.target.value }))
-                          }
-                        />
-                      )}
+                      ) : null}
                     </div>
-                  ) : null}
-                </div>
-              </div>
-              {/* biome-ignore lint/a11y/useSemanticElements: draggable pane splitter needs child line */}
-              <div
-                className="splitter"
-                role="separator"
-                aria-orientation="horizontal"
-                aria-label={t('paneSplitter')}
-                aria-valuemin={Math.round(MIN_SPLIT_RATIO * 100)}
-                aria-valuemax={Math.round(MAX_SPLIT_RATIO * 100)}
-                aria-valuenow={Math.round(splitRatio * 100)}
-                tabIndex={0}
-                onPointerDown={handleSplitterPointerDown}
-                onKeyDown={handleSplitterKeyDown}
-              >
-                <span className="splitter-line" aria-hidden="true" />
-              </div>
-              <section
-                className="response-pane"
-                aria-label={t('responseTitle')}
-                data-execution-id={execution?.executionId ?? ''}
-                data-execution-phase={execution?.phase ?? 'idle'}
-                data-execution-handshake={execution?.handshake ?? 'idle'}
-                data-execution-events={execution?.eventCount ?? 0}
-                data-execution-sequence={execution?.lastSequence ?? ''}
-                data-example-response-id={exampleResponseView?.exampleId ?? ''}
-                data-response-source={
-                  exampleResponseView !== null
-                    ? 'example'
-                    : historyDetail !== null
-                      ? 'history'
-                      : execution !== null
-                        ? 'execution'
-                        : 'idle'
-                }
-              >
-                <div className="response-heading">
-                  <div className="response-tabs" role="tablist" aria-label={t('responseTitle')}>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={responseTab === 'body'}
-                      className={responseTab === 'body' ? 'subtab subtab-active' : 'subtab'}
-                      onClick={() => setResponseTab('body')}
-                    >
-                      {t('responseBody')}
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={responseTab === 'headers'}
-                      className={responseTab === 'headers' ? 'subtab subtab-active' : 'subtab'}
-                      onClick={() => setResponseTab('headers')}
-                    >
-                      {t('responseHeaders')}
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={responseTab === 'tps'}
-                      className={responseTab === 'tps' ? 'subtab subtab-active' : 'subtab'}
-                      onClick={() => setResponseTab('tps')}
-                    >
-                      {t('responseTps')}
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={responseTab === 'cookies'}
-                      className={responseTab === 'cookies' ? 'subtab subtab-active' : 'subtab'}
-                      onClick={() => setResponseTab('cookies')}
-                    >
-                      {t('responseCookies')}
-                    </button>
                   </div>
-                  <div className="response-header-right">
-                    {summary === null ? (
-                      <span className="response-summary">{t('inactive')}</span>
-                    ) : (
-                      <div className="response-summary">
-                        <span
-                          className={`status-chip tone-${summary.tone} status-${summary.phaseClass}`}
+                  {/* biome-ignore lint/a11y/useSemanticElements: draggable pane splitter needs child line */}
+                  <div
+                    className="splitter"
+                    role="separator"
+                    aria-orientation="horizontal"
+                    aria-label={t('paneSplitter')}
+                    aria-valuemin={Math.round(MIN_SPLIT_RATIO * 100)}
+                    aria-valuemax={Math.round(MAX_SPLIT_RATIO * 100)}
+                    aria-valuenow={Math.round(splitRatio * 100)}
+                    tabIndex={0}
+                    onPointerDown={handleSplitterPointerDown}
+                    onKeyDown={handleSplitterKeyDown}
+                  >
+                    <span className="splitter-line" aria-hidden="true" />
+                  </div>
+                  <section
+                    className="response-pane"
+                    aria-label={t('responseTitle')}
+                    data-execution-id={execution?.executionId ?? ''}
+                    data-execution-phase={execution?.phase ?? 'idle'}
+                    data-execution-handshake={execution?.handshake ?? 'idle'}
+                    data-execution-events={execution?.eventCount ?? 0}
+                    data-execution-sequence={execution?.lastSequence ?? ''}
+                    data-example-response-id={exampleResponseView?.exampleId ?? ''}
+                    data-response-source={
+                      exampleResponseView !== null
+                        ? 'example'
+                        : historyDetail !== null
+                          ? 'history'
+                          : execution !== null
+                            ? 'execution'
+                            : 'idle'
+                    }
+                  >
+                    <div className="response-heading">
+                      <div className="response-tabs" role="tablist" aria-label={t('responseTitle')}>
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={responseTab === 'body'}
+                          className={responseTab === 'body' ? 'subtab subtab-active' : 'subtab'}
+                          onClick={() => setResponseTab('body')}
                         >
-                          {summary.label}
-                        </span>
-                        {summary.httpStatus !== null ? (
-                          <span
-                            className={`http-status-value response-status-code tone-${toneForHttpStatus(summary.httpStatus)}`}
-                          >
-                            <span className="response-status-dot" aria-hidden="true" />
-                            {summary.httpStatus} {httpReason(summary.httpStatus)}
-                          </span>
-                        ) : null}
-                        {summary.durationMs !== null ? (
-                          <span className="response-metric">{summary.durationMs} ms</span>
-                        ) : null}
-                        {summary.bodySizeBytes !== null ? (
-                          <span className="response-metric">
-                            {formatByteSize(summary.bodySizeBytes)}
-                          </span>
-                        ) : null}
-                        {summary.receivedBytes !== null ? (
-                          <span className="response-metric">
-                            {summary.receivedBytes} {t('bytes')}
-                          </span>
-                        ) : null}
+                          {t('responseBody')}
+                        </button>
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={responseTab === 'headers'}
+                          className={responseTab === 'headers' ? 'subtab subtab-active' : 'subtab'}
+                          onClick={() => setResponseTab('headers')}
+                        >
+                          {t('responseHeaders')}
+                        </button>
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={responseTab === 'tps'}
+                          className={responseTab === 'tps' ? 'subtab subtab-active' : 'subtab'}
+                          onClick={() => setResponseTab('tps')}
+                        >
+                          {t('responseTps')}
+                        </button>
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={responseTab === 'cookies'}
+                          className={responseTab === 'cookies' ? 'subtab subtab-active' : 'subtab'}
+                          onClick={() => setResponseTab('cookies')}
+                        >
+                          {t('responseCookies')}
+                        </button>
                       </div>
-                    )}
-                  </div>
-                </div>
-                <div className="response-content">
-                  {renderResponseBodyToolbar()}
-                  {responseTab === 'body'
-                    ? previewActive
-                      ? renderPreviewBody()
-                      : exampleResponseView !== null
-                        ? renderExampleResponseBody()
-                        : historyDetail !== null
-                          ? renderHistoryBody()
-                          : renderExecutionBody()
-                    : responseTab === 'headers'
-                      ? exampleResponseView !== null
-                        ? renderExampleResponseHeaders()
-                        : historyDetail !== null
-                          ? renderHistoryHeaders()
-                          : renderExecutionHeaders()
-                      : responseTab === 'tps'
-                        ? renderThroughput()
-                        : renderCookies()}
-                </div>
-              </section>
+                      <div className="response-header-right">
+                        {summary === null ? (
+                          <span className="response-summary">{t('inactive')}</span>
+                        ) : (
+                          <div className="response-summary">
+                            <span
+                              className={`status-chip tone-${summary.tone} status-${summary.phaseClass}`}
+                            >
+                              {summary.label}
+                            </span>
+                            {summary.httpStatus !== null ? (
+                              <span
+                                className={`http-status-value response-status-code tone-${toneForHttpStatus(summary.httpStatus)}`}
+                              >
+                                <span className="response-status-dot" aria-hidden="true" />
+                                {summary.httpStatus} {httpReason(summary.httpStatus)}
+                              </span>
+                            ) : null}
+                            {summary.durationMs !== null ? (
+                              <span className="response-metric">{summary.durationMs} ms</span>
+                            ) : null}
+                            {summary.bodySizeBytes !== null ? (
+                              <span className="response-metric">
+                                {formatByteSize(summary.bodySizeBytes)}
+                              </span>
+                            ) : null}
+                            {summary.receivedBytes !== null ? (
+                              <span className="response-metric">
+                                {summary.receivedBytes} {t('bytes')}
+                              </span>
+                            ) : null}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <div className="response-content">
+                      {renderResponseBodyToolbar()}
+                      {responseTab === 'body'
+                        ? previewActive
+                          ? renderPreviewBody()
+                          : exampleResponseView !== null
+                            ? renderExampleResponseBody()
+                            : historyDetail !== null
+                              ? renderHistoryBody()
+                              : renderExecutionBody()
+                        : responseTab === 'headers'
+                          ? exampleResponseView !== null
+                            ? renderExampleResponseHeaders()
+                            : historyDetail !== null
+                              ? renderHistoryHeaders()
+                              : renderExecutionHeaders()
+                          : responseTab === 'tps'
+                            ? renderThroughput()
+                            : renderCookies()}
+                    </div>
+                  </section>
+                </>
+              ) : null}
             </>
           )}
         </main>
@@ -6031,7 +6031,7 @@ export function App() {
                       disabled={treeBusy}
                       onChange={(event) => setTreeMoveTargetId(event.target.value)}
                     >
-                      {moveDialogOptions(treeDialog).map((option) => (
+                      {moveDialogOptions(workspace, treeDialog, t('treeMoveRoot')).map((option) => (
                         <option key={option.id === '' ? 'root' : option.id} value={option.id}>
                           {option.label}
                         </option>

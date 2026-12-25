@@ -6,8 +6,8 @@
 - 验收基线提交：`2795d524036b248b601d545a0a5177fca58d55b4`
 - 基线内容：`feat: establish accepted M0-004 visual and toast baseline`（M0-004，62 个文件：前端视觉/Toast 实现、证据、总结与复核）
 - 上一基线：`b12909e0f28565f85f0fb36c620c36ef885bae27`（`feat: establish accepted M0-003 hardening baseline`）；再上 `799f6812540e7d00f35499fdc8c7b9286b2024a2`（M0-002）、`f660c88f6395f14d2843c358fa85731efc1625e6`（M0-001）
-- 最近验收基线提交：`14c349f`（`feat: establish accepted V0.1-012 S2b workspace-refresh keyboard V3 baseline`，56 个文件，含 V0.1-012 S2b 刷新安全收口/完整标签键盘/12 矩阵 V3 的代码、测试、评审与证据；未 push）；上一基线 `2726c92`（V0.1-012 S2a）、`371f95a`（V0.1-012 S1）、`dd77591`（V0.1-011）、`ac95c9b`（V0.1-008~010）
-- 当前真实阶段：Wave 1 完成并推送；**V0.2-001 B08 全部 accepted（未 push）**。**V0.2-002 DataModel 与多状态响应（B09）S1 已解锁**，提示词 `docs/prompts/V0.2-002-S1-datamodel-and-responses.md` 待转交。Rust 398+2/前端 32 files/321 passed。
+- 最近验收基线提交：`9c4c167`（`feat: establish V0.2-002 S1 datamodel and responses baseline`，含 DataModel/JSON Schema/多状态响应纯 Rust 域模型、持久化、测试、总结与证据；未 push）；上一基线 `70e7d21`（V0.2-001 S4）、`bab702b`（S3）、`f13bed8`（S2）、`4374e23`（S1b）、`930b08c`（S1a）
+- 当前真实阶段：Wave 1 完成并推送；**V0.2-001 B08 全部 accepted（未 push）**。**V0.2-002 S1 已 accepted**（复核 `docs/reviews/V0.2-002-S1-review.md`，基线 `9c4c167`，未 push）。Rust 410+2/前端 32 files/321 passed。S2 待解锁。
 - 文档目的：让另一位 AI 不依赖聊天记录，也能以相同角色和标准继续跟进
 
 > 本文件是当前状态快照。后续实际状态以最新评审、`docs/governance/04-roadmap-and-status.md` 和 Git 状态为准；不得把历史快照当成新完成证据。
@@ -20,9 +20,9 @@
 
 1. **必读协议**：`docs/governance/08-task-execution-playbook.md`、`docs/governance/03-delivery-governance.md` §10、`docs/engineering/standards.md` §2.4–§2.7、§3.5。
 2. **任务模板**：后续新任务统一由 `docs/prompts/_TEMPLATE.md` 生成；交接给新 AI 的协议采用提示词为 `docs/prompts/AI-HANDOFF-EXECUTION-PROTOCOL.md`。
-3. **当前工作**：V0.1-001~012 全部 accepted，Wave 1 完成。**V0.2-001 B08 全部 accepted**（S1a–S4）。**V0.2-002 DataModel 与多状态响应（B09）S1 已解锁**。
+3. **当前工作**：V0.1-001~012 全部 accepted，Wave 1 完成。**V0.2-001 B08 全部 accepted**（S1a–S4）。**V0.2-002 S1 accepted**（基线 `9c4c167`，复核通过）。父任务 B09 仍 `in_development`。
 4. **当前验证节奏**：V0.1-012 起按执行协议拆 `S1/S2/...`，首次子批次先提交一页预检并等待确认；后续按 V1/V2/V3/Rx 分级验证。
-5. **当前下一步**：把 **V0.2-002 S1（DataModel/JSON Schema/多状态响应）** 提示词转交开发 AI，首次先提交预检并等待确认。不主动 commit/push。
+5. **当前下一步**：记录 S1 验收后解锁 S2。不主动 push。
 
 ---
 
@@ -746,3 +746,13 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 - **真实桌面 V3**：`V0.1-012-S2b-desktop-smoke.json` **38/38 PASS**、**矩阵 12/12**、**28 张截图**、`consoleErrors=[]`/`exceptions=[]`；阶段覆盖启动单首标签→S1 搜索→干净刷新保留→保存/冲突隔离→A/B 执行取消隔离→原生 Enter/Space dirty 关闭确认/焦点→运行中关闭→7 标签长标题 dirty+running 矩阵（每组合 focus/confirm 两截图+rect/容器/`elementFromPoint`/滚动到底新建可达/焦点可见）→workspaceOpen 失败保留标签/草稿并释放锁→确认刷新重建单首标签/焦点/取消历史→重启单首标签/无 tab 存储/YAML 哈希不变；几何 4 组全通过。
 - **清理**：`.box-agent-scratch/v01012s2b/`、隔离 appdata `%APPDATA%`/`%LOCALAPPDATA%\dev.apix.desktop.v01012s2bsmoke` 已删除；测试服务/CDP/桌面进程已停；证据保留 `docs/reviews/evidence/V0.1-012-S2b-*`。
 - **下一步**：总监复核 `docs/reviews/V0.1-012-S2b-summary.md` 与证据；通过后提交 S2b 验收基线并整体 accepted V0.1-012。
+
+---
+
+## 25. 2026-12-25 V0.2-002 S1 DataModel 域模型、JSON Schema 与多状态响应（B09，复审通过，accepted）
+
+- **状态**：**accepted（2026-12-25 总监复核通过）**；复核 `docs/reviews/V0.2-002-S1-review.md`、开发总结 `docs/reviews/V0.2-002-S1-summary.md`；验收基线 `9c4c167aa58e51fcb4c86f4b2843d68856f85fb2`（`9c4c167`，未 push）。父任务 V0.2-002 仍 `in_development`。
+- **唯一用户结果**：在 v2 工作区建立 DataModel 域模型与 JSON Schema 文档校验器、多状态响应定义（HTTP 状态码 → headers/body Schema），以及项目级 `$ref` 解析与文件持久化。纯 Rust，不接 Command。
+- **独立验证**：MSVC fmt/clippy/check/test 全 0，Rust **410 passed + 2 ignored**；前端 format/lint/contract/typecheck/test/build/diff-check 全 0，**32 files / 321 passed**。无 UI 变化，不做桌面证据。
+- **非阻塞观察（P2）**：预检文件曾缺确认痕迹；`$ref` 展开深度与 schema 深度共用上限 16；ResponseMap 部分 CRUD 测试未逐项点名。
+- **下一步**：解锁 S2（Command 接线与只读展示）。不 push。

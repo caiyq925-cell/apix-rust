@@ -5,6 +5,10 @@
 mod endpoint;
 pub use endpoint::*;
 
+#[path = "datamodel.rs"]
+mod datamodel;
+pub use datamodel::*;
+
 use std::collections::BTreeSet;
 
 use super::*;

@@ -31,3 +31,4 @@ rustls = { version = "=0.23.49", default-features = false, features = ["ring", "
 tokio-rustls = { version = "=0.26.6", default-features = false, features = ["ring", "tls12", "logging"] }
 keyring = { version = "=3.6.3", default-features = false, features = ["windows-native", "apple-native"] }
 ring = "=0.17.14"
+regex = "=1.13.2"

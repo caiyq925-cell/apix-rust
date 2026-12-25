@@ -2,11 +2,14 @@
 //! S1a intentionally has no migration orchestration (scan/backup/atomic replace/rollback).
 
 use apix_core::domain::{
-    AppError, AuthConfig, CollectionV2, Endpoint, EndpointTreeV2, Environment, PlainVariableScope,
-    RequestDefinitionV2, SavedExampleV2,
+    AppError, AuthConfig, CollectionV2, DataModelV2, Endpoint, EndpointResponseMapV2,
+    EndpointTreeV2, Environment, PlainVariableScope, RequestDefinitionV2, SavedExampleV2,
 };
 
 mod backup;
+mod datamodel_files;
+mod datamodel_schema;
+mod datamodel_store;
 mod endpoint_files;
 mod endpoint_port;
 mod endpoint_store;
@@ -36,6 +39,26 @@ pub fn parse_request_file_v2(raw: &str) -> Result<RequestDefinitionV2, AppError>
 /// Serializes a v2 request envelope with optional fields omitted canonically.
 pub fn serialize_request_file_v2(request: &RequestDefinitionV2) -> Result<String, AppError> {
     request_files::RequestFileV2::from_domain(request).to_yaml()
+}
+
+/// Strict v2 DataModel file parsing (`collections/<id>/datamodels/<dmId>.yaml`).
+pub fn parse_datamodel_file_v2(raw: &str) -> Result<DataModelV2, AppError> {
+    datamodel_files::DataModelFileV2::parse(raw)?.into_domain()
+}
+
+/// Serializes a v2 DataModel file with optional fields omitted canonically.
+pub fn serialize_datamodel_file_v2(model: &DataModelV2) -> Result<String, AppError> {
+    datamodel_files::DataModelFileV2::from_domain(model).to_yaml()
+}
+
+/// Strict v2 response map parsing (`collections/<id>/responses/<endpointId>.yaml`).
+pub fn parse_response_map_file_v2(raw: &str) -> Result<EndpointResponseMapV2, AppError> {
+    datamodel_files::EndpointResponseMapFileV2::parse(raw)?.into_domain()
+}
+
+/// Serializes a v2 response map file with optional fields omitted canonically.
+pub fn serialize_response_map_file_v2(map: &EndpointResponseMapV2) -> Result<String, AppError> {
+    datamodel_files::EndpointResponseMapFileV2::from_domain(map).to_yaml()
 }
 
 /// Strict v2 endpoint file parsing (`collections/<id>/endpoints/<endpointId>.yaml`).

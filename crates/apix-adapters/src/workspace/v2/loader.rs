@@ -268,6 +268,7 @@ fn open_v2(root: PathBuf) -> Result<V2Workspace, AppError> {
         }
         collections.push(collection_view_from_v2(collection));
     }
+    super::datamodel_store::validate_datamodel_workspace(&root, &workspace.collections)?;
     Ok(V2Workspace {
         root,
         format_version: 2,

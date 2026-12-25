@@ -407,6 +407,7 @@ impl V2Workspace {
             return Err(AppError::validation("Endpoint tree is invalid", issues));
         }
         write_tree_file(root, collection_id, &tree)?;
+        super::datamodel_store::remove_response_map_file(root, collection_id, endpoint_id);
         let path = endpoint_path(root, collection_id, endpoint_id);
         if let Err(error) = fs::remove_file(&path) {
             if error.kind() != std::io::ErrorKind::NotFound {

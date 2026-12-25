@@ -1,0 +1,340 @@
+﻿
+> apix@0.1.0 format:check D:\Users\AI\apix-rust
+> biome format .
+
+Checked 169 files in 731ms. No fixes applied.
+
+> apix@0.1.0 lint D:\Users\AI\apix-rust
+> biome lint .
+
+src\features\tabs\RequestTabs.tsx:33:18 lint/complexity/useOptionalChain  FIXABLE  ━━━━━━━━━━━━━━━━━
+
+  ! Change to an optional chain.
+  
+    31 │   if (node === null || node === undefined) return;
+    32 │   const group = node.parentElement;
+  > 33 │   const target = group !== null && group.classList.contains('request-tab-group') ? group : node;
+       │                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    34 │   if (typeof target.scrollIntoView === 'function') {
+    35 │     target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  
+  i Unsafe fix: Change to an optional chain.
+  
+     31  31 │     if (node === null || node === undefined) return;
+     32  32 │     const group = node.parentElement;
+     33     │ - ··const·target·=·group·!==·null·&&·group.classList.contains('request-tab-group')·?·group·:·node;
+         33 │ + ··const·target·=·group?.classList.contains('request-tab-group')·?·group·:·node;
+     34  34 │     if (typeof target.scrollIntoView === 'function') {
+     35  35 │       target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  
+
+Checked 170 files in 516ms. No fixes applied.
+Found 1 warning.
+
+> apix@0.1.0 contract:check D:\Users\AI\apix-rust
+> cargo run -p apix-core --bin generate-contract -- --check
+
+   Compiling apix-core v0.1.0 (D:\Users\AI\apix-rust\crates\apix-core)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 01s
+     Running `C:\Users\baozi\AppData\Local\Temp\cursor-sandbox-cache\54e6375d235ab1490505d791334ca178\cargo-target\debug\generate-contract.exe --check`
+Contract current: D:\Users\AI\apix-rust\crates\apix-core\../../src/contract/generated.ts
+
+> apix@0.1.0 typecheck:m0 D:\Users\AI\apix-rust
+> cargo run -p apix-core --bin generate-contract -- --check && tsc --noEmit -p tsconfig.m0.json
+
+    Blocking waiting for file lock on build directory
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3m 52s
+     Running `C:\Users\baozi\AppData\Local\Temp\cursor-sandbox-cache\54e6375d235ab1490505d791334ca178\cargo-target\debug\generate-contract.exe --check`
+Contract current: D:\Users\AI\apix-rust\crates\apix-core\../../src/contract/generated.ts
+
+> apix@0.1.0 test D:\Users\AI\apix-rust
+> vitest run
+
+
+ RUN  v4.0.18 D:/Users/AI/apix-rust
+
+ ✓ src/authPendingFolder.test.tsx (6 tests) 23210ms
+     ✓ shows folder source, header conflict and missing config for unsaved nested folder drafts  8499ms
+     ✓ updates the status region live across request, folder, collection and none modes  4237ms
+     ✓ shows no auth for unsaved drafts in a none folder and blocks collection conflict  2371ms
+     ✓ sends pending folder placement for folder drafts and null for root drafts  5026ms
+     ✓ keeps saved requests on their tree location and omits pending placement  3038ms
+ ✓ src/features/tabs/tabsKeyboard.test.tsx (5 tests) 25287ms
+     ✓ renders 6+ long-title tabs with roving tabindex, full names/titles and independently focusable close/new controls  8667ms
+     ✓ supports Arrow/Home/End wrap and moves focus, activation and scroll visibility  6046ms
+     ✓ activates the focused tab with Enter/Space and keeps all controls reachable after close fallback  3138ms
+     ✓ cancels dirty close back to the close button and focuses the new active tab after confirmation  2934ms
+     ✓ keeps method/title/dirty/running accessible names and labels in zh and en  4499ms
+ ✓ src/network.test.tsx (11 tests) 25490ms
+     ✓ loads, validates, saves, reverts and handles optimistic conflicts with reload  9039ms
+     ✓ configures and clears session certificates without displaying PEM  2016ms
+     ✓ shows masked cookie views and clears one domain or all cookies  3487ms
+     ✓ edits request-level network overrides including explicit false and zero  3774ms
+     ✓ guards dirty close and panel switching with the shared confirmation toast  3451ms
+     ✓ supports English labels and focus return on clean close  2628ms
+     ✓ refreshes the cookie list after a terminal execution  1070ms
+ ✓ src/variablesCollection.test.tsx (5 tests) 25973ms
+     ✓ confirms before navigating to another collection and keeps or discards the A draft  8258ms
+     ✓ discards an in-flight A save response after switching to B  4900ms
+     ✓ shows B empty state instead of A rows when loading B fails  2827ms
+     ✓ guards workspace refresh while a collection draft is dirty  5283ms
+     ✓ drops an in-flight save when the panel closes and reopens  4695ms
+ ✓ src/auth.test.tsx (6 tests) 27512ms
+     ✓ creates OAuth2 with local validation and drives authorize/callback/refresh/clear statuses  10162ms
+     ✓ supports OAuth2 client credentials acquire and JWT config, claim validation and signing key errors  5338ms
+     ✓ maps AUTH_REFRESH_FAILED and public-client secret errors without leaking tokens  1786ms
+     ✓ shows tri-state mode, legacy none, effective source, conflict and missing config hints  2535ms
+     ✓ restores example authMode/authRef and marks the draft with effective source  3167ms
+     ✓ saves collection/folder auth via dialog, handles conflict reload and preserves focus  4518ms
+ ✓ src/collectionSearch.test.tsx (6 tests) 28155ms
+     ✓ filters by text and method, shows count/empty state, and clear restores the collapsed tree  11133ms
+     ✓ opens filtered results by click while keeping the dirty tab and preserves filters without discard confirmation  3642ms
+     ✓ opens results with keyboard Enter and keeps filter state while loading  2034ms
+     ✓ lets loadSeq discard a late response and keeps the dirty draft when a result load fails  5059ms
+     ✓ keeps filters across same-workspace refresh, clears them on workspace change, and never writes storage  3727ms
+     ✓ renders localized controls, result accessibility names, and structure inside the sidebar  2536ms
+ ✓ src/styles.guard.test.ts (6 tests) 658ms
+ ✓ src/responseFormat.test.ts (10 tests) 128ms
+ ✓ src/workbench.test.ts (14 tests) 136ms
+ ✓ src/contract/client.test.ts (12 tests) 238ms
+ ✓ src/endpointEditor.test.tsx (7 tests) 42686ms
+     ✓ edits auth, variables, scripts, execution, metadata and operation then saves with both revisions  15041ms
+     ✓ keeps the draft on SAVE_CONFLICT and reloads latest only after confirmation  6641ms
+     ✓ falls back to the S3 read-only placeholder until edit mode is entered  1722ms
+     ✓ renames a folder via load -> update preserving overrides and creates folders/endpoints  4410ms
+     ✓ duplicates, renames via F2 and deletes endpoints through confirmation  3991ms
+     ✓ blocks non-empty folder deletes and deletes empty folders, with conflict toast  3179ms
+     ✓ keeps endpoint and request editors isolated and preserves endpoint draft across tab switches  7694ms
+ ✓ src/variablesCollectionGuards.test.tsx (8 tests) 49350ms
+     ✓ confirms on B collection label click and Enter when no request is active  8571ms
+     ✓ does not confirm when the active collection does not actually change  4739ms
+     ✓ confirms before creating a folder in B and keeps the draft on cancel  6260ms
+     ✓ confirms before tree move into B and keeps the draft on cancel  5697ms
+     ✓ confirms before creating a collection and keeps the draft on cancel  7208ms
+     ✓ confirms before deleting the active empty collection and keeps it on cancel  4395ms
+     ✓ confirms before deleting req-a when fallback req-b is in another collection  7736ms
+     ✓ does not add a variables confirm when request delete falls back within the same collection  4735ms
+ ✓ src/features/tabs/tabsR1.test.tsx (7 tests) 51124ms
+     ✓ C1 follows the active collection when the panel is closed, pins while open, and resyncs after close  11757ms
+     ✓ C2 binary file read writes only the originating tab and drops after close or reload  7543ms
+     ✓ C2 multipart file read writes only the originating row/tab and drops after close  5132ms
+     ✓ C3 closing a running tab triggers history and cookie refresh once before removal  3168ms
+     ✓ C3 cancel failure retry terminal and workspace-reset late terminal trigger side effects once  9057ms
+     ✓ C4 delayed startup loads the first request exactly once after env/auth/history  1439ms
+     ✓ C5 history refresh uses latest-request guards for out-of-order success and failure  13002ms
+ ✓ src/endpointTree.test.tsx (4 tests) 9948ms
+     ✓ keeps v1 workspaces free of endpoint rows and placeholder  2885ms
+     ✓ renders the mixed folder/endpoint tree and opens a read-only placeholder tab  4925ms
+     ✓ renders nested endpoint folders and shows the no-auth summary  1209ms
+     ✓ renders no endpoint rows when endpointTrees is empty  909ms
+ ✓ src/features/toast/toastHelpers.test.ts (5 tests) 78ms
+ ✓ src/features/collections/collectionSearch.test.ts (9 tests) 114ms
+ ✓ src/features/tabs/tabModel.test.ts (15 tests) 83ms
+ ✓ src/features/collections/endpointEditorModel.test.ts (5 tests) 45ms
+ ✓ src/toast.test.ts (10 tests) 101ms
+ ✓ src/variables.test.tsx (13 tests) 56403ms
+     ✓ opens the unified panel, shows environment summary, effective order and dynamic names  8642ms
+     ✓ saves globals and collection variables with optimistic revisions, conflict preservation and revert  7686ms
+     ✓ confirms unsaved globals drafts on scope switch and close with safe default focus  5741ms
+     ✓ ties Request variables to request dirty/save, keeps Temporary across requests and clears on reload  11406ms
+     ✓ validates enabled variable keys locally and exposes unknown dynamic errors  4958ms
+     ✓ focuses and highlights the unresolved url field without sending a request  1843ms
+     ✓ focuses and highlights the unresolved query field without sending a request  3171ms
+     ✓ focuses and highlights the unresolved pathParams field without sending a request  3240ms
+     ✓ focuses and highlights the unresolved headers field without sending a request  2590ms
+     ✓ focuses and highlights the unresolved body field without sending a request  1989ms
+     ✓ focuses and highlights the unresolved formFields field without sending a request  1766ms
+     ✓ focuses and highlights the unresolved multipartFields field without sending a request  1795ms
+     ✓ focuses and highlights the unresolved graphqlVariables field without sending a request  1567ms
+ ✓ src/features/tabs/tabRefreshModel.test.ts (4 tests) 33ms
+ ✓ src/features/collections/endpointTreeModel.test.ts (5 tests) 46ms
+ ✓ src/features/collections/endpointPlaceholderModel.test.ts (4 tests) 22ms
+ ✓ src/features/variables/collectionScope.test.ts (3 tests) 29ms
+ ✓ src/presentation.test.ts (5 tests) 12ms
+ ✓ src/features/variables/validation.test.ts (2 tests) 23ms
+ ✓ src/features/tabs/tabsRefresh.test.tsx (11 tests) 61984ms
+     ✓ clean refresh keeps tabs, drafts and selection without confirmation  5639ms
+     ✓ clean refresh with a new workspaceId rebuilds a single first tab with one load  2593ms
+     ✓ dirty tab refresh prompts safely, cancels with focus/zero calls, and confirms into a rebuilt first tab  5431ms
+     ✓ running tabs refresh sends one cancel per execution, rebuilds once and keeps late terminal side effects  6219ms
+     ✓ cancel IPC failure reports the old tab title and still rebuilds without reviving old tabs  4911ms
+     ✓ workspaceOpen failure keeps old tabs/drafts and releases the lock  5575ms
+     ✓ repeated refresh clicks are no-ops during confirmation and in-flight rebuild; late old results are dropped  5635ms
+     ✓ late save and pending old request loads do not touch the rebuilt first tab  6559ms
+     ✓ panel guards run before refresh confirmation without bypass or stacked dialogs  11049ms
+     ✓ network panel guard runs before clean refresh without bypass  5222ms
+     ✓ panel dirty with clean tabs accepted discards panel draft, refreshes list and keeps tabs  3133ms
+ ✓ src/importExport.test.tsx (9 tests) 24846ms
+     ✓ parses pasted cURL, filters diagnostics, edits variables and applies with selected items  9111ms
+     ✓ keeps preview on apply error and discards the server plan on request  3928ms
+     ✓ handles parse errors without losing the input and supports local files and directories  3820ms
+     ✓ guards unsaved input with safe confirmation, Escape and focus restoration  3001ms
+     ✓ is mutually exclusive with the network panel and discards a parsed plan when switching  3436ms
+     ✓ exports current cURL with clipboard/download and shows redacted diagnostics  922ms
+     ✓ maps export errors and renders English copy  605ms
+ ✓ src/requestBuilder.test.tsx (6 tests) 63584ms
+     ✓ edits path params with placeholder detection and applies Bulk Edit headers  10294ms
+     ✓ switches all eight body modes without losing drafts, handles binary/multipart files and GraphQL fields  13063ms
+     ✓ renders sandboxed HTML preview, search, filter and wrap with reset guards  18254ms
+     ✓ downloads live responses via paged blob reads, example previews and sanitizes names  9230ms
+     ✓ saves a completed live response as a new example with disabled reasons and failure retention  8480ms
+     ✓ clears hidden body-mode drafts when starting a new request, switching requests, or loading an example  4254ms
+ ✓ src/examples.test.tsx (12 tests) 67699ms
+     ✓ opens and closes the panel with Esc/close, returns focus, shows empty state and disables unsaved drafts  9631ms
+     ✓ ignores stale example list responses after switching requests  4262ms
+     ✓ creates an example from the draft with a focus-managed name dialog and validates names  4473ms
+     ✓ renames via load/save, handles conflict without swallowing input, and copies at the end of the order  4648ms
+     ✓ deletes with a safe-default confirmation toast, keeps drafts, and shows the empty state  2828ms
+     ✓ saves current completed responses with overwrite confirmation and truncated/invalid feedback  6821ms
+     ✓ loads examples cleanly or after dirty confirmation, shows read-only responses and clears on send  10465ms
+     ✓ localizes example and existing error codes in toasts  14759ms
+     ✓ shows long names and URLs with ellipsis classes, titles and aria-labels, and localizes English  2314ms
+     ✓ saves a normal completed response snapshot with the plain success toast  1594ms
+     ✓ disables save response on cancelled executions and shows localized reason  1054ms
+     ✓ loads example details lazily only while the panel is open and bounds 200 items  4836ms
+ ✓ src/features/tabs/tabs.test.tsx (14 tests) 74640ms
+     ✓ opens requests into independent tabs, reuses pristine blanks and switches with zero loads  13511ms
+     ✓ confirms closing dirty or running tabs safely and falls back right then left to a blank tab  5323ms
+     ✓ confirms closing an inactive dirty tab without disturbing the active tab  2194ms
+     ✓ closes a running tab only after cancelling its execution and handles cancel failure safely  8874ms
+     ✓ isolates A/B save results and keeps background conflicts attributed to their tab  8843ms
+     ✓ routes concurrent A/B executions per tab and cancels only the active tab execution  10452ms
+     ✓ keeps history detail and example response per tab with late results isolated  5919ms
+     ✓ drops a late example load after the tab was switched away and keeps both drafts untouched  4605ms
+     ✓ removes a saving tab after dirty confirmation and a late save only refreshes the workspace list  1764ms
+     ✓ closes the bulk headers editor on tab switch so it cannot write into the new tab  1307ms
+     ✓ pins the open variables panel context across tab switches while keeping variable guards  1665ms
+     ✓ syncs rename to background dirty tabs, cleans up deleted request tabs, and blocks deleting a running request  2660ms
+     ✓ keeps tabs on same-workspace refresh, resets on workspace change with best-effort cancel, and restores only the first tab on restart  2857ms
+     ✓ supports basic tab keyboard navigation, accessible structure and language switches  4661ms
+ ✓ src/App.test.tsx (82 tests) 236020ms
+     ✓ loads workspace and saved request, then marks edits dirty and saves with baseRevision  6301ms
+     ✓ creates a new request draft and saves it with null id and baseRevision  3727ms
+     ✓ keeps the draft dirty and shows a conflict, requiring explicit confirmation to reload  5745ms
+     ✓ keeps edits made while a save is pending and advances baseRevision for the next save  3061ms
+     ✓ ignores a slow request load that resolves after a newer selection  3442ms
+     ✓ shows validation field errors returned by the execute command  2041ms
+     ✓ streams response events, shows metadata/headers/preview flags and cancel state  4181ms
+     ✓ cancels a running execution and reflects the cancelled terminal state  4699ms
+     ✓ shows transport failure and non-2xx completion states distinctly  3420ms
+     ✓ handles Started before execute resolves, keeps terminal before resolve, and gates new Send  6506ms
+     ✓ queues a cancel requested before execute resolves and only transitions on real outcomes  7220ms
+     ✓ keeps running on alreadyFinished cancel and follows the terminal event  3333ms
+     ✓ loads history items and reads a bounded body slice for the selected history entry  2412ms
+     ✓ switches language and theme without breaking controls  1699ms
+     ✓ rejects incompatible contract versions and recovers on retry  899ms
+     ✓ marks browser-only preview as non-desktop and never invokes IPC  368ms
+     ✓ does not display an incompatible contract version as connected  318ms
+     ✓ opens the conflict confirmation on the safe option, traps focus, and restores focus on close  3382ms
+     ✓ does not surface a stale save failure on a request selected while the save was pending  1048ms
+     ✓ ignores a stale workspace refresh result and keeps loading until the latest refresh settles  881ms
+     ✓ shows a distinguishable TLS failure message and TLS chips instead of a generic network failure  958ms
+     ✓ shows a localized workspace-locked save failure  640ms
+     ✓ shows a green save success toast that auto-dismisses and keeps the saved badge  686ms
+     ✓ keeps an error toast persistent until closed manually without stealing focus  762ms
+     ✓ keeps the interactive confirm toast persistent and pinned while timers advance  785ms
+     ✓ replaces repeated same-key toasts instead of stacking  1282ms
+     ✓ re-translates visible save-failure and field-error toasts when the language changes  4197ms
+     ✓ re-translates the open confirm toast when the language changes  3165ms
+     ✓ shows a single field-error toast for INVALID_INPUT from send and save  2757ms
+     ✓ renders TLS failure as a red code-bearing toast while the response keeps only the TLS chip  1920ms
+     ✓ maps completed 3xx/4xx/5xx, cancelled and timeout chips to tones without success toasts  7149ms
+     ✓ switches sidebar modules from the rail by mouse and keyboard while preserving draft and history state  6731ms
+     ✓ updates the sidebar summary after request_load returns a changed URL (R-015)  1483ms
+     ✓ updates the sidebar summary after a conflict reload from disk (R-015)  4178ms
+     ✓ binds the unsaved tab dot and dirty badge to the dirty state  2125ms
+     ✓ announces history paging, binary, truncation and header notes once per entry and clears them on a new selection  4434ms
+     ✓ reports history detail failures as error toasts and keeps only an empty state in the response  3391ms
+     ✓ shows history list failures as an error toast and replaces it with a success toast on explicit refresh  2003ms
+     ✓ shows a health recovery toast only for an explicit retry from a non-ready state  2251ms
+     ✓ shows workspace load failures as an error toast and clears it after a successful retry  1707ms
+     ✓ does not show success toasts for theme/language switches, request selection or a successful HTTP response  2827ms
+     ✓ shows a send-rejection toast and clears it when a new execution starts  2275ms
+     ✓ shows a localized save-conflict toast with a reload action while keeping the draft unsaved  1646ms
+     ✓ offers all seven HTTP methods and sends the selected method with its color class  1430ms
+     ✓ edits, disables and deletes form-urlencoded fields and preserves them in save/execute drafts  6975ms
+     ✓ toggles raw/formatted JSON for JSON responses without mutating execution preview data  2830ms
+     ✓ hides the format toggle for non-JSON content types even when the body parses as JSON  2414ms
+     ✓ falls back to raw text and surfaces the parse error when JSON formatting fails  5238ms
+     ✓ formats a loaded history slice without issuing another body read  2689ms
+     ✓ loads environments, switches from the selector, and shows active variables in the panel  1607ms
+     ✓ shows empty state, creates, renames, edits variables and saves the active environment  4872ms
+     ✓ blocks switching and creation while dirty and reverts edits  2515ms
+     ✓ confirms deletion on the safe option, supports Escape/Tab, deletes and applies fallback  3349ms
+     ✓ keeps edits dirty on SAVE_CONFLICT and refreshes the saved baseline list  2625ms
+     ✓ shows only unresolved variable names in field toasts for save and execute  2373ms
+     ✓ reports switching failure and keeps the previous active environment  1072ms
+     ✓ keeps the workspace usable when environments fail and localizes the empty state in English  1030ms
+     ✓ localizes the active environment editor and variable editor in English  1279ms
+     ✓ lists auth configs in the request dropdown, sends authRef, and localizes in English  2741ms
+     ✓ opens the auth panel, creates bearer/basic/apiKey configs, and closes with Escape  5404ms
+     ✓ renames with baseRevision, confirms deletion through a focus-trapped Toast, and clears selection  8667ms
+     ✓ saves, updates and clears secrets while showing only configured status and never the plaintext  3227ms
+     ✓ shows localized auth header conflict and secret error mappings  3032ms
+     ✓ localizes the auth panel and delete confirmation in English  981ms
+     ✓ closes the auth panel when the environment panel opens  772ms
+     ✓ toggles plain/secret rows, never echoes secrets and writes/updates/clears through IPC  2924ms
+     ✓ uses a keychain-aware confirm toast when deleting an environment with secrets  947ms
+     ✓ localizes secret variable controls and secret errors in English  1427ms
+     ✓ maps secret failures on save and execute to localized warnings  1182ms
+     ✓ renders request tab identity, close/new tab controls and response TPS/Cookies tabs  2823ms
+     ✓ persists splitter ratio via keyboard/pointer and supports Enter to append grid rows  542ms
+     ✓ renders the collapsible tree, fallback labels, titles and arrow-key/F2 keyboard navigation  2983ms
+     ✓ creates collections/folders and saves a new request with placement context  2747ms
+     ✓ renames collections, folders and requests through menu/F2 and shows success toasts  2379ms
+     ✓ keeps the active unsaved draft when renaming via the actions menu  1492ms
+     ✓ keeps the active unsaved draft when renaming via F2  1768ms
+     ✓ keeps edits made while a request rename is in flight  2779ms
+     ✓ leaves the active draft untouched when renaming an inactive request and still refreshes clean active renames  2445ms
+     ✓ moves nodes up/down and opens the move dialog with descendants excluded  2856ms
+     ✓ appends same-parent move dialog targets using the post-removal index  4353ms
+     ✓ confirms active dirty request deletion via safe Toast, handles Escape/Tab and falls back to next request  2193ms
+     ✓ blocks non-empty/last deletes locally, handles conflicts, refresh and load failures  9015ms
+
+ Test Files  32 passed (32)
+      Tests  321 passed (321)
+   Start at  17:08:11
+   Duration  251.69s (transform 66.30s, setup 52.04s, import 98.25s, tests 895.65s, environment 214.17s)
+
+
+> apix@0.1.0 build:m0 D:\Users\AI\apix-rust
+> pnpm typecheck:m0 && vite build --config vite.m0.config.ts
+
+
+> apix@0.1.0 typecheck:m0 D:\Users\AI\apix-rust
+> cargo run -p apix-core --bin generate-contract -- --check && tsc --noEmit -p tsconfig.m0.json
+
+    Blocking waiting for file lock on build directory
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3m 21s
+     Running `C:\Users\baozi\AppData\Local\Temp\cursor-sandbox-cache\54e6375d235ab1490505d791334ca178\cargo-target\debug\generate-contract.exe --check`
+Contract current: D:\Users\AI\apix-rust\crates\apix-core\../../src/contract/generated.ts
+vite v7.3.1 building client environment for production...
+transforming...
+✓ 139 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-m0/index.html                  0.52 kB │ gzip:   0.33 kB
+dist-m0/assets/main-6c2euLTd.css  133.93 kB │ gzip:  15.21 kB
+dist-m0/assets/main-CCRsh3ur.js   639.01 kB │ gzip: 170.47 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 5.84s
+warning: in the working copy of 'Cargo.lock', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/apix-adapters/src/workspace/v2/endpoint_store.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/apix-adapters/src/workspace/v2/loader.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/apix-adapters/src/workspace/v2/mod.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/apix-core/src/domain/workspace_v2.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/governance/04-roadmap-and-status.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/ipc-events.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/product/feature-integration-development-plan.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/workspace-format.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'vite.config.ts', LF will be replaced by CRLF the next time Git touches it
+
+---
+exit_code: 0
+elapsed_ms: 826819
+ended_at: 2026-12-25T09:16:21.751Z
+---

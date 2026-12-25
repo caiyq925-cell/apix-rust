@@ -36,7 +36,6 @@ impl WorkspaceFileV2 {
             .map_err(|_| AppError::storage("Failed to serialize workspace file"))
     }
 
-    #[allow(dead_code)]
     pub(super) fn from_v1(workspace: &WorkspaceFile) -> Self {
         Self {
             format_version: apix_core::domain::limits::WORKSPACE_FORMAT_VERSION_V2,

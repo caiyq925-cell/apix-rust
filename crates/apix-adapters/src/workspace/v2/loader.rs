@@ -1,5 +1,6 @@
 //! Read-only workspace loader with formatVersion dispatch (1 → V1ReadOnly, 2 → v2 view) and the
-//! shared write guard. v2 write paths stay as skeletons until S1b activates migration writes.
+//! shared write guard. S1b migration orchestration is in `super::migration`; single-file v2
+//! writes remain out of scope until S2.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -159,12 +160,10 @@ impl V2Workspace {
         }
     }
 
-    /// Skeleton write entry kept for S1a guard coverage; S1b activates real v2 writes.
+    /// Skeleton write entry kept for guard coverage; single-file v2 writes remain S2 scope.
     pub fn save_request_skeleton(&self, _request: &RequestDefinitionV2) -> Result<(), AppError> {
         self.ensure_writable()?;
-        unreachable!(
-            "formatVersion 2 workspace writes are activated in the S1b migration orchestration"
-        )
+        unreachable!("formatVersion 2 single-file writes remain out of scope until S2")
     }
 
     fn collection_id_for_request(&self, request_id: &str) -> Result<String, AppError> {

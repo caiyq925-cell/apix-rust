@@ -6,11 +6,23 @@ use apix_core::domain::{
     SavedExampleV2,
 };
 
+mod backup;
 pub(super) mod files;
+mod journal;
 mod loader;
+mod migration;
 pub(super) mod request_files;
+pub use backup::{BackupManifest, BackupManifestFile};
 pub use files::WorkspaceFileV2;
+pub use journal::{
+    resume_migration, rollback_migration, JournalFileEntry, MigrationJournal,
+    MigrationJournalPhase, MigrationResumeOutcome, BACKUP_MANIFEST_FILE, BACKUP_ROOT_DIR,
+    MIGRATION_JOURNAL_FILE, MIGRATION_STATE_DIR,
+};
 pub use loader::V2Workspace;
+pub use migration::{
+    migrate_workspace_v1_to_v2, MigrationAssets, MigrationFilePlan, MigrationPlan, MigrationReport,
+};
 
 /// Strict v2 request envelope YAML parsing (protocol/extension consistency and bounds enforced).
 pub fn parse_request_file_v2(raw: &str) -> Result<RequestDefinitionV2, AppError> {

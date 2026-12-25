@@ -6,8 +6,8 @@
 - 验收基线提交：`2795d524036b248b601d545a0a5177fca58d55b4`
 - 基线内容：`feat: establish accepted M0-004 visual and toast baseline`（M0-004，62 个文件：前端视觉/Toast 实现、证据、总结与复核）
 - 上一基线：`b12909e0f28565f85f0fb36c620c36ef885bae27`（`feat: establish accepted M0-003 hardening baseline`）；再上 `799f6812540e7d00f35499fdc8c7b9286b2024a2`（M0-002）、`f660c88f6395f14d2843c358fa85731efc1625e6`（M0-001）
-- 最近验收基线提交：`ab849cb`（`feat: establish accepted V0.2-002 S2 datamodel commands and read-only UI baseline`，含 9 个 Command、只读列表/详情、Endpoint 响应只读区、测试、总结、复核与桌面证据；未 push）；上一基线 `9c4c167`（V0.2-002 S1）、`70e7d21`（V0.2-001 S4）
-- 当前真实阶段：Wave 1 完成并推送；**V0.2-001 B08 全部 accepted（未 push）**。**V0.2-002 S1/S2 已 accepted**（基线 `9c4c167` / `ab849cb`，未 push）。**S3 已解锁**，提示词 `docs/prompts/V0.2-002-S3-datamodel-editor.md` 待转交。Rust 412+2/前端 35 files/328 passed。
+- 最近验收基线提交：`488a387`（`feat: establish accepted V0.2-002 S3 datamodel editor baseline`，含 DataModel 前端创建/编辑/删除、冲突 Toast、测试、总结、复核与桌面证据；未 push）；上一基线 `ab849cb`（V0.2-002 S2）、`9c4c167`（V0.2-002 S1）、`70e7d21`（V0.2-001 S4）
+- 当前真实阶段：Wave 1 完成并推送；**V0.2-001 B08 全部 accepted（未 push）**。**V0.2-002 S1/S2/S3 已 accepted**（基线 `9c4c167` / `ab849cb` / `488a387`，未 push）。**S4 已解锁**，提示词 `docs/prompts/V0.2-002-S4-response-map-editor.md` 待转交。Rust 412+2/前端 37 files/338 passed。
 - 文档目的：让另一位 AI 不依赖聊天记录，也能以相同角色和标准继续跟进
 
 > 本文件是当前状态快照。后续实际状态以最新评审、`docs/governance/04-roadmap-and-status.md` 和 Git 状态为准；不得把历史快照当成新完成证据。
@@ -20,9 +20,9 @@
 
 1. **必读协议**：`docs/governance/08-task-execution-playbook.md`、`docs/governance/03-delivery-governance.md` §10、`docs/engineering/standards.md` §2.4–§2.7、§3.5。
 2. **任务模板**：后续新任务统一由 `docs/prompts/_TEMPLATE.md` 生成；交接给新 AI 的协议采用提示词为 `docs/prompts/AI-HANDOFF-EXECUTION-PROTOCOL.md`。
-3. **当前工作**：V0.1-001~012 全部 accepted，Wave 1 完成。**V0.2-001 B08 全部 accepted**（S1a–S4）。**V0.2-002 S1/S2 accepted**（基线 `9c4c167` / `ab849cb`）。**S3 已解锁**（DataModel 前端创建/编辑/删除）。父任务 B09 仍 `in_development`。
+3. **当前工作**：V0.1-001~012 全部 accepted，Wave 1 完成。**V0.2-001 B08 全部 accepted**（S1a–S4）。**V0.2-002 S1/S2/S3 accepted**（基线 `9c4c167` / `ab849cb` / `488a387`）。**S4 已解锁**（Endpoint 多状态响应前端创建/编辑/删除）。父任务 B09 仍 `in_development`。
 4. **当前验证节奏**：V0.1-012 起按执行协议拆 `S1/S2/...`，首次子批次先提交一页预检并等待确认；后续按 V1/V2/V3/Rx 分级验证。
-5. **当前下一步**：把 **V0.2-002 S3（DataModel 前端写入口）** 提示词转交开发 AI，首次先提交预检并等待确认。不主动 commit/push。
+5. **当前下一步**：把 **V0.2-002 S4（ResponseMap 前端写入口）** 提示词转交开发 AI，首次先提交预检并等待确认。不主动 commit/push。
 
 ---
 
@@ -765,4 +765,14 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 - **唯一用户结果**：v2 工作区可通过 9 个 Tauri Command 调用 S1 DataModel 与 ResponseMap CRUD；前端在集合内列出 DataModel 并打开只读详情；Endpoint 只读区可见已绑定多状态响应。
 - **独立验证**：MSVC fmt/clippy/check/test 全 0，Rust **412 passed + 2 ignored**；前端 **35 files / 328 passed**；桌面 `V0.2-002-S2-desktop-smoke.json` **9/9 PASS**，3 张截图。
 - **非阻塞观察（P2）**：缺 gate log（已独立重跑）；examples 只展示 label；未绑定空态缺少专项断言；list 失败显示空态；B08 既有 v1-only Toast。
-- **下一步**：S3 已解锁，提示词 `docs/prompts/V0.2-002-S3-datamodel-editor.md`。首次开发先提交一页预检并等待确认。不 push。
+- **下一步**：S3 已 accepted，基线 `488a387`。S4 已解锁。不 push。
+
+---
+
+## 27. 2026-12-25 V0.2-002 S3 DataModel 前端创建、编辑与删除（B09，复审通过，accepted）
+
+- **状态**：**accepted（2026-12-25 总监复核通过）**；复核 `docs/reviews/V0.2-002-S3-review.md`、开发总结 `docs/reviews/V0.2-002-S3-summary.md`；验收基线 `488a387a2a1e16d3a96f6992b545fc5e57ca334f`（`488a387`，未 push）。父任务 V0.2-002 仍 `in_development`。
+- **唯一用户结果**：v2 工作区可在前端创建、编辑并保存 DataModel（name、JSON Schema 对象、examples、`$ref`），删除经确认后生效；保存冲突走 DataModel 内 `SAVE_CONFLICT` 两步确认 Toast。
+- **独立验证**：MSVC fmt/clippy/check/test 全 0，Rust **412 passed + 2 ignored**；前端 **37 files / 338 passed**。总监另在隔离桌面 `dev.apix.desktop.s3review` 亲手点击：创建 → 保存 → 冲突取消/确认重载 → 删除 → 重启后仍列出已保存模型。
+- **非阻塞观察（P2）**：引用删除 `STORAGE_ERROR` 与 v1 无写入口仍主要靠 jsdom；`$ref` 成功用例未真正跨集合；`DataModelPlaceholder` 仍导出；B08 既有 v1-only Toast。
+- **下一步**：S4 已解锁，提示词 `docs/prompts/V0.2-002-S4-response-map-editor.md`。首次开发先提交一页预检并等待确认。不 push。

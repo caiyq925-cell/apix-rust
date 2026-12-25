@@ -6,8 +6,8 @@
 - 验收基线提交：`2795d524036b248b601d545a0a5177fca58d55b4`
 - 基线内容：`feat: establish accepted M0-004 visual and toast baseline`（M0-004，62 个文件：前端视觉/Toast 实现、证据、总结与复核）
 - 上一基线：`b12909e0f28565f85f0fb36c620c36ef885bae27`（`feat: establish accepted M0-003 hardening baseline`）；再上 `799f6812540e7d00f35499fdc8c7b9286b2024a2`（M0-002）、`f660c88f6395f14d2843c358fa85731efc1625e6`（M0-001）
-- 最近验收基线提交：`9c4c167`（`feat: establish V0.2-002 S1 datamodel and responses baseline`，含 DataModel/JSON Schema/多状态响应纯 Rust 域模型、持久化、测试、总结与证据；未 push）；上一基线 `70e7d21`（V0.2-001 S4）、`bab702b`（S3）、`f13bed8`（S2）、`4374e23`（S1b）、`930b08c`（S1a）
-- 当前真实阶段：Wave 1 完成并推送；**V0.2-001 B08 全部 accepted（未 push）**。**V0.2-002 S1 已 accepted**（基线 `9c4c167`，未 push）；**S2 预检已确认，开发中**（9 个 DataModel/ResponseMap Command + 只读展示；预检 `docs/reviews/V0.2-002-S2-preflight.md`，提示词 `docs/prompts/V0.2-002-S2-datamodel-commands.md`）。Rust 410+2/前端 32 files/321 passed。
+- 最近验收基线提交：`ab849cb`（`feat: establish accepted V0.2-002 S2 datamodel commands and read-only UI baseline`，含 9 个 Command、只读列表/详情、Endpoint 响应只读区、测试、总结、复核与桌面证据；未 push）；上一基线 `9c4c167`（V0.2-002 S1）、`70e7d21`（V0.2-001 S4）
+- 当前真实阶段：Wave 1 完成并推送；**V0.2-001 B08 全部 accepted（未 push）**。**V0.2-002 S1/S2 已 accepted**（基线 `9c4c167` / `ab849cb`，未 push）。**S3 已解锁**，提示词 `docs/prompts/V0.2-002-S3-datamodel-editor.md` 待转交。Rust 412+2/前端 35 files/328 passed。
 - 文档目的：让另一位 AI 不依赖聊天记录，也能以相同角色和标准继续跟进
 
 > 本文件是当前状态快照。后续实际状态以最新评审、`docs/governance/04-roadmap-and-status.md` 和 Git 状态为准；不得把历史快照当成新完成证据。
@@ -20,9 +20,9 @@
 
 1. **必读协议**：`docs/governance/08-task-execution-playbook.md`、`docs/governance/03-delivery-governance.md` §10、`docs/engineering/standards.md` §2.4–§2.7、§3.5。
 2. **任务模板**：后续新任务统一由 `docs/prompts/_TEMPLATE.md` 生成；交接给新 AI 的协议采用提示词为 `docs/prompts/AI-HANDOFF-EXECUTION-PROTOCOL.md`。
-3. **当前工作**：V0.1-001~012 全部 accepted，Wave 1 完成。**V0.2-001 B08 全部 accepted**（S1a–S4）。**V0.2-002 S1 accepted**（基线 `9c4c167`）；**S2 预检已确认、开发中**（Command 接线与只读展示；批准 5 项确认：扩权清单、单批、JSON Schema 线上形状、datamodel_load 跨集合、前端只读）。父任务 B09 仍 `in_development`。
+3. **当前工作**：V0.1-001~012 全部 accepted，Wave 1 完成。**V0.2-001 B08 全部 accepted**（S1a–S4）。**V0.2-002 S1/S2 accepted**（基线 `9c4c167` / `ab849cb`）。**S3 已解锁**（DataModel 前端创建/编辑/删除）。父任务 B09 仍 `in_development`。
 4. **当前验证节奏**：V0.1-012 起按执行协议拆 `S1/S2/...`，首次子批次先提交一页预检并等待确认；后续按 V1/V2/V3/Rx 分级验证。
-5. **当前下一步**：等待开发 AI 完成 V0.2-002 S2 自检并回报 `changes_required`；按预检绑定口径复审。不主动 commit/push。
+5. **当前下一步**：把 **V0.2-002 S3（DataModel 前端写入口）** 提示词转交开发 AI，首次先提交预检并等待确认。不主动 commit/push。
 
 ---
 
@@ -755,4 +755,4 @@ R1 总监复核：`docs/reviews/M0-002-R1-review.md`
 - **唯一用户结果**：在 v2 工作区建立 DataModel 域模型与 JSON Schema 文档校验器、多状态响应定义（HTTP 状态码 → headers/body Schema），以及项目级 `$ref` 解析与文件持久化。纯 Rust，不接 Command。
 - **独立验证**：MSVC fmt/clippy/check/test 全 0，Rust **410 passed + 2 ignored**；前端 format/lint/contract/typecheck/test/build/diff-check 全 0，**32 files / 321 passed**。无 UI 变化，不做桌面证据。
 - **非阻塞观察（P2）**：预检文件曾缺确认痕迹；`$ref` 展开深度与 schema 深度共用上限 16；ResponseMap 部分 CRUD 测试未逐项点名。
-- **下一步**：S2 已解锁，提示词 `docs/prompts/V0.2-002-S2-datamodel-commands.md`。首次开发先提交一页预检并等待确认。不 push。
+- **下一步**：S2 已 accepted，基线 `ab849cb`。S3 已解锁。不 push。

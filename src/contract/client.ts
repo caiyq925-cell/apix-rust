@@ -55,6 +55,8 @@ import {
   ENDPOINT_CREATE_COMMAND,
   ENDPOINT_DELETE_COMMAND,
   ENDPOINT_FOLDER_CREATE_COMMAND,
+  ENDPOINT_FOLDER_DELETE_COMMAND,
+  ENDPOINT_FOLDER_LOAD_COMMAND,
   ENDPOINT_FOLDER_UPDATE_COMMAND,
   ENDPOINT_LIST_COMMAND,
   ENDPOINT_LOAD_COMMAND,
@@ -63,6 +65,9 @@ import {
   type EndpointDeleteParams,
   type EndpointDto,
   type EndpointFolderCreateParams,
+  type EndpointFolderDeleteParams,
+  type EndpointFolderDto,
+  type EndpointFolderLoadParams,
   type EndpointFolderUpdateParams,
   type EndpointListParams,
   type EndpointListResponse,
@@ -333,6 +338,12 @@ export const desktopClient = {
   },
   endpointFolderUpdate(params: EndpointFolderUpdateParams): Promise<EndpointTreeSummary> {
     return invoke<EndpointTreeSummary>(ENDPOINT_FOLDER_UPDATE_COMMAND, { params });
+  },
+  endpointFolderDelete(params: EndpointFolderDeleteParams): Promise<EndpointTreeSummary> {
+    return invoke<EndpointTreeSummary>(ENDPOINT_FOLDER_DELETE_COMMAND, { params });
+  },
+  endpointFolderLoad(params: EndpointFolderLoadParams): Promise<EndpointFolderDto> {
+    return invoke<EndpointFolderDto>(ENDPOINT_FOLDER_LOAD_COMMAND, { params });
   },
 };
 

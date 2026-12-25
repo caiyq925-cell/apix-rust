@@ -6,6 +6,7 @@
 @import "./features/auth/auth.css";
 @import "./features/importExport/importExport.css";
 @import "./features/collections/collectionSearch.css";
+@import "./features/collections/endpointEditor.css";
 @import "./features/tabs/tabs.css";
 
 * {

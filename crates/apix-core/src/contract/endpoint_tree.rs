@@ -14,6 +14,21 @@ pub struct EndpointFolderUpdateParams {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct EndpointFolderDeleteParams {
+    pub collection_id: String,
+    pub folder_id: String,
+    pub base_tree_revision: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct EndpointFolderLoadParams {
+    pub collection_id: String,
+    pub folder_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(
     tag = "mode",
     rename_all = "camelCase",

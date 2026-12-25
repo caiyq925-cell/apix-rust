@@ -1,7 +1,29 @@
-import type { EndpointTreeSummary, EndpointTreeNodeSummary } from '../../contract/generated';
+import type {
+  EndpointTreeSummary,
+  EndpointTreeNodeSummary,
+  WorkspaceOpenResponse,
+} from '../../contract/generated';
 import type { VisibleTreeItem } from './treeModel';
 
 export type EndpointNodeSummary = Extract<EndpointTreeNodeSummary, { kind: 'endpoint' }>;
+
+export interface EndpointTreeMenuTarget {
+  kind: 'endpoint' | 'folder';
+  id: string;
+  collectionId: string;
+  parentFolderId: string | null;
+  name: string;
+  method?: string;
+  path?: string;
+}
+
+export interface EndpointTreeRenameTarget {
+  kind: 'endpoint' | 'folder';
+  id: string;
+  collectionId: string;
+  parentFolderId: string | null;
+  name: string;
+}
 
 export interface EndpointTabRef {
   collectionId: string;
@@ -133,4 +155,41 @@ export function firstEndpointChildKey(tree: EndpointTreeSummary, folderId: strin
   return child.kind === 'folder'
     ? treeEndpointFolderKey(child.id)
     : treeEndpointKey(child.endpointId);
+}
+
+/** Returns the containing folder id for an endpoint node (null when at tree root). */
+export function findEndpointParentFolderId(
+  tree: EndpointTreeSummary,
+  endpointId: string,
+): { parentFolderId: string | null } | null {
+  const visit = (
+    nodes: EndpointTreeNodeSummary[],
+    parentFolderId: string | null,
+  ): { parentFolderId: string | null } | null => {
+    for (const node of nodes) {
+      if (node.kind === 'endpoint') {
+        if (node.endpointId === endpointId) return { parentFolderId };
+      } else {
+        const nested = visit(node.children, node.id);
+        if (nested !== null) return nested;
+      }
+    }
+    return null;
+  };
+  return visit(tree.nodes, null);
+}
+
+/** Replaces or appends one collection's endpoint tree summary in a workspace view. */
+export function applyEndpointTreeToWorkspace(
+  view: WorkspaceOpenResponse,
+  tree: EndpointTreeSummary,
+): WorkspaceOpenResponse {
+  const trees = view.endpointTrees ?? [];
+  const exists = trees.some((entry) => entry.collectionId === tree.collectionId);
+  return {
+    ...view,
+    endpointTrees: exists
+      ? trees.map((entry) => (entry.collectionId === tree.collectionId ? tree : entry))
+      : [...trees, tree],
+  };
 }

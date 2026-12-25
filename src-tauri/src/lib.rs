@@ -7,6 +7,7 @@ use apix_core::contract::{
     AuthUpdateParams, BodySlice, CancelResponse, CollectionCreateParams, CollectionDeleteParams,
     CollectionUpdateParams, CollectionVariablesLoadParams, CollectionVariablesUpdateParams,
     EndpointCreateParams, EndpointDeleteParams, EndpointDto, EndpointFolderCreateParams,
+    EndpointFolderDeleteParams, EndpointFolderDto, EndpointFolderLoadParams,
     EndpointFolderUpdateParams, EndpointListParams, EndpointListResponse, EndpointLoadParams,
     EndpointLoadResponse, EndpointTreeSummary, EndpointUpdateParams, EnvironmentClearSecretParams,
     EnvironmentCreateParams, EnvironmentDeleteParams, EnvironmentListResponse,
@@ -320,6 +321,8 @@ pub fn run() {
             endpoint_delete,
             endpoint_folder_create,
             endpoint_folder_update,
+            endpoint_folder_delete,
+            endpoint_folder_load,
             example_list,
             example_load,
             example_save,
@@ -357,7 +360,7 @@ mod tests {
     use apix_core::{contract, domain};
     use tempfile::TempDir;
 
-    const ALL_COMMAND_CONSTANTS: [&str; 60] = [
+    const ALL_COMMAND_CONSTANTS: [&str; 62] = [
         contract::HEALTH_CHECK_COMMAND,
         contract::WORKSPACE_OPEN_COMMAND,
         contract::REQUEST_LOAD_COMMAND,
@@ -418,6 +421,8 @@ mod tests {
         contract::ENDPOINT_DELETE_COMMAND,
         contract::ENDPOINT_FOLDER_CREATE_COMMAND,
         contract::ENDPOINT_FOLDER_UPDATE_COMMAND,
+        contract::ENDPOINT_FOLDER_DELETE_COMMAND,
+        contract::ENDPOINT_FOLDER_LOAD_COMMAND,
     ];
 
     struct CollectSink {
@@ -705,10 +710,18 @@ mod tests {
             apix_core::contract::ENDPOINT_FOLDER_UPDATE_COMMAND,
             stringify!(endpoint_folder_update)
         );
-        assert_eq!(ALL_COMMAND_CONSTANTS.len(), 60);
+        assert_eq!(
+            apix_core::contract::ENDPOINT_FOLDER_DELETE_COMMAND,
+            stringify!(endpoint_folder_delete)
+        );
+        assert_eq!(
+            apix_core::contract::ENDPOINT_FOLDER_LOAD_COMMAND,
+            stringify!(endpoint_folder_load)
+        );
+        assert_eq!(ALL_COMMAND_CONSTANTS.len(), 62);
         assert_eq!(
             std::collections::BTreeSet::from(ALL_COMMAND_CONSTANTS).len(),
-            60
+            62
         );
     }
 

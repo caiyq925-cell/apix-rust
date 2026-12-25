@@ -153,4 +153,23 @@ impl EndpointWorkspacePort for V2EndpointWorkspacePort {
         let workspace = self.open()?;
         workspace.update_endpoint_folder(collection_id, folder, base_tree_revision)
     }
+
+    fn endpoint_folder_load(
+        &self,
+        collection_id: &str,
+        folder_id: &str,
+    ) -> Result<EndpointFolder, AppError> {
+        let workspace = self.open()?;
+        workspace.load_endpoint_folder(collection_id, folder_id)
+    }
+
+    fn endpoint_folder_delete(
+        &self,
+        collection_id: &str,
+        folder_id: &str,
+        base_tree_revision: &str,
+    ) -> Result<(), AppError> {
+        let workspace = self.open()?;
+        workspace.delete_endpoint_folder(collection_id, folder_id, base_tree_revision)
+    }
 }

@@ -1,0 +1,431 @@
+/* V0.2-001 S4 endpoint editor, mode bar and endpoint tree menus (Route A tokens only). */
+.endpoint-tab-panel {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--apix-color-bg-surface);
+}
+.endpoint-mode-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--apix-space-200);
+  min-width: 0;
+  padding: var(--apix-space-100) var(--apix-space-300);
+  background: var(--apix-color-bg-panel);
+  border-bottom: var(--apix-border-width-default) solid var(--apix-color-border-subtle);
+}
+.endpoint-mode-caption {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--apix-color-text-muted);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+}
+.endpoint-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--apix-space-100);
+  flex: 0 0 auto;
+}
+.endpoint-mode-button {
+  height: var(--apix-size-control-xs);
+  padding: 0 var(--apix-space-200);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+}
+.endpoint-mode-button.is-active {
+  border-color: var(--apix-color-accent-border);
+  background: var(--apix-color-accent-subtle);
+  color: var(--apix-color-text-accent);
+}
+.endpoint-editor {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--apix-color-bg-surface);
+}
+.endpoint-editor-state {
+  align-items: flex-start;
+  gap: var(--apix-space-300);
+  padding: var(--apix-space-500);
+  overflow: auto;
+}
+.endpoint-editor-header {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--apix-space-200);
+  min-width: 0;
+  min-height: var(--apix-size-control-md);
+  padding: var(--apix-space-200) var(--apix-space-300);
+  border-bottom: var(--apix-border-width-default) solid var(--apix-color-border-subtle);
+  background: var(--apix-color-bg-surface);
+}
+.endpoint-editor-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--apix-space-200);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.endpoint-editor-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--apix-font-size-400);
+  line-height: var(--apix-line-height-400);
+  font-weight: var(--apix-font-weight-semibold);
+}
+.endpoint-editor-revision {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--apix-color-text-muted);
+  font-family: var(--apix-font-family-mono);
+  font-size: var(--apix-font-size-100);
+  line-height: var(--apix-line-height-100);
+}
+.endpoint-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--apix-space-200);
+  flex: 0 0 auto;
+}
+.endpoint-editor-actions .dirty-badge {
+  border: 0;
+  background: transparent;
+}
+.endpoint-editor-actions .dirty-badge.is-dirty {
+  gap: var(--apix-space-100);
+}
+.endpoint-editor-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  height: var(--apix-size-control-md);
+  padding: 0 var(--apix-space-300);
+  overflow-x: auto;
+  border-bottom: var(--apix-border-width-default) solid var(--apix-color-border-subtle);
+  background: var(--apix-color-bg-surface);
+}
+.endpoint-editor-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--apix-space-300);
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-300);
+}
+.endpoint-panel-hint {
+  margin: 0;
+  color: var(--apix-color-text-muted);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+}
+.endpoint-save-error {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--apix-space-200);
+  margin: var(--apix-space-200) var(--apix-space-300) 0;
+  padding: var(--apix-space-200) var(--apix-space-300);
+  border: var(--apix-border-width-default) solid var(--apix-color-status-danger);
+  border-radius: var(--apix-radius-xs);
+  background: var(--apix-color-status-danger-subtle);
+  color: var(--apix-color-status-danger);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+}
+.endpoint-save-error-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-100);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.endpoint-save-error-list {
+  margin: 0;
+  padding-left: var(--apix-space-400);
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-050);
+  overflow-wrap: anywhere;
+}
+.endpoint-operation-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-300);
+  min-width: 0;
+}
+.endpoint-request-line {
+  display: flex;
+  align-items: center;
+  gap: var(--apix-space-200);
+  min-width: 0;
+}
+.endpoint-method-field {
+  flex: 0 0 auto;
+  display: flex;
+  height: var(--apix-input-height);
+}
+.endpoint-method-field select {
+  width: 96px;
+  height: 100%;
+  padding: 0 var(--apix-space-200);
+  border: var(--apix-border-width-default) solid var(--apix-input-border);
+  border-radius: var(--apix-input-radius);
+  background: var(--apix-input-bg);
+  color: var(--apix-color-text-primary);
+  font-family: var(--apix-font-family-mono);
+  font-size: var(--apix-font-size-300);
+  line-height: var(--apix-line-height-300);
+  font-weight: var(--apix-font-weight-bold);
+}
+.endpoint-url-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  height: var(--apix-input-height);
+}
+.endpoint-url-field input {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0 var(--apix-space-300);
+  border: var(--apix-border-width-default) solid var(--apix-input-border);
+  border-radius: var(--apix-input-radius);
+  background: var(--apix-input-bg);
+  color: var(--apix-color-text-primary);
+  font-family: var(--apix-font-family-mono);
+  font-size: var(--apix-font-size-300);
+  line-height: var(--apix-line-height-300);
+}
+.endpoint-method-field select:focus-visible,
+.endpoint-url-field input:focus-visible {
+  outline: none;
+  border-color: var(--apix-input-border-focus);
+  box-shadow: 0 0 0 var(--apix-border-width-focus) var(--apix-color-focus-ring);
+}
+.endpoint-operation-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-300);
+  min-width: 0;
+}
+.endpoint-operation-sections .endpoint-editor-section {
+  flex: 0 0 auto;
+  min-width: 0;
+  overflow: hidden;
+  border: var(--apix-border-width-default) solid var(--apix-color-border-subtle);
+  border-radius: var(--apix-radius-sm);
+  background: var(--apix-color-bg-surface);
+}
+.endpoint-operation-sections .params-editor {
+  flex: 0 0 auto;
+  overflow: visible;
+  padding: var(--apix-space-200);
+  gap: var(--apix-space-200);
+}
+.endpoint-operation-sections .headers-editor {
+  flex: 0 0 auto;
+  overflow: visible;
+  padding: 0;
+  gap: 0;
+}
+.endpoint-operation-sections .endpoint-body-editor {
+  flex: 0 0 auto;
+  padding: var(--apix-space-200);
+}
+.endpoint-body-editor .body-textarea {
+  flex: 0 0 auto;
+  min-height: 120px;
+}
+.endpoint-body-editor .body-graphql-field textarea {
+  min-height: 80px;
+}
+.endpoint-body-editor .body-form-fields {
+  flex: 0 0 auto;
+}
+.endpoint-auth-panel,
+.endpoint-scripts-panel,
+.endpoint-metadata-panel,
+.endpoint-execution-panel,
+.endpoint-variables-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-300);
+  min-width: 0;
+}
+.endpoint-auth-panel .request-auth-controls {
+  flex-wrap: wrap;
+}
+.endpoint-auth-panel .endpoint-auth-status {
+  border: var(--apix-border-width-default) solid var(--apix-color-border-subtle);
+  border-radius: var(--apix-radius-sm);
+}
+.endpoint-script-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-100);
+  min-width: 0;
+  color: var(--apix-color-text-secondary);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+}
+.endpoint-script-textarea {
+  flex: 0 0 auto;
+  min-height: 140px;
+  resize: vertical;
+}
+.endpoint-execution-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--apix-space-300);
+}
+.endpoint-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--apix-space-200);
+  min-width: 0;
+}
+.endpoint-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-100);
+  min-width: 0;
+  color: var(--apix-color-text-secondary);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+}
+.endpoint-form-field-wide {
+  grid-column: 1 / -1;
+}
+.endpoint-form-field input,
+.endpoint-form-field textarea {
+  min-width: 0;
+  padding: 0 var(--apix-space-200);
+  border: var(--apix-border-width-default) solid var(--apix-input-border);
+  border-radius: var(--apix-input-radius);
+  background: var(--apix-input-bg);
+  color: var(--apix-color-text-primary);
+  font-family: var(--apix-font-family-ui);
+  font-size: var(--apix-font-size-300);
+  line-height: var(--apix-line-height-300);
+}
+.endpoint-form-field input {
+  height: var(--apix-input-height);
+}
+.endpoint-form-field input:disabled,
+.endpoint-form-field textarea:disabled {
+  background: var(--apix-color-bg-disabled);
+  color: var(--apix-color-text-muted);
+}
+.endpoint-form-field input:focus-visible,
+.endpoint-form-field textarea:focus-visible {
+  outline: none;
+  border-color: var(--apix-input-border-focus);
+  box-shadow: 0 0 0 var(--apix-border-width-focus) var(--apix-color-focus-ring);
+}
+.endpoint-description-input {
+  min-height: 72px;
+  padding: var(--apix-space-200);
+  resize: vertical;
+}
+.endpoint-tags-input {
+  min-height: 72px;
+  padding: var(--apix-space-200);
+  resize: vertical;
+  font-family: var(--apix-font-family-mono);
+}
+.endpoint-meta-audit {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-100);
+  padding: var(--apix-space-200);
+  border: var(--apix-border-width-default) solid var(--apix-color-border-subtle);
+  border-radius: var(--apix-radius-sm);
+  background: var(--apix-color-bg-panel);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+}
+.endpoint-meta-audit-row {
+  display: flex;
+  gap: var(--apix-space-200);
+  min-width: 0;
+}
+.endpoint-meta-audit-row dt {
+  color: var(--apix-color-text-muted);
+  flex: 0 0 auto;
+}
+.endpoint-meta-audit-row dd {
+  margin: 0;
+  min-width: 0;
+  color: var(--apix-color-text-secondary);
+  font-family: var(--apix-font-family-mono);
+  overflow-wrap: anywhere;
+}
+.endpoint-params-section {
+  min-width: 0;
+  border: var(--apix-border-width-default) solid var(--apix-color-border-subtle);
+  border-radius: var(--apix-radius-sm);
+  overflow: hidden;
+}
+.endpoint-params-section .kv-editor {
+  flex: 0 1 auto;
+}
+.endpoint-retry-button {
+  flex: 0 0 auto;
+}
+.endpoint-confirm-region {
+  position: fixed;
+  right: var(--apix-space-400);
+  bottom: calc(var(--apix-size-statusbar) + var(--apix-space-300));
+  z-index: 1001;
+  width: min(360px, calc(100vw - var(--apix-space-700)));
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-200);
+}
+.endpoint-confirm-toast {
+  pointer-events: auto;
+}
+.endpoint-folder-row .endpoint-tree-more,
+.endpoint-row .endpoint-tree-more {
+  flex: 0 0 auto;
+}
+.endpoint-tree-menu .tree-menu-item {
+  white-space: nowrap;
+}
+.endpoint-tree-dialog .tree-dialog-field textarea {
+  min-height: 72px;
+}
+.endpoint-rename-form {
+  width: 100%;
+}
+.endpoint-reload-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-300);
+}

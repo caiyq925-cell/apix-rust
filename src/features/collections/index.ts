@@ -12,13 +12,32 @@ export { CollectionSearchBar } from './CollectionSearchBar';
 export { CollectionSearchResults } from './CollectionSearchResults';
 export { CollectionSidebarActions } from './CollectionSidebarActions';
 export { CollectionTreeMenu, type CollectionTreeMenuActions } from './CollectionTreeMenu';
+export { EndpointConfirmToast } from './EndpointConfirmToast';
+export { EndpointEditor } from './EndpointEditor';
 export { EndpointPlaceholder } from './EndpointPlaceholder';
+export { EndpointTabPanel } from './EndpointTabPanel';
+export { RequestAuthTabSlot } from './RequestAuthTabSlot';
+export { EndpointTreeMenu } from './EndpointTreeMenu';
 export { EndpointTreeNodes } from './EndpointTreeNodes';
+export { EndpointTreeSection } from './EndpointTreeSection';
 export { endpointAuthSummary } from './endpointPlaceholderModel';
 export {
+  cloneEndpoint,
+  endpointFingerprint,
+  endpointToDraftDto,
+  endpointToRequestDraft,
+  endpointsEqual,
+  newEndpointDraft,
+  writeRequestDraftToEndpoint,
+} from './endpointEditorModel';
+export {
+  applyEndpointTreeToWorkspace,
   type EndpointTabRef,
   EndpointTreeStructureError,
+  type EndpointTreeMenuTarget,
+  type EndpointTreeRenameTarget,
   findEndpointInTrees,
+  findEndpointParentFolderId,
   findEndpointTreeFolder,
   firstEndpointChildKey,
   flattenEndpointTree,
@@ -26,6 +45,8 @@ export {
   treeEndpointKey,
   validateEndpointTreeIds,
 } from './endpointTreeModel';
+export { useEndpointEditorSessions } from './useEndpointEditorSessions';
+export { useEndpointTabs } from './useEndpointTabs';
 export {
   type CollectionSearchState,
   useCollectionSearch,

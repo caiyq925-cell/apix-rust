@@ -43,6 +43,8 @@ fn main() {
             "endpoint_delete",
             "endpoint_folder_create",
             "endpoint_folder_update",
+            "endpoint_folder_delete",
+            "endpoint_folder_load",
             "example_list",
             "example_load",
             "example_save",

@@ -86,12 +86,14 @@ import {
   CollectionSearchResults,
   CollectionSidebarActions,
   CollectionTreeMenu,
-  type EndpointTabRef,
-  EndpointPlaceholder,
-  EndpointTreeNodes,
+  EndpointTabPanel,
+  EndpointTreeSection,
+  RequestAuthTabSlot,
   handleCollectionTreeKeyDown,
   type RequestSearchEntry,
   useCollectionSearch,
+  useEndpointEditorSessions,
+  useEndpointTabs,
 } from './features/collections';
 import {
   RequestTabs,
@@ -109,7 +111,6 @@ import {
 } from './features/tabs';
 import { AuthPanel } from './features/auth/AuthPanel';
 import { NodeAuthDialog } from './features/auth/NodeAuthDialog';
-import { RequestAuthControl } from './features/auth/RequestAuthControl';
 import { RequestAuthStatus } from './features/auth/RequestAuthStatus';
 import { type AuthController, useAuthController } from './features/auth/useAuthController';
 import { EnvironmentVariableEditor } from './features/environment/EnvironmentVariableEditor';
@@ -213,7 +214,6 @@ export function App() {
   const environmentSecretBusyRef = useRef(false);
   const [collapsedTree, setCollapsedTree] = useState<Set<string>>(loadCollapsedTree);
   const [selectedContext, setSelectedContext] = useState<TreeSelection | null>(null);
-  const [endpointTabs, setEndpointTabs] = useState<Record<string, EndpointTabRef>>({});
   const [treeMenu, setTreeMenu] = useState<TreeMenuState | null>(null);
   const [renameTarget, setRenameTarget] = useState<RenameTarget | null>(null);
   const [renameValue, setRenameValue] = useState('');
@@ -345,18 +345,12 @@ export function App() {
     onReloadError: (error) => reportTabLoadError(error, 'reload', pushToast),
     onTabClosed: (nextActiveId, info) => {
       if (info.closedTabId !== '') focusTabSoon(nextActiveId);
-      setEndpointTabs((current) => {
-        if (current[info.closedTabId] === undefined) return current;
-        const next = { ...current };
-        delete next[info.closedTabId];
-        return next;
-      });
     },
   });
+  const { activeEndpointTab, openEndpoint, closeEndpointTabs } = useEndpointTabs(tabs);
   const activeTab = tabs.activeTab;
   const draft = activeTab.draft;
   const activeRequestId = activeTab.requestId;
-  const activeEndpointTab = endpointTabs[activeTab.id] ?? null;
   const dirty = activeTab.dirty;
   const saving = activeTab.saving;
   const editorTab = activeTab.editorTab;
@@ -504,6 +498,13 @@ export function App() {
     workspaceSeqRef.current += 1;
     setWorkspace(view);
   }, []);
+  const endpointEditor = useEndpointEditorSessions({
+    tabs,
+    desktopReady,
+    workspace,
+    pushToast,
+    onWorkspaceChange: applyWorkspaceView,
+  });
   const auth = useAuthController({
     desktopReady,
     workspace,
@@ -829,22 +830,6 @@ export function App() {
     });
   };
 
-  const openEndpoint = (collectionId: string, endpointId: string, name: string, method: string) => {
-    setTreeMenu(null);
-    const existing = Object.entries(endpointTabs).find(
-      ([, entry]) => entry.collectionId === collectionId && entry.endpointId === endpointId,
-    );
-    if (existing !== undefined) {
-      tabs.activateTab(existing[0]);
-      return;
-    }
-    const tabId = tabs.newBlankTab(null);
-    tabs.updateTab(tabId, (tab) => ({
-      ...tab,
-      draft: { ...tab.draft, method, url: '', name },
-    }));
-    setEndpointTabs((current) => ({ ...current, [tabId]: { collectionId, endpointId } }));
-  };
   const openSearchEntry = (entry: RequestSearchEntry, trigger: HTMLElement | null) => {
     const context: TreeSelection = {
       collectionId: entry.collectionId,
@@ -4193,12 +4178,7 @@ export function App() {
         navigateRequest(requestId, { collectionId, folderId }, trigger),
       openEndpoint: (item) => {
         if (item.endpoint === undefined) return;
-        openEndpoint(
-          item.collectionId,
-          item.endpoint.endpointId,
-          item.endpoint.name,
-          item.endpoint.method,
-        );
+        openEndpoint(item.collectionId, item.endpoint);
       },
       selectContext: (collectionId, folderId, trigger, key) =>
         selectTreeContext({ collectionId, folderId }, trigger, key),
@@ -4586,34 +4566,25 @@ export function App() {
                 ? renderFolderNode(node, collection, null, 2)
                 : renderRequestNode(node.requestId, collection, null, 2),
             )}
-            <EndpointTreeNodes
-              nodes={
-                workspace?.endpointTrees?.find((tree) => tree.collectionId === collection.id)
-                  ?.nodes ?? []
-              }
+            <EndpointTreeSection
               collectionId={collection.id}
-              level={2}
+              workspace={workspace}
               collapsed={collapsedTree}
               focusedKey={treeFocusedKey}
               firstVisibleKey={visibleTreeItems[0]?.key ?? null}
-              activeEndpointId={
-                activeEndpointTab?.collectionId === collection.id
-                  ? activeEndpointTab.endpointId
-                  : null
-              }
+              activeEndpointTab={activeEndpointTab}
+              desktopReady={desktopReady}
               t={t}
               onToggle={(targetKey) => {
                 setTreeMenu(null);
                 toggleTreeKey(targetKey);
               }}
               onFocusKey={setTreeFocusedKey}
-              registerRef={(targetKey, element) => {
-                if (element !== null) treeItemRefs.current.set(targetKey, element);
-                else treeItemRefs.current.delete(targetKey);
-              }}
-              onOpenEndpoint={(collectionId, endpoint) =>
-                openEndpoint(collectionId, endpoint.endpointId, endpoint.name, endpoint.method)
-              }
+              itemRefs={treeItemRefs}
+              onOpenEndpoint={openEndpoint}
+              onWorkspaceChange={applyWorkspaceView}
+              onEndpointDeleted={closeEndpointTabs}
+              pushToast={pushToast}
             />
           </div>
         ) : null}
@@ -5138,27 +5109,27 @@ export function App() {
                   if (result.status === 'confirm') tabConfirm.ask(result.target, trigger);
                 }}
                 authControl={
-                  <RequestAuthControl
-                    t={t}
-                    desktopReady={desktopReady}
+                  <RequestAuthTabSlot
+                    hidden={activeEndpointTab !== null}
                     draft={draft}
-                    configs={auth.configs}
-                    panelOpen={auth.panelOpen}
-                    manageButtonRef={auth.manageButtonRef}
-                    onTogglePanel={(trigger) => authRef.current?.togglePanel(trigger)}
+                    desktopReady={desktopReady}
+                    auth={auth}
+                    t={t}
                     onChange={(patch) => updateDraft((current) => ({ ...current, ...patch }))}
                   />
                 }
               />
               {activeEndpointTab !== null ? (
-                <EndpointPlaceholder
-                  collectionId={activeEndpointTab.collectionId}
-                  endpointId={activeEndpointTab.endpointId}
+                <EndpointTabPanel
+                  tabId={activeTab.id}
+                  endpointTab={activeEndpointTab}
+                  controller={endpointEditor}
+                  desktopReady={desktopReady}
+                  auth={auth}
                   t={t}
-                  authConfigs={auth.configs}
                 />
               ) : null}
-              {activeEndpointTab === null && auth.panelOpen ? (
+              {auth.panelOpen ? (
                 <AuthPanel t={t} desktopReady={desktopReady} controller={auth} />
               ) : null}
               {activeEndpointTab === null && examplePanelOpen ? (

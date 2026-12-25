@@ -40,6 +40,8 @@ pub fn typescript_bindings() -> String {
         EndpointDeleteParams::decl(&config),
         EndpointFolderCreateParams::decl(&config),
         EndpointFolderUpdateParams::decl(&config),
+        EndpointFolderDeleteParams::decl(&config),
+        EndpointFolderLoadParams::decl(&config),
         EndpointVariablesOverride::decl(&config),
         EndpointScriptSlotOverride::decl(&config),
         EndpointScriptsOverrideDto::decl(&config),
@@ -263,6 +265,11 @@ pub fn typescript_bindings() -> String {
             "ENDPOINT_FOLDER_UPDATE_COMMAND",
             ENDPOINT_FOLDER_UPDATE_COMMAND,
         ),
+        (
+            "ENDPOINT_FOLDER_DELETE_COMMAND",
+            ENDPOINT_FOLDER_DELETE_COMMAND,
+        ),
+        ("ENDPOINT_FOLDER_LOAD_COMMAND", ENDPOINT_FOLDER_LOAD_COMMAND),
         ("IPC_CONTRACT_VERSION", IPC_CONTRACT_VERSION),
     ] {
         output.push_str(&format!("export const {name} = '{value}' as const;\n"));

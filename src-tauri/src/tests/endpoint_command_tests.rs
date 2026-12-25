@@ -4,9 +4,10 @@ use std::path::Path;
 
 use apix_core::contract::{
     BodyKind, DecimalU64, EffectiveEndpointAuthSource, EndpointAuthEnvelopeDto, EndpointDraftDto,
-    EndpointExecutionDto, EndpointFolderDto, EndpointHttpExtensionDto, EndpointMetadataDto,
-    EndpointNetworkOverride, EndpointNodeDto, EndpointOperationDto, EndpointScriptsDto,
-    EndpointScriptsOverride, EndpointTimeoutOverride, EndpointTreeNodeSummary,
+    EndpointExecutionDto, EndpointFolderDeleteParams, EndpointFolderDto, EndpointFolderLoadParams,
+    EndpointHttpExtensionDto, EndpointMetadataDto, EndpointNetworkOverride, EndpointNodeDto,
+    EndpointOperationDto, EndpointScriptSlotOverride, EndpointScriptsDto, EndpointScriptsOverride,
+    EndpointScriptsOverrideDto, EndpointTimeoutOverride, EndpointTreeNodeSummary,
     EndpointVariablesOverride, KeyValue, ProtocolType,
 };
 use tempfile::TempDir;
@@ -566,8 +567,12 @@ async fn endpoint_commands_report_validation_not_found_and_conflict_errors() {
         "export const ENDPOINT_DELETE_COMMAND = 'endpoint_delete' as const;",
         "export const ENDPOINT_FOLDER_CREATE_COMMAND = 'endpoint_folder_create' as const;",
         "export const ENDPOINT_FOLDER_UPDATE_COMMAND = 'endpoint_folder_update' as const;",
+        "export const ENDPOINT_FOLDER_DELETE_COMMAND = 'endpoint_folder_delete' as const;",
+        "export const ENDPOINT_FOLDER_LOAD_COMMAND = 'endpoint_folder_load' as const;",
         "export const ENDPOINT_NOT_FOUND_ERROR_CODE = 'ENDPOINT_NOT_FOUND' as const;",
         "export const ENDPOINT_FOLDER_NOT_FOUND_ERROR_CODE = 'ENDPOINT_FOLDER_NOT_FOUND' as const;",
+        "export type EndpointFolderDeleteParams",
+        "export type EndpointFolderLoadParams",
         "export type EndpointLoadResponse",
         "endpointTrees?: Array<EndpointTreeSummary>",
     ] {
@@ -584,4 +589,243 @@ async fn endpoint_commands_report_validation_not_found_and_conflict_errors() {
         contract::ENDPOINT_FOLDER_NOT_FOUND_ERROR_CODE,
         "ENDPOINT_FOLDER_NOT_FOUND"
     );
+}
+
+#[tokio::test]
+async fn endpoint_folder_load_and_delete_roundtrip_preserves_overrides_and_guards_non_empty() {
+    let temp = TempDir::new().unwrap();
+    let root = temp.path().join("workspace");
+    write_v2_workspace(&root);
+    let app = apix_adapters::compose(root.clone()).unwrap();
+    workspace_open_inner(&app).await.unwrap();
+
+    let folder_summary = endpoint_folder_create_inner(
+        &app,
+        EndpointFolderCreateParams {
+            collection_id: COL_ID.into(),
+            parent_folder_id: None,
+            index: None,
+            name: "Users".into(),
+            base_tree_revision: None,
+        },
+    )
+    .unwrap();
+    let folder_id_value = folder_id(&folder_summary);
+    let tree_revision = folder_summary.revision.clone();
+    let created = endpoint_create_inner(
+        &app,
+        EndpointCreateParams {
+            collection_id: COL_ID.into(),
+            parent_folder_id: Some(folder_id_value.clone()),
+            index: None,
+            draft: endpoint_draft("Get user"),
+            base_tree_revision: Some(tree_revision),
+        },
+    )
+    .unwrap();
+    let list = endpoint_list_inner(
+        &app,
+        EndpointListParams {
+            collection_id: COL_ID.into(),
+        },
+    )
+    .unwrap();
+    let tree_revision = list.tree_revision.unwrap();
+    let updated = endpoint_folder_update_inner(
+        &app,
+        EndpointFolderUpdateParams {
+            collection_id: COL_ID.into(),
+            folder: EndpointFolderDto {
+                id: folder_id_value.clone(),
+                name: "Users v1".into(),
+                auth_mode: contract::AuthMode::Config,
+                auth_ref: Some(AUTH_ID.into()),
+                variables: EndpointVariablesOverride::Set {
+                    value: vec![KeyValue {
+                        key: "region".into(),
+                        value: "eu".into(),
+                        enabled: true,
+                    }],
+                },
+                scripts: EndpointScriptsOverride::Set {
+                    value: EndpointScriptsOverrideDto {
+                        pre_request: EndpointScriptSlotOverride::Set {
+                            value: "pre".into(),
+                        },
+                        post_response: EndpointScriptSlotOverride::Clear,
+                    },
+                },
+                network: EndpointNetworkOverride::Set {
+                    value: contract::RequestNetwork {
+                        follow_redirects: Some(false),
+                        ..Default::default()
+                    },
+                },
+                timeout_ms: EndpointTimeoutOverride::Set {
+                    value: DecimalU64(4_500),
+                },
+                children: vec![EndpointNodeDto::Endpoint {
+                    endpoint_id: created.id.clone(),
+                }],
+            },
+            base_tree_revision: tree_revision,
+        },
+    )
+    .unwrap();
+    let tree_revision = updated.revision.clone();
+
+    let loaded = endpoint_folder_load_inner(
+        &app,
+        EndpointFolderLoadParams {
+            collection_id: COL_ID.into(),
+            folder_id: folder_id_value.clone(),
+        },
+    )
+    .unwrap();
+    assert_eq!(loaded.id, folder_id_value);
+    assert_eq!(loaded.name, "Users v1");
+    assert_eq!(loaded.auth_mode, contract::AuthMode::Config);
+    assert_eq!(loaded.auth_ref.as_deref(), Some(AUTH_ID));
+    assert_eq!(
+        loaded.variables,
+        EndpointVariablesOverride::Set {
+            value: vec![KeyValue {
+                key: "region".into(),
+                value: "eu".into(),
+                enabled: true,
+            }],
+        }
+    );
+    assert!(matches!(
+        loaded.scripts,
+        EndpointScriptsOverride::Set { .. }
+    ));
+    assert_eq!(
+        loaded.network,
+        EndpointNetworkOverride::Set {
+            value: contract::RequestNetwork {
+                follow_redirects: Some(false),
+                ..Default::default()
+            },
+        }
+    );
+    assert_eq!(
+        loaded.timeout_ms,
+        EndpointTimeoutOverride::Set {
+            value: DecimalU64(4_500),
+        }
+    );
+    assert_eq!(loaded.children.len(), 1);
+
+    let mut renamed = loaded.clone();
+    renamed.name = "Users v2".into();
+    let renamed_summary = endpoint_folder_update_inner(
+        &app,
+        EndpointFolderUpdateParams {
+            collection_id: COL_ID.into(),
+            folder: renamed,
+            base_tree_revision: tree_revision.clone(),
+        },
+    )
+    .unwrap();
+    let tree_revision = renamed_summary.revision.clone();
+    let after_rename = endpoint_folder_load_inner(
+        &app,
+        EndpointFolderLoadParams {
+            collection_id: COL_ID.into(),
+            folder_id: folder_id_value.clone(),
+        },
+    )
+    .unwrap();
+    assert_eq!(after_rename.name, "Users v2");
+    assert_eq!(after_rename.auth_ref.as_deref(), Some(AUTH_ID));
+    assert_eq!(after_rename.children.len(), 1);
+
+    let non_empty = endpoint_folder_delete_inner(
+        &app,
+        EndpointFolderDeleteParams {
+            collection_id: COL_ID.into(),
+            folder_id: folder_id_value.clone(),
+            base_tree_revision: tree_revision.clone(),
+        },
+    )
+    .unwrap_err();
+    assert_eq!(non_empty.code, domain::error_codes::INVALID_INPUT);
+    assert_eq!(non_empty.message, "Folder is not empty");
+    assert!(non_empty.field_errors.is_empty());
+
+    let stale = endpoint_folder_delete_inner(
+        &app,
+        EndpointFolderDeleteParams {
+            collection_id: COL_ID.into(),
+            folder_id: folder_id_value.clone(),
+            base_tree_revision: "rev-00000000000000000000000000000000".into(),
+        },
+    )
+    .unwrap_err();
+    assert_eq!(stale.code, "SAVE_CONFLICT");
+
+    let missing = endpoint_folder_load_inner(
+        &app,
+        EndpointFolderLoadParams {
+            collection_id: COL_ID.into(),
+            folder_id: "fld-00000000000000000000000000000000".into(),
+        },
+    )
+    .unwrap_err();
+    assert_eq!(missing.code, "ENDPOINT_FOLDER_NOT_FOUND");
+
+    let invalid_id = endpoint_folder_load_inner(
+        &app,
+        EndpointFolderLoadParams {
+            collection_id: COL_ID.into(),
+            folder_id: "fld-not-safe".into(),
+        },
+    )
+    .unwrap_err();
+    assert_eq!(invalid_id.code, domain::error_codes::INVALID_INPUT);
+    assert_eq!(invalid_id.field_errors[0].field, "folderId");
+
+    let after_delete_endpoint = endpoint_delete_inner(
+        &app,
+        EndpointDeleteParams {
+            collection_id: COL_ID.into(),
+            endpoint_id: created.id.clone(),
+            base_tree_revision: tree_revision,
+        },
+    )
+    .unwrap();
+    let deleted = endpoint_folder_delete_inner(
+        &app,
+        EndpointFolderDeleteParams {
+            collection_id: COL_ID.into(),
+            folder_id: folder_id_value.clone(),
+            base_tree_revision: after_delete_endpoint.revision.clone(),
+        },
+    )
+    .unwrap();
+    assert!(deleted.nodes.is_empty());
+
+    let missing_after_delete = endpoint_folder_load_inner(
+        &app,
+        EndpointFolderLoadParams {
+            collection_id: COL_ID.into(),
+            folder_id: folder_id_value,
+        },
+    )
+    .unwrap_err();
+    assert_eq!(missing_after_delete.code, "ENDPOINT_FOLDER_NOT_FOUND");
+
+    let restarted = apix_adapters::compose(root.clone()).unwrap();
+    let reopened = workspace_open_inner(&restarted).await.unwrap();
+    let trees = reopened.endpoint_trees.unwrap();
+    assert_eq!(trees.len(), 1);
+    assert_eq!(trees[0].revision, deleted.revision);
+    assert!(trees[0].nodes.is_empty());
+    assert!(!root
+        .join("collections")
+        .join(COL_ID)
+        .join("endpoints")
+        .join(format!("{}.yaml", created.id))
+        .exists());
 }

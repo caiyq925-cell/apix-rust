@@ -40,6 +40,8 @@ import type {
   SavedExampleDraft,
   SavedExampleListResponse,
   WorkspaceOpenResponse,
+  EndpointFolderDto,
+  EndpointTreeSummary,
 } from './generated';
 
 type MockChannelInstance = InstanceType<typeof MockChannel>;
@@ -1073,6 +1075,47 @@ describe('typed desktop client contract', () => {
     expect(await desktopClient.requestExportCurl(exportParams)).toEqual(exported);
     expect(invokeMock).toHaveBeenLastCalledWith('request_export_curl', {
       params: exportParams,
+    });
+  });
+
+  it('maps endpoint folder load and delete commands with exact parameter keys', async () => {
+    const collectionId = 'col-0123456789abcdef0123456789abcdef';
+    const folderId = 'fld-0123456789abcdef0123456789abcdef';
+    const treeRevision = 'rev-0123456789abcdef0123456789abcdef';
+    const folder: EndpointFolderDto = {
+      id: folderId,
+      name: 'Users',
+      authMode: 'config',
+      authRef: 'auth-0123456789abcdef0123456789abcdef',
+      variables: { mode: 'set', value: [{ key: 'region', value: 'eu', enabled: true }] },
+      scripts: { mode: 'inherit' },
+      network: { mode: 'inherit' },
+      timeoutMs: { mode: 'inherit' },
+      children: [],
+    };
+    const tree: EndpointTreeSummary = {
+      collectionId,
+      revision: treeRevision,
+      nodes: [],
+    };
+
+    invokeMock.mockResolvedValueOnce(folder);
+    expect(await desktopClient.endpointFolderLoad({ collectionId, folderId })).toEqual(folder);
+    expect(invokeMock).toHaveBeenLastCalledWith('endpoint_folder_load', {
+      params: { collectionId, folderId },
+    });
+
+    const deleteParams = { collectionId, folderId, baseTreeRevision: treeRevision };
+    invokeMock.mockResolvedValueOnce(tree);
+    expect(await desktopClient.endpointFolderDelete(deleteParams)).toEqual(tree);
+    expect(invokeMock).toHaveBeenLastCalledWith('endpoint_folder_delete', {
+      params: deleteParams,
+    });
+
+    invokeMock.mockResolvedValueOnce(folder);
+    await desktopClient.endpointFolderLoad({ collectionId, folderId });
+    expect(invokeMock).toHaveBeenLastCalledWith('endpoint_folder_load', {
+      params: { collectionId, folderId },
     });
   });
 });

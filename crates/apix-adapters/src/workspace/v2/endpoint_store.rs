@@ -8,11 +8,12 @@ use std::sync::Mutex;
 use apix_core::domain::limits::WORKSPACE_FORMAT_VERSION_V2;
 use apix_core::domain::{
     endpoint_parent_folder_chain, endpoint_tree_contains_endpoint, endpoint_tree_endpoint_ids,
-    is_safe_collection_id, is_safe_endpoint_id, is_safe_folder_id, normalize_folder_name,
-    remove_endpoint_node, replace_endpoint_folder, resolve_endpoint_effective,
-    validate_endpoint_tree_v2, validate_endpoint_v2, AppError, AuthSetting, EffectiveEndpoint,
-    Endpoint, EndpointDraft, EndpointFolder, EndpointId, EndpointInheritanceContext,
-    EndpointNodeV2, EndpointTreeV2, FieldIssue, KeyValue, NetworkSettings,
+    find_endpoint_folder, is_safe_collection_id, is_safe_endpoint_id, is_safe_folder_id,
+    normalize_folder_name, remove_endpoint_folder, remove_endpoint_node, replace_endpoint_folder,
+    resolve_endpoint_effective, validate_endpoint_tree_v2, validate_endpoint_v2, AppError,
+    AuthSetting, EffectiveEndpoint, Endpoint, EndpointDraft, EndpointFolder, EndpointId,
+    EndpointInheritanceContext, EndpointNodeV2, EndpointTreeV2, FieldIssue, KeyValue,
+    NetworkSettings,
 };
 
 use apix_core::ports::IdGenerator;
@@ -57,6 +58,19 @@ fn validate_endpoint_arg(endpoint_id: &str) -> Result<(), AppError> {
             vec![FieldIssue::new(
                 "endpointId",
                 "Endpoint id must be ep- followed by 32 lowercase hexadecimal characters",
+            )],
+        ));
+    }
+    Ok(())
+}
+
+fn validate_folder_arg(folder_id: &str) -> Result<(), AppError> {
+    if !is_safe_folder_id(folder_id) {
+        return Err(AppError::validation(
+            "Invalid endpoint folder id",
+            vec![FieldIssue::new(
+                "folderId",
+                "Folder id must be fld- followed by 32 lowercase hexadecimal characters",
             )],
         ));
     }
@@ -442,6 +456,63 @@ impl V2Workspace {
         }
         write_tree_file(root, collection_id, &tree)?;
         Ok(folder)
+    }
+
+    pub fn load_endpoint_folder(
+        &self,
+        collection_id: &str,
+        folder_id: &str,
+    ) -> Result<EndpointFolder, AppError> {
+        self.ensure_collection_lookup(collection_id)?;
+        validate_folder_arg(folder_id)?;
+        if self.format_version() != WORKSPACE_FORMAT_VERSION_V2 {
+            return Err(AppError::endpoint_folder_not_found());
+        }
+        let tree = read_tree_file(self.root_path(), collection_id)?
+            .ok_or_else(AppError::endpoint_folder_not_found)?;
+        find_endpoint_folder(&tree, folder_id)
+            .cloned()
+            .ok_or_else(AppError::endpoint_folder_not_found)
+    }
+
+    pub fn delete_endpoint_folder(
+        &self,
+        collection_id: &str,
+        folder_id: &str,
+        base_tree_revision: &str,
+    ) -> Result<(), AppError> {
+        self.ensure_writable()?;
+        self.ensure_collection_lookup(collection_id)?;
+        validate_folder_arg(folder_id)?;
+        let process_lock = Mutex::new(());
+        let _guard = acquire_workspace_lock(self.root_path(), &process_lock, DEFAULT_LOCK_TIMEOUT)?;
+        let root = self.root_path();
+        let Some(mut tree) = read_tree_file(root, collection_id)? else {
+            return Err(AppError::endpoint_folder_not_found());
+        };
+        if tree.revision != base_tree_revision {
+            return Err(AppError::endpoint_tree_conflict(Some(&tree.revision)));
+        }
+        let Some(folder) = find_endpoint_folder(&tree, folder_id) else {
+            return Err(AppError::endpoint_folder_not_found());
+        };
+        if !folder.children.is_empty() {
+            return Err(AppError::new(
+                apix_core::domain::error_codes::INVALID_INPUT,
+                "Folder is not empty",
+                false,
+            ));
+        }
+        if !remove_endpoint_folder(&mut tree, folder_id) {
+            return Err(AppError::endpoint_folder_not_found());
+        }
+        tree.revision = UuidGenerator.next_id("rev");
+        let issues = validate_endpoint_tree_v2(&tree, collection_id);
+        if !issues.is_empty() {
+            return Err(AppError::validation("Endpoint tree is invalid", issues));
+        }
+        write_tree_file(root, collection_id, &tree)?;
+        Ok(())
     }
 
     pub fn update_endpoint_folder(

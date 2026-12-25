@@ -15,6 +15,8 @@ pub const ENDPOINT_UPDATE_COMMAND: &str = "endpoint_update";
 pub const ENDPOINT_DELETE_COMMAND: &str = "endpoint_delete";
 pub const ENDPOINT_FOLDER_CREATE_COMMAND: &str = "endpoint_folder_create";
 pub const ENDPOINT_FOLDER_UPDATE_COMMAND: &str = "endpoint_folder_update";
+pub const ENDPOINT_FOLDER_DELETE_COMMAND: &str = "endpoint_folder_delete";
+pub const ENDPOINT_FOLDER_LOAD_COMMAND: &str = "endpoint_folder_load";
 
 pub const ENDPOINT_NOT_FOUND_ERROR_CODE: &str = domain::ENDPOINT_NOT_FOUND;
 pub const ENDPOINT_FOLDER_NOT_FOUND_ERROR_CODE: &str = domain::ENDPOINT_FOLDER_NOT_FOUND;

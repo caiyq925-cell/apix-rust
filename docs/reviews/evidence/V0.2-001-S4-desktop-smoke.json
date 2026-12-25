@@ -1,0 +1,265 @@
+{
+  "task": "V0.2-001 S4",
+  "title": "Endpoint editor + endpoint/folder tree operations (real desktop smoke)",
+  "date": "2026-12-25",
+  "platform": "Windows 11 + WebView2 (real Tauri WebView2; CDP 9334)",
+  "identifier": "dev.apix.desktop.v02001s4smoke",
+  "tempConfig": "%TEMP%/apix-s4-smoke/tauri.smoke.conf.json (identifier + frontendDist ../dist-m0 + beforeBuildCommand empty; removed after smoke)",
+  "build": {
+    "distM0Js": "main-CCRsh3ur.js",
+    "distM0JsSha256": "17373b65da4788c4b35ad810f0d5d0e42ea9ec0d08c1bb2912acc70791b3ad09",
+    "distM0Css": "main-6c2euLTd.css",
+    "distM0CssSha256": "7f86fc3114d1ba47d74be44862eb6954fab22de35333b0a42ab5956f25401935",
+    "exe": "target/debug/apix-desktop.exe",
+    "exeSha256": "d043734250e105aa833f52a9ac63cb2b66ecacde0766fedbbc9f665b299a6f1e"
+  },
+  "fixture": {
+    "workspaceRoot": "%APPDATA%/dev.apix.desktop.v02001s4smoke/workspace",
+    "description": "v2 workspace with Users folder overrides (authMode none, variables region=eu, scripts preRequest folder-pre, network followRedirects=false, timeoutMs 4000), empty Empty folder, Get user and root Health endpoints; no legacy requests.",
+    "initiallyHashedFiles": 6
+  },
+  "phases": {
+    "editSaveConflictTree": {
+      "checks": [
+        {
+          "name": "viewport 1280x800 dark zh",
+          "ok": true,
+          "detail": "{\"w\":1280,\"h\":800,\"dpr\":1.0000000149011612,\"theme\":\"dark\",\"lang\":\"zh\"}"
+        },
+        {
+          "name": "fixture endpoint tree rendered",
+          "ok": true,
+          "detail": "GET /users/{id} · Get user | GET /health · Health"
+        },
+        {
+          "name": "S3 read-only placeholder default",
+          "ok": true,
+          "detail": "{\"readonly\":\"true\",\"controls\":0,\"text\":\"GETGet userv2 端点只读模式：点击右上角“编辑端点”修改此端点。名称Get user方法GET路径/users/{id}协议http有效认证无认证\",\"requestPane\":false,\"editBtn\":true}"
+        },
+        {
+          "name": "screenshot endpoint readonly",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "endpoint editor loads operation",
+          "ok": true,
+          "detail": "http://127.0.0.1:8787/users/42"
+        },
+        {
+          "name": "auth mode changed to none",
+          "ok": true,
+          "detail": "有效认证无认证"
+        },
+        {
+          "name": "editor dirty badge and tab dirty dot",
+          "ok": true,
+          "detail": "{\"dirty\":\"true\",\"tabDirty\":true,\"saveDisabled\":false,\"name\":\"Get user v2\"}"
+        },
+        {
+          "name": "screenshot endpoint editor",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "endpoint save persisted all edited fields",
+          "ok": true,
+          "detail": "{\"name\":true,\"path\":true,\"description\":true,\"tags\":true,\"opKey\":true,\"vars\":true,\"pre\":true,\"post\":true,\"timeout\":true,\"network\":true,\"method\":true,\"url\":true,\"header\":true,\"body\":true,\"auth\":true,\"savedRevisionChanged\":true}"
+        },
+        {
+          "name": "saved endpoint revision captured",
+          "ok": true,
+          "detail": "rev-be8565d910234493913c76d41036108f"
+        },
+        {
+          "name": "SAVE_CONFLICT toast and error retained draft",
+          "ok": true,
+          "detail": "{\"code\":\"SAVE_CONFLICT\",\"text\":\"保存冲突：端点已被其他变更修改，当前草稿未保存。重新加载最新版本\",\"toast\":\"保存冲突：端点已被其他变更修改，当前草稿未保存。\",\"name\":\"Local conflict\",\"dirty\":\"true\"}"
+        },
+        {
+          "name": "screenshot conflict",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "reload confirm default focus cancel",
+          "ok": true,
+          "detail": "保留草稿（取消重新加载）"
+        },
+        {
+          "name": "conflict reload discarded draft and loaded latest",
+          "ok": true,
+          "detail": "已重新加载最新版本"
+        },
+        {
+          "name": "post-conflict save succeeds",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "folder menu has rename/new endpoint/new folder/delete",
+          "ok": true,
+          "detail": "[\"重命名\",\"新建端点\",\"新建文件夹\",\"删除\"]"
+        },
+        {
+          "name": "folder rename input prefilled",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "folder rename preserved overrides",
+          "ok": true,
+          "detail": "{\"name\":true,\"vars\":true,\"scripts\":true,\"network\":true,\"timeout\":true,\"auth\":true}"
+        },
+        {
+          "name": "new endpoint folder created",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "new endpoint created and opened",
+          "ok": true,
+          "detail": "ep-f154b9f9ddb54993a24423dca897eaae"
+        },
+        {
+          "name": "screenshot tree CRUD",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "endpoint duplicated in tree and disk",
+          "ok": true,
+          "detail": "ep-472b7fe6676e40778b6653059df35851.yaml"
+        },
+        {
+          "name": "endpoint delete confirm prompt + cancel focus",
+          "ok": true,
+          "detail": "取消删除"
+        },
+        {
+          "name": "endpoint deleted from tree and file removed",
+          "ok": true,
+          "detail": "ep-f154b9f9ddb54993a24423dca897eaae"
+        },
+        {
+          "name": "folder delete confirm prompt",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "empty folder deleted",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "non-empty folder delete blocked",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "consoleErrors": [],
+      "exceptions": [],
+      "failedRequests": [],
+      "createdRowId": "ep-f154b9f9ddb54993a24423dca897eaae",
+      "savedRevision": "rev-be8565d910234493913c76d41036108f"
+    },
+    "restartPersistence": {
+      "checks": [
+        {
+          "name": "restart viewport 1280x800 dark zh",
+          "ok": true,
+          "detail": "{\"w\":1280,\"h\":800,\"theme\":\"dark\",\"lang\":\"zh\"}"
+        },
+        {
+          "name": "restart tree persisted renamed folder and endpoints",
+          "ok": true,
+          "detail": "{\"folders\":[\"Accounts\",\"Admin\",\"Empty\"],\"endpoints\":[\"PUT /users/{id}/profile · Get user v2\",\"PUT /users/{id}/profile · Get user v2 (副本)\",\"GET /health · Health\"]}"
+        },
+        {
+          "name": "restart folder overrides persisted on disk",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "restart opens read-only placeholder first",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "restart operation fields persisted",
+          "ok": true,
+          "detail": "{\"method\":\"PUT\",\"url\":\"http://127.0.0.1:8787/users/42?v=2\",\"bodyKind\":\"json\",\"body\":\"{\\\"smoke\\\":true}\",\"headers\":[{\"k\":\"Accept\",\"v\":\"application/json\"},{\"k\":\"X-S4\",\"v\":\"yes\"}]}"
+        },
+        {
+          "name": "restart auth mode persisted",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "restart variables persisted",
+          "ok": true,
+          "detail": "[{\"k\":\"user\",\"v\":\"42\"},{\"k\":\"s4var\",\"v\":\"yes\"}]"
+        },
+        {
+          "name": "restart scripts persisted",
+          "ok": true,
+          "detail": "{\"pre\":\"console.log('s4-pre')\",\"post\":\"console.log('s4-post')\"}"
+        },
+        {
+          "name": "restart execution fields persisted",
+          "ok": true,
+          "detail": "{\"timeout\":\"7500\",\"follow\":\"false\"}"
+        },
+        {
+          "name": "restart metadata persisted",
+          "ok": true,
+          "detail": "{\"name\":\"Get user v2\",\"path\":\"/users/{id}/profile\",\"desc\":\"Smoke endpoint\",\"tags\":\"users\\nsmoke\",\"opKey\":\"getUserS4\",\"dirty\":\"false\"}"
+        },
+        {
+          "name": "screenshot restart persisted",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "restart yaml hashes identical (startup read-only)",
+          "ok": true,
+          "detail": "files=6"
+        }
+      ],
+      "hashesBefore": {
+        "apix.yaml": "a5ebfc2d3241d40fbe88627ad1498d6f1f118c7fa75409a7b7f4b249e5f192ad",
+        "collections/col-0123456789abcdef0123456789abcdef/collection.yaml": "fbc7adb8b7ce5e58a3d6ceedce00db14ee575da3819f8c9aee7aef82ffc1be2c",
+        "collections/col-0123456789abcdef0123456789abcdef/endpoints/ep-11111111111111111111111111111111.yaml": "e346024b407de1fc8a9e42684f6c1e35b98f1e12b5b2fc43742995f6e135cb78",
+        "collections/col-0123456789abcdef0123456789abcdef/endpoints/ep-33333333333333333333333333333333.yaml": "44577ad4ae83a2fc6c3e8cfd5bb112dd64f54f9a4004b287a8229f4f388c11a0",
+        "collections/col-0123456789abcdef0123456789abcdef/endpoints/ep-472b7fe6676e40778b6653059df35851.yaml": "ab4914bb267d04b7dbe8c8e95d347af1dfcfc075e23232ce8d5664f52b2af677",
+        "collections/col-0123456789abcdef0123456789abcdef/endpoints.yaml": "8ee94e349646fbcfb370e2fc748fbfcbbba9264f9824371e8e83bdd0dd9188c3"
+      },
+      "hashesAfter": {
+        "apix.yaml": "a5ebfc2d3241d40fbe88627ad1498d6f1f118c7fa75409a7b7f4b249e5f192ad",
+        "collections/col-0123456789abcdef0123456789abcdef/collection.yaml": "fbc7adb8b7ce5e58a3d6ceedce00db14ee575da3819f8c9aee7aef82ffc1be2c",
+        "collections/col-0123456789abcdef0123456789abcdef/endpoints/ep-11111111111111111111111111111111.yaml": "e346024b407de1fc8a9e42684f6c1e35b98f1e12b5b2fc43742995f6e135cb78",
+        "collections/col-0123456789abcdef0123456789abcdef/endpoints/ep-33333333333333333333333333333333.yaml": "44577ad4ae83a2fc6c3e8cfd5bb112dd64f54f9a4004b287a8229f4f388c11a0",
+        "collections/col-0123456789abcdef0123456789abcdef/endpoints/ep-472b7fe6676e40778b6653059df35851.yaml": "ab4914bb267d04b7dbe8c8e95d347af1dfcfc075e23232ce8d5664f52b2af677",
+        "collections/col-0123456789abcdef0123456789abcdef/endpoints.yaml": "8ee94e349646fbcfb370e2fc748fbfcbbba9264f9824371e8e83bdd0dd9188c3"
+      },
+      "hashesIdentical": true,
+      "consoleErrors": [],
+      "exceptions": [],
+      "failedRequests": []
+    }
+  },
+  "screenshots": [
+    "docs/reviews/evidence/V0.2-001-S4-endpoint-readonly-1280x800-dark-zh.png",
+    "docs/reviews/evidence/V0.2-001-S4-endpoint-editor-1280x800-dark-zh.png",
+    "docs/reviews/evidence/V0.2-001-S4-conflict-1280x800-dark-zh.png",
+    "docs/reviews/evidence/V0.2-001-S4-tree-crud-1280x800-dark-zh.png",
+    "docs/reviews/evidence/V0.2-001-S4-restart-persisted-1280x800-dark-zh.png"
+  ],
+  "totals": {
+    "checksPassed": 39,
+    "checksFailed": 0,
+    "consoleErrors": 0,
+    "exceptions": 0,
+    "failedRequests": 0
+  }
+}

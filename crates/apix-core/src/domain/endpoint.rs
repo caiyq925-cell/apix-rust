@@ -590,6 +590,27 @@ pub fn replace_endpoint_folder(tree: &mut EndpointTreeV2, folder: &EndpointFolde
     visit(&mut tree.nodes, folder)
 }
 
+/// Removes a folder node (and therefore its children) by id, returning true when found.
+pub fn remove_endpoint_folder(tree: &mut EndpointTreeV2, folder_id: &str) -> bool {
+    fn visit(nodes: &mut Vec<EndpointNodeV2>, folder_id: &str) -> bool {
+        if let Some(index) = nodes.iter().position(
+            |node| matches!(node, EndpointNodeV2::Folder(folder) if folder.id == folder_id),
+        ) {
+            nodes.remove(index);
+            return true;
+        }
+        for node in nodes.iter_mut() {
+            if let EndpointNodeV2::Folder(folder) = node {
+                if visit(&mut folder.children, folder_id) {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+    visit(&mut tree.nodes, folder_id)
+}
+
 #[path = "endpoint/inheritance.rs"]
 mod inheritance;
 pub use inheritance::*;

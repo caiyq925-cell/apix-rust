@@ -58,6 +58,22 @@ pub(crate) async fn endpoint_folder_update(
     endpoint_folder_update_inner(&state.app, params)
 }
 
+#[tauri::command]
+pub(crate) async fn endpoint_folder_delete(
+    state: State<'_, DesktopState>,
+    params: EndpointFolderDeleteParams,
+) -> Result<EndpointTreeSummary, ApiError> {
+    endpoint_folder_delete_inner(&state.app, params)
+}
+
+#[tauri::command]
+pub(crate) async fn endpoint_folder_load(
+    state: State<'_, DesktopState>,
+    params: EndpointFolderLoadParams,
+) -> Result<EndpointFolderDto, ApiError> {
+    endpoint_folder_load_inner(&state.app, params)
+}
+
 pub(crate) fn endpoint_list_inner(
     app: &Application,
     params: EndpointListParams,
@@ -144,6 +160,26 @@ pub(crate) fn endpoint_folder_update_inner(
     let folder: domain::EndpointFolder = params.folder.into();
     app.endpoint_folder_update(&params.collection_id, &folder, &params.base_tree_revision)?;
     tree_summary_response(app, &params.collection_id)
+}
+
+pub(crate) fn endpoint_folder_delete_inner(
+    app: &Application,
+    params: EndpointFolderDeleteParams,
+) -> Result<EndpointTreeSummary, ApiError> {
+    app.endpoint_folder_delete(
+        &params.collection_id,
+        &params.folder_id,
+        &params.base_tree_revision,
+    )?;
+    tree_summary_response(app, &params.collection_id)
+}
+
+pub(crate) fn endpoint_folder_load_inner(
+    app: &Application,
+    params: EndpointFolderLoadParams,
+) -> Result<EndpointFolderDto, ApiError> {
+    let folder = app.endpoint_folder_load(&params.collection_id, &params.folder_id)?;
+    Ok((&folder).into())
 }
 
 fn tree_summary_response(

@@ -98,6 +98,17 @@ pub trait EndpointWorkspacePort: Send + Sync {
         folder: &EndpointFolder,
         base_tree_revision: &str,
     ) -> Result<EndpointFolder, AppError>;
+    fn endpoint_folder_load(
+        &self,
+        collection_id: &str,
+        folder_id: &str,
+    ) -> Result<EndpointFolder, AppError>;
+    fn endpoint_folder_delete(
+        &self,
+        collection_id: &str,
+        folder_id: &str,
+        base_tree_revision: &str,
+    ) -> Result<(), AppError>;
 }
 
 #[derive(Clone)]
@@ -293,6 +304,25 @@ impl Application {
     ) -> Result<EndpointFolder, AppError> {
         self.endpoint_port()?
             .endpoint_folder_update(collection_id, folder, base_tree_revision)
+    }
+
+    pub fn endpoint_folder_load(
+        &self,
+        collection_id: &str,
+        folder_id: &str,
+    ) -> Result<EndpointFolder, AppError> {
+        self.endpoint_port()?
+            .endpoint_folder_load(collection_id, folder_id)
+    }
+
+    pub fn endpoint_folder_delete(
+        &self,
+        collection_id: &str,
+        folder_id: &str,
+        base_tree_revision: &str,
+    ) -> Result<(), AppError> {
+        self.endpoint_port()?
+            .endpoint_folder_delete(collection_id, folder_id, base_tree_revision)
     }
 
     pub async fn workspace_open(&self) -> Result<WorkspaceView, AppError> {

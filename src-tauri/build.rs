@@ -54,6 +54,7 @@ fn main() {
             "response_map_create",
             "response_map_update",
             "response_map_delete",
+            "response_map_validate",
             "example_list",
             "example_load",
             "example_save",

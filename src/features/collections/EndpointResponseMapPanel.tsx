@@ -3,6 +3,7 @@ import type { MessageKey } from '../../i18n';
 import { SaveIcon } from '../../icons';
 import { responseMapBodyRefIds, responseMapStatusCodes } from './datamodelPlaceholderModel';
 import { EndpointConfirmToast } from './EndpointConfirmToast';
+import { EndpointResponseValidationPanel } from './EndpointResponseValidationPanel';
 import { ResponseMapConflictToast } from './ResponseMapConflictToast';
 import { ResponseMapEntryEditor } from './ResponseMapEntryEditor';
 import { summaryFromDraft } from './responseMapEditorModel';
@@ -134,6 +135,15 @@ export function EndpointResponseMapPanel({
       >
         {t('responseMapAddEntry')}
       </button>
+      <EndpointResponseValidationPanel
+        key={session.baseline.revision}
+        collectionId={collectionId}
+        endpointId={endpointId}
+        initialStatusCode={session.baseline.responses[0]?.statusCode[0] ?? 200}
+        disabled={session.dirty}
+        desktopReady={desktopReady}
+        t={t}
+      />
       {session.conflict ? <ResponseMapConflictToast t={t} onReload={reloadLatest} /> : null}
       {deleteOpen ? (
         <EndpointConfirmToast

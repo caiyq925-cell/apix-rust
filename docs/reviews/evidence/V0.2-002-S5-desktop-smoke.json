@@ -1,0 +1,225 @@
+{
+  "task": "V0.2-002 S5",
+  "title": "Response instance validation pass/fail (real desktop smoke)",
+  "date": "2026-12-25",
+  "identifier": "dev.apix.desktop.v02002s5smoke",
+  "build": {
+    "distM0Js": "main-Dye5D2hC.js",
+    "distM0JsSha256": "3b59990b11dfef2a05966ba8e5e0ab127f0b6477120fc823bc3d92ce6fec93a5",
+    "distM0Css": "main-eJi5pU8c.css",
+    "distM0CssSha256": "b2129789a3612df7c964cfa02055c7cde141bfbcc7cb8914243d9414963706b1",
+    "exeSha256": "664d772e5b895091b9cc5d665c7d1ca30a60c246631d0057008126fc86392b4f",
+    "exeBytes": 23835648
+  },
+  "viewport": {
+    "w": 1280,
+    "h": 800,
+    "dpr": 1.0000000149011612,
+    "lang": "zh-CN",
+    "theme": "dark"
+  },
+  "checks": [
+    {
+      "name": "window title",
+      "ok": true,
+      "detail": "APIX · Foundation"
+    },
+    {
+      "name": "viewport 1280x800 dark zh",
+      "ok": true,
+      "detail": {
+        "w": 1280,
+        "h": 800,
+        "dpr": 1.0000000149011612,
+        "lang": "zh-CN"
+      }
+    },
+    {
+      "name": "endpoint fields stay read-only",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "unbound endpoint has no validation entry",
+      "ok": true,
+      "detail": {
+        "unbound": true,
+        "panel": false
+      }
+    },
+    {
+      "name": "create response map persists YAML",
+      "ok": true,
+      "detail": "ep-0123456789abcdef0123456789abcdef.yaml"
+    },
+    {
+      "name": "dirty draft disables validation with hint",
+      "ok": true,
+      "detail": {
+        "state": "disabled",
+        "disabled": true,
+        "hint": true
+      }
+    },
+    {
+      "name": "save persists headers/body schema and $ref",
+      "ok": true,
+      "detail": {
+        "bytes": 387
+      }
+    },
+    {
+      "name": "validation enabled after save",
+      "ok": true,
+      "detail": {
+        "state": "idle",
+        "disabled": false
+      }
+    },
+    {
+      "name": "passing response shows passed result",
+      "ok": true,
+      "detail": "校验通过\nHTTP 200"
+    },
+    {
+      "name": "pass result visible in viewport",
+      "ok": true,
+      "detail": {
+        "text": "校验通过\nHTTP 200",
+        "x": 300,
+        "y": 709,
+        "width": 945,
+        "height": 46,
+        "inViewport": true,
+        "hit": true
+      }
+    },
+    {
+      "name": "pass validation does not modify YAML",
+      "ok": true,
+      "detail": {
+        "before": "91db41c10f88f08254258adf08fdd4004ffa6dd36adc1d9c70d258da4f5fa212",
+        "after": "91db41c10f88f08254258adf08fdd4004ffa6dd36adc1d9c70d258da4f5fa212"
+      }
+    },
+    {
+      "name": "failing response lists field paths",
+      "ok": true,
+      "detail": [
+        "headers.x-trace-id",
+        "headers.extra",
+        "body.id",
+        "body.role",
+        "body.extra"
+      ]
+    },
+    {
+      "name": "failure includes pattern and additionalProperties messages",
+      "ok": true,
+      "detail": "校验失败\nHeaders\nheaders.x-trace-id\nString must match pattern ^[a-z0-9-]+$\nHeaders\nheaders.extra\nAdditional property is not allowed\nBody\nbody.id\nString must match pattern ^[a-z0-9]+$\nBody\nbody.role\nString must be one of the allowed enum values\nBody\nbody.extra\nAdditional property is not allowed"
+    },
+    {
+      "name": "fail result visible in viewport",
+      "ok": true,
+      "detail": {
+        "text": "校验失败\nHeaders\nheaders.x-trace-id\nString must match pattern ^[a-z0-9-]+$\nHeaders\nheaders.extra\nAdditional property is not allowed\nBody\nbody.id\nString must match pattern ^[a-z0-9]+$\nBody\nbody.role\nString must be one of the allowed enum values\nBody\nbody.extra\nAdditional property is not allowed",
+        "x": 300,
+        "y": 590,
+        "width": 945,
+        "height": 164,
+        "inViewport": true,
+        "hit": true
+      }
+    },
+    {
+      "name": "fail validation does not modify YAML",
+      "ok": true,
+      "detail": {
+        "before": "91db41c10f88f08254258adf08fdd4004ffa6dd36adc1d9c70d258da4f5fa212",
+        "after": "91db41c10f88f08254258adf08fdd4004ffa6dd36adc1d9c70d258da4f5fa212"
+      }
+    },
+    {
+      "name": "invalid JSON body fails readably",
+      "ok": true,
+      "detail": {
+        "text": "校验失败\nBody\nbody\nBody must be valid JSON: EOF while parsing an object at line 1 column 1",
+        "path": "body",
+        "target": "body"
+      }
+    },
+    {
+      "name": "invalid JSON validation does not modify YAML",
+      "ok": true,
+      "detail": {
+        "before": "91db41c10f88f08254258adf08fdd4004ffa6dd36adc1d9c70d258da4f5fa212",
+        "after": "91db41c10f88f08254258adf08fdd4004ffa6dd36adc1d9c70d258da4f5fa212"
+      }
+    },
+    {
+      "name": "no console errors or exceptions (phase 1)",
+      "ok": true,
+      "detail": {
+        "consoleErrors": 0,
+        "errors": []
+      }
+    },
+    {
+      "name": "phase 1 clean console",
+      "ok": true,
+      "detail": {
+        "count": 0
+      }
+    },
+    {
+      "name": "phase 1 completed without fatal error",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "window title",
+      "ok": true,
+      "detail": "APIX · Foundation"
+    },
+    {
+      "name": "restart keeps ResponseMap contract and validation entry",
+      "ok": true,
+      "detail": {
+        "status": "200",
+        "ref": "dm-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "validation": "idle",
+        "buttonDisabled": false
+      }
+    },
+    {
+      "name": "restart YAML unchanged after validation",
+      "ok": true,
+      "detail": {
+        "sha256": "91db41c10f88f08254258adf08fdd4004ffa6dd36adc1d9c70d258da4f5fa212"
+      }
+    },
+    {
+      "name": "validation still passes after restart",
+      "ok": true,
+      "detail": "校验通过\nHTTP 200"
+    },
+    {
+      "name": "no console errors or exceptions (phase 2)",
+      "ok": true,
+      "detail": {
+        "consoleErrors": 0,
+        "errors": []
+      }
+    }
+  ],
+  "passed": 25,
+  "total": 25,
+  "consoleErrors": 0,
+  "exceptions": 0,
+  "responseYaml": "C:/Users/baozi/AppData/Roaming/dev.apix.desktop.v02002s5smoke/workspace/collections/col-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/responses/ep-0123456789abcdef0123456789abcdef.yaml",
+  "screenshots": [
+    "V0.2-002-S5-pass-1280x800-dark-zh.png",
+    "V0.2-002-S5-fail-1280x800-dark-zh.png",
+    "V0.2-002-S5-restart-1280x800-dark-zh.png"
+  ]
+}

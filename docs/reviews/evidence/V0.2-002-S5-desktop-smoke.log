@@ -1,0 +1,43 @@
+PASS window title APIX · Foundation
+PASS viewport 1280x800 dark zh {"w":1280,"h":800,"dpr":1.0000000149011612,"lang":"zh-CN"}
+PASS endpoint fields stay read-only 0
+PASS unbound endpoint has no validation entry {"unbound":true,"panel":false}
+PASS create response map persists YAML ep-0123456789abcdef0123456789abcdef.yaml
+PASS dirty draft disables validation with hint {"state":"disabled","disabled":true,"hint":true}
+PASS save persists headers/body schema and $ref {"bytes":387}
+PASS validation enabled after save {"state":"idle","disabled":false}
+PASS passing response shows passed result 校验通过
+HTTP 200
+PASS pass result visible in viewport {"text":"校验通过\nHTTP 200","x":300,"y":709,"width":945,"height":46,"inViewport":true,"hit":true}
+PASS pass validation does not modify YAML {"before":"91db41c10f88f08254258adf08fdd4004ffa6dd36adc1d9c70d258da4f5fa212","after":"91db41c10f88f08254258adf08fdd4004ffa6dd36adc1d9c70d258da4f5fa212"}
+PASS failing response lists field paths ["headers.x-trace-id","headers.extra","body.id","body.role","body.extra"]
+PASS failure includes pattern and additionalProperties messages 校验失败
+Headers
+headers.x-trace-id
+String must match pattern ^[a-z0-9-]+$
+Headers
+headers.extra
+Additional property is not allowed
+Body
+body.id
+String must match pattern ^[a-z0-9]+$
+Body
+body.role
+String must be one of the allowed enum values
+Body
+body.extra
+Additional property is not allowed
+PASS fail result visible in viewport {"text":"校验失败\nHeaders\nheaders.x-trace-id\nString must match pattern ^[a-z0-9-]+$\nHeaders\nheaders.extra\nAdditional property is not allowed\nBody\nbody.id\nString must match pattern ^[a-z0-9]+$\nBody\nbody.role\nString must be one of the allowed enum values\nBody\nbody.extra\nAdditional property is not allowed","x":300,"y":590,"width":945,"height":164,"inViewport":true,"hit":true}
+PASS fail validation does not modify YAML {"before":"91db41c10f88f08254258adf08fdd4004ffa6dd36adc1d9c70d258da4f5fa212","after":"91db41c10f88f08254258adf08fdd4004ffa6dd36adc1d9c70d258da4f5fa212"}
+PASS invalid JSON body fails readably {"text":"校验失败\nBody\nbody\nBody must be valid JSON: EOF while parsing an object at line 1 column 1","path":"body","target":"body"}
+PASS invalid JSON validation does not modify YAML {"before":"91db41c10f88f08254258adf08fdd4004ffa6dd36adc1d9c70d258da4f5fa212","after":"91db41c10f88f08254258adf08fdd4004ffa6dd36adc1d9c70d258da4f5fa212"}
+PASS no console errors or exceptions (phase 1) {"consoleErrors":0,"errors":[]}
+PASS phase 1 clean console {"count":0}
+PASS phase 1 completed without fatal error ok
+PASS window title APIX · Foundation
+PASS restart keeps ResponseMap contract and validation entry {"status":"200","ref":"dm-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","validation":"idle","buttonDisabled":false}
+PASS restart YAML unchanged after validation {"sha256":"91db41c10f88f08254258adf08fdd4004ffa6dd36adc1d9c70d258da4f5fa212"}
+PASS validation still passes after restart 校验通过
+HTTP 200
+PASS no console errors or exceptions (phase 2) {"consoleErrors":0,"errors":[]}
+TOTALS 25 / 25

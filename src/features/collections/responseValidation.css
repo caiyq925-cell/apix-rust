@@ -1,0 +1,142 @@
+/* V0.2-002 S5 read-only response validation (Route A tokens only). */
+.response-validation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-300);
+  min-width: 0;
+  padding-top: var(--apix-space-300);
+  border-top: var(--apix-border-width-default) solid var(--apix-color-border-subtle);
+}
+.response-validation-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--apix-space-200);
+}
+.response-validation-header strong {
+  font-size: var(--apix-font-size-300);
+  line-height: var(--apix-line-height-300);
+  font-weight: var(--apix-font-weight-semibold);
+}
+.response-validation-hint {
+  min-width: 0;
+  color: var(--apix-color-text-muted);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+  overflow-wrap: anywhere;
+}
+.response-validation-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--apix-space-200);
+  min-width: 0;
+}
+.response-validation-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-100);
+  min-width: 0;
+}
+.response-validation-status {
+  flex: 0 0 96px;
+}
+.response-validation-headers,
+.response-validation-body {
+  flex: 1 1 220px;
+}
+.response-validation-field span {
+  color: var(--apix-color-text-secondary);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+}
+.response-validation-field input,
+.response-validation-field textarea {
+  width: 100%;
+  min-width: 0;
+  color: var(--apix-color-text-primary);
+  background: var(--apix-color-bg-code);
+  border: var(--apix-border-width-default) solid var(--apix-color-border-default);
+  border-radius: var(--apix-radius-sm);
+  padding: var(--apix-space-200);
+  font-family: var(--apix-font-family-mono);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+}
+.response-validation-field textarea {
+  min-height: 64px;
+  resize: vertical;
+}
+.response-validation-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--apix-space-200);
+}
+.response-validation-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-200);
+  min-width: 0;
+  padding: var(--apix-space-300);
+  border: var(--apix-border-width-default) solid var(--apix-color-border-subtle);
+  border-radius: var(--apix-radius-sm);
+  overflow-wrap: anywhere;
+}
+.response-validation-result.is-passed {
+  border-color: var(--apix-color-status-success);
+  background: var(--apix-color-status-success-subtle);
+}
+.response-validation-result.is-failed,
+.response-validation-result.is-error {
+  border-color: var(--apix-color-status-danger);
+  background: var(--apix-color-status-danger-subtle);
+}
+.response-validation-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--apix-space-200);
+}
+.response-validation-result.is-passed .response-validation-summary strong {
+  color: var(--apix-color-status-success);
+}
+.response-validation-result.is-failed .response-validation-summary strong,
+.response-validation-result.is-error {
+  color: var(--apix-color-status-danger);
+}
+.response-validation-summary span {
+  color: var(--apix-color-text-secondary);
+  font-family: var(--apix-font-family-mono);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+}
+.response-validation-issues {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--apix-space-100);
+}
+.response-validation-issues li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--apix-space-200);
+  min-width: 0;
+  color: var(--apix-color-text-primary);
+  font-size: var(--apix-font-size-200);
+  line-height: var(--apix-line-height-200);
+}
+.response-validation-target {
+  flex: 0 0 auto;
+  color: var(--apix-color-text-muted);
+  font-family: var(--apix-font-family-ui);
+}
+.response-validation-issues code {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--apix-color-text-primary);
+  font-family: var(--apix-font-family-mono);
+  overflow-wrap: anywhere;
+}

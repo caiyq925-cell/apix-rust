@@ -70,6 +70,7 @@ import {
   RESPONSE_MAP_CREATE_COMMAND,
   RESPONSE_MAP_UPDATE_COMMAND,
   RESPONSE_MAP_DELETE_COMMAND,
+  RESPONSE_MAP_VALIDATE_COMMAND,
   type DataModelCreateParams,
   type DataModelDeleteParams,
   type DataModelDeleteResponse,
@@ -84,6 +85,8 @@ import {
   type ResponseMapDeleteResponse,
   type ResponseMapLoadParams,
   type ResponseMapUpdateParams,
+  type ResponseMapValidateParams,
+  type ResponseMapValidateResponse,
   type EndpointCreateParams,
   type EndpointDeleteParams,
   type EndpointDto,
@@ -394,6 +397,9 @@ export const desktopClient = {
   },
   responseMapDelete(params: ResponseMapDeleteParams): Promise<ResponseMapDeleteResponse> {
     return invoke<ResponseMapDeleteResponse>(RESPONSE_MAP_DELETE_COMMAND, { params });
+  },
+  responseMapValidate(params: ResponseMapValidateParams): Promise<ResponseMapValidateResponse> {
+    return invoke<ResponseMapValidateResponse>(RESPONSE_MAP_VALIDATE_COMMAND, { params });
   },
 };
 

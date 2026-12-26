@@ -6,7 +6,8 @@ use apix_core::contract::{
     DataModelCreateParams, DataModelDeleteParams, DataModelDraftDto, DataModelListParams,
     DataModelLoadParams, DataModelMetadataDto, DataModelUpdateParams, EndpointResponseEntryDto,
     EndpointResponseMapDraftDto, ResponseMapCreateParams, ResponseMapDeleteParams,
-    ResponseMapLoadParams, ResponseMapUpdateParams,
+    ResponseMapLoadParams, ResponseMapUpdateParams, ResponseMapValidateParams,
+    ResponseValidationTarget as TargetDto,
 };
 use serde_json::json;
 use tempfile::TempDir;
@@ -292,6 +293,276 @@ async fn v2_datamodel_and_response_map_commands_roundtrip_store_results() {
     )
     .unwrap_err();
     assert_eq!(missing.code, "DATAMODEL_NOT_FOUND");
+}
+
+#[tokio::test]
+async fn v1_workspace_rejects_response_validation_as_read_only() {
+    let (_temp, app) = temp_app();
+    workspace_open_inner(&app).await.unwrap();
+    let error = response_map_validate_inner(
+        &app,
+        ResponseMapValidateParams {
+            collection_id: "col-default".into(),
+            endpoint_id: "ep-0123456789abcdef0123456789abcdef".into(),
+            status_code: 200,
+            headers_json: "{}".into(),
+            body_json: "{}".into(),
+        },
+    )
+    .unwrap_err();
+    assert_eq!(error.code, "WORKSPACE_READ_ONLY");
+}
+
+#[tokio::test]
+async fn v2_response_validation_matches_entry_and_never_writes_yaml() {
+    let temp = TempDir::new().unwrap();
+    let root = temp.path().join("workspace");
+    write_v2_workspace(&root);
+    let app = apix_adapters::compose(root.clone()).unwrap();
+    let user = datamodel_create_inner(
+        &app,
+        DataModelCreateParams {
+            collection_id: COL_A.into(),
+            draft: draft(
+                "User",
+                json!({
+                    "type": "object",
+                    "properties": {
+                        "id": { "type": "string", "pattern": "^[a-z0-9]+$" },
+                        "role": { "type": "string", "enum": ["admin", "user"] }
+                    },
+                    "required": ["id", "role"],
+                    "additionalProperties": false
+                }),
+            ),
+        },
+    )
+    .unwrap();
+    let endpoint = endpoint_create_inner(
+        &app,
+        contract::EndpointCreateParams {
+            collection_id: COL_A.into(),
+            parent_folder_id: None,
+            index: None,
+            draft: endpoint_draft_for_response(),
+            base_tree_revision: None,
+        },
+    )
+    .unwrap();
+    response_map_create_inner(
+        &app,
+        ResponseMapCreateParams {
+            collection_id: COL_A.into(),
+            endpoint_id: endpoint.id.clone(),
+            draft: EndpointResponseMapDraftDto {
+                responses: vec![
+                    EndpointResponseEntryDto {
+                        status_code: vec![200],
+                        headers_schema: json!({
+                            "type": "object",
+                            "properties": {
+                                "x-trace-id": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+                            },
+                            "required": ["x-trace-id"],
+                            "additionalProperties": false
+                        }),
+                        body_schema: json!({ "$ref": user.id }),
+                        description: Some("ok".into()),
+                        examples: vec![],
+                    },
+                    EndpointResponseEntryDto {
+                        status_code: vec![404],
+                        headers_schema: json!({ "type": "null" }),
+                        body_schema: json!({
+                            "type": "object",
+                            "properties": { "error": { "type": "string" } },
+                            "required": ["error"],
+                            "additionalProperties": false
+                        }),
+                        description: None,
+                        examples: vec![],
+                    },
+                ],
+            },
+        },
+    )
+    .unwrap();
+
+    let response_path = root
+        .join("collections")
+        .join(COL_A)
+        .join("responses")
+        .join(format!("{}.yaml", endpoint.id));
+    let before_yaml = fs::read_to_string(&response_path).unwrap();
+
+    let pass = response_map_validate_inner(
+        &app,
+        ResponseMapValidateParams {
+            collection_id: COL_A.into(),
+            endpoint_id: endpoint.id.clone(),
+            status_code: 200,
+            headers_json: r#"{"x-trace-id":"trace-1"}"#.into(),
+            body_json: r#"{"id":"u1","role":"admin"}"#.into(),
+        },
+    )
+    .unwrap();
+    assert!(pass.passed, "issues: {:?}", pass.issues);
+    assert_eq!(pass.status_code, 200);
+    assert_eq!(pass.matched_entry_index, Some(0));
+    assert!(pass.issues.is_empty());
+
+    let fail = response_map_validate_inner(
+        &app,
+        ResponseMapValidateParams {
+            collection_id: COL_A.into(),
+            endpoint_id: endpoint.id.clone(),
+            status_code: 200,
+            headers_json: r#"{"x-trace-id":"BAD","extra":"x"}"#.into(),
+            body_json: r#"{"id":"BAD","role":"guest","extra":true}"#.into(),
+        },
+    )
+    .unwrap();
+    assert!(!fail.passed);
+    assert_eq!(fail.matched_entry_index, Some(0));
+    let paths: Vec<&str> = fail
+        .issues
+        .iter()
+        .map(|issue| issue.path.as_str())
+        .collect();
+    assert!(paths.contains(&"headers.x-trace-id"), "{paths:?}");
+    assert!(paths.contains(&"headers.extra"), "{paths:?}");
+    assert!(paths.contains(&"body.id"), "{paths:?}");
+    assert!(paths.contains(&"body.role"), "{paths:?}");
+    assert!(paths.contains(&"body.extra"), "{paths:?}");
+    assert!(fail
+        .issues
+        .iter()
+        .any(|issue| issue.path == "body.extra" && issue.message.contains("Additional property")));
+
+    let unmatched = response_map_validate_inner(
+        &app,
+        ResponseMapValidateParams {
+            collection_id: COL_A.into(),
+            endpoint_id: endpoint.id.clone(),
+            status_code: 418,
+            headers_json: "{}".into(),
+            body_json: "{}".into(),
+        },
+    )
+    .unwrap();
+    assert!(!unmatched.passed);
+    assert_eq!(unmatched.matched_entry_index, None);
+    assert_eq!(unmatched.issues.len(), 1, "{:?}", unmatched.issues);
+    assert_eq!(unmatched.issues[0].target, TargetDto::Status);
+    assert_eq!(unmatched.issues[0].path, "statusCode");
+
+    let bad_body = response_map_validate_inner(
+        &app,
+        ResponseMapValidateParams {
+            collection_id: COL_A.into(),
+            endpoint_id: endpoint.id.clone(),
+            status_code: 200,
+            headers_json: r#"{"x-trace-id":"trace-1"}"#.into(),
+            body_json: "{".into(),
+        },
+    )
+    .unwrap();
+    assert!(!bad_body.passed);
+    assert!(bad_body
+        .issues
+        .iter()
+        .any(|issue| issue.target == TargetDto::Body && issue.path == "body"));
+
+    let no_contract = response_map_validate_inner(
+        &app,
+        ResponseMapValidateParams {
+            collection_id: COL_A.into(),
+            endpoint_id: endpoint.id.clone(),
+            status_code: 404,
+            headers_json: r#"{"anything":1}"#.into(),
+            body_json: r#"{"error":"missing"}"#.into(),
+        },
+    )
+    .unwrap();
+    assert!(no_contract.passed, "issues: {:?}", no_contract.issues);
+
+    let no_contract_invalid = response_map_validate_inner(
+        &app,
+        ResponseMapValidateParams {
+            collection_id: COL_A.into(),
+            endpoint_id: endpoint.id.clone(),
+            status_code: 404,
+            headers_json: "not json".into(),
+            body_json: "not json".into(),
+        },
+    )
+    .unwrap();
+    assert!(!no_contract_invalid.passed);
+    assert!(no_contract_invalid
+        .issues
+        .iter()
+        .any(|issue| issue.target == TargetDto::Headers));
+    assert!(no_contract_invalid
+        .issues
+        .iter()
+        .any(|issue| issue.target == TargetDto::Body));
+
+    let after_yaml = fs::read_to_string(&response_path).unwrap();
+    assert_eq!(before_yaml, after_yaml, "validation must not mutate YAML");
+}
+
+#[tokio::test]
+async fn v2_response_validation_reports_unknown_and_cyclic_refs_as_storage_errors() {
+    for name in ["unknown", "cyclic"] {
+        let temp = TempDir::new().unwrap();
+        let root = temp.path().join("workspace");
+        write_v2_workspace(&root);
+        let app = apix_adapters::compose(root.clone()).unwrap();
+        let endpoint = endpoint_create_inner(
+            &app,
+            contract::EndpointCreateParams {
+                collection_id: COL_A.into(),
+                parent_folder_id: None,
+                index: None,
+                draft: endpoint_draft_for_response(),
+                base_tree_revision: None,
+            },
+        )
+        .unwrap();
+        let created = datamodel_create_inner(
+            &app,
+            DataModelCreateParams {
+                collection_id: COL_A.into(),
+                draft: draft("RefModel", json!({ "type": "boolean" })),
+            },
+        )
+        .unwrap();
+        let ref_id = if name == "cyclic" {
+            created.id.as_str()
+        } else {
+            "dm-dddddddddddddddddddddddddddddddd"
+        };
+        write_file(
+            &root,
+            &format!("collections/{COL_A}/datamodels/{}.yaml", created.id),
+            &format!(
+                "formatVersion: 2\nid: {}\nrevision: {REV}\nname: RefModel\nschema:\n  $ref: {ref_id}\n",
+                created.id
+            ),
+        );
+        let error = response_map_validate_inner(
+            &app,
+            ResponseMapValidateParams {
+                collection_id: COL_A.into(),
+                endpoint_id: endpoint.id,
+                status_code: 200,
+                headers_json: "{}".into(),
+                body_json: "true".into(),
+            },
+        )
+        .unwrap_err();
+        assert_eq!(error.code, "STORAGE_ERROR", "{name}");
+    }
 }
 
 fn endpoint_draft_for_response() -> contract::EndpointDraftDto {

@@ -1,6 +1,6 @@
 use super::*;
 
-pub(super) const ALL_COMMAND_CONSTANTS: [&str; 71] = [
+pub(super) const ALL_COMMAND_CONSTANTS: [&str; 72] = [
     contract::HEALTH_CHECK_COMMAND,
     contract::WORKSPACE_OPEN_COMMAND,
     contract::REQUEST_LOAD_COMMAND,
@@ -72,6 +72,7 @@ pub(super) const ALL_COMMAND_CONSTANTS: [&str; 71] = [
     contract::RESPONSE_MAP_CREATE_COMMAND,
     contract::RESPONSE_MAP_UPDATE_COMMAND,
     contract::RESPONSE_MAP_DELETE_COMMAND,
+    contract::RESPONSE_MAP_VALIDATE_COMMAND,
 ];
 
 #[test]
@@ -360,10 +361,14 @@ fn command_names_match_generated_client_constants() {
         apix_core::contract::RESPONSE_MAP_DELETE_COMMAND,
         stringify!(response_map_delete)
     );
-    assert_eq!(ALL_COMMAND_CONSTANTS.len(), 71);
+    assert_eq!(
+        apix_core::contract::RESPONSE_MAP_VALIDATE_COMMAND,
+        stringify!(response_map_validate)
+    );
+    assert_eq!(ALL_COMMAND_CONSTANTS.len(), 72);
     assert_eq!(
         std::collections::BTreeSet::from(ALL_COMMAND_CONSTANTS).len(),
-        71
+        72
     );
 }
 

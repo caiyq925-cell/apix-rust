@@ -40,3 +40,4 @@ pub const RESPONSE_MAP_LOAD_COMMAND: &str = "response_map_load";
 pub const RESPONSE_MAP_CREATE_COMMAND: &str = "response_map_create";
 pub const RESPONSE_MAP_UPDATE_COMMAND: &str = "response_map_update";
 pub const RESPONSE_MAP_DELETE_COMMAND: &str = "response_map_delete";
+pub const RESPONSE_MAP_VALIDATE_COMMAND: &str = "response_map_validate";

@@ -4,10 +4,12 @@
 use super::{
     DataExampleDto, DataModelDraftDto, DataModelDto, DataModelMetadataDto, DataModelSummary,
     EndpointResponseEntryDto, EndpointResponseMapDraftDto, EndpointResponseMapDto,
+    ResponseMapValidateResponse, ResponseValidationIssueDto, ResponseValidationTarget as TargetDto,
 };
 use crate::domain::{
     DataExample, DataModelDraft, DataModelV2, EndpointId, EndpointResponseEntry,
     EndpointResponseMapDraft, EndpointResponseMapV2, JsonSchema, MetadataV2,
+    ResponseInstanceValidation, ResponseValidationTarget,
 };
 
 impl From<MetadataV2> for DataModelMetadataDto {
@@ -164,4 +166,28 @@ pub fn response_map_draft_from_dto(
 ) -> EndpointResponseMapDraft {
     let _ = dto;
     EndpointResponseMapDraft { responses }
+}
+
+pub fn response_validation_to_dto(
+    result: ResponseInstanceValidation,
+) -> ResponseMapValidateResponse {
+    ResponseMapValidateResponse {
+        passed: result.passed,
+        status_code: result.status_code,
+        matched_entry_index: result.matched_entry_index,
+        issues: result
+            .issues
+            .into_iter()
+            .map(|issue| ResponseValidationIssueDto {
+                target: match issue.target {
+                    ResponseValidationTarget::Status => TargetDto::Status,
+                    ResponseValidationTarget::Headers => TargetDto::Headers,
+                    ResponseValidationTarget::Body => TargetDto::Body,
+                    ResponseValidationTarget::Contract => TargetDto::Contract,
+                },
+                path: issue.path,
+                message: issue.message,
+            })
+            .collect(),
+    }
 }

@@ -8,8 +8,9 @@ use apix_core::domain::limits::WORKSPACE_FORMAT_VERSION_V2;
 use apix_core::domain::{
     collect_schema_refs, is_safe_collection_id, is_safe_datamodel_id, is_safe_endpoint_id,
     resolve_json_schema, validate_catalog_refs, validate_datamodel_v2, validate_response_map_v2,
-    AppError, DataModelCatalog, DataModelDraft, DataModelId, DataModelV2, EndpointResponseMapDraft,
-    EndpointResponseMapV2, FieldIssue,
+    validate_response_payload, AppError, DataModelCatalog, DataModelDraft, DataModelId,
+    DataModelV2, EndpointResponseMapDraft, EndpointResponseMapV2, FieldIssue,
+    ResponseInstanceValidation,
 };
 use apix_core::ports::IdGenerator;
 
@@ -551,5 +552,30 @@ impl V2Workspace {
         let model = self.load_datamodel(datamodel_id)?;
         let (catalog, _) = load_workspace_catalog(self.root_path(), &self.collection_ids())?;
         resolve_json_schema(&model.schema, &catalog)
+    }
+
+    /// Read-only instance validation against the persisted ResponseMap entry matching the status.
+    pub fn validate_response_map_instance(
+        &self,
+        collection_id: &str,
+        endpoint_id: &str,
+        status_code: u16,
+        headers_json: &str,
+        body_json: &str,
+    ) -> Result<ResponseInstanceValidation, AppError> {
+        if self.format_version() != WORKSPACE_FORMAT_VERSION_V2 {
+            return Err(AppError::workspace_read_only());
+        }
+        self.ensure_collection_for_datamodel(collection_id)?;
+        validate_endpoint_arg(endpoint_id)?;
+        let map = read_response_map_file(self.root_path(), collection_id, endpoint_id)?;
+        let (catalog, _) = load_workspace_catalog(self.root_path(), &self.collection_ids())?;
+        Ok(validate_response_payload(
+            &map,
+            status_code,
+            headers_json,
+            body_json,
+            &catalog,
+        ))
     }
 }

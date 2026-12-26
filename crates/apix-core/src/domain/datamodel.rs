@@ -1,6 +1,10 @@
 //! Workspace formatVersion 2 DataModel, JSON Schema subset and multi-status response maps.
 //! Pure domain types and validation; no filesystem or IPC dependencies.
 
+#[path = "datamodel/instance.rs"]
+mod instance;
+#[path = "datamodel/instance_schema.rs"]
+mod instance_schema;
 #[path = "datamodel/resolve.rs"]
 mod resolve;
 #[path = "datamodel/schema.rs"]
@@ -8,6 +12,7 @@ mod schema;
 #[path = "datamodel/validate.rs"]
 mod validate;
 
+pub use instance::*;
 pub use resolve::*;
 pub use schema::*;
 pub use validate::*;
@@ -142,6 +147,12 @@ impl AppError {
     }
 }
 
+#[cfg(test)]
+#[path = "datamodel/instance_schema_tests.rs"]
+mod instance_schema_tests;
+#[cfg(test)]
+#[path = "datamodel/instance_tests.rs"]
+mod instance_tests;
 #[cfg(test)]
 #[path = "datamodel/tests.rs"]
 mod tests;

@@ -19,6 +19,7 @@ const featureCssPaths = [
 const nestedCssPaths = [
   'src/features/collections/datamodelEditor.css',
   'src/features/collections/responseMapEditor.css',
+  'src/features/collections/responseValidation.css',
 ];
 const featureCss = [...featureCssPaths, ...nestedCssPaths]
   .map((file) => readFileSync(resolve(root, file), 'utf8'))
@@ -60,6 +61,8 @@ const featureSources = [
   'src/features/collections/EndpointTreeNodes.tsx',
   'src/features/collections/EndpointConfirmToast.tsx',
   'src/features/collections/EndpointPlaceholder.tsx',
+  'src/features/collections/EndpointResponseValidationPanel.tsx',
+  'src/features/collections/responseValidationModel.ts',
   'src/features/collections/RequestAuthTabSlot.tsx',
   'src/features/collections/useEndpointTabs.ts',
   'src/features/collections/useEndpointEditorSessions.ts',

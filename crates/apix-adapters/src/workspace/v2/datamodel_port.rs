@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use apix_core::application::DataModelWorkspacePort;
 use apix_core::domain::{
     AppError, DataModelDraft, DataModelV2, EndpointResponseMapDraft, EndpointResponseMapV2,
+    ResponseInstanceValidation,
 };
 
 use super::V2Workspace;
@@ -89,5 +90,22 @@ impl DataModelWorkspacePort for V2DataModelWorkspacePort {
     ) -> Result<(), AppError> {
         self.open()?
             .delete_response_map(collection_id, endpoint_id, base_revision)
+    }
+
+    fn response_map_validate(
+        &self,
+        collection_id: &str,
+        endpoint_id: &str,
+        status_code: u16,
+        headers_json: &str,
+        body_json: &str,
+    ) -> Result<ResponseInstanceValidation, AppError> {
+        self.open()?.validate_response_map_instance(
+            collection_id,
+            endpoint_id,
+            status_code,
+            headers_json,
+            body_json,
+        )
     }
 }

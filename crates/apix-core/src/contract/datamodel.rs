@@ -187,3 +187,41 @@ pub struct ResponseMapDeleteResponse {
     pub collection_id: String,
     pub endpoint_id: String,
 }
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ResponseMapValidateParams {
+    pub collection_id: String,
+    pub endpoint_id: String,
+    pub status_code: u16,
+    pub headers_json: String,
+    pub body_json: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+pub enum ResponseValidationTarget {
+    Status,
+    Headers,
+    Body,
+    Contract,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ResponseValidationIssueDto {
+    pub target: ResponseValidationTarget,
+    pub path: String,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ResponseMapValidateResponse {
+    pub passed: bool,
+    pub status_code: u16,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub matched_entry_index: Option<usize>,
+    pub issues: Vec<ResponseValidationIssueDto>,
+}

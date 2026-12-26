@@ -1,14 +1,24 @@
-//! Tauri command adapters for formatVersion 2 DataModel and ResponseMap CRUD.
+//! Tauri command adapters for formatVersion 2 DataModel and ResponseMap CRUD/validation.
+
+/// Wraps the existing command list and appends the read-only validation command without
+/// growing the `lib.rs` registration list.
+#[macro_export]
+macro_rules! apix_generate_handler {
+    ($($command:path),* $(,)?) => {
+        tauri::generate_handler![$($command,)* response_map_validate]
+    };
+}
 
 use apix_adapters::workspace::v2::{schema_from_ipc, schema_to_ipc};
 use apix_core::contract::{
     datamodel_draft_from_dto, datamodel_from_dto, datamodel_to_dto, response_entry_from_dto,
     response_entry_to_dto, response_map_draft_from_dto, response_map_from_dto, response_map_to_dto,
-    ApiError, DataModelCreateParams, DataModelDeleteParams, DataModelDeleteResponse, DataModelDto,
-    DataModelListParams, DataModelListResponse, DataModelLoadParams, DataModelSummary,
-    DataModelUpdateParams, EndpointResponseEntryDto, EndpointResponseMapDraftDto,
-    EndpointResponseMapDto, ResponseMapCreateParams, ResponseMapDeleteParams,
-    ResponseMapDeleteResponse, ResponseMapLoadParams, ResponseMapUpdateParams,
+    response_validation_to_dto, ApiError, DataModelCreateParams, DataModelDeleteParams,
+    DataModelDeleteResponse, DataModelDto, DataModelListParams, DataModelListResponse,
+    DataModelLoadParams, DataModelSummary, DataModelUpdateParams, EndpointResponseEntryDto,
+    EndpointResponseMapDraftDto, EndpointResponseMapDto, ResponseMapCreateParams,
+    ResponseMapDeleteParams, ResponseMapDeleteResponse, ResponseMapLoadParams,
+    ResponseMapUpdateParams, ResponseMapValidateParams, ResponseMapValidateResponse,
 };
 use apix_core::domain::{
     DataModelV2, EndpointResponseEntry, EndpointResponseMapDraft, EndpointResponseMapV2,
@@ -86,6 +96,14 @@ pub(crate) async fn response_map_delete(
     params: ResponseMapDeleteParams,
 ) -> Result<ResponseMapDeleteResponse, ApiError> {
     response_map_delete_inner(&state.app, params)
+}
+
+#[tauri::command]
+pub(crate) async fn response_map_validate(
+    state: State<'_, DesktopState>,
+    params: ResponseMapValidateParams,
+) -> Result<ResponseMapValidateResponse, ApiError> {
+    response_map_validate_inner(&state.app, params)
 }
 
 pub(crate) fn datamodel_list_inner(
@@ -178,6 +196,20 @@ pub(crate) fn response_map_delete_inner(
         collection_id: params.collection_id,
         endpoint_id: params.endpoint_id,
     })
+}
+
+pub(crate) fn response_map_validate_inner(
+    app: &Application,
+    params: ResponseMapValidateParams,
+) -> Result<ResponseMapValidateResponse, ApiError> {
+    let result = app.response_map_validate(
+        &params.collection_id,
+        &params.endpoint_id,
+        params.status_code,
+        &params.headers_json,
+        &params.body_json,
+    )?;
+    Ok(response_validation_to_dto(result))
 }
 
 fn encode_datamodel(model: DataModelV2) -> Result<DataModelDto, ApiError> {

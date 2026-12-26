@@ -76,6 +76,10 @@ pub fn typescript_bindings() -> String {
         ResponseMapUpdateParams::decl(&config),
         ResponseMapDeleteParams::decl(&config),
         ResponseMapDeleteResponse::decl(&config),
+        ResponseMapValidateParams::decl(&config),
+        ResponseValidationTarget::decl(&config),
+        ResponseValidationIssueDto::decl(&config),
+        ResponseMapValidateResponse::decl(&config),
         WorkspaceOpenResponse::decl(&config),
         RequestDeleteParams::decl(&config),
         SavedExampleRequest::decl(&config),
@@ -299,6 +303,10 @@ pub fn typescript_bindings() -> String {
         ("RESPONSE_MAP_CREATE_COMMAND", RESPONSE_MAP_CREATE_COMMAND),
         ("RESPONSE_MAP_UPDATE_COMMAND", RESPONSE_MAP_UPDATE_COMMAND),
         ("RESPONSE_MAP_DELETE_COMMAND", RESPONSE_MAP_DELETE_COMMAND),
+        (
+            "RESPONSE_MAP_VALIDATE_COMMAND",
+            RESPONSE_MAP_VALIDATE_COMMAND,
+        ),
         ("IPC_CONTRACT_VERSION", IPC_CONTRACT_VERSION),
     ] {
         output.push_str(&format!("export const {name} = '{value}' as const;\n"));

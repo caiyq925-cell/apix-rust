@@ -280,7 +280,7 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(crate::apix_generate_handler![
             health_check,
             workspace_open,
             request_load,

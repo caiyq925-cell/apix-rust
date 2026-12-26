@@ -5,6 +5,7 @@ use std::sync::Arc;
 use super::Application;
 use crate::domain::{
     AppError, DataModelDraft, DataModelV2, EndpointResponseMapDraft, EndpointResponseMapV2,
+    ResponseInstanceValidation,
 };
 
 /// Port used by [`Application`] to reach the formatVersion 2 DataModel store.
@@ -45,6 +46,14 @@ pub trait DataModelWorkspacePort: Send + Sync {
         endpoint_id: &str,
         base_revision: &str,
     ) -> Result<(), AppError>;
+    fn response_map_validate(
+        &self,
+        collection_id: &str,
+        endpoint_id: &str,
+        status_code: u16,
+        headers_json: &str,
+        body_json: &str,
+    ) -> Result<ResponseInstanceValidation, AppError>;
 }
 
 impl Application {
@@ -135,5 +144,22 @@ impl Application {
     ) -> Result<(), AppError> {
         self.datamodel_port()?
             .response_map_delete(collection_id, endpoint_id, base_revision)
+    }
+
+    pub fn response_map_validate(
+        &self,
+        collection_id: &str,
+        endpoint_id: &str,
+        status_code: u16,
+        headers_json: &str,
+        body_json: &str,
+    ) -> Result<ResponseInstanceValidation, AppError> {
+        self.datamodel_port()?.response_map_validate(
+            collection_id,
+            endpoint_id,
+            status_code,
+            headers_json,
+            body_json,
+        )
     }
 }

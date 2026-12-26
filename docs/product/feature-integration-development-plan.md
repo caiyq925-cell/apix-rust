@@ -21,23 +21,23 @@
 
 | 统计范围 | 总数 | 已验收 | 开发中 | 未开始 | 已验收完成率 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 全项目：M0 4 + v0.1 12 + 后续主计划 24 | **40** | **15** | **1** | **24** | **37.5%** |
-| v0.1 发布范围：V0.1-001..012 | **12** | **11** | **1** | **0** | **91.7%** |
-| 主融合计划：Wave 1–5，B01–B31 | **31** | **6**（V0.1-006..011） | **1**（V0.1-012：S1/S2a accepted、S2b 自检待复审） | **24** | **19.4%** |
+| 全项目：M0 4 + v0.1 12 + 后续主计划 24 | **40** | **17** | **1** | **22** | **42.5%** |
+| v0.1 发布范围：V0.1-001..012 | **12** | **12** | **0** | **0** | **100.0%** |
+| 主融合计划：Wave 1–5，B01–B31 | **31** | **8**（B01–B08） | **1**（B09：S1–S5 accepted，V3 待验收） | **22** | **25.8%** |
 
-- 当前任务：**V0.1-012 工作台效率增强（B07，父任务 `in_development`）** 已拆为 **S1 集合侧栏搜索/过滤**（accepted，基线 `371f95a` 未 push）与 **S2 多标签/独立草稿/revision/执行上下文**；S2 经预检再拆 **S2a**（初审 C1-C5 驳回，R1 关闭后复审 **accepted**，基线 `2726c92` 未 push：`src/features/tabs/`，App 6295≤6300，前端 24 files/275 passed、真实桌面 20/20 PASS、4 张 R1 截图；最终复核 `docs/reviews/V0.1-012-S2a-R1-review.md`、总结 `docs/reviews/V0.1-012-S2a-summary.md`）与 **S2b**（同 workspace 刷新确认/取消/重建、完整标签键盘/横向滚动、三尺寸×明暗×中英矩阵与父任务最终 V3；已开发自检提交 **changes_required 待复审**：App 6279≤6280，前端 27 files/295 passed、真实桌面 38/38 PASS、矩阵 12/12、28 张截图、空错误；总结 `docs/reviews/V0.1-012-S2b-summary.md`）。V0.1-011 已通过 R2 复核 accepted 且基线提交 `dd77591`（未 push）；S2b accepted 后 V0.1-012 才整体 accepted。
+- 当前任务：**V0.2-002 DataModel 与多状态响应（B09）** 已拆 S1–S5 且全部 accepted（基线 `9c4c167` / `ab849cb` / `488a387` / `575ec81` / `18e57c3`，未 push）：S1 域模型/Schema/多状态响应持久化、S2 Command+只读展示、S3 DataModel 编辑器、S4 ResponseMap 编辑器、S5 响应 payload 对照 Schema 校验。父任务待 **V3 最终验收**（完整相关桌面阶段/重启 + 三尺寸×明暗×中英矩阵）。V0.2-001 B08 已全部 accepted（S1a–S4）。
 - 当前已验收能力：M0 基础（存储/HTTP/安全/视觉/Toast）+ V0.1-001 请求编辑器、V0.1-002 环境变量、V0.1-003 Auth/Keychain、V0.1-004 敏感变量、V0.1-005 集合树（含 R1 返工）、V0.1-006 Saved Example / DebugCase（含 R1 返工）、V0.1-007 请求编辑器补全 + BUG-001 窗口稳定性（含 R1 返工）、V0.1-008 变量作用域与动态变量（含 R1/R2 返工）、V0.1-009 网络设置与 Cookie Jar、V0.1-010 Auth 扩展与继承（含 R1/R2 返工）、V0.1-011 导入导出 MVP 与诊断（含 R1/R2 返工）。
 
 ### 0.3 Wave 进度
 
 | 波次 | 版本 | 任务范围 | 任务数 | 已验收 | 开发中 | 未开始 | 状态 |
 | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
-| Wave 1 | v0.1 | B01–B07 / V0.1-006–012 | 7 | 6 | 1 | 0 | V0.1-011 accepted；V0.1-012 S1 accepted（`371f95a`）、S2a accepted（`2726c92`），S2b changes_required 待复审 |
-| Wave 2 | v0.2 | B08–B13 / V0.2-001–006 | 6 | 0 | 1（S1a） | 5 | V0.2-001 S1a changes_required 待复审；S1b 未解锁 |
+| Wave 1 | v0.1 | B01–B07 / V0.1-006–012 | 7 | 7 | 0 | 0 | 全部 accepted，Wave 1 完成 |
+| Wave 2 | v0.2 | B08–B13 / V0.2-001–006 | 6 | 1 | 1（B09 V3） | 4 | B08 全部 accepted；B09 S1–S5 accepted，父任务 V3 待验收 |
 | Wave 3 | v0.2 | B14–B21 / V0.2-007–014 | 8 | 0 | 0 | 8 | 未开始，含 JS/性能 PoC 门禁 |
 | Wave 4 | v0.3 | B22–B27 / V0.3-001–006 | 6 | 0 | 0 | 6 | 未开始 |
 | Wave 5 | v0.3 | B28–B31 / V0.3-007–010 | 4 | 0 | 0 | 4 | 未开始，含安全门禁 G2 |
-| **主计划合计** | — | **B01–B31** | **31** | **7** | **0** | **24** | **V0.1-011 accepted；V0.1-012 Wave 1 完成** |
+| **主计划合计** | — | **B01–B31** | **31** | **8** | **1** | **22** | **B01–B08 accepted；B09 S1–S5 accepted、V3 待验收** |
 | Wave 6 | 服务端 | 云同步/云 Mock/云 Monitor/云 Performance/Shared Vault/API Catalog/SSO-RBAC 等 10 个产品线 Epic | 10 Epic | 0 | 0 | 10 | 独立立项，不阻塞桌面主计划 |
 
 ### 0.4 Apifox + Postman 融合度模型
@@ -62,10 +62,8 @@
 
 ### 0.5 当前下一步
 
-0. **V0.2-001 请求模型 v2 与 Endpoint 层（B08）S1a**：已开发自检提交 **changes_required 待复审**（v2 域/文件模型、严格校验、纯 v1→v2 映射、v2 加载器 v1 只读兼容与写守卫、`WORKSPACE_FORMAT_VERSION_V2=2` 契约常量），基线与提交 `48c0650`，总结 `docs/reviews/V0.2-001-S1a-summary.md`、证据 `docs/reviews/evidence/V0.2-001-S1a-*`；Rust 366 passed + 1 ignored、前端 27 files/295 passed。S1a accepted 后解锁 S1b（六步迁移编排/备份/journal/原子替换/回滚）。
-1. **V0.1-012 S2b 同 workspace 刷新安全收口、完整标签键盘/响应式与父任务最终 V3**：已开发自检提交（changes_required 待复审），总结 `docs/reviews/V0.1-012-S2b-summary.md`、证据 `docs/reviews/evidence/V0.1-012-S2b-*`（真实桌面 38/38、矩阵 12/12、28 张截图）；S1 基线 `371f95a`、S2a 基线 `2726c92` 均已提交未 push。
-2. S2b accepted 后父任务整体 accepted，完成 Wave 1 并按 Gate A 进入 v0.2 资产层。
-3. Wave 1 完成并通过 Gate A 后，才进入 Wave 2 的 v0.2 资产层。
+0. **V0.2-002 父任务 V3 最终验收**：S1–S5 全部 accepted，下一步执行父任务最终验收——全量自动门禁 + 完整相关真实桌面阶段/重启 + 三尺寸（1280×800/960×600/800×600）×明暗×中英矩阵；验收后 B09 整体 accepted。
+1. B09 整体 accepted 后进入 B10（Apifox 原生导入）或按 Wave 2 顺序推进。
 
 ### 0.6 BUG-001：主窗口/内容视口尺寸跳动（已随 V0.1-007 关闭）
 
@@ -181,7 +179,7 @@ APIX 本地优先内核
 
 **目标**：继续使用 `formatVersion: 1`，把 APIX 做成能承担日常 HTTP API 调试的本地工作台。
 
-**入口门禁 G1（已通过）**：V0.1-005~011 均已通过复核并 accepted；B01–B06 已交付；B07 / V0.1-012 S1 已 accepted（`371f95a`）、S2a 已 accepted（`2726c92`），S2b changes_required 待复审。
+**入口门禁 G1（已通过）**：V0.1-005~011 均已通过复核并 accepted；B01–B07 已交付；V0.1-012 S1/S2a/S2b 全部 accepted（Wave 1 完成）。
 
 | 批次 | 建议任务 | 吸收来源 | 核心交付 | 依赖 |
 | --- | --- | --- | --- | --- |
@@ -191,7 +189,7 @@ APIX 本地优先内核
 | B04 | **V0.1-009 网络设置与 Cookie Jar** | Postman Settings + Apifox Proxy | 超时、重试、重定向策略、TLS/CA/mTLS 设置、Cookie Jar、域名白名单、Cookie 查看/清除 | V0.1-008 accepted；总监复核 accepted |
 | B05 | **V0.1-010 Auth 扩展与继承** | Postman 14 项 Auth + Apifox Auth 继承 | OAuth2（授权码+PKCE/Client Credentials/Refresh）、JWT Bearer、认证配置复用、集合/目录/请求继承；其余认证分批 | V0.1-003/V0.1-008；R2 复核 accepted |
 | B06 | **V0.1-011 导入导出 MVP 与诊断** | Postman v2.1/v3 + Apifox + OpenAPI | cURL 双向、HAR、Postman v2.1、Postman v3 Local View、OpenAPI 3.0/3.1 基础导入；ImportPlan/MappingReport；Query 参数规范化 | V0.1-006/V0.1-008；R2 复核 accepted |
-| B07 | **V0.1-012 工作台效率增强** | Postman tabs/search | 拆 S1 集合侧栏搜索/过滤（accepted，`371f95a`）、S2a 多标签/独立草稿/保存冲突/执行隔离/关闭确认（R1 复审 accepted，基线 `2726c92`，复核 `docs/reviews/V0.1-012-S2a-R1-review.md`）、S2b 同 workspace 刷新确认/完整键盘/三尺寸矩阵与父任务最终 V3（已开发自检提交 changes_required 待复审，总结 `docs/reviews/V0.1-012-S2b-summary.md`）；拖拽排序不混做 | V0.1-011 accepted |
+| B07 | **V0.1-012 工作台效率增强** | Postman tabs/search | S1/S2a/S2b 全部 accepted（基线 `371f95a` / `2726c92` / `14c349f`）；拖拽排序不混做 | V0.1-011 accepted |
 
 ### 5.1 B01 / V0.1-006 明确边界
 
@@ -248,7 +246,9 @@ G1  V0.1-005 总监复核（当前工作树）
 → B04 V0.1-009 网络与 Cookie（已 accepted）
 → B05 V0.1-010 Auth 扩展（已 accepted）
 → B06 V0.1-011 导入导出 MVP（已 accepted）
-→ B07 V0.1-012 多标签与搜索（S1 accepted `371f95a`、S2a accepted `2726c92`；S2b 自检提交 changes_required 待复审）
+→ B07 V0.1-012 多标签与搜索（全部 accepted，Wave 1 完成）
+→ B08 V0.2-001 请求模型 v2 与 Endpoint 层（S1a–S4 全部 accepted）
+→ B09 V0.2-002 DataModel 与多状态响应（S1–S5 全部 accepted；父任务 V3 待验收）
 ```
 
 ## 6. Wave 2：v0.2 API 资产层（B08–B13）
@@ -257,8 +257,8 @@ G1  V0.1-005 总监复核（当前工作树）
 
 | 批次 | 建议任务 | 吸收来源 | 核心交付 | 依赖 |
 | --- | --- | --- | --- | --- |
-| B08 | **V0.2-001 请求模型 v2 与 Endpoint 层** | Apifox Operation + Postman Request | v2 信封、协议判别、显式迁移器、Endpoint/Operation、目录继承框架、旧 v1 只读/迁移/回滚；**S1a 已自检提交待复审（v2 模型/纯映射/v1 只读兼容），S1b 未解锁** | Wave 1 完成 |
-| B09 | **V0.2-002 DataModel 与多状态响应** | Apifox DataModel/响应定义 | 项目级 DataModel、JSON Schema、`$ref`、字段顺序、示例/中文名/Mock 提示、多状态响应、响应校验 | V0.2-001 |
+| B08 | **V0.2-001 请求模型 v2 与 Endpoint 层** | Apifox Operation + Postman Request | S1a–S4 全部 accepted（`930b08c`/`4374e23`/`f13bed8`/`bab702b`/`70e7d21`）；v2 信封、显式迁移器、Endpoint/Operation、继承链、稳定 ID、Command 接线与编辑器 | Wave 1 完成 |
+| B09 | **V0.2-002 DataModel 与多状态响应** | Apifox DataModel/响应定义 | S1–S5 全部 accepted（`9c4c167`/`ab849cb`/`488a387`/`575ec81`/`18e57c3`）；父任务待 V3 最终验收（三尺寸×明暗×中英矩阵） | V0.2-001 |
 | B10 | **V0.2-003 Apifox 原生导入** | Apifox 原生包 | 318 API/361 模型/300 DebugCase 导入；Module/Folder/Endpoint/DataModel/Case；ImportPlan、rawPreserved、幂等 | V0.2-001/002 |
 | B11 | **V0.2-004 Postman v3 与 ProjectSettings** | Postman Local View + 集合继承 | v3 目录导入/导出、ProjectSettings、目录 Auth/变量/脚本继承、Example 往返、真实样本 24 个 `FMT209` 规范化 | V0.1-011、V0.2-001 |
 | B12 | **V0.2-005 Spec 资产与转换** | Postman Spec Hub + Apifox OpenAPI | OpenAPI/GraphQL/AsyncAPI 资产、文件树、预览、Spec→Collection、Collection→OpenAPI、重导入合并 | V0.2-001/002 |
@@ -487,4 +487,4 @@ import_jobs        导入计划、执行、诊断、回滚
 - 新提示词统一使用 `docs/prompts/_TEMPLATE.md`。首次开发先提交预检与 5～10 行风险矩阵，确认后实现；R1/R2 只修阻断与直接回归。
 - 提交与返工按 V1/V2/V3/Rx 分级验证：最终源码真实性、安全 sentinel、真实可见性和必要桌面证据不降级，完整三尺寸×明暗×中英矩阵只在父任务最终验收或布局/主题/i18n 变化时执行。
 - V0.1-011 已 accepted；V0.1-012 起正式启用 `S1/S2` 拆批、首次预检与 `V1/V2/V3/Rx` 分级验证。
-- V0.1-012 当前拆批：S1 = 集合侧栏文本搜索 + HTTP 方法过滤（accepted，`371f95a`，未 push）；S2 拆为 S2a = 多标签/独立草稿/revision/保存冲突/执行上下文隔离与关闭收口（R1 复审 accepted，基线 `2726c92`，未 push）与 S2b = 同 workspace 刷新确认/取消/重建、完整标签键盘/横向滚动、三尺寸×明暗×中英矩阵与父任务最终 V3（已开发自检提交 changes_required 待复审，总结 `docs/reviews/V0.1-012-S2b-summary.md`）。S2b accepted 后父任务 V0.1-012 才整体 accepted。
+- V0.2-002 当前状态：S1–S5 全部 accepted（基线 `9c4c167`/`ab849cb`/`488a387`/`575ec81`/`18e57c3`，未 push），父任务待 V3 最终验收。B08 V0.2-001 已全部 accepted。全部基线尚未推送。

@@ -6,8 +6,8 @@
 - 验收基线提交：`2795d524036b248b601d545a0a5177fca58d55b4`
 - 基线内容：`feat: establish accepted M0-004 visual and toast baseline`（M0-004，62 个文件：前端视觉/Toast 实现、证据、总结与复核）
 - 上一基线：`b12909e0f28565f85f0fb36c620c36ef885bae27`（`feat: establish accepted M0-003 hardening baseline`）；再上 `799f6812540e7d00f35499fdc8c7b9286b2024a2`（M0-002）、`f660c88f6395f14d2843c358fa85731efc1625e6`（M0-001）
-- 最近验收基线提交：`575ec81`（`feat: establish accepted V0.2-002 S4 response map editor baseline`，含 ResponseMap 前端创建/编辑/删除、冲突 Toast、测试、总结、复核与桌面证据；未 push）；上一基线 `488a387`（V0.2-002 S3）、`ab849cb`（V0.2-002 S2）、`9c4c167`（V0.2-002 S1）、`70e7d21`（V0.2-001 S4）
-- 当前真实阶段：Wave 1 完成并推送；**V0.2-001 B08 全部 accepted（未 push）**。**V0.2-002 S1/S2/S3/S4 已 accepted**（基线 `9c4c167` / `ab849cb` / `488a387` / `575ec81`，未 push）。**S5 预检已确认、开发中**（响应 payload 对照 Schema 校验，预检 `docs/reviews/V0.2-002-S5-preflight.md`）。Rust 412+2/前端 39 files/349 passed。
+- 最近验收基线提交：`18e57c3`（`feat: establish accepted V0.2-002 S5 response validation baseline`，含实例校验内核、只读 `response_map_validate`、校验面板与桌面证据；未 push）；上一基线 `575ec81`（V0.2-002 S4）、`488a387`（S3）、`ab849cb`（S2）、`9c4c167`（S1）、`70e7d21`（V0.2-001 S4）
+- 当前真实阶段：Wave 1 完成并推送；**V0.2-001 B08 全部 accepted（未 push）**。**V0.2-002 S1/S2/S3/S4/S5 全部 accepted**（基线 `9c4c167` / `ab849cb` / `488a387` / `575ec81` / `18e57c3`，未 push）；父任务 B09 全部子批次完成，**待父任务 V3 最终验收**。Rust 423 passed + 2 ignored / 前端 41 files / 358 passed。
 - 文档目的：让另一位 AI 不依赖聊天记录，也能以相同角色和标准继续跟进
 
 > 本文件是当前状态快照。后续实际状态以最新评审、`docs/governance/04-roadmap-and-status.md` 和 Git 状态为准；不得把历史快照当成新完成证据。
@@ -20,9 +20,9 @@
 
 1. **必读协议**：`docs/governance/08-task-execution-playbook.md`、`docs/governance/03-delivery-governance.md` §10、`docs/engineering/standards.md` §2.4–§2.7、§3.5。
 2. **任务模板**：后续新任务统一由 `docs/prompts/_TEMPLATE.md` 生成；交接给新 AI 的协议采用提示词为 `docs/prompts/AI-HANDOFF-EXECUTION-PROTOCOL.md`。
-3. **当前工作**：V0.1-001~012 全部 accepted，Wave 1 完成。**V0.2-001 B08 全部 accepted**（S1a–S4）。**V0.2-002 S1/S2/S3/S4 accepted**（基线 `9c4c167` / `ab849cb` / `488a387` / `575ec81`）。**S5 预检已确认、开发中**（新增只读 `response_map_validate`，手工 JSON payload，只读占位校验面板，IPC `"2"` 不变）。父任务 B09 仍 `in_development`。
+3. **当前工作**：V0.1-001~012 全部 accepted，Wave 1 完成。**V0.2-001 B08 全部 accepted**（S1a–S4）。**V0.2-002 S1–S5 全部 accepted**（基线 `9c4c167` / `ab849cb` / `488a387` / `575ec81` / `18e57c3`；S5 为响应 payload 对照多状态 Schema 校验，只读 Command + 校验面板）。父任务 B09 仍 `in_development`，**待 V3 最终验收**。
 4. **当前验证节奏**：V0.1-012 起按执行协议拆 `S1/S2/...`，首次子批次先提交一页预检并等待确认；后续按 V1/V2/V3/Rx 分级验证。
-5. **当前下一步**：等待开发 AI 完成 V0.2-002 S5 自检并回报 `changes_required`，按预检绑定口径复审。不主动 commit/push。不进入父任务 V3。
+5. **当前下一步**：V0.2-002 父任务 V3 最终验收——完整相关真实桌面阶段/重启与三尺寸（1280×800/960×600/800×600）×明暗×中英矩阵；等用户说“下一步”后下发 V3 提示词。不主动 commit/push。
 
 ---
 

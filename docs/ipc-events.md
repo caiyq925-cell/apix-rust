@@ -514,3 +514,11 @@ executionReadBody({ executionId, offset: "0", length: "65536" })
 - 参数：`datamodel_list({ collectionId })`；`datamodel_load({ datamodelId })` 按工作区定位、允许跨集合；`datamodel_create({ collectionId, draft })`；`datamodel_update({ datamodel, baseRevision })`；`datamodel_delete({ datamodelId, baseRevision })`；ResponseMap 命令均带 `collectionId`，load/create/delete 另带 `endpointId`。Schema 线上形状为 JSON Schema 对象（与 §22 落盘一致），由 S1 `schema_from_value`/`schema_to_value` 转换，不暴露内部 tagged enum。
 - 错误码：`DATAMODEL_NOT_FOUND`、`RESPONSE_MAP_NOT_FOUND` 进入生成常量；`SAVE_CONFLICT`（`details.currentRevision`）、`WORKSPACE_READ_ONLY`、`STORAGE_ERROR`、`INVALID_INPUT`、`WORKSPACE_LOCKED` 沿用既有形状。v1：`datamodel_list` 返回空列表，写命令 `WORKSPACE_READ_ONLY`。
 - 前端本批只读：v2 集合下列出 DataModel，点击打开只读详情（name、schema 对象、examples、`$ref` 目标 id）；Endpoint 只读占位展示已绑定 ResponseMap 的状态码与 body `$ref`。不改 Endpoint 编辑器，不提供前端写入口。
+
+## 24. V0.2-002 S5 响应实例校验 Command（IPC `"2"`）
+
+- `IPC_CONTRACT_VERSION` 保持 `"2"`；`workspace_open` 与既有 9 个 DataModel/ResponseMap Command 形状不变。新增 1 个只读 Command `response_map_validate`（`stringify!`/`generate_handler!`/`build.rs`/`permissions/workspace.toml`/`src/contract/client.ts` 同步，`lib.rs` 行数不增长）；全部经 `Application` 的 `DataModelWorkspacePort` 转发到 `V2Workspace` read-only 实例校验，不写 YAML、历史或文件。
+- 参数：`response_map_validate({ collectionId, endpointId, statusCode, headersJson, bodyJson })`。`statusCode` 为 1–599 整数；`headersJson` 为空文本时按 `{}`，否则必须是 JSON 对象文本；`bodyJson` 为任意合法 JSON 文本。
+- 返回 `ResponseMapValidateResponse`：`{ passed, statusCode, matchedEntryIndex?: number, issues: ResponseValidationIssueDto[] }`，其中 `ResponseValidationIssueDto = { target: "status" | "headers" | "body" | "contract", path, message }`。字段路径口径如 `statusCode`、`headers.x-request-id`、`body.user.email`、`body.items[0].id`；无匹配 Entry 时 `target="status"`、`path="statusCode"` 且 `matchedEntryIndex` 省略。
+- 语义：按状态码命中唯一 Entry；`headersSchema`/`bodySchema` 为无契约（省略、`null`、`{"type":"null"}`）时跳过该侧实例校验；复用 S1 Schema 子集与 `$ref` 解析，`pattern` 对实例字符串匹配；`additionalProperties:false` 额外字段失败、`true` 放行；非法 JSON、无匹配状态码、契约解析失败均返回 `passed:false` 结构化失败。v1 返回 `WORKSPACE_READ_ONLY`；未绑定返回 `RESPONSE_MAP_NOT_FOUND`；工作区损坏/悬空或循环 `$ref` 沿用 `STORAGE_ERROR`。
+- 前端：校验面板位于 Endpoint 只读占位 ResponseMap 区的 `ready` 分支；未绑定/编辑模式无入口；ResponseMap 草稿 dirty 时禁用并清空上次结果，保存/删除后按 revision 重置；只展示通过/失败与字段错误，不新增写入口。详见 `docs/reviews/V0.2-002-S5-summary.md` 与 `docs/reviews/evidence/V0.2-002-S5-*`。
